@@ -10,7 +10,7 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: "TELEGRAM_BOT_TOKEN belum diset." });
   }
 
-  if (!fileId || !/^[A-Za-z0-9_-]{10,200}$/.test(fileId)) {
+  if (!fileId || !/^[A-Za-z0-9_-]{10,300}$/.test(fileId)) {
     return res.status(400).json({ error: "file_id tidak valid." });
   }
 

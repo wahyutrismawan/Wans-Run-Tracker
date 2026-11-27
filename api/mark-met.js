@@ -9,7 +9,9 @@ export default async function handler(req, res) {
   const supabaseSecretKey = process.env.SUPABASE_SECRET_KEY;
 
   if (!supabaseUrl || !supabaseSecretKey) {
-    return res.status(500).json({ error: "Konfigurasi Supabase belum lengkap." });
+    return res.status(500).json({
+      error: "Konfigurasi SUPABASE_URL / SUPABASE_SECRET_KEY belum lengkap di Vercel."
+    });
   }
 
   try {
@@ -37,12 +39,24 @@ export default async function handler(req, res) {
 
     if (error) {
       console.error("Update is_met error:", error);
-      return res.status(500).json({ error: "Gagal memperbarui status bertemu." });
+      return res.status(500).json({
+        error: "Gagal menyimpan status bertemu ke database.",
+        detail: error.message
+      });
+    }
+
+    if (!data) {
+      return res.status(404).json({
+        error: "Data pelari sudah tidak ada (kemungkinan tracking sudah dihentikan)."
+      });
     }
 
     return res.status(200).json({ ok: true, runner: data });
   } catch (err) {
     console.error("mark-met error:", err);
-    return res.status(500).json({ error: "Terjadi kesalahan server." });
+    return res.status(500).json({
+      error: "Terjadi kesalahan server.",
+      detail: err?.message || String(err)
+    });
   }
 }

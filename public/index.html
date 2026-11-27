@@ -2,22 +2,23 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Wans Run Tracker — Live Map</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
       --bg: #0f172a;
-      --panel: rgba(15, 23, 42, 0.94);
-      --card: rgba(30, 41, 59, 0.92);
-      --card-hover: rgba(51, 65, 85, 0.95);
-      --border: rgba(148, 163, 184, 0.22);
+      --panel: rgba(15, 23, 42, 0.95);
+      --card: rgba(30, 41, 59, 0.94);
+      --card-hover: rgba(51, 65, 85, 0.96);
+      --border: rgba(148, 163, 184, 0.24);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
       --green: #22c55e;
       --amber: #f59e0b;
       --rose: #f43f5e;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     * {
@@ -25,6 +26,7 @@
       margin: 0;
       padding: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
 
     html, body {
@@ -46,56 +48,27 @@
       filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
     }
 
-    /* Bar Menu Khusus Kiri Atas */
-    .top-left-bar {
+    /* Status badge tipis di atas agar peta tetap luas */
+    .top-status-pill {
       position: fixed;
-      top: 14px;
-      left: 14px;
-      z-index: 1100;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .menu-btn {
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      background: var(--panel);
-      color: var(--text);
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(10px);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 9px 13px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      backdrop-filter: blur(12px);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-      transition: all 0.15s ease;
-    }
-
-    .menu-btn:hover {
-      background: rgba(30, 41, 59, 0.98);
-      border-color: rgba(148, 163, 184, 0.45);
-    }
-
-    .menu-btn.active {
-      border-color: var(--accent);
-      background: rgba(14, 116, 144, 0.42);
-    }
-
-    .menu-btn.vg-active {
-      border-color: var(--rose);
-      background: rgba(190, 18, 60, 0.38);
-    }
-
-    .badge-count {
-      background: rgba(255, 255, 255, 0.15);
-      padding: 1px 7px;
       border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
+      padding: 6px 13px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+      pointer-events: none;
+      white-space: nowrap;
     }
 
     .conn-dot {
@@ -112,92 +85,110 @@
       box-shadow: 0 0 8px var(--green);
     }
 
-    /* Kontrol Kanan Atas */
-    .map-controls {
+    /* Tombol Zoom mengambang di sisi kanan bawah (mudah dijangkau ibu jari) */
+    .zoom-fab-stack {
       position: fixed;
-      top: 14px;
-      right: 14px;
-      z-index: 1100;
+      right: 12px;
+      bottom: calc(82px + var(--safe-bottom));
+      z-index: 1040;
       display: flex;
-      gap: 6px;
+      flex-direction: column;
+      gap: 8px;
+      transition: opacity 0.2s ease;
     }
 
-    .btn-sm {
+    .zoom-fab {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
       background: var(--panel);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 11px;
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 20px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
-      backdrop-filter: blur(10px);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
-      transition: background 0.15s;
-      white-space: nowrap;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
     }
 
-    .btn-sm:hover {
-      background: rgba(51, 65, 85, 0.95);
+    .zoom-fab:active {
+      transform: scale(0.94);
     }
 
-    /* Drawer Panel Kiri */
-    .drawer {
+    /* Bottom Sheet Drawer (Muncul tepat di atas Bottom Dock) */
+    .bottom-sheet {
       position: fixed;
-      top: 64px;
-      left: 14px;
-      width: 375px;
-      max-height: calc(100vh - 80px);
+      left: 12px;
+      right: 12px;
+      bottom: calc(80px + var(--safe-bottom));
+      max-width: 460px;
+      margin: 0 auto;
+      max-height: 58vh;
       background: var(--panel);
-      backdrop-filter: blur(14px);
+      backdrop-filter: blur(16px);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      z-index: 1050;
+      border-radius: 20px;
+      z-index: 1060;
       display: flex;
       flex-direction: column;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
-      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.22s ease, transform 0.22s ease;
     }
 
-    .drawer.hidden {
+    .bottom-sheet.hidden {
       opacity: 0;
       pointer-events: none;
-      transform: translateY(-10px);
+      transform: translateY(20px);
     }
 
-    .drawer-header {
-      padding: 12px 14px;
+    .sheet-handle-bar {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.4);
+      margin: 8px auto 2px;
+      flex-shrink: 0;
+    }
+
+    .sheet-header {
+      padding: 8px 14px 10px;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      flex-shrink: 0;
     }
 
-    .drawer-title {
+    .sheet-title {
       font-size: 15px;
       font-weight: 700;
     }
 
-    .drawer-sub {
+    .sheet-sub {
       font-size: 11px;
       color: var(--muted);
-      margin-top: 2px;
+      margin-top: 1px;
     }
 
     .close-btn {
-      background: rgba(51, 65, 85, 0.7);
+      background: rgba(51, 65, 85, 0.75);
       border: 1px solid var(--border);
       color: var(--text);
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
       cursor: pointer;
       font-size: 14px;
-      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    /* Filter Bar List Pelari */
+    /* Filter Bar di dalam Bottom Sheet */
     .filter-bar {
       padding: 8px 12px;
       border-bottom: 1px solid var(--border);
@@ -205,20 +196,21 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
+      flex-shrink: 0;
     }
 
     .filter-pills {
       display: flex;
-      gap: 5px;
+      gap: 6px;
     }
 
     .pill-btn {
-      background: rgba(30, 41, 59, 0.85);
+      background: rgba(30, 41, 59, 0.9);
       color: var(--muted);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 4px 10px;
-      font-size: 11px;
+      padding: 6px 12px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
     }
@@ -232,16 +224,89 @@
     .met-summary {
       font-size: 11px;
       color: #4ade80;
-      font-weight: 600;
+      font-weight: 700;
       white-space: nowrap;
     }
 
-    .drawer-body {
+    .sheet-body {
       padding: 10px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 10px;
+      overscroll-behavior: contain;
+    }
+
+    /* Bottom Navigation Dock (Prioritas Mode 1 Tangan) */
+    .bottom-dock {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(12px + var(--safe-bottom));
+      max-width: 460px;
+      margin: 0 auto;
+      z-index: 1100;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 6px;
+      display: grid;
+      grid-template-columns: 1.35fr 1.35fr 0.85fr 0.9fr;
+      gap: 6px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .dock-btn {
+      background: rgba(30, 41, 59, 0.65);
+      color: var(--text);
+      border: 1px solid transparent;
+      border-radius: 13px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      min-height: 52px;
+    }
+
+    .dock-btn:active {
+      transform: scale(0.96);
+    }
+
+    .dock-btn.active-runners {
+      background: rgba(14, 116, 144, 0.45);
+      border-color: var(--accent);
+    }
+
+    .dock-btn.active-vg {
+      background: rgba(190, 18, 60, 0.4);
+      border-color: var(--rose);
+    }
+
+    .dock-top {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 15px;
+      line-height: 1;
+    }
+
+    .dock-label {
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-count {
+      background: rgba(255, 255, 255, 0.16);
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
     }
 
     .empty-state {
@@ -256,10 +321,10 @@
     .runner-card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 13px;
-      padding: 11px 12px;
+      border-radius: 14px;
+      padding: 12px;
       cursor: pointer;
-      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+      transition: background 0.15s, border-color 0.15s;
     }
 
     .runner-card:hover {
@@ -272,8 +337,8 @@
     }
 
     .runner-card.is-met {
-      background: rgba(20, 83, 45, 0.28);
-      border-color: rgba(34, 197, 94, 0.4);
+      background: rgba(20, 83, 45, 0.3);
+      border-color: rgba(34, 197, 94, 0.45);
     }
 
     .runner-top {
@@ -287,32 +352,27 @@
     .runner-identity {
       display: flex;
       align-items: flex-start;
-      gap: 8px;
+      gap: 10px;
       min-width: 0;
       flex: 1;
     }
 
-    /* Tombol Centang / Coret Sudah Bertemu */
+    /* Kotak Centang besar ramah ibu jari */
     .met-check {
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
       border: 2px solid #64748b;
-      background: rgba(15, 23, 42, 0.6);
+      background: rgba(15, 23, 42, 0.7);
       color: #fff;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 13px;
+      font-size: 15px;
       font-weight: 800;
       cursor: pointer;
       flex-shrink: 0;
-      margin-top: 1px;
       transition: all 0.15s;
-    }
-
-    .met-check:hover {
-      border-color: var(--green);
     }
 
     .met-check.checked {
@@ -368,19 +428,19 @@
     }
 
     .meta-tag.bib {
-      background: rgba(56, 189, 248, 0.2);
+      background: rgba(56, 189, 248, 0.22);
       color: #7dd3fc;
     }
 
     .meta-tag.met-badge {
-      background: rgba(34, 197, 94, 0.22);
+      background: rgba(34, 197, 94, 0.24);
       color: #4ade80;
     }
 
     .status-pill {
       font-size: 10px;
       font-weight: 700;
-      padding: 2px 7px;
+      padding: 3px 8px;
       border-radius: 999px;
       text-transform: uppercase;
       flex-shrink: 0;
@@ -398,33 +458,26 @@
       border: 1px solid rgba(245, 158, 11, 0.35);
     }
 
-    .status-done {
-      background: rgba(100, 116, 139, 0.25);
-      color: #cbd5e1;
-      border: 1px solid rgba(148, 163, 184, 0.3);
-    }
-
     .status-reg {
-      background: rgba(139, 92, 246, 0.2);
+      background: rgba(139, 92, 246, 0.22);
       color: #c4b5fd;
-      border: 1px solid rgba(139, 92, 246, 0.35);
+      border: 1px solid rgba(139, 92, 246, 0.38);
     }
 
-    /* Info Outfit & Foto */
     .outfit-box {
       display: flex;
-      gap: 9px;
+      gap: 10px;
       align-items: center;
-      background: rgba(15, 23, 42, 0.5);
-      border: 1px solid rgba(148, 163, 184, 0.14);
-      border-radius: 9px;
-      padding: 7px 8px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 10px;
+      padding: 8px;
       margin-bottom: 8px;
     }
 
     .outfit-thumb {
-      width: 48px;
-      height: 48px;
+      width: 52px;
+      height: 52px;
       border-radius: 8px;
       object-fit: cover;
       flex-shrink: 0;
@@ -454,7 +507,7 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
       background: rgba(15, 23, 42, 0.55);
-      border-radius: 8px;
+      border-radius: 9px;
       padding: 7px 8px;
     }
 
@@ -489,7 +542,7 @@
     .vg-card {
       background: var(--card);
       border: 1px solid rgba(244, 63, 94, 0.35);
-      border-radius: 13px;
+      border-radius: 14px;
       padding: 12px;
     }
 
@@ -507,7 +560,7 @@
 
     .vg-photo-large {
       width: 100%;
-      max-height: 180px;
+      max-height: 190px;
       object-fit: cover;
       border-radius: 10px;
       margin-bottom: 8px;
@@ -518,7 +571,7 @@
     .spot-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
       margin-top: 8px;
     }
 
@@ -529,14 +582,9 @@
       gap: 8px;
       background: rgba(15, 23, 42, 0.65);
       border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 8px 10px;
+      border-radius: 10px;
+      padding: 9px 10px;
       cursor: pointer;
-      transition: border-color 0.15s;
-    }
-
-    .spot-item:hover {
-      border-color: var(--rose);
     }
 
     .spot-name {
@@ -555,13 +603,13 @@
       font-weight: 700;
       color: #fda4af;
       text-decoration: none;
-      padding: 4px 8px;
-      border-radius: 6px;
-      background: rgba(244, 63, 94, 0.18);
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(244, 63, 94, 0.2);
       white-space: nowrap;
     }
 
-    /* Custom Marker Pelari & Videografer */
+    /* Marker Pelari & Videografer */
     .runner-marker-wrap {
       position: relative;
       display: flex;
@@ -637,7 +685,7 @@
       background: #0f172a;
       color: #f8fafc;
       border: 1px solid rgba(148, 163, 184, 0.3);
-      border-radius: 12px;
+      border-radius: 14px;
     }
 
     .leaflet-popup-tip {
@@ -645,7 +693,7 @@
     }
 
     .popup-box {
-      min-width: 200px;
+      min-width: 210px;
       font-size: 12px;
       line-height: 1.45;
     }
@@ -659,17 +707,47 @@
       cursor: zoom-in;
     }
 
+    /* Toast notifikasi ringan */
+    .toast {
+      position: fixed;
+      top: 54px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1500;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      max-width: 90vw;
+      text-align: center;
+      transition: opacity 0.2s ease;
+    }
+
+    .toast.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .toast.error {
+      border-color: var(--rose);
+      color: #fecdd3;
+    }
+
     /* Lightbox Foto */
     .lightbox {
       position: fixed;
       inset: 0;
       z-index: 2000;
-      background: rgba(2, 6, 23, 0.9);
+      background: rgba(2, 6, 23, 0.92);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
       padding: 20px;
     }
 
@@ -679,8 +757,8 @@
 
     .lightbox img {
       max-width: 92vw;
-      max-height: 80vh;
-      border-radius: 12px;
+      max-height: 76vh;
+      border-radius: 14px;
       border: 2px solid rgba(255, 255, 255, 0.2);
       box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
     }
@@ -692,66 +770,50 @@
       max-width: 90vw;
     }
 
-    /* Responsif HP */
-    @media (max-width: 640px) {
-      .top-left-bar {
-        top: 10px;
-        left: 10px;
-        right: 10px;
-      }
+    .btn-close-lb {
+      background: rgba(51, 65, 85, 0.9);
+      color: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 22px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
 
-      .menu-btn {
-        padding: 8px 10px;
-        font-size: 12px;
-      }
-
-      .map-controls {
-        top: auto;
-        bottom: 14px;
-        left: 10px;
-        right: auto;
-      }
-
-      .drawer {
-        top: 58px;
-        left: 10px;
-        right: 10px;
-        width: auto;
-        max-height: calc(100vh - 125px);
-      }
+    /* Atribut Leaflet naik sedikit agar tidak tertutup bottom dock */
+    .leaflet-bottom.leaflet-right {
+      display: none;
     }
   </style>
 </head>
 <body>
   <div id="map"></div>
 
-  <!-- Menu Khusus Kiri Atas -->
-  <div class="top-left-bar">
-    <button class="menu-btn active" id="btnMenuRunners">
-      <span class="conn-dot" id="connDot"></span>
-      <span>📋 List Pelari</span>
-      <span class="badge-count" id="runnerCountBadge">0</span>
-    </button>
-    <button class="menu-btn" id="btnMenuVg">
-      <span>🎥 Videografer</span>
-      <span class="badge-count" id="vgSpotCountBadge">0</span>
-    </button>
+  <!-- Status koneksi ringkas di atas -->
+  <div class="top-status-pill">
+    <span class="conn-dot" id="connDot"></span>
+    <span id="connText">Menghubungkan...</span>
   </div>
 
-  <!-- Kontrol Peta Kanan Atas -->
-  <div class="map-controls">
-    <button class="btn-sm" id="btnFitAll" title="Tampilkan semua titik">Semua</button>
-    <button class="btn-sm" id="btnStyle">Peta: Terang</button>
+  <!-- Toast Notifikasi -->
+  <div class="toast hidden" id="toast"></div>
+
+  <!-- Tombol Zoom di sisi kanan bawah (Mode 1 Tangan) -->
+  <div class="zoom-fab-stack" id="zoomStack">
+    <button class="zoom-fab" id="btnZoomIn" title="Perbesar">+</button>
+    <button class="zoom-fab" id="btnZoomOut" title="Perkecil">−</button>
   </div>
 
-  <!-- Panel Drawer List Pelari & Info Videografer -->
-  <aside class="drawer" id="mainDrawer">
-    <div class="drawer-header">
+  <!-- Bottom Sheet Panel (List Pelari / Info Videografer) -->
+  <aside class="bottom-sheet hidden" id="bottomSheet">
+    <div class="sheet-handle-bar"></div>
+    <div class="sheet-header">
       <div>
-        <div class="drawer-title" id="drawerTitle">List Pelari</div>
-        <div class="drawer-sub" id="connText">Menghubungkan ke server...</div>
+        <div class="sheet-title" id="sheetTitle">📋 List Pelari</div>
+        <div class="sheet-sub" id="sheetSub">Ketuk kotak centang untuk menandai sudah bertemu</div>
       </div>
-      <button class="close-btn" id="btnCloseDrawer" title="Tutup panel">✕</button>
+      <button class="close-btn" id="btnCloseSheet" title="Tutup panel">✕</button>
     </div>
 
     <div class="filter-bar" id="runnerFilterBar">
@@ -763,16 +825,45 @@
       <span class="met-summary" id="metSummary">0/0 bertemu</span>
     </div>
 
-    <div class="drawer-body" id="drawerBody">
+    <div class="sheet-body" id="sheetBody">
       <div class="empty-state">Memuat data...</div>
     </div>
   </aside>
 
-  <!-- Lightbox untuk memperbesar foto outfit -->
+  <!-- Menu Utama di Bawah (Prioritas 1 Tangan) -->
+  <nav class="bottom-dock">
+    <button class="dock-btn" id="btnDockRunners">
+      <div class="dock-top">
+        <span>📋</span>
+        <span class="badge-count" id="runnerCountBadge">0</span>
+      </div>
+      <span class="dock-label">List Pelari</span>
+    </button>
+
+    <button class="dock-btn" id="btnDockVg">
+      <div class="dock-top">
+        <span>🎥</span>
+        <span class="badge-count" id="vgSpotCountBadge">0</span>
+      </div>
+      <span class="dock-label">Videografer</span>
+    </button>
+
+    <button class="dock-btn" id="btnFitAll">
+      <div class="dock-top"><span>🎯</span></div>
+      <span class="dock-label">Semua</span>
+    </button>
+
+    <button class="dock-btn" id="btnStyle">
+      <div class="dock-top"><span>🗺️</span></div>
+      <span class="dock-label" id="styleLabel">Terang</span>
+    </button>
+  </nav>
+
+  <!-- Lightbox Foto -->
   <div class="lightbox hidden" id="lightbox">
     <img id="lightboxImg" src="" alt="Foto Outfit" />
     <div class="lightbox-caption" id="lightboxCaption"></div>
-    <button class="btn-sm" id="btnCloseLightbox">Tutup Foto</button>
+    <button class="btn-close-lb" id="btnCloseLightbox">Tutup Foto</button>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -833,16 +924,27 @@
       return `/api/photo?file_id=${encodeURIComponent(fileId)}`;
     }
 
+    // Toast helper
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.toggle("error", isError);
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), isError ? 4500 : 2200);
+    }
+
     // Lightbox
     const lightboxEl = document.getElementById("lightbox");
     const lightboxImg = document.getElementById("lightboxImg");
     const lightboxCaption = document.getElementById("lightboxCaption");
 
-    window.openLightbox = function (src, caption) {
+    function openLightbox(src, caption) {
       lightboxImg.src = src;
       lightboxCaption.textContent = caption || "";
       lightboxEl.classList.remove("hidden");
-    };
+    }
 
     function closeLightbox() {
       lightboxEl.classList.add("hidden");
@@ -862,20 +964,22 @@
 
     // Inisialisasi Peta (bebas API key)
     const map = L.map("map", { zoomControl: false }).setView([-6.2, 106.82], 12);
-    L.control.zoom({ position: "bottomright" }).addTo(map);
+
+    document.getElementById("btnZoomIn").addEventListener("click", () => map.zoomIn());
+    document.getElementById("btnZoomOut").addEventListener("click", () => map.zoomOut());
 
     const tileLayers = [
       {
         name: "Terang",
         layer: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          attribution: "&copy; OpenStreetMap contributors",
+          attribution: "&copy; OpenStreetMap",
           maxZoom: 19
         })
       },
       {
         name: "Gelap",
         layer: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          attribution: "&copy; OpenStreetMap contributors",
+          attribution: "&copy; OpenStreetMap",
           maxZoom: 19,
           className: "dark-tiles"
         })
@@ -903,7 +1007,7 @@
       map.removeLayer(tileLayers[currentTileIdx].layer);
       currentTileIdx = (currentTileIdx + 1) % tileLayers.length;
       tileLayers[currentTileIdx].layer.addTo(map);
-      document.getElementById("btnStyle").textContent = `Peta: ${tileLayers[currentTileIdx].name}`;
+      document.getElementById("styleLabel").textContent = tileLayers[currentTileIdx].name;
     });
 
     // State Aplikasi
@@ -919,48 +1023,64 @@
     let followingId = null;
     let hasAutoFitted = false;
     let activeTab = "runners"; // "runners" | "videographer"
-    let drawerOpen = true;
+    let sheetOpen = false;
     let runnerFilter = "all"; // "all" | "unmet" | "met"
 
-    const drawerEl = document.getElementById("mainDrawer");
-    const drawerTitleEl = document.getElementById("drawerTitle");
+    const sheetEl = document.getElementById("bottomSheet");
+    const sheetTitleEl = document.getElementById("sheetTitle");
+    const sheetSubEl = document.getElementById("sheetSub");
     const runnerFilterBarEl = document.getElementById("runnerFilterBar");
-    const btnMenuRunners = document.getElementById("btnMenuRunners");
-    const btnMenuVg = document.getElementById("btnMenuVg");
+    const btnDockRunners = document.getElementById("btnDockRunners");
+    const btnDockVg = document.getElementById("btnDockVg");
+    const zoomStackEl = document.getElementById("zoomStack");
 
-    function syncDrawerUI() {
-      drawerEl.classList.toggle("hidden", !drawerOpen);
-      btnMenuRunners.classList.toggle("active", drawerOpen && activeTab === "runners");
-      btnMenuVg.classList.toggle("vg-active", drawerOpen && activeTab === "videographer");
+    function syncSheetUI() {
+      sheetEl.classList.toggle("hidden", !sheetOpen);
+      zoomStackEl.style.opacity = sheetOpen ? "0" : "1";
+      zoomStackEl.style.pointerEvents = sheetOpen ? "none" : "auto";
+      btnDockRunners.classList.toggle("active-runners", sheetOpen && activeTab === "runners");
+      btnDockVg.classList.toggle("active-vg", sheetOpen && activeTab === "videographer");
       runnerFilterBarEl.style.display = activeTab === "runners" ? "flex" : "none";
-      drawerTitleEl.textContent =
-        activeTab === "runners" ? "📋 List Pelari" : "🎥 Info & Titik Stay Videografer";
-      renderDrawer();
+      if (activeTab === "runners") {
+        sheetTitleEl.textContent = "📋 List Pelari";
+        sheetSubEl.textContent = "Ketuk kotak centang untuk menandai sudah bertemu";
+      } else {
+        sheetTitleEl.textContent = "🎥 Info & Titik Stay Videografer";
+        sheetSubEl.textContent = "Ketuk lokasi untuk melihat pin di peta";
+      }
+      renderSheet();
     }
 
-    btnMenuRunners.addEventListener("click", () => {
-      if (drawerOpen && activeTab === "runners") {
-        drawerOpen = false;
+    btnDockRunners.addEventListener("click", () => {
+      if (sheetOpen && activeTab === "runners") {
+        sheetOpen = false;
       } else {
         activeTab = "runners";
-        drawerOpen = true;
+        sheetOpen = true;
       }
-      syncDrawerUI();
+      syncSheetUI();
     });
 
-    btnMenuVg.addEventListener("click", () => {
-      if (drawerOpen && activeTab === "videographer") {
-        drawerOpen = false;
+    btnDockVg.addEventListener("click", () => {
+      if (sheetOpen && activeTab === "videographer") {
+        sheetOpen = false;
       } else {
         activeTab = "videographer";
-        drawerOpen = true;
+        sheetOpen = true;
       }
-      syncDrawerUI();
+      syncSheetUI();
     });
 
-    document.getElementById("btnCloseDrawer").addEventListener("click", () => {
-      drawerOpen = false;
-      syncDrawerUI();
+    document.getElementById("btnCloseSheet").addEventListener("click", () => {
+      sheetOpen = false;
+      syncSheetUI();
+    });
+
+    map.on("click", () => {
+      if (sheetOpen) {
+        sheetOpen = false;
+        syncSheetUI();
+      }
     });
 
     document.querySelectorAll(".pill-btn").forEach((btn) => {
@@ -968,9 +1088,29 @@
         document.querySelectorAll(".pill-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         runnerFilter = btn.getAttribute("data-filter");
-        renderDrawer();
+        renderSheet();
       });
     });
+
+    // Hapus pelari sepenuhnya dari peta, popup, garis rute, dan memori
+    function removeRunnerCompletely(id) {
+      const key = String(id);
+      runnersMap.delete(key);
+      tracksMap.delete(key);
+      if (followingId === key) followingId = null;
+
+      if (markersMap.has(key)) {
+        const m = markersMap.get(key);
+        m.closePopup();
+        map.removeLayer(m);
+        markersMap.delete(key);
+      }
+
+      if (polylinesMap.has(key)) {
+        map.removeLayer(polylinesMap.get(key));
+        polylinesMap.delete(key);
+      }
+    }
 
     // Toggle status Sudah Bertemu / Belum
     window.toggleRunnerMet = async function (telegramId, event) {
@@ -983,7 +1123,7 @@
       runner.is_met = nextMet;
       runnersMap.set(id, runner);
       renderRunnerOnMap(runner);
-      renderDrawer();
+      renderSheet();
 
       try {
         const res = await fetch("/api/mark-met", {
@@ -991,14 +1131,20 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ telegram_id: Number(id), is_met: nextMet })
         });
-        if (!res.ok) throw new Error("Gagal menyimpan status");
+        const json = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          throw new Error(json.detail || json.error || `HTTP ${res.status}`);
+        }
+
+        showToast(nextMet ? `✓ ${runner.name} ditandai sudah bertemu` : `↩️ ${runner.name} ditandai belum bertemu`);
       } catch (err) {
-        console.error(err);
+        console.error("mark-met failed:", err);
         runner.is_met = !nextMet;
         runnersMap.set(id, runner);
         renderRunnerOnMap(runner);
-        renderDrawer();
-        alert("Gagal menyimpan status bertemu. Periksa koneksi internet.");
+        renderSheet();
+        showToast(`Gagal menyimpan: ${err.message}`, true);
       }
     };
 
@@ -1006,7 +1152,6 @@
       if (r.lat == null || r.lng == null) {
         return { code: "reg", label: "Terdaftar", cls: "status-reg" };
       }
-      if (!r.is_active) return { code: "done", label: "Selesai", cls: "status-done" };
       const ageSec = (Date.now() - new Date(r.updated_at).getTime()) / 1000;
       if (ageSec > 180) return { code: "stale", label: "Sinyal Lama", cls: "status-stale" };
       return { code: "live", label: "LIVE", cls: "status-live" };
@@ -1026,7 +1171,8 @@
             ${escapeHtml(r.name)} ${r.bib ? `<span style="color:#7dd3fc;">#${escapeHtml(r.bib)}</span>` : ""}
           </div>
           <div style="color:#94a3b8;margin-bottom:6px;">
-            ${r.category ? `Kategori: <b style="color:#fff">${escapeHtml(r.category)}</b> · ` : ""}
+            ${r.category ? `Kategori: <b style="color:#fff">${escapeHtml(r.category)}</b>` : ""}
+            ${r.category && r.gender ? " · " : ""}
             ${r.gender ? `Gender: <b style="color:#fff">${escapeHtml(r.gender)}</b>` : ""}
           </div>
           ${photoHtml}
@@ -1036,7 +1182,7 @@
           </div>
           <button
             onclick="toggleRunnerMet('${id}', event)"
-            style="width:100%;padding:6px 10px;border-radius:7px;border:none;cursor:pointer;font-weight:700;background:${r.is_met ? "#334155" : "#22c55e"};color:${r.is_met ? "#fff" : "#052e16"};"
+            style="width:100%;padding:8px 10px;border-radius:8px;border:none;cursor:pointer;font-weight:700;background:${r.is_met ? "#334155" : "#22c55e"};color:${r.is_met ? "#fff" : "#052e16"};"
           >
             ${r.is_met ? "↩️ Tandai Belum Bertemu" : "✓ Tandai Sudah Bertemu"}
           </button>
@@ -1057,10 +1203,10 @@
 
       const iconHtml = `
         <div class="runner-marker-wrap">
-          <div class="runner-label" style="border-color: ${r.is_met ? "#22c55e" : color}; ${r.is_met ? "opacity:0.85;" : ""}">
+          <div class="runner-label" style="border-color: ${r.is_met ? "#22c55e" : color}; ${r.is_met ? "opacity:0.88;" : ""}">
             ${metMark}${bibTag}${escapeHtml(r.name)} · ${paceText}
           </div>
-          <div class="runner-dot ${isLive ? "pulse" : ""}" style="background: ${r.is_met ? "#22c55e" : color}; opacity: ${status.code === "done" ? 0.65 : 1};"></div>
+          <div class="runner-dot ${isLive ? "pulse" : ""}" style="background: ${r.is_met ? "#22c55e" : color};"></div>
         </div>
       `;
 
@@ -1081,7 +1227,7 @@
         marker.bindPopup(buildRunnerPopupHtml(r));
         marker.on("click", () => {
           followingId = id;
-          renderDrawer();
+          renderSheet();
         });
         markersMap.set(id, marker);
       }
@@ -1104,9 +1250,9 @@
     }
 
     function renderAllVideographerMarkers() {
-      // Hapus marker spot lama yang sudah terhapus
       for (const [spotId, marker] of vgMarkersMap.entries()) {
         if (!vgSpotsMap.has(spotId)) {
+          marker.closePopup();
           map.removeLayer(marker);
           vgMarkersMap.delete(spotId);
         }
@@ -1130,7 +1276,7 @@
             <div style="margin-bottom:4px;"><b>Videografer:</b> ${escapeHtml(vgName)}</div>
             ${photoHtml}
             <div style="margin-bottom:8px;">👕 <b>Ciri Outfit:</b> ${escapeHtml(vgOutfit)}</div>
-            <a href="${mapsUrl}" target="_blank" rel="noopener" style="display:block;text-align:center;padding:6px 10px;border-radius:7px;background:#e11d48;color:#fff;font-weight:700;text-decoration:none;">
+            <a href="${mapsUrl}" target="_blank" rel="noopener" style="display:block;text-align:center;padding:7px 10px;border-radius:8px;background:#e11d48;color:#fff;font-weight:700;text-decoration:none;">
               Buka di Google Maps ↗
             </a>
           </div>
@@ -1163,8 +1309,8 @@
       document.getElementById("vgSpotCountBadge").textContent = String(vgSpotsMap.size);
     }
 
-    function renderDrawer() {
-      const bodyEl = document.getElementById("drawerBody");
+    function renderSheet() {
+      const bodyEl = document.getElementById("sheetBody");
       const allRunners = Array.from(runnersMap.values());
       const metCount = allRunners.filter((r) => Boolean(r.is_met)).length;
 
@@ -1239,7 +1385,6 @@
           return true;
         })
         .sort((a, b) => {
-          // Belum bertemu di atas, lalu aktif, lalu update terbaru
           if (Boolean(a.is_met) !== Boolean(b.is_met)) return a.is_met ? 1 : -1;
           if (Boolean(a.is_active) !== Boolean(b.is_active)) return a.is_active ? -1 : 1;
           return new Date(b.updated_at || 0).getTime() - new Date(a.updated_at || 0).getTime();
@@ -1250,7 +1395,7 @@
           <div class="empty-state">
             ${
               allRunners.length === 0
-                ? "Belum ada pelari yang terdaftar atau membagikan lokasi.<br/><br/>Kirim <b>/start</b> ke Bot Telegram untuk mengisi data dan memulai Live Location."
+                ? "Belum ada pelari aktif saat ini.<br/><br/>Kirim <b>/start</b> ke Bot Telegram untuk mengisi data dan memulai Live Location."
                 : "Tidak ada pelari pada filter ini."
             }
           </div>
@@ -1280,7 +1425,7 @@
                 }
                 <div class="outfit-text">
                   <span class="outfit-label">Outfit & Ciri</span>
-                  ${escapeHtml(r.outfit_desc || "Lihat foto outfit di samping")}
+                  ${escapeHtml(r.outfit_desc || "Ketuk foto untuk memperbesar")}
                 </div>
               </div>
             `
@@ -1292,7 +1437,7 @@
                 <div class="runner-identity">
                   <button
                     class="met-check ${isMet ? "checked" : ""}"
-                    title="${isMet ? "Sudah bertemu (klik untuk batal)" : "Tandai sudah bertemu"}"
+                    title="${isMet ? "Sudah bertemu (ketuk untuk batal)" : "Tandai sudah bertemu"}"
                     onclick="toggleRunnerMet('${id}', event)"
                   >${isMet ? "✓" : ""}</button>
                   <div class="runner-name-col">
@@ -1304,7 +1449,7 @@
                       ${r.bib ? `<span class="meta-tag bib">#${escapeHtml(r.bib)}</span>` : ""}
                       ${r.category ? `<span class="meta-tag">${escapeHtml(r.category)}</span>` : ""}
                       ${r.gender ? `<span class="meta-tag">${escapeHtml(r.gender)}</span>` : ""}
-                      ${isMet ? `<span class="meta-tag met-badge">✓ Sudah Bertemu</span>` : ""}
+                      ${isMet ? `<span class="meta-tag met-badge">✓ Bertemu</span>` : ""}
                     </div>
                   </div>
                 </div>
@@ -1327,7 +1472,7 @@
               </div>
               <div class="runner-foot">
                 <span>Update: ${timeAgo(r.updated_at)}</span>
-                <span>${r.lat == null ? "Menunggu Live Loc" : isFollow ? "Mengikuti" : "Klik untuk fokus"}</span>
+                <span>${r.lat == null ? "Menunggu Live Loc" : isFollow ? "Mengikuti" : "Ketuk untuk fokus"}</span>
               </div>
             </div>
           `;
@@ -1342,12 +1487,8 @@
           followingId = followingId === id ? null : id;
           map.flyTo([r.lat, r.lng], Math.max(map.getZoom(), 16), { duration: 0.6 });
           if (markersMap.has(id)) markersMap.get(id).openPopup();
-          if (window.innerWidth <= 640) {
-            drawerOpen = false;
-            syncDrawerUI();
-          } else {
-            renderDrawer();
-          }
+          sheetOpen = false;
+          syncSheetUI();
         });
       });
     }
@@ -1357,10 +1498,8 @@
       map.flyTo([lat, lng], 16, { duration: 0.6 });
       const marker = vgMarkersMap.get(String(spotId));
       if (marker) marker.openPopup();
-      if (window.innerWidth <= 640) {
-        drawerOpen = false;
-        syncDrawerUI();
-      }
+      sheetOpen = false;
+      syncSheetUI();
     };
 
     function fitAllPoints() {
@@ -1375,9 +1514,9 @@
       if (coords.length === 1) {
         map.setView(coords[0], 16);
       } else if (coords.length > 1) {
-        map.fitBounds(L.latLngBounds(coords), { padding: [55, 55] });
+        map.fitBounds(L.latLngBounds(coords), { padding: [60, 90] });
       }
-      renderDrawer();
+      renderSheet();
     }
 
     document.getElementById("btnFitAll").addEventListener("click", fitAllPoints);
@@ -1406,7 +1545,16 @@
         }
       }
 
-      if (Array.isArray(runners)) {
+      if (!rErr && Array.isArray(runners)) {
+        const activeIds = new Set(runners.map((r) => String(r.telegram_id)));
+
+        // Bersihkan pelari yang sudah terhapus (misal sudah stop tracking)
+        for (const existingId of Array.from(runnersMap.keys())) {
+          if (!activeIds.has(existingId)) {
+            removeRunnerCompletely(existingId);
+          }
+        }
+
         for (const r of runners) {
           const id = String(r.telegram_id);
           runnersMap.set(id, r);
@@ -1429,7 +1577,7 @@
       }
 
       renderAllVideographerMarkers();
-      renderDrawer();
+      renderSheet();
 
       if (!hasAutoFitted && (runnersMap.size > 0 || vgSpotsMap.size > 0)) {
         fitAllPoints();
@@ -1453,23 +1601,14 @@
         await loadAllData(supabaseClient);
 
         supabaseClient
-          .channel("live-run-tracker-v2")
+          .channel("live-run-tracker-v3")
           .on(
             "postgres_changes",
             { event: "*", schema: "public", table: "runners" },
             (payload) => {
               if (payload.eventType === "DELETE" && payload.old) {
-                const id = String(payload.old.telegram_id);
-                runnersMap.delete(id);
-                if (markersMap.has(id)) {
-                  map.removeLayer(markersMap.get(id));
-                  markersMap.delete(id);
-                }
-                if (polylinesMap.has(id)) {
-                  map.removeLayer(polylinesMap.get(id));
-                  polylinesMap.delete(id);
-                }
-                renderDrawer();
+                removeRunnerCompletely(payload.old.telegram_id);
+                renderSheet();
                 return;
               }
 
@@ -1486,7 +1625,7 @@
 
               runnersMap.set(id, r);
               renderRunnerOnMap(r);
-              renderDrawer();
+              renderSheet();
             }
           )
           .on(
@@ -1514,7 +1653,7 @@
                 videographersMap.set(String(payload.new.telegram_id), payload.new);
               }
               renderAllVideographerMarkers();
-              renderDrawer();
+              renderSheet();
             }
           )
           .on(
@@ -1527,13 +1666,13 @@
                 vgSpotsMap.set(String(payload.new.id), payload.new);
               }
               renderAllVideographerMarkers();
-              renderDrawer();
+              renderSheet();
             }
           )
           .subscribe((status) => {
             if (status === "SUBSCRIBED") {
               connDot.classList.add("online");
-              connText.textContent = "Realtime aktif · @wans_visual";
+              connText.textContent = "Live · @wans_visual";
             } else {
               connDot.classList.remove("online");
               connText.textContent = "Menyambung ulang...";
@@ -1544,25 +1683,21 @@
           for (const r of runnersMap.values()) {
             renderRunnerOnMap(r);
           }
-          if (activeTab === "runners") renderDrawer();
+          if (sheetOpen && activeTab === "runners") renderSheet();
         }, 5000);
 
         setInterval(() => {
           loadAllData(supabaseClient);
-        }, 25000);
+        }, 15000);
 
       } catch (err) {
         connDot.classList.remove("online");
         connText.textContent = "Konfigurasi error";
-        document.getElementById("drawerBody").innerHTML = `
-          <div class="empty-state" style="color: #fca5a5;">
-            ${escapeHtml(err.message)}
-          </div>
-        `;
+        showToast(err.message, true);
       }
     }
 
-    syncDrawerUI();
+    syncSheetUI();
     init();
   </script>
 </body>
