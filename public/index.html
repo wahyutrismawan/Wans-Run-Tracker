@@ -1252,6 +1252,7 @@
           </button>
         </div>
         <div class="gate-foot-note">
+          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><br/>
           Belum punya PIN Videografer? Kirim <b>/start videografer</b> di Bot Telegram terlebih dahulu.
         </div>
       </div>
@@ -1456,8 +1457,29 @@
       return `/api/photo?file_id=${encodeURIComponent(fileId)}`;
     }
 
+    const MAX_INACTIVE_SEC = 3600; // 1 jam -> otomatis terhapus
+
+    function isRunnerExpired(r) {
+      if (!r || !r.updated_at) return false;
+      const ageSec = (Date.now() - new Date(r.updated_at).getTime()) / 1000;
+      return ageSec > MAX_INACTIVE_SEC;
+    }
+
+    let lastCleanupCallMs = 0;
+    async function triggerStaleCleanup(force = false) {
+      const now = Date.now();
+      if (!force && now - lastCleanupCallMs < 45000) return;
+      lastCleanupCallMs = now;
+      try {
+        await fetch("/api/cleanup", { method: "POST" });
+      } catch (e) {
+        // silent fail
+      }
+    }
+
     function isRunnerVisibleToViewer(r) {
       if (!r || !r.is_active) return false;
+      if (isRunnerExpired(r)) return false;
       if (VIEW_MODE === "vg") return true;
       if (VIEW_MODE === "runner") {
         if (VIEWER_UID && String(r.telegram_id) === VIEWER_UID) return true;
@@ -2619,18 +2641,28 @@
         }
       }
 
+      let foundExpired = false;
       if (!rErr && Array.isArray(runners)) {
-        const activeIds = new Set(runners.map((r) => String(r.telegram_id)));
+        const activeIds = new Set();
+        for (const r of runners) {
+          const id = String(r.telegram_id);
+          if (isRunnerExpired(r)) {
+            foundExpired = true;
+            removeRunnerCompletely(id);
+            continue;
+          }
+          activeIds.add(id);
+          runnersMap.set(id, r);
+          renderRunnerOnMap(r);
+        }
         for (const existingId of Array.from(runnersMap.keys())) {
           if (!activeIds.has(existingId)) {
             removeRunnerCompletely(existingId);
           }
         }
-        for (const r of runners) {
-          const id = String(r.telegram_id);
-          runnersMap.set(id, r);
-          renderRunnerOnMap(r);
-        }
+      }
+      if (foundExpired) {
+        triggerStaleCleanup(true);
       }
 
       if (!vErr && Array.isArray(vgs)) {
@@ -2707,6 +2739,7 @@
         }
 
         supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
+        triggerStaleCleanup(true);
         await loadAllData();
 
         supabaseClient
@@ -2793,14 +2826,27 @@
           });
 
         setInterval(() => {
-          for (const r of runnersMap.values()) {
-            renderRunnerOnMap(r);
+          let hasExpiredNow = false;
+          for (const [id, r] of Array.from(runnersMap.entries())) {
+            if (isRunnerExpired(r)) {
+              hasExpiredNow = true;
+              removeRunnerCompletely(id);
+            } else {
+              renderRunnerOnMap(r);
+            }
+          }
+          if (hasExpiredNow) {
+            triggerStaleCleanup(true);
+            syncDockLayout();
+            renderSheet();
+          } else if (sheetOpen) {
+            renderSheet();
           }
           renderAllVideographerMarkers();
-          if (sheetOpen) renderSheet();
         }, 5000);
 
         setInterval(() => {
+          triggerStaleCleanup(false);
           loadAllData();
         }, 20000);
 

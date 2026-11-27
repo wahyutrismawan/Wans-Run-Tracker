@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
+import { cleanupInactiveRunners } from "./cleanup.js";
 
 function haversineMeters(lat1, lon1, lat2, lon2) {
   const R = 6371000;
@@ -774,6 +775,8 @@ async function sendRunnerWelcome(supabase, chatId, telegramId, baseUrl) {
     isTracking
       ? "🟢 <b>Status: Sedang Live Tracking</b>"
       : "Lengkapi profil agar tim <b>@wans_visual</b> mudah mengenalimu di rute, lalu aktifkan Live Location.",
+    "",
+    "🔒 <b>Privasi Aman:</b> Live location kamu <b>hanya bisa dilihat oleh videografer (@wans_visual) dan teman di komunitas yang sama</b>, serta otomatis terhapus saat tracking berhenti atau tidak aktif lebih dari 1 jam. Jadi tidak perlu khawatir!",
     ...(profileLines.length ? ["", "<b>Profil kamu saat ini:</b>", ...profileLines] : []),
     readyHint,
     "",
@@ -1129,7 +1132,7 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     return res.status(200).json({
       status: "OK",
-      message: "Webhook Telegram Wans Run Tracker v5 aktif."
+      message: "Webhook Telegram Wans Run Tracker v6 aktif."
     });
   }
 
@@ -1154,6 +1157,11 @@ export default async function handler(req, res) {
   try {
     const update = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
     if (!update) return res.status(200).json({ ok: true });
+
+    // Otomatis hentikan & hapus pelari yang tidak aktif > 1 jam
+    await cleanupInactiveRunners(supabase).catch((e) =>
+      console.error("Background cleanup error:", e)
+    );
 
     // =========================================================================
     // 1. CALLBACK QUERY (TOMBOL INTERAKTIF)
@@ -1412,7 +1420,9 @@ export default async function handler(req, res) {
             "3. Pilih <b>Share My Live Location</b> <i>(jangan Send My Current Location)</i>",
             "4. Pilih durasi lari (misal <b>1 jam</b> atau <b>8 jam</b>), lalu tekan <b>Share</b>",
             "",
-            "Begitu dikirim, posisi, garis rute, dan <b>Average Pace</b> kamu langsung tampil di peta tracking!"
+            "Begitu dikirim, posisi, garis rute, dan <b>Average Pace</b> kamu langsung tampil di peta tracking!",
+            "",
+            "🔒 <b>Tenang, Live Location kamu aman!</b> Lokasi hanya dapat dilihat oleh <b>videografer</b> dan <b>teman di komunitas yang sama</b> (tidak terbuka ke publik), serta akan otomatis berhenti & terhapus jika kamu menekan Stop Tracking atau tidak aktif lebih dari 1 jam."
           ].join("\n"),
           getRunnerMenu(profile, Boolean(activeRunner?.is_active), baseUrl, telegramId)
         );
@@ -2380,6 +2390,8 @@ export default async function handler(req, res) {
           [
             `<b>🟢 Pelacakan dimulai untuk ${escapeHtml(runnerName)}${bibText}${commText}!</b>`,
             "Posisi, jarak, dan <b>Average Pace</b> kamu otomatis tampil di peta tracking.",
+            "",
+            "🔒 <i>Privasi aman — lokasi kamu hanya bisa dilihat oleh videografer & teman di komunitas yang sama, dan otomatis terhapus jika berhenti atau tidak aktif >1 jam.</i>",
             "",
             "Langsung klik tombol di bawah untuk melihat <b>posisi & info videografer</b> secara realtime di web (tanpa perlu pilih menu lagi):"
           ].join("\n"),
