@@ -1033,7 +1033,7 @@ async function handleStopRunnerTracking(supabase, telegramId, chatId, callbackQu
     ...(existing
       ? [
           `📏 Jarak tercatat: <b>${km} km</b>`,
-          `⏱️ Moving Time: <b>${movingTime}</b>`,
+          `⏱️ Time: <b>${movingTime}</b>`,
           `⚡ Average Pace: <b>${pace}</b>`,
           ""
         ]
@@ -1191,7 +1191,7 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     return res.status(200).json({
       status: "OK",
-      message: "Webhook Telegram Wans Run Tracker v7 aktif."
+      message: "Webhook Telegram Wans Run Tracker v8 aktif."
     });
   }
 

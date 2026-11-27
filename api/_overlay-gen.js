@@ -84,7 +84,7 @@ export function formatOverlayPace(secPerKm) {
  *  - Nama (Bold Uppercase)
  *  - No BIB - Komunitas (Bold Uppercase)
  *  - Label DISTANCE + Hero Jarak Lari KM (Light 300 ukuran ekstra besar)
- *  - MOVING TIME : 00:00:00 & AVG PACE : 0:00 /KM (Regular aligned colon)
+ *  - TIME : 00:00:00 & AVG PACE : 0:00 /KM (Regular aligned colon)
  *  - Result by Wans Run Tracker (Footer brand)
  */
 export async function generateRunOverlayPng({
@@ -104,7 +104,8 @@ export async function generateRunOverlayPng({
   const subParts = [];
   if (safeBib) subParts.push(`#${safeBib}`);
   if (safeComm) subParts.push(safeComm);
-  const subHeader = subParts.length > 0 ? subParts.join(" - ") : "INDIVIDUAL RUNNER";
+  const subHeader = subParts.length > 0 ? subParts.join(" - ") : "";
+  const hasSubHeader = Boolean(subHeader);
 
   const safeDist = cleanText(distanceKm, "0.00");
   const safeTime = cleanText(movingTime, "00:00:00");
@@ -141,11 +142,12 @@ export async function generateRunOverlayPng({
               flexDirection: "column"
             },
             children: [
-              // 1. NAMA (Bold Uppercase seperti HYDROPLUS MARATHON)
+              // 1. NAMA (Bold Uppercase; otomatis diturunkan saat No BIB & Komunitas kosong)
               {
                 type: "div",
                 props: {
                   style: {
+                    marginTop: hasSubHeader ? "0px" : "68px",
                     fontSize: `${nameFontSize}px`,
                     fontWeight: 700,
                     lineHeight: 1.15,
@@ -158,30 +160,34 @@ export async function generateRunOverlayPng({
                 }
               },
 
-              // 2. NO BIB - KOMUNITAS (Bold Uppercase seperti SUPER A6)
-              {
-                type: "div",
-                props: {
-                  style: {
-                    marginTop: "42px",
-                    fontSize: `${subFontSize}px`,
-                    fontWeight: 700,
-                    lineHeight: 1.15,
-                    letterSpacing: "0.02em",
-                    textShadow: shadowStyle,
-                    display: "flex",
-                    flexWrap: "wrap"
-                  },
-                  children: subHeader
-                }
-              },
+              // 2. NO BIB - KOMUNITAS (hanya ditampilkan jika minimal salah satunya diisi)
+              ...(hasSubHeader
+                ? [
+                    {
+                      type: "div",
+                      props: {
+                        style: {
+                          marginTop: "42px",
+                          fontSize: `${subFontSize}px`,
+                          fontWeight: 700,
+                          lineHeight: 1.15,
+                          letterSpacing: "0.02em",
+                          textShadow: shadowStyle,
+                          display: "flex",
+                          flexWrap: "wrap"
+                        },
+                        children: subHeader
+                      }
+                    }
+                  ]
+                : []),
 
               // 3. Label DISTANCE (Regular Uppercase seperti CHIP TIME)
               {
                 type: "div",
                 props: {
                   style: {
-                    marginTop: "74px",
+                    marginTop: hasSubHeader ? "74px" : "76px",
                     fontSize: "42px",
                     fontWeight: 400,
                     letterSpacing: "0.04em",
@@ -235,7 +241,7 @@ export async function generateRunOverlayPng({
                 }
               },
 
-              // 5 & 6. MOVING TIME & AVG PACE (Aligned Colon persis GUN TIME / OVERALL PLACE)
+              // 5 & 6. TIME & AVG PACE (Aligned Colon persis GUN TIME / OVERALL PLACE)
               {
                 type: "div",
                 props: {
@@ -262,8 +268,8 @@ export async function generateRunOverlayPng({
                           {
                             type: "div",
                             props: {
-                              style: { width: "360px", display: "flex" },
-                              children: "MOVING TIME"
+                              style: { width: "270px", display: "flex" },
+                              children: "TIME"
                             }
                           },
                           {
@@ -299,7 +305,7 @@ export async function generateRunOverlayPng({
                           {
                             type: "div",
                             props: {
-                              style: { width: "360px", display: "flex" },
+                              style: { width: "270px", display: "flex" },
                               children: "AVG PACE"
                             }
                           },

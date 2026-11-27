@@ -32,7 +32,7 @@ async function sendAutoStopNotification(runner) {
     "<b>⏱️ Tracking Dihentikan Otomatis (Tidak Aktif > 1 Jam)</b>",
     "",
     `📏 Jarak tercatat: <b>${km} km</b>`,
-    `⏱️ Moving Time: <b>${movingTime}</b>`,
+    `⏱️ Time: <b>${movingTime}</b>`,
     `⚡ Average Pace: <b>${pace}</b>`,
     "",
     "Karena tidak ada pembaruan lokasi selama lebih dari <b>1 jam</b>, data tracking kamu di website sudah <b>otomatis dihapus</b> demi privasi.",

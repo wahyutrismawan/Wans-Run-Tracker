@@ -423,12 +423,45 @@
       box-shadow: 0 0 8px var(--green);
     }
 
-    /* ==================== STANDBY TOGGLE (1-HANDED VIDEOGRAFER) ==================== */
-    .vg-standby-fab {
+    /* ==================== VIDEOGRAFER FAB STACK (1-HANDED) ==================== */
+    .vg-fab-stack {
       position: fixed;
       left: 12px;
       bottom: calc(82px + var(--safe-bottom));
       z-index: 1045;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      transition: opacity 0.2s ease;
+    }
+
+    .vg-fab-stack.hidden {
+      display: none;
+    }
+
+    .vg-add-spot-fab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.94), rgba(190, 18, 60, 0.94));
+      border: 1.5px solid rgba(253, 164, 175, 0.55);
+      color: #fff;
+      border-radius: 16px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 8px 22px rgba(190, 18, 60, 0.42);
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    .vg-add-spot-fab:active {
+      transform: scale(0.96);
+    }
+
+    .vg-standby-fab {
       display: inline-flex;
       align-items: center;
       gap: 8px;
@@ -446,6 +479,231 @@
     }
 
     .vg-standby-fab.hidden {
+      display: none;
+    }
+
+    /* Tombol Tambah & Hapus Titik Stay di dalam kartu Videografer */
+    .vg-add-spot-card-btn {
+      width: 100%;
+      margin-bottom: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1.5px dashed rgba(244, 63, 94, 0.6);
+      background: rgba(190, 18, 60, 0.2);
+      color: #fecdd3;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background 0.15s ease;
+    }
+
+    .vg-add-spot-card-btn:hover {
+      background: rgba(190, 18, 60, 0.34);
+    }
+
+    .spot-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .spot-del-btn {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      color: #fca5a5;
+      border-radius: 8px;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .spot-del-btn:hover {
+      background: rgba(239, 68, 68, 0.38);
+    }
+
+    /* Form Sheet Tambah Titik Stay */
+    .spot-form-body {
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+
+    .spot-pick-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .spot-pick-btn {
+      padding: 10px 10px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(56, 189, 248, 0.42);
+      background: rgba(14, 116, 144, 0.22);
+      color: #e0f2fe;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .spot-pick-btn:active {
+      transform: scale(0.97);
+    }
+
+    .spot-picked-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: rgba(20, 83, 45, 0.42);
+      border: 1px solid rgba(34, 197, 94, 0.5);
+      color: #bbf7d0;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .spot-picked-pill.hidden {
+      display: none;
+    }
+
+    .spot-clear-pin {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #e2e8f0;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .spot-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .spot-field-row {
+      display: grid;
+      grid-template-columns: 0.9fr 1.6fr;
+      gap: 8px;
+    }
+
+    .spot-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .spot-input {
+      width: 100%;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      border-radius: 11px;
+      padding: 10px 11px;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .spot-input:focus {
+      border-color: var(--rose);
+    }
+
+    .spot-form-actions {
+      display: grid;
+      grid-template-columns: 0.9fr 1.6fr;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    /* Mode Pilih Titik Pin Langsung di Tengah Peta (Crosshair) */
+    .pin-picker-crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -88%);
+      z-index: 1200;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .pin-picker-crosshair.hidden {
+      display: none;
+    }
+
+    .pin-picker-badge {
+      background: #be123c;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1.5px solid #fff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      margin-bottom: 4px;
+      white-space: nowrap;
+    }
+
+    .pin-picker-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      background: #e11d48;
+      border: 3px solid #fff;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pin-picker-dot::after {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #fff;
+    }
+
+    .pin-picker-bar {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(14px + var(--safe-bottom));
+      max-width: 460px;
+      margin: 0 auto;
+      z-index: 1250;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      border: 1.5px solid rgba(244, 63, 94, 0.55);
+      border-radius: 18px;
+      padding: 12px 14px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pin-picker-bar.hidden {
       display: none;
     }
 
@@ -1388,11 +1646,83 @@
   <!-- Toast Notifikasi -->
   <div class="toast hidden" id="toast"></div>
 
-  <!-- Tombol Quick Toggle Standby ON/OFF Khusus Videografer (Ramah 1 Tangan) -->
-  <button class="vg-standby-fab hidden" id="btnQuickStandby">
-    <span id="quickStandbyLabel">⚡ Standby: OFF</span>
-    <span class="switch-track"><span class="switch-thumb"></span></span>
-  </button>
+  <!-- Tombol Cepat Khusus Videografer (Ramah 1 Tangan): + Titik Stay & Standby ON/OFF -->
+  <div class="vg-fab-stack hidden" id="vgFabStack">
+    <button class="vg-add-spot-fab" id="btnQuickAddSpot">
+      <span>📍</span>
+      <span>+ Titik Stay</span>
+    </button>
+    <button class="vg-standby-fab" id="btnQuickStandby">
+      <span id="quickStandbyLabel">⚡ Standby: OFF</span>
+      <span class="switch-track"><span class="switch-thumb"></span></span>
+    </button>
+  </div>
+
+  <!-- Mode Crosshair Pilih Titik Langsung di Peta -->
+  <div class="pin-picker-crosshair hidden" id="pinPickerCrosshair">
+    <div class="pin-picker-badge">Geser peta ke titik stay</div>
+    <div class="pin-picker-dot"></div>
+  </div>
+
+  <div class="pin-picker-bar hidden" id="pinPickerBar">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <div style="font-size:13px;font-weight:800;">📍 Pilih Posisi Titik Stay</div>
+      <div id="pinPickerCoords" style="font-size:11px;color:#94a3b8;font-variant-numeric:tabular-nums;">-</div>
+    </div>
+    <div class="spot-form-actions">
+      <button class="btn-secondary" id="btnCancelPinPicker">Batal</button>
+      <button class="btn-primary-vg" id="btnConfirmPinPicker">✅ Gunakan Titik Ini</button>
+    </div>
+  </div>
+
+  <!-- Form Bottom Sheet Tambah Titik Stay (Khusus Mode Videografer) -->
+  <aside class="bottom-sheet hidden" id="addSpotSheet">
+    <div class="sheet-handle-bar"></div>
+    <div class="sheet-header">
+      <div>
+        <div class="sheet-title">📍 Tambah Titik Stay</div>
+        <div class="sheet-sub">Pilih lokasi di peta, GPS, atau tempel link Google Maps</div>
+      </div>
+      <button class="close-btn" id="btnCloseAddSpot" title="Tutup form">✕</button>
+    </div>
+    <div class="spot-form-body">
+      <div class="spot-pick-row">
+        <button class="spot-pick-btn" id="btnPickOnMap" type="button">🗺️ Pilih di Peta</button>
+        <button class="spot-pick-btn" id="btnPickMyGps" type="button">🧭 Lokasi Saya</button>
+      </div>
+
+      <div class="spot-picked-pill hidden" id="spotPickedPill">
+        <span id="spotPickedText">✅ Pin dipilih</span>
+        <button class="spot-clear-pin" id="btnClearPickedPin" type="button">Ganti</button>
+      </div>
+
+      <div class="spot-field">
+        <label class="spot-label" for="inputSpotGmaps">Atau Tempel Share Link Google Maps / Koordinat</label>
+        <input
+          class="spot-input"
+          id="inputSpotGmaps"
+          type="text"
+          placeholder="https://maps.app.goo.gl/... atau -6.2088, 106.8456"
+        />
+      </div>
+
+      <div class="spot-field-row">
+        <div class="spot-field">
+          <label class="spot-label" for="inputSpotKm">KM (Opsional)</label>
+          <input class="spot-input" id="inputSpotKm" type="text" placeholder="mis. KM 5" />
+        </div>
+        <div class="spot-field">
+          <label class="spot-label" for="inputSpotName">Nama Lokasi / Spot</label>
+          <input class="spot-input" id="inputSpotName" type="text" placeholder="mis. Bundaran HI" />
+        </div>
+      </div>
+
+      <div class="spot-form-actions">
+        <button class="btn-secondary" id="btnCancelAddSpot" type="button">Batal</button>
+        <button class="btn-primary-vg" id="btnSubmitAddSpot" type="button">📍 Simpan Titik Stay</button>
+      </div>
+    </div>
+  </aside>
 
   <!-- Tombol Zoom kanan bawah (Mode 1 Tangan) -->
   <div class="zoom-fab-stack" id="zoomStack">
@@ -1752,9 +2082,27 @@
     const btnDockRunners = document.getElementById("btnDockRunners");
     const btnDockVg = document.getElementById("btnDockVg");
     const zoomStackEl = document.getElementById("zoomStack");
+    const vgFabStackEl = document.getElementById("vgFabStack");
+    const btnQuickAddSpot = document.getElementById("btnQuickAddSpot");
     const btnQuickStandby = document.getElementById("btnQuickStandby");
     const quickStandbyLabel = document.getElementById("quickStandbyLabel");
     const btnHomeOrLogout = document.getElementById("btnHomeOrLogout");
+
+    const addSpotSheetEl = document.getElementById("addSpotSheet");
+    const pinPickerCrosshairEl = document.getElementById("pinPickerCrosshair");
+    const pinPickerBarEl = document.getElementById("pinPickerBar");
+    const pinPickerCoordsEl = document.getElementById("pinPickerCoords");
+    const spotPickedPillEl = document.getElementById("spotPickedPill");
+    const spotPickedTextEl = document.getElementById("spotPickedText");
+    const inputSpotGmapsEl = document.getElementById("inputSpotGmaps");
+    const inputSpotKmEl = document.getElementById("inputSpotKm");
+    const inputSpotNameEl = document.getElementById("inputSpotName");
+    const btnSubmitAddSpotEl = document.getElementById("btnSubmitAddSpot");
+
+    let addSpotOpen = false;
+    let pinPickerActive = false;
+    let pickedSpotLat = null;
+    let pickedSpotLng = null;
 
     // ==================== PIN KEYPAD LOGIC ====================
     let enteredPin = "";
@@ -1937,6 +2285,7 @@
         CURRENT_VG_ID = null;
         VIEW_MODE = "landing";
         sheetOpen = false;
+        closeAddSpotAll();
         refreshAllVisualsAfterModeChange();
         openLandingChoice();
         showToast("Berhasil keluar dari Mode Videografer.");
@@ -1971,17 +2320,236 @@
 
     function syncQuickStandbyButton() {
       if (VIEW_MODE !== "vg" || !VG_TOKEN) {
-        btnQuickStandby.classList.add("hidden");
+        vgFabStackEl.classList.add("hidden");
         return;
       }
       const myVg = getMyVideographerRow();
       const isOn = Boolean(myVg?.is_standby);
-      btnQuickStandby.classList.remove("hidden");
+      vgFabStackEl.classList.remove("hidden");
       btnQuickStandby.classList.toggle("on", isOn);
       quickStandbyLabel.textContent = isOn ? "⚡ Standby: ON" : "⚡ Standby: OFF";
-      btnQuickStandby.style.opacity = sheetOpen ? "0" : "1";
-      btnQuickStandby.style.pointerEvents = sheetOpen ? "none" : "auto";
+      const hideOverlayFabs = sheetOpen || addSpotOpen || pinPickerActive;
+      vgFabStackEl.style.opacity = hideOverlayFabs ? "0" : "1";
+      vgFabStackEl.style.pointerEvents = hideOverlayFabs ? "none" : "auto";
     }
+
+    // ==================== TAMBAH & HAPUS TITIK STAY LANGSUNG DI WEB ====================
+    function syncPickedPinUI() {
+      if (pickedSpotLat != null && pickedSpotLng != null) {
+        spotPickedTextEl.textContent = `✅ Pin: ${pickedSpotLat.toFixed(5)}, ${pickedSpotLng.toFixed(5)}`;
+        spotPickedPillEl.classList.remove("hidden");
+      } else {
+        spotPickedPillEl.classList.add("hidden");
+      }
+    }
+
+    function syncAddSpotOverlays() {
+      addSpotSheetEl.classList.toggle("hidden", !addSpotOpen);
+      pinPickerCrosshairEl.classList.toggle("hidden", !pinPickerActive);
+      pinPickerBarEl.classList.toggle("hidden", !pinPickerActive);
+      bottomDockEl.style.display = pinPickerActive ? "none" : "";
+
+      const hideZoom = sheetOpen || addSpotOpen;
+      zoomStackEl.style.opacity = hideZoom ? "0" : "1";
+      zoomStackEl.style.pointerEvents = hideZoom ? "none" : "auto";
+      syncQuickStandbyButton();
+    }
+
+    window.openAddSpotModal = function (resetFields = true) {
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) {
+        showToast("Silakan login sebagai Videografer terlebih dahulu.", true);
+        return;
+      }
+      if (resetFields) {
+        pickedSpotLat = null;
+        pickedSpotLng = null;
+        inputSpotGmapsEl.value = "";
+        inputSpotKmEl.value = "";
+        inputSpotNameEl.value = "";
+      }
+      sheetOpen = false;
+      pinPickerActive = false;
+      addSpotOpen = true;
+      syncPickedPinUI();
+      syncSheetUI();
+      syncAddSpotOverlays();
+    };
+
+    function closeAddSpotAll() {
+      addSpotOpen = false;
+      pinPickerActive = false;
+      syncAddSpotOverlays();
+    }
+
+    function startMapPinPicker() {
+      addSpotOpen = false;
+      sheetOpen = false;
+      pinPickerActive = true;
+      syncSheetUI();
+      syncAddSpotOverlays();
+      const c = map.getCenter();
+      pinPickerCoordsEl.textContent = `${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}`;
+    }
+
+    map.on("move", () => {
+      if (!pinPickerActive) return;
+      const c = map.getCenter();
+      pinPickerCoordsEl.textContent = `${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}`;
+    });
+
+    btnQuickAddSpot.addEventListener("click", () => window.openAddSpotModal(true));
+    document.getElementById("btnCloseAddSpot").addEventListener("click", closeAddSpotAll);
+    document.getElementById("btnCancelAddSpot").addEventListener("click", closeAddSpotAll);
+    document.getElementById("btnPickOnMap").addEventListener("click", startMapPinPicker);
+
+    document.getElementById("btnCancelPinPicker").addEventListener("click", () => {
+      pinPickerActive = false;
+      addSpotOpen = true;
+      syncAddSpotOverlays();
+    });
+
+    document.getElementById("btnConfirmPinPicker").addEventListener("click", () => {
+      const c = map.getCenter();
+      pickedSpotLat = Number(c.lat.toFixed(6));
+      pickedSpotLng = Number(c.lng.toFixed(6));
+      inputSpotGmapsEl.value = "";
+      pinPickerActive = false;
+      addSpotOpen = true;
+      syncPickedPinUI();
+      syncAddSpotOverlays();
+      showToast("📍 Titik peta dipilih. Isi KM / Nama Lokasi lalu simpan.");
+    });
+
+    document.getElementById("btnClearPickedPin").addEventListener("click", () => {
+      pickedSpotLat = null;
+      pickedSpotLng = null;
+      syncPickedPinUI();
+    });
+
+    inputSpotGmapsEl.addEventListener("input", () => {
+      if (inputSpotGmapsEl.value.trim()) {
+        pickedSpotLat = null;
+        pickedSpotLng = null;
+        syncPickedPinUI();
+      }
+    });
+
+    document.getElementById("btnPickMyGps").addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        showToast("Browser tidak mendukung GPS. Gunakan Pilih di Peta atau Link Gmaps.", true);
+        return;
+      }
+      const btn = document.getElementById("btnPickMyGps");
+      btn.textContent = "🧭 Mencari GPS...";
+      btn.disabled = true;
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          btn.textContent = "🧭 Lokasi Saya";
+          btn.disabled = false;
+          pickedSpotLat = Number(pos.coords.latitude.toFixed(6));
+          pickedSpotLng = Number(pos.coords.longitude.toFixed(6));
+          inputSpotGmapsEl.value = "";
+          syncPickedPinUI();
+          map.flyTo([pickedSpotLat, pickedSpotLng], Math.max(map.getZoom(), 16), { duration: 0.6 });
+          showToast("✅ Lokasi GPS kamu berhasil diambil!");
+        },
+        (err) => {
+          btn.textContent = "🧭 Lokasi Saya";
+          btn.disabled = false;
+          showToast("Gagal mengambil GPS. Pastikan izin lokasi aktif atau gunakan Pilih di Peta.", true);
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    });
+
+    btnSubmitAddSpotEl.addEventListener("click", async () => {
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+
+      const gmapsInput = inputSpotGmapsEl.value.trim();
+      const kmVal = inputSpotKmEl.value.trim();
+      const nameVal = inputSpotNameEl.value.trim();
+
+      if (pickedSpotLat == null && !gmapsInput) {
+        showToast("Pilih titik di peta, gunakan Lokasi Saya, atau tempel link Google Maps dulu.", true);
+        return;
+      }
+
+      btnSubmitAddSpotEl.disabled = true;
+      btnSubmitAddSpotEl.textContent = "Menyimpan...";
+
+      try {
+        const res = await fetch("/api/vg-spots", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token: VG_TOKEN,
+            lat: pickedSpotLat,
+            lng: pickedSpotLng,
+            gmaps_input: gmapsInput,
+            km: kmVal,
+            place_name: nameVal
+          })
+        });
+        const json = await res.json().catch(() => ({}));
+
+        if (!res.ok || !json.ok || !json.spot) {
+          throw new Error(json.detail || json.error || `HTTP ${res.status}`);
+        }
+
+        const sp = json.spot;
+        vgSpotsMap.set(String(sp.id), sp);
+        closeAddSpotAll();
+        renderAllVideographerMarkers();
+        renderSheet();
+        map.flyTo([sp.lat, sp.lng], Math.max(map.getZoom(), 16), { duration: 0.6 });
+        const marker = vgSpotMarkersMap.get(String(sp.id));
+        if (marker) marker.openPopup();
+        showToast(`✅ Titik stay "${sp.label}" berhasil ditambahkan!`);
+      } catch (err) {
+        showToast(`Gagal menambah titik: ${err.message}`, true);
+      } finally {
+        btnSubmitAddSpotEl.disabled = false;
+        btnSubmitAddSpotEl.textContent = "📍 Simpan Titik Stay";
+      }
+    });
+
+    window.deleteVgSpot = async function (spotId, event) {
+      if (event) event.stopPropagation();
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+
+      const idKey = String(spotId);
+      const sp = vgSpotsMap.get(idKey);
+      const spotLabel = sp?.label || "titik stay ini";
+
+      if (!window.confirm(`Hapus titik stay "${spotLabel}" dari peta?`)) {
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/vg-spots", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "delete",
+            token: VG_TOKEN,
+            spot_id: Number(idKey)
+          })
+        });
+        const json = await res.json().catch(() => ({}));
+
+        if (!res.ok || !json.ok) {
+          throw new Error(json.detail || json.error || `HTTP ${res.status}`);
+        }
+
+        vgSpotsMap.delete(idKey);
+        renderAllVideographerMarkers();
+        renderSheet();
+        showToast(`🗑️ Titik stay "${spotLabel}" dihapus.`);
+      } catch (err) {
+        showToast(`Gagal menghapus titik: ${err.message}`, true);
+      }
+    };
 
     window.toggleVgStandby = async function (event) {
       if (event) event.stopPropagation();
@@ -2092,22 +2660,28 @@
     }
 
     btnDockRunners.addEventListener("click", () => {
+      addSpotOpen = false;
+      pinPickerActive = false;
       if (sheetOpen && activeTab === "runners") {
         sheetOpen = false;
       } else {
         activeTab = "runners";
         sheetOpen = true;
       }
+      syncAddSpotOverlays();
       syncSheetUI();
     });
 
     btnDockVg.addEventListener("click", () => {
+      addSpotOpen = false;
+      pinPickerActive = false;
       if (sheetOpen && activeTab === "videographer") {
         sheetOpen = false;
       } else {
         activeTab = "videographer";
         sheetOpen = true;
       }
+      syncAddSpotOverlays();
       syncSheetUI();
     });
 
@@ -2356,6 +2930,18 @@
             <div style="margin-bottom:8px;">👕 <b>Ciri Outfit:</b> ${escapeHtml(vgOutfit)}</div>
           `;
 
+        const isOwnSpot = VIEW_MODE === "vg" && CURRENT_VG_ID && String(sp.telegram_id) === CURRENT_VG_ID;
+        const deleteSpotPopupBtn = isOwnSpot
+          ? `
+            <button
+              onclick="deleteVgSpot('${sp.id}', event)"
+              style="width:100%;margin-top:6px;padding:7px 10px;border-radius:8px;border:1px solid rgba(248,113,113,0.45);background:rgba(239,68,68,0.2);color:#fecaca;font-weight:700;cursor:pointer;"
+            >
+              🗑️ Hapus Titik Stay
+            </button>
+          `
+          : "";
+
         const popupHtml = `
           <div class="popup-box">
             <div style="font-weight:700;font-size:14px;color:${isGrey ? "#cbd5e1" : "#fda4af"};margin-bottom:4px;">
@@ -2365,6 +2951,7 @@
             <a href="${mapsUrl}" target="_blank" rel="noopener" style="display:block;text-align:center;padding:7px 10px;border-radius:8px;background:${isGrey ? "#475569" : "#e11d48"};color:#fff;font-weight:700;text-decoration:none;">
               Buka di Google Maps ↗
             </a>
+            ${deleteSpotPopupBtn}
           </div>
         `;
 
@@ -2541,13 +3128,19 @@
             const spotsHtml = mySpots
               .map((sp) => {
                 const gmaps = `https://www.google.com/maps?q=${sp.lat},${sp.lng}`;
+                const delBtn = isOwnVg
+                  ? `<button class="spot-del-btn" title="Hapus titik stay" onclick="deleteVgSpot('${sp.id}', event)">🗑️</button>`
+                  : "";
                 return `
                   <div class="spot-item" onclick="focusSpot(${sp.lat}, ${sp.lng}, '${sp.id}')">
-                    <div>
+                    <div style="min-width:0;flex:1;">
                       <div class="spot-name">📍 ${escapeHtml(sp.label)}</div>
                       <div class="spot-coords">${sp.lat.toFixed(5)}, ${sp.lng.toFixed(5)}</div>
                     </div>
-                    <a class="gmaps-link" href="${gmaps}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Maps ↗</a>
+                    <div class="spot-actions">
+                      <a class="gmaps-link" href="${gmaps}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Maps ↗</a>
+                      ${delBtn}
+                    </div>
                   </div>
                 `;
               })
@@ -2597,6 +3190,10 @@
                 <button class="vg-standby-card-btn ${isStb ? "on" : ""}" onclick="toggleVgStandby(event)">
                   <span>⚡ Status Standby Kamu: <b>${isStb ? "ON" : "OFF"}</b></span>
                   <span>${isStb ? "Ketuk Matikan" : "Ketuk Aktifkan"}</span>
+                </button>
+                <button class="vg-add-spot-card-btn" onclick="openAddSpotModal(true)">
+                  <span>📍</span>
+                  <span>+ Tambah Titik Stay Baru</span>
                 </button>
               `
               : "";
