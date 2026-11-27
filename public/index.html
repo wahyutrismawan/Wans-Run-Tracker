@@ -18,6 +18,7 @@
       --green: #22c55e;
       --amber: #f59e0b;
       --rose: #f43f5e;
+      --grey: #64748b;
       --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
@@ -48,17 +49,300 @@
       filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
     }
 
-    /* Status badge tipis di atas agar peta tetap luas */
-    .top-status-pill {
+    /* ==================== LANDING PAGE & PIN LOGIN ==================== */
+    .gate-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2500;
+      background: radial-gradient(circle at top, rgba(30, 41, 59, 0.94), rgba(2, 6, 23, 0.98));
+      backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 20px 16px calc(24px + var(--safe-bottom));
+      transition: opacity 0.22s ease;
+    }
+
+    .gate-overlay.hidden {
+      display: none;
+    }
+
+    .gate-box {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      border-radius: 24px;
+      padding: 24px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .gate-brand {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .gate-logo {
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #0ea5e9, #f43f5e);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      margin-bottom: 12px;
+      box-shadow: 0 10px 24px rgba(14, 165, 233, 0.35);
+    }
+
+    .gate-title {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .gate-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 5px;
+      line-height: 1.45;
+    }
+
+    .gate-menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .gate-card-btn {
+      width: 100%;
+      text-align: left;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1.5px solid rgba(148, 163, 184, 0.24);
+      border-radius: 18px;
+      padding: 16px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: all 0.16s ease;
+    }
+
+    .gate-card-btn:hover {
+      background: rgba(51, 65, 85, 0.95);
+    }
+
+    .gate-card-btn:active {
+      transform: scale(0.98);
+    }
+
+    .gate-card-btn.runner-opt {
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .gate-card-btn.vg-opt {
+      border-color: rgba(244, 63, 94, 0.45);
+    }
+
+    .gate-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+
+    .runner-opt .gate-icon {
+      background: rgba(56, 189, 248, 0.18);
+    }
+
+    .vg-opt .gate-icon {
+      background: rgba(244, 63, 94, 0.18);
+    }
+
+    .gate-card-title {
+      font-size: 16px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .gate-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .gate-pill.free {
+      background: rgba(34, 197, 94, 0.2);
+      color: #4ade80;
+    }
+
+    .gate-pill.lock {
+      background: rgba(244, 63, 94, 0.2);
+      color: #fda4af;
+    }
+
+    .gate-card-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    /* PIN Login Panel */
+    .pin-view.hidden, .choice-view.hidden {
+      display: none;
+    }
+
+    .pin-dots {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin: 16px 0 14px;
+    }
+
+    .pin-slot {
+      height: 50px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1.5px solid rgba(148, 163, 184, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .pin-slot.filled {
+      border-color: var(--rose);
+      background: rgba(190, 18, 60, 0.2);
+    }
+
+    .pin-error {
+      color: #fda4af;
+      font-size: 12px;
+      text-align: center;
+      min-height: 18px;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    .keypad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .key-btn {
+      height: 50px;
+      border-radius: 14px;
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: var(--text);
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .key-btn:active {
+      background: rgba(71, 85, 105, 0.95);
+      transform: scale(0.96);
+    }
+
+    .key-btn.key-sub {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .pin-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 8px;
+    }
+
+    .btn-secondary {
+      height: 46px;
+      border-radius: 13px;
+      background: rgba(51, 65, 85, 0.85);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary-vg {
+      height: 46px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #e11d48, #be123c);
+      border: none;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-primary-vg:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .gate-foot-note {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* ==================== TOP BAR ==================== */
+    .top-bar {
       position: fixed;
       top: 12px;
-      left: 50%;
-      transform: translateX(-50%);
+      left: 12px;
+      right: 12px;
       z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .top-btn {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+    }
+
+    .top-status-pill {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      background: rgba(15, 23, 42, 0.86);
+      background: rgba(15, 23, 42, 0.88);
       backdrop-filter: blur(10px);
       border: 1px solid var(--border);
       border-radius: 999px;
@@ -66,9 +350,11 @@
       font-size: 12px;
       font-weight: 600;
       color: var(--text);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-      pointer-events: none;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 72vw;
     }
 
     .conn-dot {
@@ -85,7 +371,69 @@
       box-shadow: 0 0 8px var(--green);
     }
 
-    /* Tombol Zoom mengambang di sisi kanan bawah (mudah dijangkau ibu jari) */
+    /* ==================== STANDBY TOGGLE (1-HANDED VIDEOGRAFER) ==================== */
+    .vg-standby-fab {
+      position: fixed;
+      left: 12px;
+      bottom: calc(82px + var(--safe-bottom));
+      z-index: 1045;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      border-radius: 16px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+      transition: all 0.2s ease;
+    }
+
+    .vg-standby-fab.hidden {
+      display: none;
+    }
+
+    .vg-standby-fab.on {
+      background: rgba(20, 83, 45, 0.92);
+      border-color: #22c55e;
+      color: #dcfce7;
+      box-shadow: 0 8px 24px rgba(34, 197, 94, 0.35);
+    }
+
+    .switch-track {
+      width: 36px;
+      height: 20px;
+      border-radius: 999px;
+      background: rgba(100, 116, 139, 0.6);
+      position: relative;
+      transition: background 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .vg-standby-fab.on .switch-track {
+      background: #22c55e;
+    }
+
+    .switch-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.2s ease;
+    }
+
+    .vg-standby-fab.on .switch-thumb {
+      transform: translateX(16px);
+    }
+
+    /* Tombol Zoom kanan bawah (ramah 1 tangan) */
     .zoom-fab-stack {
       position: fixed;
       right: 12px;
@@ -118,7 +466,7 @@
       transform: scale(0.94);
     }
 
-    /* Bottom Sheet Drawer (Muncul tepat di atas Bottom Dock) */
+    /* ==================== BOTTOM SHEET ==================== */
     .bottom-sheet {
       position: fixed;
       left: 12px;
@@ -126,7 +474,7 @@
       bottom: calc(80px + var(--safe-bottom));
       max-width: 460px;
       margin: 0 auto;
-      max-height: 58vh;
+      max-height: 60vh;
       background: var(--panel);
       backdrop-filter: blur(16px);
       border: 1px solid var(--border);
@@ -188,7 +536,6 @@
       justify-content: center;
     }
 
-    /* Filter Bar di dalam Bottom Sheet */
     .filter-bar {
       padding: 8px 12px;
       border-bottom: 1px solid var(--border);
@@ -237,7 +584,7 @@
       overscroll-behavior: contain;
     }
 
-    /* Bottom Navigation Dock (Prioritas Mode 1 Tangan) */
+    /* Bottom Navigation Dock */
     .bottom-dock {
       position: fixed;
       left: 12px;
@@ -257,6 +604,10 @@
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
     }
 
+    .bottom-dock.cols-3 {
+      grid-template-columns: 1.5fr 1fr 1fr;
+    }
+
     .dock-btn {
       background: rgba(30, 41, 59, 0.65);
       color: var(--text);
@@ -271,6 +622,10 @@
       cursor: pointer;
       transition: all 0.15s ease;
       min-height: 52px;
+    }
+
+    .dock-btn.hidden-btn {
+      display: none;
     }
 
     .dock-btn:active {
@@ -324,7 +679,7 @@
       border-radius: 14px;
       padding: 12px;
       cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
+      transition: background 0.15s, border-color 0.15s, filter 0.2s, opacity 0.2s;
     }
 
     .runner-card:hover {
@@ -339,6 +694,18 @@
     .runner-card.is-met {
       background: rgba(20, 83, 45, 0.3);
       border-color: rgba(34, 197, 94, 0.45);
+    }
+
+    .runner-card.is-offline-grey {
+      background: rgba(51, 65, 85, 0.48);
+      border-color: rgba(148, 163, 184, 0.28);
+      filter: grayscale(100%);
+      opacity: 0.68;
+    }
+
+    .runner-card.is-offline-grey .runner-name,
+    .runner-card.is-offline-grey .stat-value {
+      color: #cbd5e1;
     }
 
     .runner-top {
@@ -357,7 +724,6 @@
       flex: 1;
     }
 
-    /* Kotak Centang besar ramah ibu jari */
     .met-check {
       width: 28px;
       height: 28px;
@@ -432,6 +798,11 @@
       color: #7dd3fc;
     }
 
+    .meta-tag.comm {
+      background: rgba(168, 85, 247, 0.22);
+      color: #d8b4fe;
+    }
+
     .meta-tag.met-badge {
       background: rgba(34, 197, 94, 0.24);
       color: #4ade80;
@@ -458,10 +829,10 @@
       border: 1px solid rgba(245, 158, 11, 0.35);
     }
 
-    .status-reg {
-      background: rgba(139, 92, 246, 0.22);
-      color: #c4b5fd;
-      border: 1px solid rgba(139, 92, 246, 0.38);
+    .status-offline {
+      background: rgba(100, 116, 139, 0.35);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.4);
     }
 
     .outfit-box {
@@ -549,13 +920,46 @@
     .vg-header {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 8px;
       margin-bottom: 8px;
+      flex-wrap: wrap;
     }
 
     .vg-title {
       font-size: 14px;
       font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .vg-badges {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .vg-standby-card-btn {
+      width: 100%;
+      margin-bottom: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .vg-standby-card-btn.on {
+      background: rgba(20, 83, 45, 0.45);
+      border-color: #22c55e;
+      color: #86efac;
     }
 
     .vg-photo-large {
@@ -585,6 +989,11 @@
       border-radius: 10px;
       padding: 9px 10px;
       cursor: pointer;
+    }
+
+    .spot-item.live-spot {
+      border-color: rgba(34, 197, 94, 0.5);
+      background: rgba(20, 83, 45, 0.28);
     }
 
     .spot-name {
@@ -648,6 +1057,12 @@
       100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
     }
 
+    @keyframes vgPulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.8); }
+      70% { box-shadow: 0 0 0 14px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+
     .vg-marker-wrap {
       display: flex;
       flex-direction: column;
@@ -667,6 +1082,10 @@
       margin-bottom: 3px;
     }
 
+    .vg-marker-label.live-vg-lbl {
+      background: #15803d;
+    }
+
     .vg-marker-pin {
       width: 28px;
       height: 28px;
@@ -678,6 +1097,11 @@
       justify-content: center;
       font-size: 13px;
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .vg-marker-pin.vg-live-pulse {
+      background: #16a34a;
+      animation: vgPulseRing 1.8s infinite;
     }
 
     /* Popup Leaflet */
@@ -707,14 +1131,14 @@
       cursor: zoom-in;
     }
 
-    /* Toast notifikasi ringan */
+    /* Toast */
     .toast {
       position: fixed;
-      top: 54px;
+      top: 56px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 1500;
-      background: rgba(15, 23, 42, 0.95);
+      z-index: 2600;
+      background: rgba(15, 23, 42, 0.96);
       border: 1px solid var(--border);
       color: var(--text);
       padding: 8px 14px;
@@ -737,11 +1161,11 @@
       color: #fecdd3;
     }
 
-    /* Lightbox Foto */
+    /* Lightbox */
     .lightbox {
       position: fixed;
       inset: 0;
-      z-index: 2000;
+      z-index: 2800;
       background: rgba(2, 6, 23, 0.92);
       display: flex;
       align-items: center;
@@ -781,7 +1205,6 @@
       cursor: pointer;
     }
 
-    /* Atribut Leaflet naik sedikit agar tidak tertutup bottom dock */
     .leaflet-bottom.leaflet-right {
       display: none;
     }
@@ -790,28 +1213,118 @@
 <body>
   <div id="map"></div>
 
-  <!-- Status koneksi ringkas di atas -->
-  <div class="top-status-pill">
-    <span class="conn-dot" id="connDot"></span>
-    <span id="connText">Menghubungkan...</span>
+  <!-- LANDING PAGE & LOGIN PIN 6 DIGIT (Muncul saat buka domain langsung bukan dari Telegram) -->
+  <div class="gate-overlay hidden" id="gateOverlay">
+    <div class="gate-box">
+      <div class="gate-brand">
+        <div class="gate-logo">🏃</div>
+        <div class="gate-title">Wans Run Tracker</div>
+        <div class="gate-sub">Live tracking pelari & posisi videografer <b>@wans_visual</b></div>
+      </div>
+
+      <!-- Pilihan 2 Menu Utama -->
+      <div class="choice-view" id="gateChoiceView">
+        <div class="gate-menu-list">
+          <button class="gate-card-btn runner-opt" id="btnChooseRunner">
+            <div class="gate-icon">🏃</div>
+            <div>
+              <div class="gate-card-title">
+                <span>Runners</span>
+                <span class="gate-pill free">Tanpa Login</span>
+              </div>
+              <div class="gate-card-desc">
+                Lihat posisi live videografer, titik stay, ciri outfit, dan status standby secara realtime.
+              </div>
+            </div>
+          </button>
+
+          <button class="gate-card-btn vg-opt" id="btnChooseVg">
+            <div class="gate-icon">🎥</div>
+            <div>
+              <div class="gate-card-title">
+                <span>Videografer</span>
+                <span class="gate-pill lock">Login PIN 6 Digit</span>
+              </div>
+              <div class="gate-card-desc">
+                Pantau seluruh pelari, foto outfit, checklist bertemu, dan kontrol status Standby ON/OFF.
+              </div>
+            </div>
+          </button>
+        </div>
+        <div class="gate-foot-note">
+          Belum punya PIN Videografer? Kirim <b>/start videografer</b> di Bot Telegram terlebih dahulu.
+        </div>
+      </div>
+
+      <!-- Form Login PIN 6 Digit Videografer -->
+      <div class="pin-view hidden" id="gatePinView">
+        <div style="text-align:center;font-size:14px;font-weight:700;">🔐 Masukkan 6 Digit PIN Videografer</div>
+        <div class="pin-dots" id="pinSlots">
+          <div class="pin-slot"></div>
+          <div class="pin-slot"></div>
+          <div class="pin-slot"></div>
+          <div class="pin-slot"></div>
+          <div class="pin-slot"></div>
+          <div class="pin-slot"></div>
+        </div>
+        <div class="pin-error" id="pinError"></div>
+
+        <!-- Keypad ramah 1 tangan -->
+        <div class="keypad-grid" id="pinKeypad">
+          <button class="key-btn" data-key="1">1</button>
+          <button class="key-btn" data-key="2">2</button>
+          <button class="key-btn" data-key="3">3</button>
+          <button class="key-btn" data-key="4">4</button>
+          <button class="key-btn" data-key="5">5</button>
+          <button class="key-btn" data-key="6">6</button>
+          <button class="key-btn" data-key="7">7</button>
+          <button class="key-btn" data-key="8">8</button>
+          <button class="key-btn" data-key="9">9</button>
+          <button class="key-btn key-sub" data-key="clear">Hapus</button>
+          <button class="key-btn" data-key="0">0</button>
+          <button class="key-btn key-sub" data-key="back">⌫</button>
+        </div>
+
+        <div class="pin-actions">
+          <button class="btn-secondary" id="btnPinBack">← Kembali</button>
+          <button class="btn-primary-vg" id="btnPinSubmit" disabled>Masuk Videografer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Status Bar -->
+  <div class="top-bar">
+    <button class="top-btn" id="btnHomeOrLogout">🏠 Menu</button>
+    <div class="top-status-pill">
+      <span class="conn-dot" id="connDot"></span>
+      <span id="connText">Menghubungkan...</span>
+    </div>
+    <div style="width:52px;"></div>
   </div>
 
   <!-- Toast Notifikasi -->
   <div class="toast hidden" id="toast"></div>
 
-  <!-- Tombol Zoom di sisi kanan bawah (Mode 1 Tangan) -->
+  <!-- Tombol Quick Toggle Standby ON/OFF Khusus Videografer (Ramah 1 Tangan) -->
+  <button class="vg-standby-fab hidden" id="btnQuickStandby">
+    <span id="quickStandbyLabel">⚡ Standby: OFF</span>
+    <span class="switch-track"><span class="switch-thumb"></span></span>
+  </button>
+
+  <!-- Tombol Zoom kanan bawah (Mode 1 Tangan) -->
   <div class="zoom-fab-stack" id="zoomStack">
     <button class="zoom-fab" id="btnZoomIn" title="Perbesar">+</button>
     <button class="zoom-fab" id="btnZoomOut" title="Perkecil">−</button>
   </div>
 
-  <!-- Bottom Sheet Panel (List Pelari / Info Videografer) -->
+  <!-- Bottom Sheet Panel -->
   <aside class="bottom-sheet hidden" id="bottomSheet">
     <div class="sheet-handle-bar"></div>
     <div class="sheet-header">
       <div>
         <div class="sheet-title" id="sheetTitle">📋 List Pelari</div>
-        <div class="sheet-sub" id="sheetSub">Ketuk kotak centang untuk menandai sudah bertemu</div>
+        <div class="sheet-sub" id="sheetSub">Memuat...</div>
       </div>
       <button class="close-btn" id="btnCloseSheet" title="Tutup panel">✕</button>
     </div>
@@ -831,13 +1344,13 @@
   </aside>
 
   <!-- Menu Utama di Bawah (Prioritas 1 Tangan) -->
-  <nav class="bottom-dock">
+  <nav class="bottom-dock" id="bottomDock">
     <button class="dock-btn" id="btnDockRunners">
       <div class="dock-top">
-        <span>📋</span>
+        <span id="dockRunnersIcon">📋</span>
         <span class="badge-count" id="runnerCountBadge">0</span>
       </div>
-      <span class="dock-label">List Pelari</span>
+      <span class="dock-label" id="dockRunnersLabel">List Pelari</span>
     </button>
 
     <button class="dock-btn" id="btnDockVg">
@@ -869,10 +1382,29 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script>
+    const params = new URLSearchParams(window.location.search);
+    const urlMode = (params.get("mode") || "").toLowerCase();
+    const urlUid = params.get("uid") ? String(params.get("uid")) : null;
+    const urlToken = params.get("token") ? String(params.get("token")) : null;
+    const urlOpen = (params.get("open") || "").toLowerCase();
+
+    // State Mode & Auth
+    let VIEW_MODE = "landing"; // "landing" | "runner" | "vg"
+    let VIEWER_UID = urlUid;
+    let VG_TOKEN = null;
+    let CURRENT_VG_ID = null;
+    let viewerProfile = null;
+    let supabaseClient = null;
+    let dataLoaded = false;
+
     const COLORS = [
       "#ef4444", "#3b82f6", "#10b981", "#f59e0b",
       "#a855f7", "#ec4899", "#06b6d4", "#84cc16"
     ];
+
+    function normalizeCommunity(str) {
+      return String(str || "").trim().toLowerCase().replace(/\s+/g, " ");
+    }
 
     function getRunnerColor(id) {
       const n = Math.abs(Number(id) || 0);
@@ -889,10 +1421,10 @@
       return `${mins}:${String(secs).padStart(2, "0")}`;
     }
 
-    function formatDuration(startedAt, updatedAt, isActive) {
+    function formatDuration(startedAt, updatedAt, isLive) {
       if (!startedAt) return "00:00";
       const start = new Date(startedAt).getTime();
-      const end = isActive ? Date.now() : new Date(updatedAt || Date.now()).getTime();
+      const end = isLive ? Date.now() : new Date(updatedAt || Date.now()).getTime();
       const totalSec = Math.max(0, Math.floor((end - start) / 1000));
       const h = Math.floor(totalSec / 3600);
       const m = Math.floor((totalSec % 3600) / 60);
@@ -924,7 +1456,27 @@
       return `/api/photo?file_id=${encodeURIComponent(fileId)}`;
     }
 
-    // Toast helper
+    function isRunnerVisibleToViewer(r) {
+      if (!r || !r.is_active) return false;
+      if (VIEW_MODE === "vg") return true;
+      if (VIEW_MODE === "runner") {
+        if (VIEWER_UID && String(r.telegram_id) === VIEWER_UID) return true;
+        const myComm = normalizeCommunity(viewerProfile?.community);
+        const otherComm = normalizeCommunity(r.community);
+        return Boolean(myComm && otherComm && myComm === otherComm);
+      }
+      return false;
+    }
+
+    function shouldShowRunnersDock() {
+      if (VIEW_MODE === "vg") return true;
+      if (VIEW_MODE === "runner") {
+        return Boolean(normalizeCommunity(viewerProfile?.community) || getVisibleRunners().length > 0);
+      }
+      return false;
+    }
+
+    // Toast
     let toastTimer = null;
     function showToast(msg, isError = false) {
       const el = document.getElementById("toast");
@@ -932,7 +1484,7 @@
       el.classList.toggle("error", isError);
       el.classList.remove("hidden");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add("hidden"), isError ? 4500 : 2200);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), isError ? 4500 : 2400);
     }
 
     // Lightbox
@@ -964,7 +1516,6 @@
 
     // Inisialisasi Peta (bebas API key)
     const map = L.map("map", { zoomControl: false }).setView([-6.2, 106.82], 12);
-
     document.getElementById("btnZoomIn").addEventListener("click", () => map.zoomIn());
     document.getElementById("btnZoomOut").addEventListener("click", () => map.zoomOut());
 
@@ -1010,7 +1561,7 @@
       document.getElementById("styleLabel").textContent = tileLayers[currentTileIdx].name;
     });
 
-    // State Aplikasi
+    // State Peta & Data
     const runnersMap = new Map();
     const tracksMap = new Map();
     const markersMap = new Map();
@@ -1018,35 +1569,358 @@
 
     const videographersMap = new Map();
     const vgSpotsMap = new Map();
-    const vgMarkersMap = new Map();
+    const vgSpotMarkersMap = new Map();
+    const vgLiveMarkersMap = new Map();
 
     let followingId = null;
     let hasAutoFitted = false;
-    let activeTab = "runners"; // "runners" | "videographer"
+    let activeTab = "videographer";
     let sheetOpen = false;
-    let runnerFilter = "all"; // "all" | "unmet" | "met"
+    let runnerFilter = "all";
+
+    const gateOverlayEl = document.getElementById("gateOverlay");
+    const gateChoiceViewEl = document.getElementById("gateChoiceView");
+    const gatePinViewEl = document.getElementById("gatePinView");
+    const pinErrorEl = document.getElementById("pinError");
+    const pinSubmitBtn = document.getElementById("btnPinSubmit");
+    const pinSlots = Array.from(document.querySelectorAll("#pinSlots .pin-slot"));
 
     const sheetEl = document.getElementById("bottomSheet");
     const sheetTitleEl = document.getElementById("sheetTitle");
     const sheetSubEl = document.getElementById("sheetSub");
     const runnerFilterBarEl = document.getElementById("runnerFilterBar");
+    const bottomDockEl = document.getElementById("bottomDock");
     const btnDockRunners = document.getElementById("btnDockRunners");
     const btnDockVg = document.getElementById("btnDockVg");
     const zoomStackEl = document.getElementById("zoomStack");
+    const btnQuickStandby = document.getElementById("btnQuickStandby");
+    const quickStandbyLabel = document.getElementById("quickStandbyLabel");
+    const btnHomeOrLogout = document.getElementById("btnHomeOrLogout");
+
+    // ==================== PIN KEYPAD LOGIC ====================
+    let enteredPin = "";
+
+    function renderPinSlots() {
+      pinSlots.forEach((slot, idx) => {
+        const ch = enteredPin[idx];
+        slot.textContent = ch ? "•" : "";
+        slot.classList.toggle("filled", Boolean(ch));
+      });
+      pinSubmitBtn.disabled = enteredPin.length !== 6;
+    }
+
+    function openLandingChoice() {
+      enteredPin = "";
+      pinErrorEl.textContent = "";
+      renderPinSlots();
+      gateChoiceViewEl.classList.remove("hidden");
+      gatePinViewEl.classList.add("hidden");
+      gateOverlayEl.classList.remove("hidden");
+    }
+
+    function openPinLogin(msg = "") {
+      enteredPin = "";
+      pinErrorEl.textContent = msg;
+      renderPinSlots();
+      gateChoiceViewEl.classList.add("hidden");
+      gatePinViewEl.classList.remove("hidden");
+      gateOverlayEl.classList.remove("hidden");
+    }
+
+    document.getElementById("btnChooseRunner").addEventListener("click", () => {
+      enterRunnerMode(false);
+    });
+
+    document.getElementById("btnChooseVg").addEventListener("click", () => {
+      openPinLogin();
+    });
+
+    document.getElementById("btnPinBack").addEventListener("click", () => {
+      openLandingChoice();
+    });
+
+    document.getElementById("pinKeypad").addEventListener("click", (e) => {
+      const btn = e.target.closest(".key-btn");
+      if (!btn) return;
+      const key = btn.getAttribute("data-key");
+      pinErrorEl.textContent = "";
+
+      if (key === "clear") {
+        enteredPin = "";
+      } else if (key === "back") {
+        enteredPin = enteredPin.slice(0, -1);
+      } else if (/^\d$/.test(key) && enteredPin.length < 6) {
+        enteredPin += key;
+      }
+      renderPinSlots();
+
+      if (enteredPin.length === 6) {
+        submitPinLogin();
+      }
+    });
+
+    // Dukung ketik PIN langsung pakai keyboard laptop/desktop
+    document.addEventListener("keydown", (e) => {
+      if (gateOverlayEl.classList.contains("hidden") || gatePinViewEl.classList.contains("hidden")) {
+        return;
+      }
+      if (/^\d$/.test(e.key) && enteredPin.length < 6) {
+        enteredPin += e.key;
+        pinErrorEl.textContent = "";
+        renderPinSlots();
+        if (enteredPin.length === 6) submitPinLogin();
+      } else if (e.key === "Backspace") {
+        enteredPin = enteredPin.slice(0, -1);
+        renderPinSlots();
+      } else if (e.key === "Enter" && enteredPin.length === 6) {
+        submitPinLogin();
+      }
+    });
+
+    pinSubmitBtn.addEventListener("click", submitPinLogin);
+
+    async function submitPinLogin() {
+      if (enteredPin.length !== 6) return;
+      pinSubmitBtn.disabled = true;
+      pinSubmitBtn.textContent = "Memeriksa PIN...";
+      pinErrorEl.textContent = "";
+
+      try {
+        const res = await fetch("/api/vg-auth", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pin: enteredPin })
+        });
+        const json = await res.json().catch(() => ({}));
+
+        if (!res.ok || !json.ok) {
+          pinErrorEl.textContent = json.error || "PIN 6 digit tidak valid.";
+          enteredPin = "";
+          renderPinSlots();
+          return;
+        }
+
+        enterVideographerMode(json.token, json.videographer);
+        showToast(`✅ Selamat datang, ${json.videographer?.name || "Videografer"}!`);
+      } catch (err) {
+        pinErrorEl.textContent = "Gagal menghubungi server. Coba lagi.";
+      } finally {
+        pinSubmitBtn.textContent = "Masuk Videografer";
+        pinSubmitBtn.disabled = enteredPin.length !== 6;
+      }
+    }
+
+    async function verifyTokenLogin(token, silentFail = false) {
+      try {
+        const res = await fetch("/api/vg-auth", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) {
+          if (!silentFail) {
+            openPinLogin(json.error || "Link akses tidak valid. Silakan login pakai PIN 6 digit.");
+          }
+          return false;
+        }
+        enterVideographerMode(json.token, json.videographer);
+        return true;
+      } catch (err) {
+        if (!silentFail) openPinLogin("Gagal memverifikasi akses. Silakan login pakai PIN 6 digit.");
+        return false;
+      }
+    }
+
+    function enterRunnerMode(autoOpenVgSheet = false) {
+      VIEW_MODE = "runner";
+      VG_TOKEN = null;
+      CURRENT_VG_ID = null;
+      gateOverlayEl.classList.add("hidden");
+      btnHomeOrLogout.textContent = "🏠 Menu";
+      activeTab = "videographer";
+      sheetOpen = Boolean(autoOpenVgSheet);
+      refreshAllVisualsAfterModeChange();
+    }
+
+    function enterVideographerMode(token, vgObj) {
+      VIEW_MODE = "vg";
+      VG_TOKEN = token;
+      CURRENT_VG_ID = vgObj?.telegram_id ? String(vgObj.telegram_id) : null;
+      try {
+        sessionStorage.setItem("wans_vg_token", token);
+      } catch {}
+
+      // Bersihkan token dari URL bar agar tidak ikut terbawa saat screenshot/share link
+      if (window.location.search.includes("token=")) {
+        try {
+          window.history.replaceState({}, document.title, "/?mode=vg");
+        } catch {}
+      }
+
+      if (vgObj && vgObj.telegram_id) {
+        videographersMap.set(String(vgObj.telegram_id), vgObj);
+      }
+
+      gateOverlayEl.classList.add("hidden");
+      btnHomeOrLogout.textContent = "🚪 Keluar";
+      activeTab = "runners";
+      sheetOpen = false;
+      refreshAllVisualsAfterModeChange();
+    }
+
+    btnHomeOrLogout.addEventListener("click", () => {
+      if (VIEW_MODE === "vg") {
+        try {
+          sessionStorage.removeItem("wans_vg_token");
+        } catch {}
+        VG_TOKEN = null;
+        CURRENT_VG_ID = null;
+        VIEW_MODE = "landing";
+        sheetOpen = false;
+        refreshAllVisualsAfterModeChange();
+        openLandingChoice();
+        showToast("Berhasil keluar dari Mode Videografer.");
+      } else {
+        sheetOpen = false;
+        syncSheetUI();
+        openLandingChoice();
+      }
+    });
+
+    function refreshAllVisualsAfterModeChange() {
+      // Render ulang semua marker pelari sesuai aturan mode baru
+      for (const r of runnersMap.values()) {
+        renderRunnerOnMap(r);
+      }
+      renderAllVideographerMarkers();
+      syncQuickStandbyButton();
+      syncSheetUI();
+      updateTopHeader();
+      if (dataLoaded) {
+        hasAutoFitted = false;
+        fitAllPoints();
+        hasAutoFitted = true;
+      }
+    }
+
+    // ==================== STANDBY ON / OFF DI WEBSITE VIDEOGRAFER ====================
+    function getMyVideographerRow() {
+      if (!CURRENT_VG_ID) return null;
+      return videographersMap.get(String(CURRENT_VG_ID)) || null;
+    }
+
+    function syncQuickStandbyButton() {
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) {
+        btnQuickStandby.classList.add("hidden");
+        return;
+      }
+      const myVg = getMyVideographerRow();
+      const isOn = Boolean(myVg?.is_standby);
+      btnQuickStandby.classList.remove("hidden");
+      btnQuickStandby.classList.toggle("on", isOn);
+      quickStandbyLabel.textContent = isOn ? "⚡ Standby: ON" : "⚡ Standby: OFF";
+      btnQuickStandby.style.opacity = sheetOpen ? "0" : "1";
+      btnQuickStandby.style.pointerEvents = sheetOpen ? "none" : "auto";
+    }
+
+    window.toggleVgStandby = async function (event) {
+      if (event) event.stopPropagation();
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+
+      const myVg = getMyVideographerRow();
+      const nextVal = !Boolean(myVg?.is_standby);
+
+      if (myVg) {
+        myVg.is_standby = nextVal;
+        videographersMap.set(String(myVg.telegram_id), myVg);
+      }
+      syncQuickStandbyButton();
+      renderAllVideographerMarkers();
+      renderSheet();
+      updateTopHeader();
+
+      try {
+        const res = await fetch("/api/vg-standby", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: VG_TOKEN, is_standby: nextVal })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) {
+          throw new Error(json.detail || json.error || `HTTP ${res.status}`);
+        }
+        if (json.videographer) {
+          videographersMap.set(String(json.videographer.telegram_id), json.videographer);
+        }
+        syncQuickStandbyButton();
+        renderAllVideographerMarkers();
+        renderSheet();
+        updateTopHeader();
+        showToast(nextVal ? "🟢 Status Standby diaktifkan (ON)" : "⚪ Status Standby dimatikan (OFF)");
+      } catch (err) {
+        if (myVg) {
+          myVg.is_standby = !nextVal;
+          videographersMap.set(String(myVg.telegram_id), myVg);
+        }
+        syncQuickStandbyButton();
+        renderAllVideographerMarkers();
+        renderSheet();
+        updateTopHeader();
+        showToast(`Gagal ubah standby: ${err.message}`, true);
+      }
+    };
+
+    btnQuickStandby.addEventListener("click", window.toggleVgStandby);
+
+    // ==================== SHEET & DOCK UI ====================
+    function getVisibleRunners() {
+      return Array.from(runnersMap.values()).filter((r) => isRunnerVisibleToViewer(r));
+    }
+
+    function syncDockLayout() {
+      const showRunners = shouldShowRunnersDock();
+      btnDockRunners.classList.toggle("hidden-btn", !showRunners);
+      bottomDockEl.classList.toggle("cols-3", !showRunners);
+
+      if (VIEW_MODE === "runner") {
+        document.getElementById("dockRunnersIcon").textContent = "🤝";
+        document.getElementById("dockRunnersLabel").textContent = "Komunitas";
+      } else {
+        document.getElementById("dockRunnersIcon").textContent = "📋";
+        document.getElementById("dockRunnersLabel").textContent = "List Pelari";
+      }
+
+      if (!showRunners && activeTab === "runners") {
+        activeTab = "videographer";
+      }
+    }
 
     function syncSheetUI() {
+      syncDockLayout();
       sheetEl.classList.toggle("hidden", !sheetOpen);
       zoomStackEl.style.opacity = sheetOpen ? "0" : "1";
       zoomStackEl.style.pointerEvents = sheetOpen ? "none" : "auto";
+      syncQuickStandbyButton();
+
       btnDockRunners.classList.toggle("active-runners", sheetOpen && activeTab === "runners");
       btnDockVg.classList.toggle("active-vg", sheetOpen && activeTab === "videographer");
-      runnerFilterBarEl.style.display = activeTab === "runners" ? "flex" : "none";
+
+      runnerFilterBarEl.style.display =
+        activeTab === "runners" && VIEW_MODE === "vg" ? "flex" : "none";
+
       if (activeTab === "runners") {
-        sheetTitleEl.textContent = "📋 List Pelari";
-        sheetSubEl.textContent = "Ketuk kotak centang untuk menandai sudah bertemu";
+        if (VIEW_MODE === "vg") {
+          sheetTitleEl.textContent = "📋 List Pelari (Mode Videografer)";
+          sheetSubEl.textContent = "Ketuk kotak centang untuk menandai sudah bertemu";
+        } else {
+          const commName = viewerProfile?.community || "Kamu";
+          sheetTitleEl.textContent = `🤝 Komunitas: ${commName}`;
+          sheetSubEl.textContent = "Pelari aktif yang berasal dari komunitas yang sama";
+        }
       } else {
-        sheetTitleEl.textContent = "🎥 Info & Titik Stay Videografer";
-        sheetSubEl.textContent = "Ketuk lokasi untuk melihat pin di peta";
+        sheetTitleEl.textContent = "🎥 Posisi & Info Videografer";
+        sheetSubEl.textContent = "Ketuk lokasi live atau titik stay untuk fokus di peta";
       }
       renderSheet();
     }
@@ -1092,11 +1966,8 @@
       });
     });
 
-    // Hapus pelari sepenuhnya dari peta, popup, garis rute, dan memori
-    function removeRunnerCompletely(id) {
+    function removeRunnerVisuals(id) {
       const key = String(id);
-      runnersMap.delete(key);
-      tracksMap.delete(key);
       if (followingId === key) followingId = null;
 
       if (markersMap.has(key)) {
@@ -1105,16 +1976,24 @@
         map.removeLayer(m);
         markersMap.delete(key);
       }
-
       if (polylinesMap.has(key)) {
         map.removeLayer(polylinesMap.get(key));
         polylinesMap.delete(key);
       }
     }
 
-    // Toggle status Sudah Bertemu / Belum
+    function removeRunnerCompletely(id) {
+      const key = String(id);
+      runnersMap.delete(key);
+      tracksMap.delete(key);
+      removeRunnerVisuals(key);
+    }
+
+    // Checklist Sudah Bertemu (hanya Videografer terautentikasi)
     window.toggleRunnerMet = async function (telegramId, event) {
       if (event) event.stopPropagation();
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+
       const id = String(telegramId);
       const runner = runnersMap.get(id);
       if (!runner) return;
@@ -1129,7 +2008,7 @@
         const res = await fetch("/api/mark-met", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ telegram_id: Number(id), is_met: nextMet })
+          body: JSON.stringify({ telegram_id: Number(id), is_met: nextMet, token: VG_TOKEN })
         });
         const json = await res.json().catch(() => ({}));
 
@@ -1149,21 +2028,36 @@
     };
 
     function getRunnerStatus(r) {
-      if (r.lat == null || r.lng == null) {
-        return { code: "reg", label: "Terdaftar", cls: "status-reg" };
-      }
       const ageSec = (Date.now() - new Date(r.updated_at).getTime()) / 1000;
-      if (ageSec > 180) return { code: "stale", label: "Sinyal Lama", cls: "status-stale" };
-      return { code: "live", label: "LIVE", cls: "status-live" };
+      if (ageSec > 600) {
+        return { code: "offline10m", label: "Offline >10m", cls: "status-offline", isGrey: true };
+      }
+      if (ageSec > 180) {
+        return { code: "stale", label: "Sinyal Lama", cls: "status-stale", isGrey: false };
+      }
+      return { code: "live", label: "LIVE", cls: "status-live", isGrey: false };
     }
 
     function buildRunnerPopupHtml(r) {
       const id = String(r.telegram_id);
       const km = ((Number(r.total_distance_m) || 0) / 1000).toFixed(2);
       const pace = formatPace(r.avg_pace_sec);
+      const status = getRunnerStatus(r);
       const photoHtml = r.outfit_photo_id
         ? `<img class="popup-img js-zoomable" src="${photoUrl(r.outfit_photo_id)}" data-zoom-src="${photoUrl(r.outfit_photo_id)}" data-zoom-caption="${escapeHtml(r.name)}${r.bib ? " #" + escapeHtml(r.bib) : ""}" alt="Outfit" />`
         : "";
+
+      const metBtnHtml =
+        VIEW_MODE === "vg"
+          ? `
+            <button
+              onclick="toggleRunnerMet('${id}', event)"
+              style="width:100%;padding:8px 10px;border-radius:8px;border:none;cursor:pointer;font-weight:700;background:${r.is_met ? "#334155" : "#22c55e"};color:${r.is_met ? "#fff" : "#052e16"};"
+            >
+              ${r.is_met ? "↩️ Tandai Belum Bertemu" : "✓ Tandai Sudah Bertemu"}
+            </button>
+          `
+          : "";
 
       return `
         <div class="popup-box">
@@ -1171,50 +2065,55 @@
             ${escapeHtml(r.name)} ${r.bib ? `<span style="color:#7dd3fc;">#${escapeHtml(r.bib)}</span>` : ""}
           </div>
           <div style="color:#94a3b8;margin-bottom:6px;">
+            ${r.community ? `🤝 <b style="color:#d8b4fe">${escapeHtml(r.community)}</b><br/>` : ""}
             ${r.category ? `Kategori: <b style="color:#fff">${escapeHtml(r.category)}</b>` : ""}
             ${r.category && r.gender ? " · " : ""}
             ${r.gender ? `Gender: <b style="color:#fff">${escapeHtml(r.gender)}</b>` : ""}
           </div>
           ${photoHtml}
           ${r.outfit_desc ? `<div style="margin-bottom:6px;">👕 <b>Outfit:</b> ${escapeHtml(r.outfit_desc)}</div>` : ""}
-          <div style="margin-bottom:8px;">
+          <div style="margin-bottom:6px;">
             📏 <b>${km} km</b> · ⏱️ <b>${pace} /km</b>
           </div>
-          <button
-            onclick="toggleRunnerMet('${id}', event)"
-            style="width:100%;padding:8px 10px;border-radius:8px;border:none;cursor:pointer;font-weight:700;background:${r.is_met ? "#334155" : "#22c55e"};color:${r.is_met ? "#fff" : "#052e16"};"
-          >
-            ${r.is_met ? "↩️ Tandai Belum Bertemu" : "✓ Tandai Sudah Bertemu"}
-          </button>
+          <div style="font-size:11px;color:${status.isGrey ? "#94a3b8" : "#4ade80"};margin-bottom:${VIEW_MODE === "vg" ? "8px" : "0"};">
+            Update: ${timeAgo(r.updated_at)} ${status.isGrey ? "(Tidak aktif >10 menit)" : ""}
+          </div>
+          ${metBtnHtml}
         </div>
       `;
     }
 
     function renderRunnerOnMap(r) {
       const id = String(r.telegram_id);
-      if (r.lat == null || r.lng == null) return;
+      if (!isRunnerVisibleToViewer(r) || r.lat == null || r.lng == null) {
+        removeRunnerVisuals(id);
+        return;
+      }
 
-      const color = getRunnerColor(id);
+      const baseColor = getRunnerColor(id);
       const status = getRunnerStatus(r);
       const paceText = formatPace(r.avg_pace_sec);
       const isLive = status.code === "live";
-      const metMark = r.is_met ? "✓ " : "";
+      const isGrey = status.isGrey;
+
+      const pinColor = isGrey ? "#64748b" : (VIEW_MODE === "vg" && r.is_met) ? "#22c55e" : baseColor;
+      const metMark = VIEW_MODE === "vg" && r.is_met ? "✓ " : "";
       const bibTag = r.bib ? `#${escapeHtml(r.bib)} ` : "";
 
       const iconHtml = `
-        <div class="runner-marker-wrap">
-          <div class="runner-label" style="border-color: ${r.is_met ? "#22c55e" : color}; ${r.is_met ? "opacity:0.88;" : ""}">
+        <div class="runner-marker-wrap" style="${isGrey ? "opacity:0.65;filter:grayscale(100%);" : ""}">
+          <div class="runner-label" style="border-color: ${pinColor};">
             ${metMark}${bibTag}${escapeHtml(r.name)} · ${paceText}
           </div>
-          <div class="runner-dot ${isLive ? "pulse" : ""}" style="background: ${r.is_met ? "#22c55e" : color};"></div>
+          <div class="runner-dot ${isLive ? "pulse" : ""}" style="background: ${pinColor};"></div>
         </div>
       `;
 
       const icon = L.divIcon({
         html: iconHtml,
         className: "",
-        iconSize: [160, 44],
-        iconAnchor: [80, 36]
+        iconSize: [170, 44],
+        iconAnchor: [85, 36]
       });
 
       if (markersMap.has(id)) {
@@ -1233,14 +2132,17 @@
       }
 
       const pts = tracksMap.get(id) || [[r.lat, r.lng]];
+      const lineStyle = {
+        color: isGrey ? "#64748b" : baseColor,
+        weight: 4,
+        opacity: isGrey ? 0.45 : 0.85,
+        dashArray: isGrey ? "6, 6" : null
+      };
+
       if (polylinesMap.has(id)) {
-        polylinesMap.get(id).setLatLngs(pts);
+        polylinesMap.get(id).setLatLngs(pts).setStyle(lineStyle);
       } else {
-        const line = L.polyline(pts, {
-          color,
-          weight: 4,
-          opacity: 0.85
-        }).addTo(map);
+        const line = L.polyline(pts, lineStyle).addTo(map);
         polylinesMap.set(id, line);
       }
 
@@ -1250,11 +2152,11 @@
     }
 
     function renderAllVideographerMarkers() {
-      for (const [spotId, marker] of vgMarkersMap.entries()) {
+      for (const [spotId, marker] of vgSpotMarkersMap.entries()) {
         if (!vgSpotsMap.has(spotId)) {
           marker.closePopup();
           map.removeLayer(marker);
-          vgMarkersMap.delete(spotId);
+          vgSpotMarkersMap.delete(spotId);
         }
       }
 
@@ -1262,6 +2164,7 @@
         const vg = videographersMap.get(String(sp.telegram_id));
         const vgName = vg?.name || "Videografer";
         const vgOutfit = vg?.outfit_desc || "Belum ada info outfit";
+        const isStb = Boolean(vg?.is_standby);
         const mapsUrl = `https://www.google.com/maps?q=${sp.lat},${sp.lng}`;
 
         const photoHtml = vg?.outfit_photo_id
@@ -1271,9 +2174,12 @@
         const popupHtml = `
           <div class="popup-box">
             <div style="font-weight:700;font-size:14px;color:#fda4af;margin-bottom:4px;">
-              🎥 ${escapeHtml(sp.label)}
+              📍 ${escapeHtml(sp.label)}
             </div>
             <div style="margin-bottom:4px;"><b>Videografer:</b> ${escapeHtml(vgName)}</div>
+            <div style="margin-bottom:6px;font-weight:700;color:${isStb ? "#4ade80" : "#94a3b8"};">
+              ⚡ ${isStb ? "STANDBY ON" : "STANDBY OFF"}
+            </div>
             ${photoHtml}
             <div style="margin-bottom:8px;">👕 <b>Ciri Outfit:</b> ${escapeHtml(vgOutfit)}</div>
             <a href="${mapsUrl}" target="_blank" rel="noopener" style="display:block;text-align:center;padding:7px 10px;border-radius:8px;background:#e11d48;color:#fff;font-weight:700;text-decoration:none;">
@@ -1285,37 +2191,103 @@
         const icon = L.divIcon({
           html: `
             <div class="vg-marker-wrap">
-              <div class="vg-marker-label">🎥 ${escapeHtml(sp.label)}</div>
+              <div class="vg-marker-label">${isStb ? "🟢" : "📍"} ${escapeHtml(sp.label)}</div>
               <div class="vg-marker-pin">🎥</div>
             </div>
           `,
           className: "",
-          iconSize: [160, 52],
-          iconAnchor: [80, 44]
+          iconSize: [170, 52],
+          iconAnchor: [85, 44]
         });
 
-        if (vgMarkersMap.has(spotId)) {
-          const marker = vgMarkersMap.get(spotId);
+        if (vgSpotMarkersMap.has(spotId)) {
+          const marker = vgSpotMarkersMap.get(spotId);
           marker.setLatLng([sp.lat, sp.lng]);
           marker.setIcon(icon);
           marker.setPopupContent(popupHtml);
         } else {
           const marker = L.marker([sp.lat, sp.lng], { icon, zIndexOffset: 500 }).addTo(map);
           marker.bindPopup(popupHtml);
-          vgMarkersMap.set(spotId, marker);
+          vgSpotMarkersMap.set(spotId, marker);
         }
       }
 
-      document.getElementById("vgSpotCountBadge").textContent = String(vgSpotsMap.size);
+      // Live Tracking Videografer
+      let liveVgCount = 0;
+      const activeVgLiveIds = new Set();
+
+      for (const [vgId, vg] of videographersMap.entries()) {
+        if (!vg.is_live || vg.lat == null || vg.lng == null) continue;
+        activeVgLiveIds.add(vgId);
+        liveVgCount += 1;
+
+        const vgName = vg.name || "Videografer";
+        const vgOutfit = vg.outfit_desc || "Belum ada info outfit";
+        const isStb = Boolean(vg.is_standby);
+        const mapsUrl = `https://www.google.com/maps?q=${vg.lat},${vg.lng}`;
+        const photoHtml = vg.outfit_photo_id
+          ? `<img class="popup-img js-zoomable" src="${photoUrl(vg.outfit_photo_id)}" data-zoom-src="${photoUrl(vg.outfit_photo_id)}" data-zoom-caption="Videografer LIVE: ${escapeHtml(vgName)}" alt="Outfit Videografer" />`
+          : "";
+
+        const popupHtml = `
+          <div class="popup-box">
+            <div style="font-weight:700;font-size:14px;color:#4ade80;margin-bottom:4px;">
+              📡 LIVE · ${escapeHtml(vgName)}
+            </div>
+            <div style="margin-bottom:6px;font-weight:700;color:${isStb ? "#4ade80" : "#94a3b8"};">
+              ⚡ ${isStb ? "STANDBY ON" : "STANDBY OFF"}
+            </div>
+            ${photoHtml}
+            <div style="margin-bottom:6px;">👕 <b>Ciri Outfit:</b> ${escapeHtml(vgOutfit)}</div>
+            <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">Update: ${timeAgo(vg.live_updated_at || vg.updated_at)}</div>
+            <a href="${mapsUrl}" target="_blank" rel="noopener" style="display:block;text-align:center;padding:7px 10px;border-radius:8px;background:#16a34a;color:#fff;font-weight:700;text-decoration:none;">
+              Buka di Google Maps ↗
+            </a>
+          </div>
+        `;
+
+        const icon = L.divIcon({
+          html: `
+            <div class="vg-marker-wrap">
+              <div class="vg-marker-label live-vg-lbl">📡 LIVE · ${escapeHtml(vgName)}</div>
+              <div class="vg-marker-pin vg-live-pulse">🎥</div>
+            </div>
+          `,
+          className: "",
+          iconSize: [180, 52],
+          iconAnchor: [90, 44]
+        });
+
+        if (vgLiveMarkersMap.has(vgId)) {
+          const marker = vgLiveMarkersMap.get(vgId);
+          marker.setLatLng([vg.lat, vg.lng]);
+          marker.setIcon(icon);
+          marker.setPopupContent(popupHtml);
+        } else {
+          const marker = L.marker([vg.lat, vg.lng], { icon, zIndexOffset: 700 }).addTo(map);
+          marker.bindPopup(popupHtml);
+          vgLiveMarkersMap.set(vgId, marker);
+        }
+      }
+
+      for (const [vgId, marker] of vgLiveMarkersMap.entries()) {
+        if (!activeVgLiveIds.has(vgId)) {
+          marker.closePopup();
+          map.removeLayer(marker);
+          vgLiveMarkersMap.delete(vgId);
+        }
+      }
+
+      document.getElementById("vgSpotCountBadge").textContent = String(vgSpotsMap.size + liveVgCount);
     }
 
     function renderSheet() {
       const bodyEl = document.getElementById("sheetBody");
-      const allRunners = Array.from(runnersMap.values());
-      const metCount = allRunners.filter((r) => Boolean(r.is_met)).length;
+      const visibleRunners = getVisibleRunners();
+      const metCount = visibleRunners.filter((r) => Boolean(r.is_met)).length;
 
-      document.getElementById("runnerCountBadge").textContent = String(allRunners.length);
-      document.getElementById("metSummary").textContent = `${metCount}/${allRunners.length} bertemu`;
+      document.getElementById("runnerCountBadge").textContent = String(visibleRunners.length);
+      document.getElementById("metSummary").textContent = `${metCount}/${visibleRunners.length} bertemu`;
 
       if (activeTab === "videographer") {
         const vgs = Array.from(videographersMap.values());
@@ -1325,7 +2297,7 @@
           bodyEl.innerHTML = `
             <div class="empty-state">
               Belum ada info videografer.<br/><br/>
-              Videografer bisa mengirim <b>/start videografer</b> di Bot Telegram untuk menambahkan titik stay, ciri outfit, dan foto.
+              Videografer bisa mengirim <b>/start videografer</b> di Bot Telegram untuk mendaftar, mengatur standby, titik stay, dan foto outfit.
             </div>
           `;
           return;
@@ -1333,42 +2305,78 @@
 
         bodyEl.innerHTML = vgs
           .map((vg) => {
-            const mySpots = allSpots.filter((s) => String(s.telegram_id) === String(vg.telegram_id));
+            const vgId = String(vg.telegram_id);
+            const mySpots = allSpots.filter((s) => String(s.telegram_id) === vgId);
+            const isVgLive = Boolean(vg.is_live && vg.lat != null && vg.lng != null);
+            const isStb = Boolean(vg.is_standby);
+            const isOwnVg = VIEW_MODE === "vg" && CURRENT_VG_ID && vgId === CURRENT_VG_ID;
+
+            const standbySwitchHtml = isOwnVg
+              ? `
+                <button class="vg-standby-card-btn ${isStb ? "on" : ""}" onclick="toggleVgStandby(event)">
+                  <span>⚡ Status Standby Kamu: <b>${isStb ? "ON" : "OFF"}</b></span>
+                  <span>${isStb ? "Ketuk Matikan" : "Ketuk Aktifkan"}</span>
+                </button>
+              `
+              : "";
+
             const photoBlock = vg.outfit_photo_id
               ? `<img class="vg-photo-large js-zoomable" src="${photoUrl(vg.outfit_photo_id)}" data-zoom-src="${photoUrl(vg.outfit_photo_id)}" data-zoom-caption="Videografer: ${escapeHtml(vg.name)}" alt="Foto Videografer" />`
               : "";
 
-            const spotsHtml = mySpots.length
-              ? mySpots
-                  .map((sp) => {
-                    const gmaps = `https://www.google.com/maps?q=${sp.lat},${sp.lng}`;
-                    return `
-                      <div class="spot-item" onclick="focusSpot(${sp.lat}, ${sp.lng}, '${sp.id}')">
-                        <div>
-                          <div class="spot-name">📍 ${escapeHtml(sp.label)}</div>
-                          <div class="spot-coords">${sp.lat.toFixed(5)}, ${sp.lng.toFixed(5)}</div>
-                        </div>
-                        <a class="gmaps-link" href="${gmaps}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Maps ↗</a>
-                      </div>
-                    `;
-                  })
-                  .join("")
-              : `<div style="font-size:12px;color:#94a3b8;margin-top:6px;">Belum ada titik stay ditambahkan.</div>`;
+            const liveBlock = isVgLive
+              ? `
+                <div class="spot-item live-spot" onclick="focusVgLive(${vg.lat}, ${vg.lng}, '${vgId}')">
+                  <div>
+                    <div class="spot-name" style="color:#4ade80;">📡 Sedang LIVE Tracking</div>
+                    <div class="spot-coords">Update: ${timeAgo(vg.live_updated_at || vg.updated_at)}</div>
+                  </div>
+                  <a class="gmaps-link" style="background:rgba(34,197,94,0.22);color:#86efac;" href="https://www.google.com/maps?q=${vg.lat},${vg.lng}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Maps ↗</a>
+                </div>
+              `
+              : "";
+
+            const spotsHtml = mySpots
+              .map((sp) => {
+                const gmaps = `https://www.google.com/maps?q=${sp.lat},${sp.lng}`;
+                return `
+                  <div class="spot-item" onclick="focusSpot(${sp.lat}, ${sp.lng}, '${sp.id}')">
+                    <div>
+                      <div class="spot-name">📍 ${escapeHtml(sp.label)}</div>
+                      <div class="spot-coords">${sp.lat.toFixed(5)}, ${sp.lng.toFixed(5)}</div>
+                    </div>
+                    <a class="gmaps-link" href="${gmaps}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Maps ↗</a>
+                  </div>
+                `;
+              })
+              .join("");
 
             return `
               <div class="vg-card">
                 <div class="vg-header">
-                  <span>🎥</span>
-                  <div class="vg-title">${escapeHtml(vg.name)}</div>
+                  <div class="vg-title"><span>🎥</span><span>${escapeHtml(vg.name)}</span></div>
+                  <div class="vg-badges">
+                    <span class="status-pill ${isStb ? "status-live" : "status-offline"}">
+                      ${isStb ? "⚡ Standby ON" : "Standby OFF"}
+                    </span>
+                    ${isVgLive ? `<span class="status-pill status-live">LIVE</span>` : ""}
+                  </div>
                 </div>
+                ${standbySwitchHtml}
                 ${photoBlock}
                 <div class="outfit-text">
                   <span class="outfit-label">Ciri-ciri Outfit Videografer</span>
                   ${escapeHtml(vg.outfit_desc || "Belum diisi")}
                 </div>
                 <div class="spot-list">
-                  <span class="outfit-label" style="margin-top:6px;">Titik Stay (${mySpots.length})</span>
-                  ${spotsHtml}
+                  ${liveBlock}
+                  ${
+                    mySpots.length > 0
+                      ? `<span class="outfit-label" style="margin-top:4px;">Titik Stay (${mySpots.length})</span>${spotsHtml}`
+                      : !isVgLive
+                        ? `<div style="font-size:12px;color:#94a3b8;margin-top:6px;">Belum ada titik stay atau live tracking aktif.</div>`
+                        : ""
+                  }
                 </div>
               </div>
             `;
@@ -1378,15 +2386,20 @@
       }
 
       // Tab List Pelari
-      const filtered = allRunners
+      const filtered = visibleRunners
         .filter((r) => {
+          if (VIEW_MODE !== "vg") return true;
           if (runnerFilter === "met") return Boolean(r.is_met);
           if (runnerFilter === "unmet") return !Boolean(r.is_met);
           return true;
         })
         .sort((a, b) => {
-          if (Boolean(a.is_met) !== Boolean(b.is_met)) return a.is_met ? 1 : -1;
-          if (Boolean(a.is_active) !== Boolean(b.is_active)) return a.is_active ? -1 : 1;
+          const stA = getRunnerStatus(a);
+          const stB = getRunnerStatus(b);
+          if (VIEW_MODE === "vg" && Boolean(a.is_met) !== Boolean(b.is_met)) {
+            return a.is_met ? 1 : -1;
+          }
+          if (stA.isGrey !== stB.isGrey) return stA.isGrey ? 1 : -1;
           return new Date(b.updated_at || 0).getTime() - new Date(a.updated_at || 0).getTime();
         });
 
@@ -1394,9 +2407,11 @@
         bodyEl.innerHTML = `
           <div class="empty-state">
             ${
-              allRunners.length === 0
-                ? "Belum ada pelari aktif saat ini.<br/><br/>Kirim <b>/start</b> ke Bot Telegram untuk mengisi data dan memulai Live Location."
-                : "Tidak ada pelari pada filter ini."
+              VIEW_MODE === "runner"
+                ? "Belum ada pelari lain dari komunitas kamu yang sedang live tracking saat ini."
+                : visibleRunners.length === 0
+                  ? "Belum ada pelari aktif saat ini.<br/><br/>Pelari bisa mengirim <b>/start</b> ke Bot Telegram lalu mengaktifkan Live Location."
+                  : "Tidak ada pelari pada filter ini."
             }
           </div>
         `;
@@ -1410,9 +2425,10 @@
           const status = getRunnerStatus(r);
           const km = ((Number(r.total_distance_m) || 0) / 1000).toFixed(2);
           const pace = formatPace(r.avg_pace_sec);
-          const dur = formatDuration(r.started_at, r.updated_at, status.code === "live");
+          const dur = formatDuration(r.started_at, r.updated_at, !status.isGrey);
           const isFollow = followingId === id;
-          const isMet = Boolean(r.is_met);
+          const isMet = VIEW_MODE === "vg" && Boolean(r.is_met);
+          const isSelf = VIEW_MODE === "runner" && VIEWER_UID && id === VIEWER_UID;
 
           const hasOutfit = Boolean(r.outfit_photo_id || r.outfit_desc);
           const outfitSection = hasOutfit
@@ -1431,22 +2447,30 @@
             `
             : "";
 
+          const checkboxHtml =
+            VIEW_MODE === "vg"
+              ? `
+                <button
+                  class="met-check ${isMet ? "checked" : ""}"
+                  title="${isMet ? "Sudah bertemu (ketuk untuk batal)" : "Tandai sudah bertemu"}"
+                  onclick="toggleRunnerMet('${id}', event)"
+                >${isMet ? "✓" : ""}</button>
+              `
+              : "";
+
           return `
-            <div class="runner-card ${isFollow ? "following" : ""} ${isMet ? "is-met" : ""}" data-id="${id}">
+            <div class="runner-card ${isFollow ? "following" : ""} ${isMet ? "is-met" : ""} ${status.isGrey ? "is-offline-grey" : ""}" data-id="${id}">
               <div class="runner-top">
                 <div class="runner-identity">
-                  <button
-                    class="met-check ${isMet ? "checked" : ""}"
-                    title="${isMet ? "Sudah bertemu (ketuk untuk batal)" : "Tandai sudah bertemu"}"
-                    onclick="toggleRunnerMet('${id}', event)"
-                  >${isMet ? "✓" : ""}</button>
+                  ${checkboxHtml}
                   <div class="runner-name-col">
                     <div class="runner-name-line">
-                      <span class="color-badge" style="background: ${color};"></span>
-                      <span class="runner-name">${escapeHtml(r.name)}</span>
+                      <span class="color-badge" style="background: ${status.isGrey ? "#64748b" : color};"></span>
+                      <span class="runner-name">${escapeHtml(r.name)}${isSelf ? " (Kamu)" : ""}</span>
                     </div>
                     <div class="tag-row">
                       ${r.bib ? `<span class="meta-tag bib">#${escapeHtml(r.bib)}</span>` : ""}
+                      ${r.community ? `<span class="meta-tag comm">🤝 ${escapeHtml(r.community)}</span>` : ""}
                       ${r.category ? `<span class="meta-tag">${escapeHtml(r.category)}</span>` : ""}
                       ${r.gender ? `<span class="meta-tag">${escapeHtml(r.gender)}</span>` : ""}
                       ${isMet ? `<span class="meta-tag met-badge">✓ Bertemu</span>` : ""}
@@ -1472,7 +2496,7 @@
               </div>
               <div class="runner-foot">
                 <span>Update: ${timeAgo(r.updated_at)}</span>
-                <span>${r.lat == null ? "Menunggu Live Loc" : isFollow ? "Mengikuti" : "Ketuk untuk fokus"}</span>
+                <span>${isFollow ? "Mengikuti" : "Ketuk untuk fokus"}</span>
               </div>
             </div>
           `;
@@ -1496,7 +2520,16 @@
     window.focusSpot = function (lat, lng, spotId) {
       followingId = null;
       map.flyTo([lat, lng], 16, { duration: 0.6 });
-      const marker = vgMarkersMap.get(String(spotId));
+      const marker = vgSpotMarkersMap.get(String(spotId));
+      if (marker) marker.openPopup();
+      sheetOpen = false;
+      syncSheetUI();
+    };
+
+    window.focusVgLive = function (lat, lng, vgId) {
+      followingId = null;
+      map.flyTo([lat, lng], 16, { duration: 0.6 });
+      const marker = vgLiveMarkersMap.get(String(vgId));
       if (marker) marker.openPopup();
       sheetOpen = false;
       syncSheetUI();
@@ -1505,23 +2538,64 @@
     function fitAllPoints() {
       followingId = null;
       const coords = [];
-      for (const r of runnersMap.values()) {
+      for (const r of getVisibleRunners()) {
         if (r.lat != null && r.lng != null) coords.push([r.lat, r.lng]);
       }
       for (const sp of vgSpotsMap.values()) {
         coords.push([sp.lat, sp.lng]);
       }
+      for (const vg of videographersMap.values()) {
+        if (vg.is_live && vg.lat != null && vg.lng != null) {
+          coords.push([vg.lat, vg.lng]);
+        }
+      }
       if (coords.length === 1) {
         map.setView(coords[0], 16);
       } else if (coords.length > 1) {
-        map.fitBounds(L.latLngBounds(coords), { padding: [60, 90] });
+        map.fitBounds(L.latLngBounds(coords), { padding: [65, 100] });
       }
       renderSheet();
     }
 
     document.getElementById("btnFitAll").addEventListener("click", fitAllPoints);
 
-    async function loadAllData(supabaseClient) {
+    async function refreshViewerProfile() {
+      if (VIEW_MODE !== "runner" || !VIEWER_UID) return;
+      try {
+        const res = await fetch(`/api/viewer?uid=${encodeURIComponent(VIEWER_UID)}`);
+        const json = await res.json();
+        if (res.ok) {
+          viewerProfile = json.profile || null;
+        }
+      } catch (err) {
+        console.error("Gagal memuat profil viewer:", err);
+      }
+    }
+
+    function updateTopHeader() {
+      const connText = document.getElementById("connText");
+      const anyVgStandby = Array.from(videographersMap.values()).some((v) => Boolean(v.is_standby));
+
+      if (VIEW_MODE === "vg") {
+        const myVg = getMyVideographerRow();
+        const stb = myVg?.is_standby ? "Standby ON" : "Standby OFF";
+        connText.textContent = `Mode Videografer · ${stb}`;
+      } else if (VIEW_MODE === "runner") {
+        const stb = anyVgStandby ? "VG Standby ON" : "VG Standby OFF";
+        if (viewerProfile?.community) {
+          connText.textContent = `${stb} · 🤝 ${viewerProfile.community}`;
+        } else {
+          connText.textContent = `${stb} · @wans_visual`;
+        }
+      } else {
+        connText.textContent = "Wans Run Tracker · @wans_visual";
+      }
+    }
+
+    async function loadAllData() {
+      if (!supabaseClient) return;
+      await refreshViewerProfile();
+
       const [
         { data: runners, error: rErr },
         { data: points, error: pErr },
@@ -1547,14 +2621,11 @@
 
       if (!rErr && Array.isArray(runners)) {
         const activeIds = new Set(runners.map((r) => String(r.telegram_id)));
-
-        // Bersihkan pelari yang sudah terhapus (misal sudah stop tracking)
         for (const existingId of Array.from(runnersMap.keys())) {
           if (!activeIds.has(existingId)) {
             removeRunnerCompletely(existingId);
           }
         }
-
         for (const r of runners) {
           const id = String(r.telegram_id);
           runnersMap.set(id, r);
@@ -1576,18 +2647,56 @@
         }
       }
 
+      dataLoaded = true;
       renderAllVideographerMarkers();
+      syncQuickStandbyButton();
+      syncDockLayout();
       renderSheet();
+      updateTopHeader();
 
-      if (!hasAutoFitted && (runnersMap.size > 0 || vgSpotsMap.size > 0)) {
+      if (!hasAutoFitted && (getVisibleRunners().length > 0 || vgSpotsMap.size > 0 || vgLiveMarkersMap.size > 0)) {
         fitAllPoints();
         hasAutoFitted = true;
       }
     }
 
+    async function bootstrapEntryMode() {
+      // 1) Akses langsung dari tombol Telegram Videografer (?mode=vg&token=...) -> TANPA LOGIN & lewati landing page
+      if (urlMode === "vg" && urlToken) {
+        await verifyTokenLogin(urlToken, false);
+        return;
+      }
+
+      // 2) Refresh halaman Videografer yang sudah login sebelumnya di tab ini (?mode=vg)
+      if (urlMode === "vg") {
+        let saved = null;
+        try {
+          saved = sessionStorage.getItem("wans_vg_token");
+        } catch {}
+        if (saved) {
+          const ok = await verifyTokenLogin(saved, true);
+          if (ok) return;
+        }
+        openPinLogin("Masukkan PIN 6 digit untuk masuk Mode Videografer.");
+        return;
+      }
+
+      // 3) Akses langsung dari tombol Telegram Runners (?mode=runner&uid=...&open=vg) -> lewati landing page & langsung info videografer
+      if (urlMode === "runner") {
+        enterRunnerMode(urlOpen === "vg");
+        return;
+      }
+
+      // 4) Akses langsung ke domain website (bukan dari Telegram) -> tampilkan Landing Page 2 menu
+      VIEW_MODE = "landing";
+      openLandingChoice();
+    }
+
     async function init() {
       const connDot = document.getElementById("connDot");
       const connText = document.getElementById("connText");
+
+      await bootstrapEntryMode();
 
       try {
         const res = await fetch("/api/config");
@@ -1597,17 +2706,18 @@
           throw new Error(cfg.error || "Konfigurasi Supabase belum lengkap.");
         }
 
-        const supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
-        await loadAllData(supabaseClient);
+        supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
+        await loadAllData();
 
         supabaseClient
-          .channel("live-run-tracker-v3")
+          .channel("live-run-tracker-v5")
           .on(
             "postgres_changes",
             { event: "*", schema: "public", table: "runners" },
             (payload) => {
               if (payload.eventType === "DELETE" && payload.old) {
                 removeRunnerCompletely(payload.old.telegram_id);
+                syncDockLayout();
                 renderSheet();
                 return;
               }
@@ -1625,6 +2735,7 @@
 
               runnersMap.set(id, r);
               renderRunnerOnMap(r);
+              syncDockLayout();
               renderSheet();
             }
           )
@@ -1653,7 +2764,9 @@
                 videographersMap.set(String(payload.new.telegram_id), payload.new);
               }
               renderAllVideographerMarkers();
+              syncQuickStandbyButton();
               renderSheet();
+              updateTopHeader();
             }
           )
           .on(
@@ -1672,7 +2785,7 @@
           .subscribe((status) => {
             if (status === "SUBSCRIBED") {
               connDot.classList.add("online");
-              connText.textContent = "Live · @wans_visual";
+              updateTopHeader();
             } else {
               connDot.classList.remove("online");
               connText.textContent = "Menyambung ulang...";
@@ -1683,12 +2796,13 @@
           for (const r of runnersMap.values()) {
             renderRunnerOnMap(r);
           }
-          if (sheetOpen && activeTab === "runners") renderSheet();
+          renderAllVideographerMarkers();
+          if (sheetOpen) renderSheet();
         }, 5000);
 
         setInterval(() => {
-          loadAllData(supabaseClient);
-        }, 15000);
+          loadAllData();
+        }, 20000);
 
       } catch (err) {
         connDot.classList.remove("online");
@@ -1697,7 +2811,6 @@
       }
     }
 
-    syncSheetUI();
     init();
   </script>
 </body>
