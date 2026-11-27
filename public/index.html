@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Live Run Tracker</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: rgba(15, 23, 42, 0.92);
+      --card: rgba(30, 41, 59, 0.9);
+      --card-hover: rgba(51, 65, 85, 0.95);
+      --border: rgba(148, 163, 184, 0.2);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --gray: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    #map {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+
+    /* Panel daftar pelari */
+    .sidebar {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      width: 340px;
+      max-height: calc(100vh - 28px);
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      transition: transform 0.25s ease;
+    }
+
+    .sidebar-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .title-group h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .conn-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+      display: inline-block;
+    }
+
+    .conn-dot.online {
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-sm {
+      background: rgba(51, 65, 85, 0.8);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn-sm:hover {
+      background: rgba(71, 85, 105, 0.95);
+    }
+
+    .runner-list {
+      padding: 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .empty-state {
+      padding: 20px 14px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .runner-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .runner-card:hover {
+      background: var(--card-hover);
+    }
+
+    .runner-card.following {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .runner-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .runner-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .color-badge {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .runner-name {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .status-live {
+      background: rgba(34, 197, 94, 0.18);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+
+    .status-stale {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .status-done {
+      background: rgba(100, 116, 139, 0.25);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 8px;
+      padding: 7px 8px;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .runner-foot {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Tombol ganti gaya peta */
+    .map-controls {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 1000;
+      display: flex;
+      gap: 6px;
+    }
+
+    /* Custom Marker */
+    .runner-marker-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .runner-label {
+      background: rgba(15, 23, 42, 0.92);
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      border: 1.5px solid #fff;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      margin-bottom: 4px;
+    }
+
+    .runner-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .runner-dot.pulse {
+      animation: pulseRing 2s infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7); }
+      70% { box-shadow: 0 0 0 12px rgba(56, 189, 248, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
+
+    .toggle-drawer-btn {
+      display: none;
+    }
+
+    /* Tampilan HP */
+    @media (max-width: 640px) {
+      .sidebar {
+        top: auto;
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        width: auto;
+        max-height: 46vh;
+      }
+
+      .sidebar.collapsed {
+        max-height: 60px;
+        overflow: hidden;
+      }
+
+      .toggle-drawer-btn {
+        display: inline-block;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div class="map-controls">
+    <button class="btn-sm" id="btnStyle">Peta: Terang</button>
+  </div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="title-group">
+        <h1>Live Run Tracker</h1>
+        <div class="subtitle">
+          <span class="conn-dot" id="connDot"></span>
+          <span id="connText">Menghubungkan...</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-sm" id="btnFitAll" title="Tampilkan semua pelari">Semua</button>
+        <button class="btn-sm toggle-drawer-btn" id="btnToggleDrawer">Tutup</button>
+      </div>
+    </div>
+    <div class="runner-list" id="runnerList">
+      <div class="empty-state">Memuat data pelari...</div>
+    </div>
+  </aside>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script>
+    const COLORS = [
+      "#ef4444", "#3b82f6", "#10b981", "#f59e0b",
+      "#a855f7", "#ec4899", "#06b6d4", "#84cc16"
+    ];
+
+    function getRunnerColor(id) {
+      const n = Math.abs(Number(id) || 0);
+      return COLORS[n % COLORS.length];
+    }
+
+    function formatPace(secPerKm) {
+      if (!secPerKm || !Number.isFinite(secPerKm) || secPerKm <= 0 || secPerKm > 3600) {
+        return "--:--";
+      }
+      const mins = Math.floor(secPerKm / 60);
+      const secs = Math.round(secPerKm % 60);
+      if (secs === 60) return `${mins + 1}:00`;
+      return `${mins}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function formatDuration(startedAt, updatedAt, isActive) {
+      if (!startedAt) return "00:00";
+      const start = new Date(startedAt).getTime();
+      const end = isActive ? Date.now() : new Date(updatedAt || Date.now()).getTime();
+      const totalSec = Math.max(0, Math.floor((end - start) / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      if (h > 0) {
+        return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function timeAgo(isoStr) {
+      if (!isoStr) return "-";
+      const sec = Math.max(0, Math.floor((Date.now() - new Date(isoStr).getTime()) / 1000));
+      if (sec < 10) return "baru saja";
+      if (sec < 60) return `${sec} dtk lalu`;
+      const min = Math.floor(sec / 60);
+      if (min < 60) return `${min} mnt lalu`;
+      const hr = Math.floor(min / 60);
+      return `${hr} jam lalu`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Inisialisasi Peta (default tengah Indonesia / Jawa)
+    const map = L.map("map", { zoomControl: false }).setView([-7.55, 110.82], 12);
+    L.control.zoom({ position: "bottomright" }).addTo(map);
+
+    const tileLayers = [
+      {
+        name: "Terang",
+        layer: L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+          attribution: "&copy; OpenStreetMap &copy; CARTO",
+          maxZoom: 19
+        })
+      },
+      {
+        name: "Gelap",
+        layer: L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+          attribution: "&copy; OpenStreetMap &copy; CARTO",
+          maxZoom: 19
+        })
+      },
+      {
+        name: "Satelit",
+        layer: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+          attribution: "&copy; Esri",
+          maxZoom: 19
+        })
+      }
+    ];
+
+    let currentTileIdx = 0;
+    tileLayers[0].layer.addTo(map);
+
+    document.getElementById("btnStyle").addEventListener("click", () => {
+      map.removeLayer(tileLayers[currentTileIdx].layer);
+      currentTileIdx = (currentTileIdx + 1) % tileLayers.length;
+      tileLayers[currentTileIdx].layer.addTo(map);
+      document.getElementById("btnStyle").textContent = `Peta: ${tileLayers[currentTileIdx].name}`;
+    });
+
+    const sidebarEl = document.getElementById("sidebar");
+    const btnToggleDrawer = document.getElementById("btnToggleDrawer");
+    btnToggleDrawer.addEventListener("click", () => {
+      sidebarEl.classList.toggle("collapsed");
+      btnToggleDrawer.textContent = sidebarEl.classList.contains("collapsed") ? "Buka" : "Tutup";
+    });
+
+    // State aplikasi
+    const runnersMap = new Map();     // telegram_id -> runner row
+    const tracksMap = new Map();      // telegram_id -> [[lat, lng], ...]
+    const markersMap = new Map();     // telegram_id -> L.Marker
+    const polylinesMap = new Map();   // telegram_id -> L.Polyline
+    let followingId = null;
+    let hasAutoFitted = false;
+
+    function getRunnerStatus(r) {
+      if (!r.is_active) return { code: "done", label: "Selesai", cls: "status-done" };
+      const ageSec = (Date.now() - new Date(r.updated_at).getTime()) / 1000;
+      if (ageSec > 180) return { code: "stale", label: "Sinyal Lama", cls: "status-stale" };
+      return { code: "live", label: "LIVE", cls: "status-live" };
+    }
+
+    function renderRunnerOnMap(r) {
+      const id = String(r.telegram_id);
+      const color = getRunnerColor(id);
+      const status = getRunnerStatus(r);
+      const paceText = formatPace(r.avg_pace_sec);
+      const isLive = status.code === "live";
+
+      const iconHtml = `
+        <div class="runner-marker-wrap">
+          <div class="runner-label" style="border-color: ${color};">
+            ${escapeHtml(r.name)} · ${paceText}
+          </div>
+          <div class="runner-dot ${isLive ? "pulse" : ""}" style="background: ${color}; opacity: ${status.code === "done" ? 0.6 : 1};"></div>
+        </div>
+      `;
+
+      const icon = L.divIcon({
+        html: iconHtml,
+        className: "",
+        iconSize: [140, 44],
+        iconAnchor: [70, 36]
+      });
+
+      if (markersMap.has(id)) {
+        const marker = markersMap.get(id);
+        marker.setLatLng([r.lat, r.lng]);
+        marker.setIcon(icon);
+      } else {
+        const marker = L.marker([r.lat, r.lng], { icon }).addTo(map);
+        marker.on("click", () => {
+          followingId = id;
+          map.flyTo([r.lat, r.lng], Math.max(map.getZoom(), 16), { duration: 0.6 });
+          renderSidebar();
+        });
+        markersMap.set(id, marker);
+      }
+
+      // Render garis rute (polyline)
+      const pts = tracksMap.get(id) || [[r.lat, r.lng]];
+      if (polylinesMap.has(id)) {
+        polylinesMap.get(id).setLatLngs(pts);
+      } else {
+        const line = L.polyline(pts, {
+          color,
+          weight: 4,
+          opacity: 0.85
+        }).addTo(map);
+        polylinesMap.set(id, line);
+      }
+
+      if (followingId === id) {
+        map.panTo([r.lat, r.lng], { animate: true });
+      }
+    }
+
+    function renderSidebar() {
+      const listEl = document.getElementById("runnerList");
+      const runners = Array.from(runnersMap.values()).sort((a, b) => {
+        if (a.is_active !== b.is_active) return a.is_active ? -1 : 1;
+        return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
+      });
+
+      if (runners.length === 0) {
+        listEl.innerHTML = `
+          <div class="empty-state">
+            Belum ada pelari yang membagikan lokasi.<br/><br/>
+            Kirim <b>Share Live Location</b> ke Bot Telegram untuk mulai melacak secara realtime.
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = runners
+        .map((r) => {
+          const id = String(r.telegram_id);
+          const color = getRunnerColor(id);
+          const status = getRunnerStatus(r);
+          const km = ((Number(r.total_distance_m) || 0) / 1000).toFixed(2);
+          const pace = formatPace(r.avg_pace_sec);
+          const dur = formatDuration(r.started_at, r.updated_at, status.code === "live");
+          const isFollow = followingId === id;
+
+          return `
+            <div class="runner-card ${isFollow ? "following" : ""}" data-id="${id}">
+              <div class="runner-top">
+                <div class="runner-name-wrap">
+                  <span class="color-badge" style="background: ${color};"></span>
+                  <span class="runner-name">${escapeHtml(r.name)}</span>
+                </div>
+                <span class="status-pill ${status.cls}">${status.label}</span>
+              </div>
+              <div class="stats-grid">
+                <div class="stat-item">
+                  <span class="stat-label">Jarak</span>
+                  <span class="stat-value">${km} km</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">Avg Pace</span>
+                  <span class="stat-value">${pace} /km</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">Waktu</span>
+                  <span class="stat-value">${dur}</span>
+                </div>
+              </div>
+              <div class="runner-foot">
+                <span>Update: ${timeAgo(r.updated_at)}</span>
+                <span>${isFollow ? "Mengikuti" : "Klik untuk fokus"}</span>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      listEl.querySelectorAll(".runner-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          const id = card.getAttribute("data-id");
+          const r = runnersMap.get(id);
+          if (!r) return;
+          followingId = followingId === id ? null : id;
+          map.flyTo([r.lat, r.lng], Math.max(map.getZoom(), 16), { duration: 0.6 });
+          renderSidebar();
+        });
+      });
+    }
+
+    function fitAllRunners() {
+      followingId = null;
+      const coords = Array.from(runnersMap.values()).map((r) => [r.lat, r.lng]);
+      if (coords.length === 1) {
+        map.setView(coords[0], 16);
+      } else if (coords.length > 1) {
+        map.fitBounds(L.latLngBounds(coords), { padding: [50, 50] });
+      }
+      renderSidebar();
+    }
+
+    document.getElementById("btnFitAll").addEventListener("click", fitAllRunners);
+
+    async function loadAllData(supabaseClient) {
+      const [{ data: runners, error: rErr }, { data: points, error: pErr }] = await Promise.all([
+        supabaseClient.from("runners").select("*"),
+        supabaseClient.from("track_points").select("telegram_id, lat, lng, recorded_at").order("id", { ascending: true }).limit(5000)
+      ]);
+
+      if (rErr) {
+        console.error("Gagal memuat runners:", rErr);
+        return;
+      }
+
+      tracksMap.clear();
+      if (!pErr && Array.isArray(points)) {
+        for (const p of points) {
+          const id = String(p.telegram_id);
+          if (!tracksMap.has(id)) tracksMap.set(id, []);
+          tracksMap.get(id).push([p.lat, p.lng]);
+        }
+      }
+
+      if (Array.isArray(runners)) {
+        for (const r of runners) {
+          const id = String(r.telegram_id);
+          runnersMap.set(id, r);
+          renderRunnerOnMap(r);
+        }
+      }
+
+      renderSidebar();
+
+      if (!hasAutoFitted && runnersMap.size > 0) {
+        fitAllRunners();
+        hasAutoFitted = true;
+      }
+    }
+
+    async function init() {
+      const connDot = document.getElementById("connDot");
+      const connText = document.getElementById("connText");
+
+      try {
+        const res = await fetch("/api/config");
+        const cfg = await res.json();
+
+        if (!res.ok || !cfg.supabaseUrl || !cfg.supabaseKey) {
+          throw new Error(cfg.error || "Konfigurasi Supabase belum lengkap.");
+        }
+
+        const supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
+
+        await loadAllData(supabaseClient);
+
+        // Langganan Realtime ke tabel runners & track_points
+        supabaseClient
+          .channel("live-run-tracker")
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "runners" },
+            (payload) => {
+              if (payload.eventType === "DELETE" && payload.old) {
+                const id = String(payload.old.telegram_id);
+                runnersMap.delete(id);
+                if (markersMap.has(id)) {
+                  map.removeLayer(markersMap.get(id));
+                  markersMap.delete(id);
+                }
+                if (polylinesMap.has(id)) {
+                  map.removeLayer(polylinesMap.get(id));
+                  polylinesMap.delete(id);
+                }
+                renderSidebar();
+                return;
+              }
+
+              const r = payload.new;
+              if (!r) return;
+              const id = String(r.telegram_id);
+              const prev = runnersMap.get(id);
+
+              // Jika sesi baru dimulai, reset garis rute di peta
+              if (prev && prev.session_msg_id !== r.session_msg_id) {
+                tracksMap.set(id, [[r.lat, r.lng]]);
+              } else if (Number(r.total_distance_m) === 0 && prev && Number(prev.total_distance_m) > 0) {
+                tracksMap.set(id, [[r.lat, r.lng]]);
+              }
+
+              runnersMap.set(id, r);
+              renderRunnerOnMap(r);
+              renderSidebar();
+            }
+          )
+          .on(
+            "postgres_changes",
+            { event: "INSERT", schema: "public", table: "track_points" },
+            (payload) => {
+              const p = payload.new;
+              if (!p) return;
+              const id = String(p.telegram_id);
+              if (!tracksMap.has(id)) tracksMap.set(id, []);
+              tracksMap.get(id).push([p.lat, p.lng]);
+
+              if (polylinesMap.has(id)) {
+                polylinesMap.get(id).setLatLngs(tracksMap.get(id));
+              }
+            }
+          )
+          .subscribe((status) => {
+            if (status === "SUBSCRIBED") {
+              connDot.classList.add("online");
+              connText.textContent = "Realtime aktif";
+            } else {
+              connDot.classList.remove("online");
+              connText.textContent = "Menyambung ulang...";
+            }
+          });
+
+        // Perbarui tampilan timer & status sinyal setiap 5 detik
+        setInterval(() => {
+          for (const r of runnersMap.values()) {
+            renderRunnerOnMap(r);
+          }
+          renderSidebar();
+        }, 5000);
+
+        // Fallback sinkronisasi tiap 20 detik jika koneksi HP sempat tidur
+        setInterval(() => {
+          loadAllData(supabaseClient);
+        }, 20000);
+
+      } catch (err) {
+        connDot.classList.remove("online");
+        connText.textContent = "Konfigurasi error";
+        document.getElementById("runnerList").innerHTML = `
+          <div class="empty-state" style="color: #fca5a5;">
+            ${escapeHtml(err.message)}
+          </div>
+        `;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
