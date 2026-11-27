@@ -301,6 +301,58 @@
       cursor: not-allowed;
     }
 
+    .gate-bot-btn {
+      width: 100%;
+      margin-top: -2px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.24), rgba(56, 189, 248, 0.14));
+      border: 1.5px dashed rgba(56, 189, 248, 0.55);
+      color: #bae6fd;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .gate-bot-btn:hover {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.34), rgba(56, 189, 248, 0.22));
+      border-color: #38bdf8;
+    }
+
+    .gate-bot-btn.hidden {
+      display: none;
+    }
+
+    .sheet-register-cta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(30, 41, 59, 0.92));
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 13px;
+      padding: 10px 12px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .sheet-register-cta-btn {
+      background: #0ea5e9;
+      color: #082f49;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
     .gate-foot-note {
       margin-top: 14px;
       text-align: center;
@@ -915,6 +967,31 @@
       border: 1px solid rgba(244, 63, 94, 0.35);
       border-radius: 14px;
       padding: 12px;
+      transition: background 0.2s, border-color 0.2s, filter 0.2s, opacity 0.2s;
+    }
+
+    /* Videografer abu-abu (grey) saat Standby OFF & tidak Live Tracking */
+    .vg-card.is-vg-grey {
+      background: rgba(51, 65, 85, 0.48);
+      border-color: rgba(148, 163, 184, 0.3);
+      filter: grayscale(100%);
+      opacity: 0.72;
+    }
+
+    .vg-card.is-vg-grey .vg-title,
+    .vg-card.is-vg-grey .outfit-text {
+      color: #cbd5e1;
+    }
+
+    .vg-offline-note {
+      font-size: 11px;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px dashed rgba(148, 163, 184, 0.35);
+      border-radius: 9px;
+      padding: 7px 9px;
+      margin-bottom: 8px;
+      line-height: 1.4;
     }
 
     .vg-header {
@@ -1238,6 +1315,11 @@
             </div>
           </button>
 
+          <a class="gate-bot-btn hidden" id="btnRunnerRegisterBot" href="#" target="_blank" rel="noopener">
+            <span>🤖</span>
+            <span>Belum daftar / tracking? Daftar di Bot Telegram ↗</span>
+          </a>
+
           <button class="gate-card-btn vg-opt" id="btnChooseVg">
             <div class="gate-icon">🎥</div>
             <div>
@@ -1252,8 +1334,7 @@
           </button>
         </div>
         <div class="gate-foot-note">
-          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><br/>
-          Belum punya PIN Videografer? Kirim <b>/start videografer</b> di Bot Telegram terlebih dahulu.
+          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.
         </div>
       </div>
 
@@ -1397,6 +1478,24 @@
     let viewerProfile = null;
     let supabaseClient = null;
     let dataLoaded = false;
+    let BOT_USERNAME = null;
+
+    function getRunnerBotUrl() {
+      if (!BOT_USERNAME) return null;
+      return `https://t.me/${encodeURIComponent(BOT_USERNAME)}?start=runner`;
+    }
+
+    function syncRunnerRegisterButton() {
+      const btn = document.getElementById("btnRunnerRegisterBot");
+      if (!btn) return;
+      const url = getRunnerBotUrl();
+      if (url) {
+        btn.href = url;
+        btn.classList.remove("hidden");
+      } else {
+        btn.classList.add("hidden");
+      }
+    }
 
     const COLORS = [
       "#ef4444", "#3b82f6", "#10b981", "#f59e0b",
@@ -1457,7 +1556,45 @@
       return `/api/photo?file_id=${encodeURIComponent(fileId)}`;
     }
 
-    const MAX_INACTIVE_SEC = 3600; // 1 jam -> otomatis terhapus
+    const MAX_INACTIVE_SEC = 3600; // 1 jam -> pelari otomatis terhapus
+    const VG_OFFLINE_HIDE_SEC = 600; // 10 menit -> videografer Standby OFF & non-live hilang dari tampilan pelari
+
+    function getVgLastUpdateMs(vg) {
+      if (!vg) return 0;
+      const times = [vg.updated_at, vg.standby_updated_at, vg.live_updated_at]
+        .map((t) => (t ? new Date(t).getTime() : 0))
+        .filter((n) => Number.isFinite(n) && n > 0);
+      return times.length > 0 ? Math.max(...times) : 0;
+    }
+
+    function getVgActivityState(vg) {
+      if (!vg) {
+        return { isActive: false, isGrey: true, hiddenFromRunner: true, inactiveSec: 9999, remainingMin: 0 };
+      }
+      const isStb = Boolean(vg.is_standby);
+      const isLive = Boolean(vg.is_live && vg.lat != null && vg.lng != null);
+      if (isStb || isLive) {
+        return { isActive: true, isGrey: false, hiddenFromRunner: false, inactiveSec: 0, remainingMin: 10 };
+      }
+      const lastMs = getVgLastUpdateMs(vg);
+      const inactiveSec = lastMs > 0 ? Math.max(0, (Date.now() - lastMs) / 1000) : VG_OFFLINE_HIDE_SEC + 1;
+      const hiddenFromRunner = inactiveSec > VG_OFFLINE_HIDE_SEC;
+      const remainingMin = Math.max(1, Math.ceil((VG_OFFLINE_HIDE_SEC - inactiveSec) / 60));
+      return {
+        isActive: false,
+        isGrey: true,
+        hiddenFromRunner,
+        inactiveSec,
+        remainingMin
+      };
+    }
+
+    function isVgVisibleToViewer(vg) {
+      if (!vg) return false;
+      if (VIEW_MODE === "vg") return true;
+      const st = getVgActivityState(vg);
+      return !st.hiddenFromRunner;
+    }
 
     function isRunnerExpired(r) {
       if (!r || !r.updated_at) return false;
@@ -1853,8 +1990,13 @@
       const myVg = getMyVideographerRow();
       const nextVal = !Boolean(myVg?.is_standby);
 
+      const prevStbUpdated = myVg?.standby_updated_at;
+      const prevUpdated = myVg?.updated_at;
       if (myVg) {
+        const nowIso = new Date().toISOString();
         myVg.is_standby = nextVal;
+        myVg.standby_updated_at = nowIso;
+        myVg.updated_at = nowIso;
         videographersMap.set(String(myVg.telegram_id), myVg);
       }
       syncQuickStandbyButton();
@@ -1883,6 +2025,8 @@
       } catch (err) {
         if (myVg) {
           myVg.is_standby = !nextVal;
+          myVg.standby_updated_at = prevStbUpdated;
+          myVg.updated_at = prevUpdated;
           videographersMap.set(String(myVg.telegram_id), myVg);
         }
         syncQuickStandbyButton();
@@ -2174,37 +2318,51 @@
     }
 
     function renderAllVideographerMarkers() {
-      for (const [spotId, marker] of vgSpotMarkersMap.entries()) {
-        if (!vgSpotsMap.has(spotId)) {
-          marker.closePopup();
-          map.removeLayer(marker);
-          vgSpotMarkersMap.delete(spotId);
-        }
-      }
+      let visibleSpotCount = 0;
+      const visibleSpotIds = new Set();
 
+      // Titik pin stay SELALU tampil di peta sampai videografer mencabutnya sendiri
       for (const [spotId, sp] of vgSpotsMap.entries()) {
+        visibleSpotIds.add(spotId);
+        visibleSpotCount += 1;
+
         const vg = videographersMap.get(String(sp.telegram_id));
         const vgName = vg?.name || "Videografer";
         const vgOutfit = vg?.outfit_desc || "Belum ada info outfit";
         const isStb = Boolean(vg?.is_standby);
+        const vgState = vg ? getVgActivityState(vg) : { isGrey: false, hiddenFromRunner: false };
+        const isGrey = vgState.isGrey;
+        // Untuk pelari: jika VG Standby OFF & non-live > 10 menit, sembunyikan foto & ciri-ciri VG (pin tetap ada)
+        const hidePersonalInfo = VIEW_MODE !== "vg" && vgState.hiddenFromRunner;
         const mapsUrl = `https://www.google.com/maps?q=${sp.lat},${sp.lng}`;
 
-        const photoHtml = vg?.outfit_photo_id
+        const photoHtml = !hidePersonalInfo && vg?.outfit_photo_id
           ? `<img class="popup-img js-zoomable" src="${photoUrl(vg.outfit_photo_id)}" data-zoom-src="${photoUrl(vg.outfit_photo_id)}" data-zoom-caption="Videografer: ${escapeHtml(vgName)}" alt="Outfit Videografer" />`
           : "";
 
-        const popupHtml = `
-          <div class="popup-box">
-            <div style="font-weight:700;font-size:14px;color:#fda4af;margin-bottom:4px;">
-              📍 ${escapeHtml(sp.label)}
+        const personalInfoHtml = hidePersonalInfo
+          ? `
+            <div style="margin-bottom:8px;color:#94a3b8;font-size:11px;">
+              ⚪ Videografer sedang tidak aktif / Standby OFF.<br/>
+              Titik pin stay tetap ditampilkan di peta.
             </div>
+          `
+          : `
             <div style="margin-bottom:4px;"><b>Videografer:</b> ${escapeHtml(vgName)}</div>
             <div style="margin-bottom:6px;font-weight:700;color:${isStb ? "#4ade80" : "#94a3b8"};">
-              ⚡ ${isStb ? "STANDBY ON" : "STANDBY OFF"}
+              ⚡ ${isStb ? "STANDBY ON" : "STANDBY OFF"} ${isGrey ? "(Tidak Aktif)" : ""}
             </div>
             ${photoHtml}
             <div style="margin-bottom:8px;">👕 <b>Ciri Outfit:</b> ${escapeHtml(vgOutfit)}</div>
-            <a href="${mapsUrl}" target="_blank" rel="noopener" style="display:block;text-align:center;padding:7px 10px;border-radius:8px;background:#e11d48;color:#fff;font-weight:700;text-decoration:none;">
+          `;
+
+        const popupHtml = `
+          <div class="popup-box">
+            <div style="font-weight:700;font-size:14px;color:${isGrey ? "#cbd5e1" : "#fda4af"};margin-bottom:4px;">
+              📍 ${escapeHtml(sp.label)}
+            </div>
+            ${personalInfoHtml}
+            <a href="${mapsUrl}" target="_blank" rel="noopener" style="display:block;text-align:center;padding:7px 10px;border-radius:8px;background:${isGrey ? "#475569" : "#e11d48"};color:#fff;font-weight:700;text-decoration:none;">
               Buka di Google Maps ↗
             </a>
           </div>
@@ -2212,9 +2370,9 @@
 
         const icon = L.divIcon({
           html: `
-            <div class="vg-marker-wrap">
-              <div class="vg-marker-label">${isStb ? "🟢" : "📍"} ${escapeHtml(sp.label)}</div>
-              <div class="vg-marker-pin">🎥</div>
+            <div class="vg-marker-wrap" style="${isGrey ? "opacity:0.68;filter:grayscale(100%);" : ""}">
+              <div class="vg-marker-label" style="${isGrey ? "background:#475569;" : ""}">${isStb ? "🟢" : "📍"} ${escapeHtml(sp.label)}</div>
+              <div class="vg-marker-pin" style="${isGrey ? "background:#64748b;" : ""}">🎥</div>
             </div>
           `,
           className: "",
@@ -2231,6 +2389,14 @@
           const marker = L.marker([sp.lat, sp.lng], { icon, zIndexOffset: 500 }).addTo(map);
           marker.bindPopup(popupHtml);
           vgSpotMarkersMap.set(spotId, marker);
+        }
+      }
+
+      for (const [spotId, marker] of vgSpotMarkersMap.entries()) {
+        if (!visibleSpotIds.has(spotId)) {
+          marker.closePopup();
+          map.removeLayer(marker);
+          vgSpotMarkersMap.delete(spotId);
         }
       }
 
@@ -2300,7 +2466,7 @@
         }
       }
 
-      document.getElementById("vgSpotCountBadge").textContent = String(vgSpotsMap.size + liveVgCount);
+      document.getElementById("vgSpotCountBadge").textContent = String(visibleSpotCount + liveVgCount);
     }
 
     function renderSheet() {
@@ -2312,26 +2478,119 @@
       document.getElementById("metSummary").textContent = `${metCount}/${visibleRunners.length} bertemu`;
 
       if (activeTab === "videographer") {
-        const vgs = Array.from(videographersMap.values());
         const allSpots = Array.from(vgSpotsMap.values());
+        const botUrl = getRunnerBotUrl();
+        const isUnregisteredRunner = VIEW_MODE === "runner" && !VIEWER_UID;
 
-        if (vgs.length === 0 && allSpots.length === 0) {
+        const runnerCtaHtml = isUnregisteredRunner && botUrl
+          ? `
+            <a class="sheet-register-cta" href="${botUrl}" target="_blank" rel="noopener">
+              <div style="font-size:12px;line-height:1.35;">
+                <b>🤖 Belum daftar &amp; tracking?</b><br/>
+                <span style="color:#94a3b8;font-size:11px;">Daftar profil &amp; mulai live tracking lewat Bot Telegram.</span>
+              </div>
+              <span class="sheet-register-cta-btn">Daftar ↗</span>
+            </a>
+          `
+          : "";
+
+        const vgs = Array.from(videographersMap.values())
+          .filter((vg) => {
+            if (VIEW_MODE === "vg") return true;
+            const st = getVgActivityState(vg);
+            // Jika info VG disembunyikan (>10m Standby OFF & non-live), tetap tampilkan jika masih punya titik pin stay!
+            if (st.hiddenFromRunner) {
+              const hasSpots = allSpots.some((s) => String(s.telegram_id) === String(vg.telegram_id));
+              return hasSpots;
+            }
+            return true;
+          })
+          .sort((a, b) => {
+            const stA = getVgActivityState(a);
+            const stB = getVgActivityState(b);
+            if (stA.isActive !== stB.isActive) return stA.isActive ? -1 : 1;
+            if (stA.hiddenFromRunner !== stB.hiddenFromRunner) return stA.hiddenFromRunner ? 1 : -1;
+            return getVgLastUpdateMs(b) - getVgLastUpdateMs(a);
+          });
+
+        if (vgs.length === 0) {
           bodyEl.innerHTML = `
+            ${runnerCtaHtml}
             <div class="empty-state">
-              Belum ada info videografer.<br/><br/>
-              Videografer bisa mengirim <b>/start videografer</b> di Bot Telegram untuk mendaftar, mengatur standby, titik stay, dan foto outfit.
+              ${
+                VIEW_MODE === "vg"
+                  ? "Belum ada info videografer yang terdaftar."
+                  : "Saat ini belum ada videografer yang sedang aktif atau titik pin stay yang terpasang.<br/><br/>Info posisi videografer akan muncul otomatis saat <b>Standby ON</b> atau <b>Live Tracking</b> aktif."
+              }
             </div>
           `;
           return;
         }
 
-        bodyEl.innerHTML = vgs
+        const cardsHtml = vgs
           .map((vg) => {
             const vgId = String(vg.telegram_id);
             const mySpots = allSpots.filter((s) => String(s.telegram_id) === vgId);
             const isVgLive = Boolean(vg.is_live && vg.lat != null && vg.lng != null);
             const isStb = Boolean(vg.is_standby);
             const isOwnVg = VIEW_MODE === "vg" && CURRENT_VG_ID && vgId === CURRENT_VG_ID;
+            const vgState = getVgActivityState(vg);
+            const lastMs = getVgLastUpdateMs(vg);
+            const lastAgo = lastMs ? timeAgo(new Date(lastMs).toISOString()) : "-";
+
+            const spotsHtml = mySpots
+              .map((sp) => {
+                const gmaps = `https://www.google.com/maps?q=${sp.lat},${sp.lng}`;
+                return `
+                  <div class="spot-item" onclick="focusSpot(${sp.lat}, ${sp.lng}, '${sp.id}')">
+                    <div>
+                      <div class="spot-name">📍 ${escapeHtml(sp.label)}</div>
+                      <div class="spot-coords">${sp.lat.toFixed(5)}, ${sp.lng.toFixed(5)}</div>
+                    </div>
+                    <a class="gmaps-link" href="${gmaps}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Maps ↗</a>
+                  </div>
+                `;
+              })
+              .join("");
+
+            // Mode Pelari & VG tidak aktif >10 menit:
+            // Foto & ciri-ciri videografer TIDAK muncul, tapi titik pin stay tetap tampil di menu bar!
+            if (VIEW_MODE !== "vg" && vgState.hiddenFromRunner) {
+              return `
+                <div class="vg-card is-vg-grey">
+                  <div class="vg-header">
+                    <div class="vg-title"><span>📍</span><span>Titik Pin Stay</span></div>
+                    <div class="vg-badges">
+                      <span class="status-pill status-offline">Standby OFF</span>
+                    </div>
+                  </div>
+                  <div class="vg-offline-note">
+                    ⚪ Videografer sedang tidak aktif — foto &amp; ciri-ciri disembunyikan sementara, titik pin tetap tampil di peta.
+                  </div>
+                  <div class="spot-list">
+                    <span class="outfit-label">Titik Stay (${mySpots.length})</span>
+                    ${spotsHtml}
+                  </div>
+                </div>
+              `;
+            }
+
+            let offlineNoteHtml = "";
+            if (vgState.isGrey) {
+              if (vgState.hiddenFromRunner) {
+                offlineNoteHtml = `
+                  <div class="vg-offline-note">
+                    ⚪ Tidak aktif lebih dari 10 menit — <b>foto &amp; ciri-ciri disembunyikan dari pelari</b> (titik pin stay tetap tampil). Aktifkan Standby atau Live Location agar info muncul kembali.
+                  </div>
+                `;
+              } else {
+                offlineNoteHtml = `
+                  <div class="vg-offline-note">
+                    ⚪ Standby OFF &amp; Live Tracking berhenti (${lastAgo}) — info foto &amp; ciri-ciri akan disembunyikan dari pelari dalam <b>±${vgState.remainingMin} mnt</b> (titik pin tetap tampil).
+                  </div>
+                `;
+              }
+            }
 
             const standbySwitchHtml = isOwnVg
               ? `
@@ -2358,33 +2617,19 @@
               `
               : "";
 
-            const spotsHtml = mySpots
-              .map((sp) => {
-                const gmaps = `https://www.google.com/maps?q=${sp.lat},${sp.lng}`;
-                return `
-                  <div class="spot-item" onclick="focusSpot(${sp.lat}, ${sp.lng}, '${sp.id}')">
-                    <div>
-                      <div class="spot-name">📍 ${escapeHtml(sp.label)}</div>
-                      <div class="spot-coords">${sp.lat.toFixed(5)}, ${sp.lng.toFixed(5)}</div>
-                    </div>
-                    <a class="gmaps-link" href="${gmaps}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Maps ↗</a>
-                  </div>
-                `;
-              })
-              .join("");
-
             return `
-              <div class="vg-card">
+              <div class="vg-card ${vgState.isGrey ? "is-vg-grey" : ""}">
                 <div class="vg-header">
                   <div class="vg-title"><span>🎥</span><span>${escapeHtml(vg.name)}</span></div>
                   <div class="vg-badges">
                     <span class="status-pill ${isStb ? "status-live" : "status-offline"}">
-                      ${isStb ? "⚡ Standby ON" : "Standby OFF"}
+                      ${isStb ? "⚡ Standby ON" : vgState.hiddenFromRunner ? "Info Tersembunyi (>10m)" : "Standby OFF"}
                     </span>
                     ${isVgLive ? `<span class="status-pill status-live">LIVE</span>` : ""}
                   </div>
                 </div>
                 ${standbySwitchHtml}
+                ${offlineNoteHtml}
                 ${photoBlock}
                 <div class="outfit-text">
                   <span class="outfit-label">Ciri-ciri Outfit Videografer</span>
@@ -2404,6 +2649,8 @@
             `;
           })
           .join("");
+
+        bodyEl.innerHTML = runnerCtaHtml + cardsHtml;
         return;
       }
 
@@ -2596,14 +2843,27 @@
 
     function updateTopHeader() {
       const connText = document.getElementById("connText");
-      const anyVgStandby = Array.from(videographersMap.values()).some((v) => Boolean(v.is_standby));
+      const visibleVgs = Array.from(videographersMap.values()).filter((v) => isVgVisibleToViewer(v));
+      const anyVgStandby = visibleVgs.some((v) => Boolean(v.is_standby));
+      const anyVgLive = visibleVgs.some((v) => Boolean(v.is_live && v.lat != null && v.lng != null));
 
       if (VIEW_MODE === "vg") {
         const myVg = getMyVideographerRow();
-        const stb = myVg?.is_standby ? "Standby ON" : "Standby OFF";
+        const myState = myVg ? getVgActivityState(myVg) : null;
+        const stb = myVg?.is_standby
+          ? "Standby ON"
+          : myState?.hiddenFromRunner
+            ? "Tersembunyi (>10m)"
+            : "Standby OFF";
         connText.textContent = `Mode Videografer · ${stb}`;
       } else if (VIEW_MODE === "runner") {
-        const stb = anyVgStandby ? "VG Standby ON" : "VG Standby OFF";
+        const stb = anyVgStandby
+          ? "VG Standby ON"
+          : anyVgLive
+            ? "VG Live Tracking"
+            : visibleVgs.length > 0
+              ? "VG Standby OFF"
+              : "Belum ada VG aktif";
         if (viewerProfile?.community) {
           connText.textContent = `${stb} · 🤝 ${viewerProfile.community}`;
         } else {
@@ -2738,6 +2998,11 @@
           throw new Error(cfg.error || "Konfigurasi Supabase belum lengkap.");
         }
 
+        if (cfg.botUsername) {
+          BOT_USERNAME = String(cfg.botUsername).replace(/^@/, "").trim();
+          syncRunnerRegisterButton();
+        }
+
         supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
         triggerStaleCleanup(true);
         await loadAllData();
@@ -2843,6 +3108,7 @@
             renderSheet();
           }
           renderAllVideographerMarkers();
+          updateTopHeader();
         }, 5000);
 
         setInterval(() => {

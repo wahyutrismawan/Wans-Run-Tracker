@@ -1,6 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
 import { cleanupInactiveRunners } from "./cleanup.js";
+import { snapPointToRoadOrSidewalk, alignSegmentToRoad } from "./_road-snap.js";
+import { sendOverlayPngToTelegram, formatMovingTime } from "./_overlay-gen.js";
 
 function haversineMeters(lat1, lon1, lat2, lon2) {
   const R = 6371000;
@@ -858,26 +860,73 @@ async function sendVideographerInfoToUser(supabase, chatId, telegramId, currentR
     return;
   }
 
-  if ((!vgs || vgs.length === 0) && (!spots || spots.length === 0)) {
-    await sendMessage(chatId, "ℹ️ Info posisi dan ciri-ciri videografer belum ditambahkan.");
-  } else {
-    const spotsByVg = new Map();
-    for (const s of spots || []) {
-      const key = String(s.telegram_id);
-      if (!spotsByVg.has(key)) spotsByVg.set(key, []);
-      spotsByVg.get(key).push(s);
-    }
+  const isRunnerViewer = currentRole !== "videographer";
+  const spotsByVg = new Map();
+  for (const s of spots || []) {
+    const key = String(s.telegram_id);
+    if (!spotsByVg.has(key)) spotsByVg.set(key, []);
+    spotsByVg.get(key).push(s);
+  }
 
-    for (const vg of vgs || []) {
-      const vgSpots = spotsByVg.get(String(vg.telegram_id)) || [];
+  const visibleEntries = [];
+  for (const vg of vgs || []) {
+    const vgSpots = spotsByVg.get(String(vg.telegram_id)) || [];
+    const isLiveNow = Boolean(vg.is_live && vg.lat != null && vg.lng != null);
+    const isInactiveNow = !vg.is_standby && !isLiveNow;
+    const times = [vg.updated_at, vg.standby_updated_at, vg.live_updated_at]
+      .map((t) => (t ? new Date(t).getTime() : 0))
+      .filter((n) => Number.isFinite(n) && n > 0);
+    const lastMs = times.length > 0 ? Math.max(...times) : 0;
+    const inactiveSec = lastMs > 0 ? (Date.now() - lastMs) / 1000 : 9999;
+    const hideVgInfo = isRunnerViewer && isInactiveNow && inactiveSec > 600;
+
+    // Jika info VG disembunyikan dan tidak ada titik stay, lewati untuk pelari
+    if (hideVgInfo && vgSpots.length === 0) continue;
+
+    visibleEntries.push({ vg, vgSpots, isLiveNow, isInactiveNow, inactiveSec, hideVgInfo });
+  }
+
+  if (visibleEntries.length === 0) {
+    await sendMessage(
+      chatId,
+      isRunnerViewer
+        ? "ℹ️ Saat ini belum ada videografer yang sedang aktif atau titik stay yang terpasang."
+        : "ℹ️ Info posisi dan ciri-ciri videografer belum ditambahkan."
+    );
+  } else {
+    for (const entry of visibleEntries) {
+      const { vg, vgSpots, isLiveNow, isInactiveNow, inactiveSec, hideVgInfo } = entry;
+
+      if (hideVgInfo) {
+        // Hanya tampilkan titik pin stay tanpa foto/ciri-ciri videografer
+        const lines = [
+          "<b>📍 Titik Stay Lokasi</b>",
+          "<i>(Videografer sedang Standby OFF — foto & ciri-ciri disembunyikan sementara)</i>",
+          ""
+        ];
+        vgSpots.forEach((sp, idx) => {
+          const mapsUrl = `https://www.google.com/maps?q=${sp.lat},${sp.lng}`;
+          lines.push(
+            `${idx + 1}. <b>${escapeHtml(sp.label)}</b> — <a href="${mapsUrl}">Buka Google Maps</a>`
+          );
+        });
+        await sendMessage(chatId, lines.join("\n"));
+        continue;
+      }
+
+      const hiddenNotice =
+        !isRunnerViewer && isInactiveNow && inactiveSec > 600
+          ? " <i>(Info profil disembunyikan dari pelari &gt;10m; pin stay tetap tampil)</i>"
+          : "";
+
       const lines = [
         `<b>🎥 Videografer: ${escapeHtml(vg.name)}</b>`,
-        `⚡ <b>Status Standby:</b> ${vg.is_standby ? "🟢 STANDBY ON (Siap di lokasi)" : "⚪ STANDBY OFF"}`,
+        `⚡ <b>Status Standby:</b> ${vg.is_standby ? "🟢 STANDBY ON (Siap di lokasi)" : "⚪ STANDBY OFF"}${hiddenNotice}`,
         `👕 <b>Ciri Outfit:</b> ${escapeHtml(vg.outfit_desc || "Belum diisi")}`,
         ""
       ];
 
-      if (vg.is_live && vg.lat != null && vg.lng != null) {
+      if (isLiveNow) {
         const liveUrl = `https://www.google.com/maps?q=${vg.lat},${vg.lng}`;
         lines.push(`🟢 <b>LIVE Tracking Aktif:</b> <a href="${liveUrl}">Lihat Lokasi Realtime</a>`);
         lines.push("");
@@ -891,7 +940,7 @@ async function sendVideographerInfoToUser(supabase, chatId, telegramId, currentR
             `${idx + 1}. <b>${escapeHtml(sp.label)}</b> — <a href="${mapsUrl}">Buka Google Maps</a>`
           );
         });
-      } else if (!vg.is_live) {
+      } else if (!isLiveNow) {
         lines.push("📍 <i>Belum ada titik stay atau live location yang aktif.</i>");
       }
 
@@ -973,8 +1022,10 @@ async function handleStopRunnerTracking(supabase, telegramId, chatId, callbackQu
     );
   }
 
+  const endMs = Date.now();
   const km = ((existing?.total_distance_m || 0) / 1000).toFixed(2);
   const pace = formatPace(existing?.avg_pace_sec);
+  const movingTime = formatMovingTime(existing?.started_at, endMs);
 
   const thankYouLines = [
     "<b>🏁 Tracking Dihentikan — Terima Kasih!</b>",
@@ -982,7 +1033,8 @@ async function handleStopRunnerTracking(supabase, telegramId, chatId, callbackQu
     ...(existing
       ? [
           `📏 Jarak tercatat: <b>${km} km</b>`,
-          `⏱️ Average Pace: <b>${pace}</b>`,
+          `⏱️ Moving Time: <b>${movingTime}</b>`,
+          `⚡ Average Pace: <b>${pace}</b>`,
           ""
         ]
       : []),
@@ -1007,14 +1059,21 @@ async function handleStopRunnerTracking(supabase, telegramId, chatId, callbackQu
       [{ text: "📷 Instagram @wans_visual", url: "https://instagram.com/wans_visual" }]
     ]
   });
+
+  // Generate & kirim Overlay PNG Transparan langsung ke Telegram (tanpa perlu remove background)
+  if (existing) {
+    await sendOverlayPngToTelegram(chatId, existing, endMs);
+  }
 }
 
 async function handleStopVideographerLive(supabase, telegramId, chatId, defaultName, baseUrl, callbackQueryId = null, fromNativeStop = false) {
+  const nowIso = new Date().toISOString();
   const { data: vg } = await upsertVideographer(supabase, telegramId, defaultName, {
     is_live: false,
     lat: null,
     lng: null,
-    live_msg_id: null
+    live_msg_id: null,
+    live_updated_at: nowIso
   });
 
   if (callbackQueryId) {
@@ -1132,7 +1191,7 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     return res.status(200).json({
       status: "OK",
-      message: "Webhook Telegram Wans Run Tracker v6 aktif."
+      message: "Webhook Telegram Wans Run Tracker v7 aktif."
     });
   }
 
@@ -2237,29 +2296,42 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        const distM = haversineMeters(existingRunner.lat, existingRunner.lng, lat, lng);
+        const rawDistM = haversineMeters(existingRunner.lat, existingRunner.lng, lat, lng);
         const prevUpdatedMs = existingRunner.updated_at
           ? new Date(existingRunner.updated_at).getTime()
           : nowMs - 15000;
         const dtSec = Math.max(1, (nowMs - prevUpdatedMs) / 1000);
-        const speedMps = distM / dtSec;
+        const rawSpeedMps = rawDistM / dtSec;
 
         let totalDistM = Number(existingRunner.total_distance_m || 0);
         let nextLat = existingRunner.lat;
         let nextLng = existingRunner.lng;
 
-        const isValidMove = distM >= 5 && speedMps <= 40;
-        if (isValidMove) {
-          totalDistM += distM;
-          nextLat = lat;
-          nextLng = lng;
+        // Tolak lompatan GPS ekstrem (misal glitch melompat jauh ke atas gedung/blok lain)
+        const isOutlierJump = (rawDistM > 120 && rawSpeedMps > 12) || rawSpeedMps > 40;
+        const isValidMove = !isOutlierJump && rawDistM >= 5;
 
-          await supabase.from("track_points").insert({
-            telegram_id: telegramId,
-            lat,
-            lng,
-            recorded_at: nowIso
-          });
+        if (isValidMove) {
+          // Koreksi titik & sesuaikan arah jalur agar melintasi jalan/trotoar saja (toleransi trotoar <= 8m)
+          const aligned = await alignSegmentToRoad(existingRunner.lat, existingRunner.lng, lat, lng);
+          const segDistM = Number.isFinite(aligned.distanceM) ? aligned.distanceM : rawDistM;
+
+          if (segDistM >= 4) {
+            totalDistM += segDistM;
+            nextLat = aligned.finalLat;
+            nextLng = aligned.finalLng;
+
+            const rowsToInsert = aligned.points.map((pt) => ({
+              telegram_id: telegramId,
+              lat: pt.lat,
+              lng: pt.lng,
+              recorded_at: nowIso
+            }));
+
+            if (rowsToInsert.length > 0) {
+              await supabase.from("track_points").insert(rowsToInsert);
+            }
+          }
         }
 
         const startedMs = existingRunner.started_at
@@ -2331,6 +2403,11 @@ export default async function handler(req, res) {
       await setSession(supabase, telegramId, "runner", "");
       await supabase.from("track_points").delete().eq("telegram_id", telegramId);
 
+      // Koreksi titik start bila meleset ke atas gedung (toleransi trotoar <= 8m)
+      const startSnapped = await snapPointToRoadOrSidewalk(lat, lng);
+      const startLat = startSnapped.lat;
+      const startLng = startSnapped.lng;
+
       const { error: upsertErr } = await supabase.from("runners").upsert(
         {
           telegram_id: telegramId,
@@ -2343,8 +2420,8 @@ export default async function handler(req, res) {
           outfit_photo_id: profile?.outfit_photo_id || "",
           is_met: false,
           met_at: null,
-          lat,
-          lng,
+          lat: startLat,
+          lng: startLng,
           total_distance_m: 0,
           avg_pace_sec: 0,
           started_at: nowIso,
@@ -2362,8 +2439,8 @@ export default async function handler(req, res) {
 
       await supabase.from("track_points").insert({
         telegram_id: telegramId,
-        lat,
-        lng,
+        lat: startLat,
+        lng: startLng,
         recorded_at: nowIso
       });
 

@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { sendOverlayPngToTelegram, formatMovingTime } from "./_overlay-gen.js";
 
 const INACTIVE_TIMEOUT_MS = 60 * 60 * 1000; // 1 jam
 
@@ -24,12 +25,15 @@ async function sendAutoStopNotification(runner) {
 
   const km = ((Number(runner.total_distance_m) || 0) / 1000).toFixed(2);
   const pace = formatPace(runner.avg_pace_sec);
+  const endRef = runner.updated_at || Date.now();
+  const movingTime = formatMovingTime(runner.started_at, endRef);
 
   const text = [
     "<b>⏱️ Tracking Dihentikan Otomatis (Tidak Aktif > 1 Jam)</b>",
     "",
     `📏 Jarak tercatat: <b>${km} km</b>`,
-    `⏱️ Average Pace: <b>${pace}</b>`,
+    `⏱️ Moving Time: <b>${movingTime}</b>`,
+    `⚡ Average Pace: <b>${pace}</b>`,
     "",
     "Karena tidak ada pembaruan lokasi selama lebih dari <b>1 jam</b>, data tracking kamu di website sudah <b>otomatis dihapus</b> demi privasi.",
     "🔒 <i>Jika pesan Live Location di Telegram masih berjalan, jangan lupa tekan <b>Stop Sharing</b> juga ya.</i>",
@@ -62,12 +66,14 @@ async function sendAutoStopNotification(runner) {
   } catch (err) {
     console.error("Failed sending auto-stop notification:", err);
   }
+
+  // Kirim juga overlay PNG transparan hasil lari
+  await sendOverlayPngToTelegram(runner.telegram_id, runner, endRef);
 }
 
 export async function cleanupInactiveRunners(supabase) {
   const cutoffIso = new Date(Date.now() - INACTIVE_TIMEOUT_MS).toISOString();
 
-  // Atomic delete: hanya 1 request yang menerima baris terhapus -> anti notifikasi ganda
   const { data: expiredRunners, error } = await supabase
     .from("runners")
     .delete()
@@ -87,7 +93,6 @@ export async function cleanupInactiveRunners(supabase) {
   const nowIso = new Date().toISOString();
 
   for (const r of expiredRunners) {
-    // Pastikan log harian tersimpan agar tetap berhak menerima preview Google Foto hari ini
     try {
       await supabase.from("daily_logs").upsert(
         {
@@ -107,10 +112,7 @@ export async function cleanupInactiveRunners(supabase) {
       console.error("daily_logs sync on auto-stop error:", e);
     }
 
-    // Bersihkan track_points jika belum ter-cascade
     await supabase.from("track_points").delete().eq("telegram_id", r.telegram_id);
-
-    // Kirim notifikasi auto-stop ke pelari di Telegram
     await sendAutoStopNotification(r);
   }
 
