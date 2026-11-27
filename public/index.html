@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Live Run Tracker</title>
+  <title>Wans Run Tracker — Live Map</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
       --bg: #0f172a;
-      --panel: rgba(15, 23, 42, 0.92);
-      --card: rgba(30, 41, 59, 0.9);
+      --panel: rgba(15, 23, 42, 0.94);
+      --card: rgba(30, 41, 59, 0.92);
       --card-hover: rgba(51, 65, 85, 0.95);
-      --border: rgba(148, 163, 184, 0.2);
+      --border: rgba(148, 163, 184, 0.22);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
       --green: #22c55e;
       --amber: #f59e0b;
-      --gray: #64748b;
+      --rose: #f43f5e;
     }
 
     * {
@@ -42,51 +42,60 @@
       background: #1e293b;
     }
 
-    /* Filter mode gelap khusus layer peta (marker & garis tidak ikut terbalik) */
     .dark-tiles {
       filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
     }
 
-    /* Panel daftar pelari */
-    .sidebar {
+    /* Bar Menu Khusus Kiri Atas */
+    .top-left-bar {
       position: fixed;
       top: 14px;
       left: 14px;
-      width: 340px;
-      max-height: calc(100vh - 28px);
-      background: var(--panel);
-      backdrop-filter: blur(12px);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      z-index: 1000;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-      transition: transform 0.25s ease;
-    }
-
-    .sidebar-header {
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--border);
+      z-index: 1100;
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
-    .title-group h1 {
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-
-    .subtitle {
-      font-size: 12px;
-      color: var(--muted);
-      display: flex;
+    .menu-btn {
+      display: inline-flex;
       align-items: center;
-      gap: 6px;
-      margin-top: 2px;
+      gap: 7px;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      transition: all 0.15s ease;
+    }
+
+    .menu-btn:hover {
+      background: rgba(30, 41, 59, 0.98);
+      border-color: rgba(148, 163, 184, 0.45);
+    }
+
+    .menu-btn.active {
+      border-color: var(--accent);
+      background: rgba(14, 116, 144, 0.42);
+    }
+
+    .menu-btn.vg-active {
+      border-color: var(--rose);
+      background: rgba(190, 18, 60, 0.38);
+    }
+
+    .badge-count {
+      background: rgba(255, 255, 255, 0.15);
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
     }
 
     .conn-dot {
@@ -95,6 +104,7 @@
       border-radius: 50%;
       background: var(--amber);
       display: inline-block;
+      flex-shrink: 0;
     }
 
     .conn-dot.online {
@@ -102,51 +112,154 @@
       box-shadow: 0 0 8px var(--green);
     }
 
-    .header-actions {
+    /* Kontrol Kanan Atas */
+    .map-controls {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 1100;
       display: flex;
       gap: 6px;
     }
 
     .btn-sm {
-      background: rgba(15, 23, 42, 0.88);
+      background: var(--panel);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 10px;
+      border-radius: 10px;
+      padding: 8px 11px;
       font-size: 12px;
+      font-weight: 600;
       cursor: pointer;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
       transition: background 0.15s;
       white-space: nowrap;
-      backdrop-filter: blur(8px);
     }
 
     .btn-sm:hover {
       background: rgba(51, 65, 85, 0.95);
     }
 
-    .runner-list {
+    /* Drawer Panel Kiri */
+    .drawer {
+      position: fixed;
+      top: 64px;
+      left: 14px;
+      width: 375px;
+      max-height: calc(100vh - 80px);
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      z-index: 1050;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .drawer.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-10px);
+    }
+
+    .drawer-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .drawer-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .drawer-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .close-btn {
+      background: rgba(51, 65, 85, 0.7);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    /* Filter Bar List Pelari */
+    .filter-bar {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 5px;
+    }
+
+    .pill-btn {
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pill-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
+    .met-summary {
+      font-size: 11px;
+      color: #4ade80;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .drawer-body {
       padding: 10px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
     }
 
     .empty-state {
-      padding: 20px 14px;
+      padding: 24px 14px;
       text-align: center;
       color: var(--muted);
       font-size: 13px;
-      line-height: 1.5;
+      line-height: 1.55;
     }
 
+    /* Kartu Pelari */
     .runner-card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 13px;
       padding: 11px 12px;
       cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
     }
 
     .runner-card:hover {
@@ -158,34 +271,110 @@
       box-shadow: 0 0 0 1px var(--accent);
     }
 
+    .runner-card.is-met {
+      background: rgba(20, 83, 45, 0.28);
+      border-color: rgba(34, 197, 94, 0.4);
+    }
+
     .runner-top {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 8px;
       margin-bottom: 8px;
     }
 
-    .runner-name-wrap {
+    .runner-identity {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 8px;
       min-width: 0;
+      flex: 1;
+    }
+
+    /* Tombol Centang / Coret Sudah Bertemu */
+    .met-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid #64748b;
+      background: rgba(15, 23, 42, 0.6);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+      margin-top: 1px;
+      transition: all 0.15s;
+    }
+
+    .met-check:hover {
+      border-color: var(--green);
+    }
+
+    .met-check.checked {
+      background: var(--green);
+      border-color: var(--green);
+      color: #052e16;
+    }
+
+    .runner-name-col {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .runner-name-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
     }
 
     .color-badge {
-      width: 11px;
-      height: 11px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
       flex-shrink: 0;
     }
 
     .runner-name {
       font-size: 14px;
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .runner-card.is-met .runner-name {
+      text-decoration: line-through;
+      color: #94a3b8;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .meta-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(148, 163, 184, 0.16);
+      color: #e2e8f0;
+    }
+
+    .meta-tag.bib {
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+    }
+
+    .meta-tag.met-badge {
+      background: rgba(34, 197, 94, 0.22);
+      color: #4ade80;
     }
 
     .status-pill {
@@ -213,6 +402,51 @@
       background: rgba(100, 116, 139, 0.25);
       color: #cbd5e1;
       border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
+    .status-reg {
+      background: rgba(139, 92, 246, 0.2);
+      color: #c4b5fd;
+      border: 1px solid rgba(139, 92, 246, 0.35);
+    }
+
+    /* Info Outfit & Foto */
+    .outfit-box {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 9px;
+      padding: 7px 8px;
+      margin-bottom: 8px;
+    }
+
+    .outfit-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      cursor: zoom-in;
+      background: #0f172a;
+    }
+
+    .outfit-text {
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .outfit-label {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      font-weight: 700;
+      display: block;
+      margin-bottom: 2px;
     }
 
     .stats-grid {
@@ -248,19 +482,86 @@
       color: var(--muted);
       display: flex;
       justify-content: space-between;
+      align-items: center;
     }
 
-    /* Tombol ganti gaya peta */
-    .map-controls {
-      position: fixed;
-      top: 14px;
-      right: 14px;
-      z-index: 1000;
+    /* Kartu Videografer */
+    .vg-card {
+      background: var(--card);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      border-radius: 13px;
+      padding: 12px;
+    }
+
+    .vg-header {
       display: flex;
-      gap: 6px;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
     }
 
-    /* Custom Marker */
+    .vg-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .vg-photo-large {
+      width: 100%;
+      max-height: 180px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      cursor: zoom-in;
+      border: 1px solid var(--border);
+    }
+
+    .spot-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .spot-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+
+    .spot-item:hover {
+      border-color: var(--rose);
+    }
+
+    .spot-name {
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .spot-coords {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .gmaps-link {
+      font-size: 11px;
+      font-weight: 700;
+      color: #fda4af;
+      text-decoration: none;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: rgba(244, 63, 94, 0.18);
+      white-space: nowrap;
+    }
+
+    /* Custom Marker Pelari & Videografer */
     .runner-marker-wrap {
       position: relative;
       display: flex;
@@ -269,7 +570,7 @@
     }
 
     .runner-label {
-      background: rgba(15, 23, 42, 0.92);
+      background: rgba(15, 23, 42, 0.94);
       color: #fff;
       padding: 3px 8px;
       border-radius: 999px;
@@ -299,28 +600,124 @@
       100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
     }
 
-    .toggle-drawer-btn {
+    .vg-marker-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .vg-marker-label {
+      background: #be123c;
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      border: 1.5px solid #fff;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+      margin-bottom: 3px;
+    }
+
+    .vg-marker-pin {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #e11d48;
+      border: 3px solid #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Popup Leaflet */
+    .leaflet-popup-content-wrapper {
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 12px;
+    }
+
+    .leaflet-popup-tip {
+      background: #0f172a;
+    }
+
+    .popup-box {
+      min-width: 200px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .popup-img {
+      width: 100%;
+      max-height: 150px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin: 6px 0;
+      cursor: zoom-in;
+    }
+
+    /* Lightbox Foto */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(2, 6, 23, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+      padding: 20px;
+    }
+
+    .lightbox.hidden {
       display: none;
     }
 
-    /* Tampilan HP */
+    .lightbox img {
+      max-width: 92vw;
+      max-height: 80vh;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+    }
+
+    .lightbox-caption {
+      color: #e2e8f0;
+      font-size: 13px;
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    /* Responsif HP */
     @media (max-width: 640px) {
-      .sidebar {
-        top: auto;
+      .top-left-bar {
+        top: 10px;
         left: 10px;
         right: 10px;
-        bottom: 10px;
+      }
+
+      .menu-btn {
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+
+      .map-controls {
+        top: auto;
+        bottom: 14px;
+        left: 10px;
+        right: auto;
+      }
+
+      .drawer {
+        top: 58px;
+        left: 10px;
+        right: 10px;
         width: auto;
-        max-height: 46vh;
-      }
-
-      .sidebar.collapsed {
-        max-height: 60px;
-        overflow: hidden;
-      }
-
-      .toggle-drawer-btn {
-        display: inline-block;
+        max-height: calc(100vh - 125px);
       }
     }
   </style>
@@ -328,28 +725,55 @@
 <body>
   <div id="map"></div>
 
+  <!-- Menu Khusus Kiri Atas -->
+  <div class="top-left-bar">
+    <button class="menu-btn active" id="btnMenuRunners">
+      <span class="conn-dot" id="connDot"></span>
+      <span>📋 List Pelari</span>
+      <span class="badge-count" id="runnerCountBadge">0</span>
+    </button>
+    <button class="menu-btn" id="btnMenuVg">
+      <span>🎥 Videografer</span>
+      <span class="badge-count" id="vgSpotCountBadge">0</span>
+    </button>
+  </div>
+
+  <!-- Kontrol Peta Kanan Atas -->
   <div class="map-controls">
+    <button class="btn-sm" id="btnFitAll" title="Tampilkan semua titik">Semua</button>
     <button class="btn-sm" id="btnStyle">Peta: Terang</button>
   </div>
 
-  <aside class="sidebar" id="sidebar">
-    <div class="sidebar-header">
-      <div class="title-group">
-        <h1>Live Run Tracker</h1>
-        <div class="subtitle">
-          <span class="conn-dot" id="connDot"></span>
-          <span id="connText">Menghubungkan...</span>
-        </div>
+  <!-- Panel Drawer List Pelari & Info Videografer -->
+  <aside class="drawer" id="mainDrawer">
+    <div class="drawer-header">
+      <div>
+        <div class="drawer-title" id="drawerTitle">List Pelari</div>
+        <div class="drawer-sub" id="connText">Menghubungkan ke server...</div>
       </div>
-      <div class="header-actions">
-        <button class="btn-sm" id="btnFitAll" title="Tampilkan semua pelari">Semua</button>
-        <button class="btn-sm toggle-drawer-btn" id="btnToggleDrawer">Tutup</button>
-      </div>
+      <button class="close-btn" id="btnCloseDrawer" title="Tutup panel">✕</button>
     </div>
-    <div class="runner-list" id="runnerList">
-      <div class="empty-state">Memuat data pelari...</div>
+
+    <div class="filter-bar" id="runnerFilterBar">
+      <div class="filter-pills">
+        <button class="pill-btn active" data-filter="all">Semua</button>
+        <button class="pill-btn" data-filter="unmet">Belum</button>
+        <button class="pill-btn" data-filter="met">Sudah ✓</button>
+      </div>
+      <span class="met-summary" id="metSummary">0/0 bertemu</span>
+    </div>
+
+    <div class="drawer-body" id="drawerBody">
+      <div class="empty-state">Memuat data...</div>
     </div>
   </aside>
+
+  <!-- Lightbox untuk memperbesar foto outfit -->
+  <div class="lightbox hidden" id="lightbox">
+    <img id="lightboxImg" src="" alt="Foto Outfit" />
+    <div class="lightbox-caption" id="lightboxCaption"></div>
+    <button class="btn-sm" id="btnCloseLightbox">Tutup Foto</button>
+  </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -382,9 +806,7 @@
       const h = Math.floor(totalSec / 3600);
       const m = Math.floor((totalSec % 3600) / 60);
       const s = totalSec % 60;
-      if (h > 0) {
-        return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-      }
+      if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
       return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     }
 
@@ -406,6 +828,37 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
     }
+
+    function photoUrl(fileId) {
+      return `/api/photo?file_id=${encodeURIComponent(fileId)}`;
+    }
+
+    // Lightbox
+    const lightboxEl = document.getElementById("lightbox");
+    const lightboxImg = document.getElementById("lightboxImg");
+    const lightboxCaption = document.getElementById("lightboxCaption");
+
+    window.openLightbox = function (src, caption) {
+      lightboxImg.src = src;
+      lightboxCaption.textContent = caption || "";
+      lightboxEl.classList.remove("hidden");
+    };
+
+    function closeLightbox() {
+      lightboxEl.classList.add("hidden");
+      lightboxImg.src = "";
+    }
+
+    document.getElementById("btnCloseLightbox").addEventListener("click", closeLightbox);
+    lightboxEl.addEventListener("click", (e) => {
+      if (e.target === lightboxEl) closeLightbox();
+    });
+    document.addEventListener("click", (e) => {
+      const img = e.target.closest(".js-zoomable");
+      if (!img) return;
+      e.stopPropagation();
+      openLightbox(img.getAttribute("data-zoom-src"), img.getAttribute("data-zoom-caption"));
+    });
 
     // Inisialisasi Peta (bebas API key)
     const map = L.map("map", { zoomControl: false }).setView([-6.2, 106.82], 12);
@@ -453,66 +906,186 @@
       document.getElementById("btnStyle").textContent = `Peta: ${tileLayers[currentTileIdx].name}`;
     });
 
-    const sidebarEl = document.getElementById("sidebar");
-    const btnToggleDrawer = document.getElementById("btnToggleDrawer");
-    btnToggleDrawer.addEventListener("click", () => {
-      sidebarEl.classList.toggle("collapsed");
-      btnToggleDrawer.textContent = sidebarEl.classList.contains("collapsed") ? "Buka" : "Tutup";
-    });
-
-    // State aplikasi
+    // State Aplikasi
     const runnersMap = new Map();
     const tracksMap = new Map();
     const markersMap = new Map();
     const polylinesMap = new Map();
+
+    const videographersMap = new Map();
+    const vgSpotsMap = new Map();
+    const vgMarkersMap = new Map();
+
     let followingId = null;
     let hasAutoFitted = false;
+    let activeTab = "runners"; // "runners" | "videographer"
+    let drawerOpen = true;
+    let runnerFilter = "all"; // "all" | "unmet" | "met"
+
+    const drawerEl = document.getElementById("mainDrawer");
+    const drawerTitleEl = document.getElementById("drawerTitle");
+    const runnerFilterBarEl = document.getElementById("runnerFilterBar");
+    const btnMenuRunners = document.getElementById("btnMenuRunners");
+    const btnMenuVg = document.getElementById("btnMenuVg");
+
+    function syncDrawerUI() {
+      drawerEl.classList.toggle("hidden", !drawerOpen);
+      btnMenuRunners.classList.toggle("active", drawerOpen && activeTab === "runners");
+      btnMenuVg.classList.toggle("vg-active", drawerOpen && activeTab === "videographer");
+      runnerFilterBarEl.style.display = activeTab === "runners" ? "flex" : "none";
+      drawerTitleEl.textContent =
+        activeTab === "runners" ? "📋 List Pelari" : "🎥 Info & Titik Stay Videografer";
+      renderDrawer();
+    }
+
+    btnMenuRunners.addEventListener("click", () => {
+      if (drawerOpen && activeTab === "runners") {
+        drawerOpen = false;
+      } else {
+        activeTab = "runners";
+        drawerOpen = true;
+      }
+      syncDrawerUI();
+    });
+
+    btnMenuVg.addEventListener("click", () => {
+      if (drawerOpen && activeTab === "videographer") {
+        drawerOpen = false;
+      } else {
+        activeTab = "videographer";
+        drawerOpen = true;
+      }
+      syncDrawerUI();
+    });
+
+    document.getElementById("btnCloseDrawer").addEventListener("click", () => {
+      drawerOpen = false;
+      syncDrawerUI();
+    });
+
+    document.querySelectorAll(".pill-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".pill-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        runnerFilter = btn.getAttribute("data-filter");
+        renderDrawer();
+      });
+    });
+
+    // Toggle status Sudah Bertemu / Belum
+    window.toggleRunnerMet = async function (telegramId, event) {
+      if (event) event.stopPropagation();
+      const id = String(telegramId);
+      const runner = runnersMap.get(id);
+      if (!runner) return;
+
+      const nextMet = !Boolean(runner.is_met);
+      runner.is_met = nextMet;
+      runnersMap.set(id, runner);
+      renderRunnerOnMap(runner);
+      renderDrawer();
+
+      try {
+        const res = await fetch("/api/mark-met", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ telegram_id: Number(id), is_met: nextMet })
+        });
+        if (!res.ok) throw new Error("Gagal menyimpan status");
+      } catch (err) {
+        console.error(err);
+        runner.is_met = !nextMet;
+        runnersMap.set(id, runner);
+        renderRunnerOnMap(runner);
+        renderDrawer();
+        alert("Gagal menyimpan status bertemu. Periksa koneksi internet.");
+      }
+    };
 
     function getRunnerStatus(r) {
+      if (r.lat == null || r.lng == null) {
+        return { code: "reg", label: "Terdaftar", cls: "status-reg" };
+      }
       if (!r.is_active) return { code: "done", label: "Selesai", cls: "status-done" };
       const ageSec = (Date.now() - new Date(r.updated_at).getTime()) / 1000;
       if (ageSec > 180) return { code: "stale", label: "Sinyal Lama", cls: "status-stale" };
       return { code: "live", label: "LIVE", cls: "status-live" };
     }
 
+    function buildRunnerPopupHtml(r) {
+      const id = String(r.telegram_id);
+      const km = ((Number(r.total_distance_m) || 0) / 1000).toFixed(2);
+      const pace = formatPace(r.avg_pace_sec);
+      const photoHtml = r.outfit_photo_id
+        ? `<img class="popup-img js-zoomable" src="${photoUrl(r.outfit_photo_id)}" data-zoom-src="${photoUrl(r.outfit_photo_id)}" data-zoom-caption="${escapeHtml(r.name)}${r.bib ? " #" + escapeHtml(r.bib) : ""}" alt="Outfit" />`
+        : "";
+
+      return `
+        <div class="popup-box">
+          <div style="font-weight:700;font-size:14px;margin-bottom:4px;">
+            ${escapeHtml(r.name)} ${r.bib ? `<span style="color:#7dd3fc;">#${escapeHtml(r.bib)}</span>` : ""}
+          </div>
+          <div style="color:#94a3b8;margin-bottom:6px;">
+            ${r.category ? `Kategori: <b style="color:#fff">${escapeHtml(r.category)}</b> · ` : ""}
+            ${r.gender ? `Gender: <b style="color:#fff">${escapeHtml(r.gender)}</b>` : ""}
+          </div>
+          ${photoHtml}
+          ${r.outfit_desc ? `<div style="margin-bottom:6px;">👕 <b>Outfit:</b> ${escapeHtml(r.outfit_desc)}</div>` : ""}
+          <div style="margin-bottom:8px;">
+            📏 <b>${km} km</b> · ⏱️ <b>${pace} /km</b>
+          </div>
+          <button
+            onclick="toggleRunnerMet('${id}', event)"
+            style="width:100%;padding:6px 10px;border-radius:7px;border:none;cursor:pointer;font-weight:700;background:${r.is_met ? "#334155" : "#22c55e"};color:${r.is_met ? "#fff" : "#052e16"};"
+          >
+            ${r.is_met ? "↩️ Tandai Belum Bertemu" : "✓ Tandai Sudah Bertemu"}
+          </button>
+        </div>
+      `;
+    }
+
     function renderRunnerOnMap(r) {
       const id = String(r.telegram_id);
+      if (r.lat == null || r.lng == null) return;
+
       const color = getRunnerColor(id);
       const status = getRunnerStatus(r);
       const paceText = formatPace(r.avg_pace_sec);
       const isLive = status.code === "live";
+      const metMark = r.is_met ? "✓ " : "";
+      const bibTag = r.bib ? `#${escapeHtml(r.bib)} ` : "";
 
       const iconHtml = `
         <div class="runner-marker-wrap">
-          <div class="runner-label" style="border-color: ${color};">
-            ${escapeHtml(r.name)} · ${paceText}
+          <div class="runner-label" style="border-color: ${r.is_met ? "#22c55e" : color}; ${r.is_met ? "opacity:0.85;" : ""}">
+            ${metMark}${bibTag}${escapeHtml(r.name)} · ${paceText}
           </div>
-          <div class="runner-dot ${isLive ? "pulse" : ""}" style="background: ${color}; opacity: ${status.code === "done" ? 0.6 : 1};"></div>
+          <div class="runner-dot ${isLive ? "pulse" : ""}" style="background: ${r.is_met ? "#22c55e" : color}; opacity: ${status.code === "done" ? 0.65 : 1};"></div>
         </div>
       `;
 
       const icon = L.divIcon({
         html: iconHtml,
         className: "",
-        iconSize: [140, 44],
-        iconAnchor: [70, 36]
+        iconSize: [160, 44],
+        iconAnchor: [80, 36]
       });
 
       if (markersMap.has(id)) {
         const marker = markersMap.get(id);
         marker.setLatLng([r.lat, r.lng]);
         marker.setIcon(icon);
+        marker.setPopupContent(buildRunnerPopupHtml(r));
       } else {
         const marker = L.marker([r.lat, r.lng], { icon }).addTo(map);
+        marker.bindPopup(buildRunnerPopupHtml(r));
         marker.on("click", () => {
           followingId = id;
-          map.flyTo([r.lat, r.lng], Math.max(map.getZoom(), 16), { duration: 0.6 });
-          renderSidebar();
+          renderDrawer();
         });
         markersMap.set(id, marker);
       }
 
-      // Render garis rute (polyline)
       const pts = tracksMap.get(id) || [[r.lat, r.lng]];
       if (polylinesMap.has(id)) {
         polylinesMap.get(id).setLatLngs(pts);
@@ -530,24 +1103,162 @@
       }
     }
 
-    function renderSidebar() {
-      const listEl = document.getElementById("runnerList");
-      const runners = Array.from(runnersMap.values()).sort((a, b) => {
-        if (a.is_active !== b.is_active) return a.is_active ? -1 : 1;
-        return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
-      });
+    function renderAllVideographerMarkers() {
+      // Hapus marker spot lama yang sudah terhapus
+      for (const [spotId, marker] of vgMarkersMap.entries()) {
+        if (!vgSpotsMap.has(spotId)) {
+          map.removeLayer(marker);
+          vgMarkersMap.delete(spotId);
+        }
+      }
 
-      if (runners.length === 0) {
-        listEl.innerHTML = `
+      for (const [spotId, sp] of vgSpotsMap.entries()) {
+        const vg = videographersMap.get(String(sp.telegram_id));
+        const vgName = vg?.name || "Videografer";
+        const vgOutfit = vg?.outfit_desc || "Belum ada info outfit";
+        const mapsUrl = `https://www.google.com/maps?q=${sp.lat},${sp.lng}`;
+
+        const photoHtml = vg?.outfit_photo_id
+          ? `<img class="popup-img js-zoomable" src="${photoUrl(vg.outfit_photo_id)}" data-zoom-src="${photoUrl(vg.outfit_photo_id)}" data-zoom-caption="Videografer: ${escapeHtml(vgName)}" alt="Outfit Videografer" />`
+          : "";
+
+        const popupHtml = `
+          <div class="popup-box">
+            <div style="font-weight:700;font-size:14px;color:#fda4af;margin-bottom:4px;">
+              🎥 ${escapeHtml(sp.label)}
+            </div>
+            <div style="margin-bottom:4px;"><b>Videografer:</b> ${escapeHtml(vgName)}</div>
+            ${photoHtml}
+            <div style="margin-bottom:8px;">👕 <b>Ciri Outfit:</b> ${escapeHtml(vgOutfit)}</div>
+            <a href="${mapsUrl}" target="_blank" rel="noopener" style="display:block;text-align:center;padding:6px 10px;border-radius:7px;background:#e11d48;color:#fff;font-weight:700;text-decoration:none;">
+              Buka di Google Maps ↗
+            </a>
+          </div>
+        `;
+
+        const icon = L.divIcon({
+          html: `
+            <div class="vg-marker-wrap">
+              <div class="vg-marker-label">🎥 ${escapeHtml(sp.label)}</div>
+              <div class="vg-marker-pin">🎥</div>
+            </div>
+          `,
+          className: "",
+          iconSize: [160, 52],
+          iconAnchor: [80, 44]
+        });
+
+        if (vgMarkersMap.has(spotId)) {
+          const marker = vgMarkersMap.get(spotId);
+          marker.setLatLng([sp.lat, sp.lng]);
+          marker.setIcon(icon);
+          marker.setPopupContent(popupHtml);
+        } else {
+          const marker = L.marker([sp.lat, sp.lng], { icon, zIndexOffset: 500 }).addTo(map);
+          marker.bindPopup(popupHtml);
+          vgMarkersMap.set(spotId, marker);
+        }
+      }
+
+      document.getElementById("vgSpotCountBadge").textContent = String(vgSpotsMap.size);
+    }
+
+    function renderDrawer() {
+      const bodyEl = document.getElementById("drawerBody");
+      const allRunners = Array.from(runnersMap.values());
+      const metCount = allRunners.filter((r) => Boolean(r.is_met)).length;
+
+      document.getElementById("runnerCountBadge").textContent = String(allRunners.length);
+      document.getElementById("metSummary").textContent = `${metCount}/${allRunners.length} bertemu`;
+
+      if (activeTab === "videographer") {
+        const vgs = Array.from(videographersMap.values());
+        const allSpots = Array.from(vgSpotsMap.values());
+
+        if (vgs.length === 0 && allSpots.length === 0) {
+          bodyEl.innerHTML = `
+            <div class="empty-state">
+              Belum ada info videografer.<br/><br/>
+              Videografer bisa mengirim <b>/start videografer</b> di Bot Telegram untuk menambahkan titik stay, ciri outfit, dan foto.
+            </div>
+          `;
+          return;
+        }
+
+        bodyEl.innerHTML = vgs
+          .map((vg) => {
+            const mySpots = allSpots.filter((s) => String(s.telegram_id) === String(vg.telegram_id));
+            const photoBlock = vg.outfit_photo_id
+              ? `<img class="vg-photo-large js-zoomable" src="${photoUrl(vg.outfit_photo_id)}" data-zoom-src="${photoUrl(vg.outfit_photo_id)}" data-zoom-caption="Videografer: ${escapeHtml(vg.name)}" alt="Foto Videografer" />`
+              : "";
+
+            const spotsHtml = mySpots.length
+              ? mySpots
+                  .map((sp) => {
+                    const gmaps = `https://www.google.com/maps?q=${sp.lat},${sp.lng}`;
+                    return `
+                      <div class="spot-item" onclick="focusSpot(${sp.lat}, ${sp.lng}, '${sp.id}')">
+                        <div>
+                          <div class="spot-name">📍 ${escapeHtml(sp.label)}</div>
+                          <div class="spot-coords">${sp.lat.toFixed(5)}, ${sp.lng.toFixed(5)}</div>
+                        </div>
+                        <a class="gmaps-link" href="${gmaps}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Maps ↗</a>
+                      </div>
+                    `;
+                  })
+                  .join("")
+              : `<div style="font-size:12px;color:#94a3b8;margin-top:6px;">Belum ada titik stay ditambahkan.</div>`;
+
+            return `
+              <div class="vg-card">
+                <div class="vg-header">
+                  <span>🎥</span>
+                  <div class="vg-title">${escapeHtml(vg.name)}</div>
+                </div>
+                ${photoBlock}
+                <div class="outfit-text">
+                  <span class="outfit-label">Ciri-ciri Outfit Videografer</span>
+                  ${escapeHtml(vg.outfit_desc || "Belum diisi")}
+                </div>
+                <div class="spot-list">
+                  <span class="outfit-label" style="margin-top:6px;">Titik Stay (${mySpots.length})</span>
+                  ${spotsHtml}
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+        return;
+      }
+
+      // Tab List Pelari
+      const filtered = allRunners
+        .filter((r) => {
+          if (runnerFilter === "met") return Boolean(r.is_met);
+          if (runnerFilter === "unmet") return !Boolean(r.is_met);
+          return true;
+        })
+        .sort((a, b) => {
+          // Belum bertemu di atas, lalu aktif, lalu update terbaru
+          if (Boolean(a.is_met) !== Boolean(b.is_met)) return a.is_met ? 1 : -1;
+          if (Boolean(a.is_active) !== Boolean(b.is_active)) return a.is_active ? -1 : 1;
+          return new Date(b.updated_at || 0).getTime() - new Date(a.updated_at || 0).getTime();
+        });
+
+      if (filtered.length === 0) {
+        bodyEl.innerHTML = `
           <div class="empty-state">
-            Belum ada pelari yang membagikan lokasi.<br/><br/>
-            Kirim <b>Share Live Location</b> ke Bot Telegram untuk mulai melacak secara realtime.
+            ${
+              allRunners.length === 0
+                ? "Belum ada pelari yang terdaftar atau membagikan lokasi.<br/><br/>Kirim <b>/start</b> ke Bot Telegram untuk mengisi data dan memulai Live Location."
+                : "Tidak ada pelari pada filter ini."
+            }
           </div>
         `;
         return;
       }
 
-      listEl.innerHTML = runners
+      bodyEl.innerHTML = filtered
         .map((r) => {
           const id = String(r.telegram_id);
           const color = getRunnerColor(id);
@@ -556,16 +1267,50 @@
           const pace = formatPace(r.avg_pace_sec);
           const dur = formatDuration(r.started_at, r.updated_at, status.code === "live");
           const isFollow = followingId === id;
+          const isMet = Boolean(r.is_met);
+
+          const hasOutfit = Boolean(r.outfit_photo_id || r.outfit_desc);
+          const outfitSection = hasOutfit
+            ? `
+              <div class="outfit-box">
+                ${
+                  r.outfit_photo_id
+                    ? `<img class="outfit-thumb js-zoomable" src="${photoUrl(r.outfit_photo_id)}" data-zoom-src="${photoUrl(r.outfit_photo_id)}" data-zoom-caption="${escapeHtml(r.name)}${r.bib ? " #" + escapeHtml(r.bib) : ""}" alt="Outfit" />`
+                    : ""
+                }
+                <div class="outfit-text">
+                  <span class="outfit-label">Outfit & Ciri</span>
+                  ${escapeHtml(r.outfit_desc || "Lihat foto outfit di samping")}
+                </div>
+              </div>
+            `
+            : "";
 
           return `
-            <div class="runner-card ${isFollow ? "following" : ""}" data-id="${id}">
+            <div class="runner-card ${isFollow ? "following" : ""} ${isMet ? "is-met" : ""}" data-id="${id}">
               <div class="runner-top">
-                <div class="runner-name-wrap">
-                  <span class="color-badge" style="background: ${color};"></span>
-                  <span class="runner-name">${escapeHtml(r.name)}</span>
+                <div class="runner-identity">
+                  <button
+                    class="met-check ${isMet ? "checked" : ""}"
+                    title="${isMet ? "Sudah bertemu (klik untuk batal)" : "Tandai sudah bertemu"}"
+                    onclick="toggleRunnerMet('${id}', event)"
+                  >${isMet ? "✓" : ""}</button>
+                  <div class="runner-name-col">
+                    <div class="runner-name-line">
+                      <span class="color-badge" style="background: ${color};"></span>
+                      <span class="runner-name">${escapeHtml(r.name)}</span>
+                    </div>
+                    <div class="tag-row">
+                      ${r.bib ? `<span class="meta-tag bib">#${escapeHtml(r.bib)}</span>` : ""}
+                      ${r.category ? `<span class="meta-tag">${escapeHtml(r.category)}</span>` : ""}
+                      ${r.gender ? `<span class="meta-tag">${escapeHtml(r.gender)}</span>` : ""}
+                      ${isMet ? `<span class="meta-tag met-badge">✓ Sudah Bertemu</span>` : ""}
+                    </div>
+                  </div>
                 </div>
                 <span class="status-pill ${status.cls}">${status.label}</span>
               </div>
+              ${outfitSection}
               <div class="stats-grid">
                 <div class="stat-item">
                   <span class="stat-label">Jarak</span>
@@ -582,48 +1327,75 @@
               </div>
               <div class="runner-foot">
                 <span>Update: ${timeAgo(r.updated_at)}</span>
-                <span>${isFollow ? "Mengikuti" : "Klik untuk fokus"}</span>
+                <span>${r.lat == null ? "Menunggu Live Loc" : isFollow ? "Mengikuti" : "Klik untuk fokus"}</span>
               </div>
             </div>
           `;
         })
         .join("");
 
-      listEl.querySelectorAll(".runner-card").forEach((card) => {
+      bodyEl.querySelectorAll(".runner-card").forEach((card) => {
         card.addEventListener("click", () => {
           const id = card.getAttribute("data-id");
           const r = runnersMap.get(id);
-          if (!r) return;
+          if (!r || r.lat == null || r.lng == null) return;
           followingId = followingId === id ? null : id;
           map.flyTo([r.lat, r.lng], Math.max(map.getZoom(), 16), { duration: 0.6 });
-          renderSidebar();
+          if (markersMap.has(id)) markersMap.get(id).openPopup();
+          if (window.innerWidth <= 640) {
+            drawerOpen = false;
+            syncDrawerUI();
+          } else {
+            renderDrawer();
+          }
         });
       });
     }
 
-    function fitAllRunners() {
+    window.focusSpot = function (lat, lng, spotId) {
       followingId = null;
-      const coords = Array.from(runnersMap.values()).map((r) => [r.lat, r.lng]);
+      map.flyTo([lat, lng], 16, { duration: 0.6 });
+      const marker = vgMarkersMap.get(String(spotId));
+      if (marker) marker.openPopup();
+      if (window.innerWidth <= 640) {
+        drawerOpen = false;
+        syncDrawerUI();
+      }
+    };
+
+    function fitAllPoints() {
+      followingId = null;
+      const coords = [];
+      for (const r of runnersMap.values()) {
+        if (r.lat != null && r.lng != null) coords.push([r.lat, r.lng]);
+      }
+      for (const sp of vgSpotsMap.values()) {
+        coords.push([sp.lat, sp.lng]);
+      }
       if (coords.length === 1) {
         map.setView(coords[0], 16);
       } else if (coords.length > 1) {
-        map.fitBounds(L.latLngBounds(coords), { padding: [50, 50] });
+        map.fitBounds(L.latLngBounds(coords), { padding: [55, 55] });
       }
-      renderSidebar();
+      renderDrawer();
     }
 
-    document.getElementById("btnFitAll").addEventListener("click", fitAllRunners);
+    document.getElementById("btnFitAll").addEventListener("click", fitAllPoints);
 
     async function loadAllData(supabaseClient) {
-      const [{ data: runners, error: rErr }, { data: points, error: pErr }] = await Promise.all([
+      const [
+        { data: runners, error: rErr },
+        { data: points, error: pErr },
+        { data: vgs, error: vErr },
+        { data: spots, error: sErr }
+      ] = await Promise.all([
         supabaseClient.from("runners").select("*"),
-        supabaseClient.from("track_points").select("telegram_id, lat, lng, recorded_at").order("id", { ascending: true }).limit(5000)
+        supabaseClient.from("track_points").select("telegram_id, lat, lng, recorded_at").order("id", { ascending: true }).limit(5000),
+        supabaseClient.from("videographers").select("*"),
+        supabaseClient.from("videographer_spots").select("*").order("id", { ascending: true })
       ]);
 
-      if (rErr) {
-        console.error("Gagal memuat runners:", rErr);
-        return;
-      }
+      if (rErr) console.error("Gagal memuat runners:", rErr);
 
       tracksMap.clear();
       if (!pErr && Array.isArray(points)) {
@@ -642,10 +1414,25 @@
         }
       }
 
-      renderSidebar();
+      if (!vErr && Array.isArray(vgs)) {
+        videographersMap.clear();
+        for (const vg of vgs) {
+          videographersMap.set(String(vg.telegram_id), vg);
+        }
+      }
 
-      if (!hasAutoFitted && runnersMap.size > 0) {
-        fitAllRunners();
+      if (!sErr && Array.isArray(spots)) {
+        vgSpotsMap.clear();
+        for (const sp of spots) {
+          vgSpotsMap.set(String(sp.id), sp);
+        }
+      }
+
+      renderAllVideographerMarkers();
+      renderDrawer();
+
+      if (!hasAutoFitted && (runnersMap.size > 0 || vgSpotsMap.size > 0)) {
+        fitAllPoints();
         hasAutoFitted = true;
       }
     }
@@ -663,11 +1450,10 @@
         }
 
         const supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
-
         await loadAllData(supabaseClient);
 
         supabaseClient
-          .channel("live-run-tracker")
+          .channel("live-run-tracker-v2")
           .on(
             "postgres_changes",
             { event: "*", schema: "public", table: "runners" },
@@ -683,7 +1469,7 @@
                   map.removeLayer(polylinesMap.get(id));
                   polylinesMap.delete(id);
                 }
-                renderSidebar();
+                renderDrawer();
                 return;
               }
 
@@ -692,15 +1478,15 @@
               const id = String(r.telegram_id);
               const prev = runnersMap.get(id);
 
-              if (prev && prev.session_msg_id !== r.session_msg_id) {
+              if (prev && prev.session_msg_id !== r.session_msg_id && r.lat != null) {
                 tracksMap.set(id, [[r.lat, r.lng]]);
-              } else if (Number(r.total_distance_m) === 0 && prev && Number(prev.total_distance_m) > 0) {
+              } else if (Number(r.total_distance_m) === 0 && prev && Number(prev.total_distance_m) > 0 && r.lat != null) {
                 tracksMap.set(id, [[r.lat, r.lng]]);
               }
 
               runnersMap.set(id, r);
               renderRunnerOnMap(r);
-              renderSidebar();
+              renderDrawer();
             }
           )
           .on(
@@ -718,10 +1504,36 @@
               }
             }
           )
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "videographers" },
+            (payload) => {
+              if (payload.eventType === "DELETE" && payload.old) {
+                videographersMap.delete(String(payload.old.telegram_id));
+              } else if (payload.new) {
+                videographersMap.set(String(payload.new.telegram_id), payload.new);
+              }
+              renderAllVideographerMarkers();
+              renderDrawer();
+            }
+          )
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "videographer_spots" },
+            (payload) => {
+              if (payload.eventType === "DELETE" && payload.old) {
+                vgSpotsMap.delete(String(payload.old.id));
+              } else if (payload.new) {
+                vgSpotsMap.set(String(payload.new.id), payload.new);
+              }
+              renderAllVideographerMarkers();
+              renderDrawer();
+            }
+          )
           .subscribe((status) => {
             if (status === "SUBSCRIBED") {
               connDot.classList.add("online");
-              connText.textContent = "Realtime aktif";
+              connText.textContent = "Realtime aktif · @wans_visual";
             } else {
               connDot.classList.remove("online");
               connText.textContent = "Menyambung ulang...";
@@ -732,17 +1544,17 @@
           for (const r of runnersMap.values()) {
             renderRunnerOnMap(r);
           }
-          renderSidebar();
+          if (activeTab === "runners") renderDrawer();
         }, 5000);
 
         setInterval(() => {
           loadAllData(supabaseClient);
-        }, 20000);
+        }, 25000);
 
       } catch (err) {
         connDot.classList.remove("online");
         connText.textContent = "Konfigurasi error";
-        document.getElementById("runnerList").innerHTML = `
+        document.getElementById("drawerBody").innerHTML = `
           <div class="empty-state" style="color: #fca5a5;">
             ${escapeHtml(err.message)}
           </div>
@@ -750,6 +1562,7 @@
       }
     }
 
+    syncDrawerUI();
     init();
   </script>
 </body>
