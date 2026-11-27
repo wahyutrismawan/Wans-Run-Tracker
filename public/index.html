@@ -39,6 +39,12 @@
       position: fixed;
       inset: 0;
       z-index: 1;
+      background: #1e293b;
+    }
+
+    /* Filter mode gelap khusus layer peta (marker & garis tidak ikut terbalik) */
+    .dark-tiles {
+      filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
     }
 
     /* Panel daftar pelari */
@@ -102,7 +108,7 @@
     }
 
     .btn-sm {
-      background: rgba(51, 65, 85, 0.8);
+      background: rgba(15, 23, 42, 0.88);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -111,10 +117,11 @@
       cursor: pointer;
       transition: background 0.15s;
       white-space: nowrap;
+      backdrop-filter: blur(8px);
     }
 
     .btn-sm:hover {
-      background: rgba(71, 85, 105, 0.95);
+      background: rgba(51, 65, 85, 0.95);
     }
 
     .runner-list {
@@ -400,28 +407,36 @@
         .replace(/"/g, "&quot;");
     }
 
-    // Inisialisasi Peta (default tengah Indonesia / Jawa)
-    const map = L.map("map", { zoomControl: false }).setView([-7.55, 110.82], 12);
+    // Inisialisasi Peta (bebas API key)
+    const map = L.map("map", { zoomControl: false }).setView([-6.2, 106.82], 12);
     L.control.zoom({ position: "bottomright" }).addTo(map);
 
     const tileLayers = [
       {
         name: "Terang",
-        layer: L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-          attribution: "&copy; OpenStreetMap &copy; CARTO",
+        layer: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap contributors",
           maxZoom: 19
         })
       },
       {
         name: "Gelap",
-        layer: L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-          attribution: "&copy; OpenStreetMap &copy; CARTO",
-          maxZoom: 19
+        layer: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap contributors",
+          maxZoom: 19,
+          className: "dark-tiles"
         })
       },
       {
         name: "Satelit",
         layer: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+          attribution: "&copy; Esri",
+          maxZoom: 19
+        })
+      },
+      {
+        name: "Jalan",
+        layer: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
           attribution: "&copy; Esri",
           maxZoom: 19
         })
@@ -446,10 +461,10 @@
     });
 
     // State aplikasi
-    const runnersMap = new Map();     // telegram_id -> runner row
-    const tracksMap = new Map();      // telegram_id -> [[lat, lng], ...]
-    const markersMap = new Map();     // telegram_id -> L.Marker
-    const polylinesMap = new Map();   // telegram_id -> L.Polyline
+    const runnersMap = new Map();
+    const tracksMap = new Map();
+    const markersMap = new Map();
+    const polylinesMap = new Map();
     let followingId = null;
     let hasAutoFitted = false;
 
@@ -651,7 +666,6 @@
 
         await loadAllData(supabaseClient);
 
-        // Langganan Realtime ke tabel runners & track_points
         supabaseClient
           .channel("live-run-tracker")
           .on(
@@ -678,7 +692,6 @@
               const id = String(r.telegram_id);
               const prev = runnersMap.get(id);
 
-              // Jika sesi baru dimulai, reset garis rute di peta
               if (prev && prev.session_msg_id !== r.session_msg_id) {
                 tracksMap.set(id, [[r.lat, r.lng]]);
               } else if (Number(r.total_distance_m) === 0 && prev && Number(prev.total_distance_m) > 0) {
@@ -715,7 +728,6 @@
             }
           });
 
-        // Perbarui tampilan timer & status sinyal setiap 5 detik
         setInterval(() => {
           for (const r of runnersMap.values()) {
             renderRunnerOnMap(r);
@@ -723,7 +735,6 @@
           renderSidebar();
         }, 5000);
 
-        // Fallback sinkronisasi tiap 20 detik jika koneksi HP sempat tidur
         setInterval(() => {
           loadAllData(supabaseClient);
         }, 20000);
