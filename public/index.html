@@ -1548,7 +1548,7 @@
 <body>
   <div id="map"></div>
 
-  <!-- LANDING PAGE & LOGIN PIN 6 DIGIT (Muncul saat buka domain langsung bukan dari Telegram) -->
+  <!-- LANDING PAGE & LOGIN VIDEOGRAFER (Muncul saat buka domain langsung bukan dari Telegram) -->
   <div class="gate-overlay hidden" id="gateOverlay">
     <div class="gate-box">
       <div class="gate-brand">
@@ -1583,7 +1583,7 @@
             <div>
               <div class="gate-card-title">
                 <span>Videografer</span>
-                <span class="gate-pill lock">Login PIN 6 Digit</span>
+                <span class="gate-pill lock">Login</span>
               </div>
               <div class="gate-card-desc">
                 Pantau seluruh pelari, foto outfit, checklist bertemu, dan kontrol status Standby ON/OFF.
@@ -1596,9 +1596,9 @@
         </div>
       </div>
 
-      <!-- Form Login PIN 6 Digit Videografer -->
+      <!-- Form Login Videografer -->
       <div class="pin-view hidden" id="gatePinView">
-        <div style="text-align:center;font-size:14px;font-weight:700;">🔐 Masukkan 6 Digit PIN Videografer</div>
+        <div style="text-align:center;font-size:14px;font-weight:700;">🔐 Login Videografer</div>
         <div class="pin-dots" id="pinSlots">
           <div class="pin-slot"></div>
           <div class="pin-slot"></div>
@@ -2741,7 +2741,10 @@
       const nextMet = !Boolean(runner.is_met);
       runner.is_met = nextMet;
       runnersMap.set(id, runner);
-      renderRunnerOnMap(runner);
+      if (nextMet && followingId === id) {
+        followingId = null;
+      }
+      renderRunnerOnMap(runner, false);
       renderSheet();
 
       try {
@@ -2823,7 +2826,7 @@
       `;
     }
 
-    function renderRunnerOnMap(r) {
+    function renderRunnerOnMap(r, shouldPan = false) {
       const id = String(r.telegram_id);
       if (!isRunnerVisibleToViewer(r) || r.lat == null || r.lng == null) {
         removeRunnerVisuals(id);
@@ -2886,7 +2889,7 @@
         polylinesMap.set(id, line);
       }
 
-      if (followingId === id) {
+      if (followingId === id && shouldPan) {
         map.panTo([r.lat, r.lng], { animate: true });
       }
     }
@@ -3157,9 +3160,6 @@
                       <span class="status-pill status-offline">Standby OFF</span>
                     </div>
                   </div>
-                  <div class="vg-offline-note">
-                    ⚪ Videografer sedang tidak aktif — foto &amp; ciri-ciri disembunyikan sementara, titik pin tetap tampil di peta.
-                  </div>
                   <div class="spot-list">
                     <span class="outfit-label">Titik Stay (${mySpots.length})</span>
                     ${spotsHtml}
@@ -3168,8 +3168,9 @@
               `;
             }
 
+            // Keterangan countdown/sembunyikan info hanya ditampilkan pada Mode Web Videografer
             let offlineNoteHtml = "";
-            if (vgState.isGrey) {
+            if (VIEW_MODE === "vg" && vgState.isGrey) {
               if (vgState.hiddenFromRunner) {
                 offlineNoteHtml = `
                   <div class="vg-offline-note">
@@ -3508,9 +3509,14 @@
             removeRunnerCompletely(id);
             continue;
           }
+          const prev = runnersMap.get(id);
+          if (prev && !prev.is_met && r.is_met && followingId === id) {
+            followingId = null;
+          }
+          const moved = Boolean(prev && (prev.lat !== r.lat || prev.lng !== r.lng));
           activeIds.add(id);
           runnersMap.set(id, r);
-          renderRunnerOnMap(r);
+          renderRunnerOnMap(r, moved);
         }
         for (const existingId of Array.from(runnersMap.keys())) {
           if (!activeIds.has(existingId)) {
@@ -3628,8 +3634,12 @@
                 tracksMap.set(id, [[r.lat, r.lng]]);
               }
 
+              if (prev && !prev.is_met && r.is_met && followingId === id) {
+                followingId = null;
+              }
+              const moved = Boolean(!prev || prev.lat !== r.lat || prev.lng !== r.lng);
               runnersMap.set(id, r);
-              renderRunnerOnMap(r);
+              renderRunnerOnMap(r, moved);
               syncDockLayout();
               renderSheet();
             }
