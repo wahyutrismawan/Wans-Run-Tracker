@@ -1884,7 +1884,7 @@
           </button>
         </div>
         <div class="gate-foot-note">
-          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.
+          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v10.1</span>
         </div>
       </div>
 
@@ -2327,7 +2327,7 @@
       if (!force && now - lastCleanupCallMs < 45000) return;
       lastCleanupCallMs = now;
       try {
-        await fetch("/api/cleanup", { method: "POST" });
+        await fetch("/api/app?route=cleanup", { method: "POST" });
       } catch (e) {
         // silent fail
       }
@@ -2608,7 +2608,7 @@
       pinErrorEl.textContent = "";
 
       try {
-        const res = await fetch("/api/vg-auth", {
+        const res = await fetch("/api/app?route=vg-auth", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ pin: enteredPin })
@@ -2634,7 +2634,7 @@
 
     async function verifyTokenLogin(token, silentFail = false) {
       try {
-        const res = await fetch("/api/vg-auth", {
+        const res = await fetch("/api/app?route=vg-auth", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ token })
@@ -2960,7 +2960,7 @@
           payload.photo_data_url = pendingVgPhotoDataUrl;
         }
 
-        const res = await fetch("/api/vg-profile", {
+        const res = await fetch("/api/app?route=vg-profile", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
@@ -3000,7 +3000,7 @@
       }
 
       try {
-        const res = await fetch("/api/vg-runners", {
+        const res = await fetch("/api/app?route=vg-runners", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -3176,7 +3176,7 @@
       if (event) event.stopPropagation();
       if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
       try {
-        const res = await fetch("/api/vg-routes", {
+        const res = await fetch("/api/app?route=vg-routes", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: "toggle", token: VG_TOKEN, route_id: Number(routeId), is_active: Boolean(nextActive) })
@@ -3197,7 +3197,7 @@
       const rt = eventRoutesMap.get(String(routeId));
       if (!window.confirm(`Hapus rute "${rt?.name || "ini"}" dari peta?`)) return;
       try {
-        const res = await fetch("/api/vg-routes", {
+        const res = await fetch("/api/app?route=vg-routes", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: "delete", token: VG_TOKEN, route_id: Number(routeId) })
@@ -3233,7 +3233,7 @@
       btnSubmitRouteEl.textContent = "Memproses rute...";
       try {
         const base64 = await readFileAsBase64(file);
-        const res = await fetch("/api/vg-routes", {
+        const res = await fetch("/api/app?route=vg-routes", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -3278,7 +3278,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (reason === null) return;
 
       try {
-        const res = await fetch("/api/report-community", {
+        const res = await fetch("/api/app?route=report-community", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -3304,7 +3304,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         return;
       }
       try {
-        const res = await fetch(`/api/vg-community?token=${encodeURIComponent(VG_TOKEN)}`);
+        const res = await fetch(`/api/app?route=vg-community&token=${encodeURIComponent(VG_TOKEN)}`);
         const json = await res.json().catch(() => ({}));
         if (res.ok && json.ok && Array.isArray(json.reports)) {
           pendingReports = json.reports;
@@ -3323,7 +3323,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
 
       try {
-        const res = await fetch("/api/vg-community", {
+        const res = await fetch("/api/app?route=vg-community", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -3356,7 +3356,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (event) event.stopPropagation();
       if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
       try {
-        const res = await fetch("/api/vg-community", {
+        const res = await fetch("/api/app?route=vg-community", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: "dismiss", token: VG_TOKEN, report_id: Number(reportId) })
@@ -3470,7 +3470,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       const isEdit = Boolean(editingSpotId);
       try {
-        const res = await fetch("/api/vg-spots", {
+        const res = await fetch("/api/app?route=vg-spots", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -3520,7 +3520,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
 
       try {
-        const res = await fetch("/api/vg-spots", {
+        const res = await fetch("/api/app?route=vg-spots", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -3566,7 +3566,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       updateTopHeader();
 
       try {
-        const res = await fetch("/api/vg-standby", {
+        const res = await fetch("/api/app?route=vg-standby", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ token: VG_TOKEN, is_standby: nextVal })
@@ -3745,7 +3745,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       renderSheet();
 
       try {
-        const res = await fetch("/api/mark-met", {
+        const res = await fetch("/api/app?route=mark-met", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ telegram_id: Number(id), is_met: nextMet, token: VG_TOKEN })
@@ -4607,7 +4607,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     async function refreshViewerProfile() {
       if (VIEW_MODE !== "runner" || !VIEWER_UID) return;
       try {
-        const res = await fetch(`/api/viewer?uid=${encodeURIComponent(VIEWER_UID)}`);
+        const res = await fetch(`/api/app?route=viewer&uid=${encodeURIComponent(VIEWER_UID)}`);
         const json = await res.json();
         if (res.ok) {
           viewerProfile = json.profile || null;
@@ -4794,7 +4794,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       await bootstrapEntryMode();
 
       try {
-        const res = await fetch("/api/config");
+        const res = await fetch("/api/app?route=config");
         const cfg = await res.json();
 
         if (!res.ok || !cfg.supabaseUrl || !cfg.supabaseKey) {
@@ -4811,7 +4811,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         await loadAllData();
 
         supabaseClient
-          .channel("live-run-tracker-v5")
+          .channel("live-run-tracker-v10")
           .on(
             "postgres_changes",
             { event: "*", schema: "public", table: "runners" },

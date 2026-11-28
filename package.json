@@ -1,13 +1,12 @@
 {
   "name": "wans-run-tracker",
-  "version": "10.0.0",
+  "version": "10.1.0",
   "private": true,
   "type": "module",
   "dependencies": {
     "@supabase/supabase-js": "^2",
     "satori": "^0.12.0",
     "@resvg/resvg-js": "^2.6.2",
-    "@fontsource/montserrat": "^5.1.0",
-    "fit-file-parser": "^2.1.0"
+    "@fontsource/montserrat": "^5.1.0"
   }
 }

@@ -1,7 +1,63 @@
 {
   "functions": {
-    "api/*.js": {
+    "api/telegram.js": {
+      "maxDuration": 30
+    },
+    "api/app.js": {
+      "maxDuration": 30
+    },
+    "api/overlay.js": {
       "maxDuration": 30
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/config",
+      "destination": "/api/app?route=config"
+    },
+    {
+      "source": "/api/viewer",
+      "destination": "/api/app?route=viewer"
+    },
+    {
+      "source": "/api/cleanup",
+      "destination": "/api/app?route=cleanup"
+    },
+    {
+      "source": "/api/vg-auth",
+      "destination": "/api/app?route=vg-auth"
+    },
+    {
+      "source": "/api/vg-standby",
+      "destination": "/api/app?route=vg-standby"
+    },
+    {
+      "source": "/api/mark-met",
+      "destination": "/api/app?route=mark-met"
+    },
+    {
+      "source": "/api/vg-spots",
+      "destination": "/api/app?route=vg-spots"
+    },
+    {
+      "source": "/api/vg-runners",
+      "destination": "/api/app?route=vg-runners"
+    },
+    {
+      "source": "/api/vg-profile",
+      "destination": "/api/app?route=vg-profile"
+    },
+    {
+      "source": "/api/vg-routes",
+      "destination": "/api/app?route=vg-routes"
+    },
+    {
+      "source": "/api/report-community",
+      "destination": "/api/app?route=report-community"
+    },
+    {
+      "source": "/api/vg-community",
+      "destination": "/api/app?route=vg-community"
+    }
+  ]
 }
