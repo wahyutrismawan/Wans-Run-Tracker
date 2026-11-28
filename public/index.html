@@ -1560,6 +1560,177 @@
       animation: vgPulseRing 1.8s infinite;
     }
 
+    /* Rute GPX / FIT Markers (KM, Start, Finish) */
+    .route-km-badge {
+      background: rgba(15, 23, 42, 0.92);
+      color: #38bdf8;
+      border: 1.5px solid #38bdf8;
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    .route-endpoint-pin {
+      background: #0f172a;
+      color: #fff;
+      border: 2px solid #38bdf8;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .route-endpoint-pin.finish {
+      border-color: #f59e0b;
+      color: #fde68a;
+    }
+
+    /* Tombol FAB Rute GPX/FIT untuk Videografer */
+    .vg-route-fab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(14, 116, 144, 0.92);
+      border: 1.5px solid rgba(125, 211, 252, 0.55);
+      color: #fff;
+      border-radius: 16px;
+      padding: 9px 13px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 8px 20px rgba(14, 116, 144, 0.4);
+    }
+
+    .vg-route-fab:active {
+      transform: scale(0.96);
+    }
+
+    .vg-routes-card-btn {
+      width: 100%;
+      margin-bottom: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1.5px solid rgba(6, 182, 212, 0.55);
+      background: rgba(8, 145, 178, 0.24);
+      color: #a5f3fc;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .vg-routes-card-btn:hover {
+      background: rgba(8, 145, 178, 0.38);
+    }
+
+    /* Laporan Komunitas & Tombol Laporkan */
+    .report-alert-box {
+      background: rgba(127, 29, 29, 0.32);
+      border: 1px solid rgba(248, 113, 113, 0.5);
+      border-radius: 13px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .report-alert-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #fecaca;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .report-item {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(248, 113, 113, 0.28);
+      border-radius: 10px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .report-item-actions {
+      display: grid;
+      grid-template-columns: 1.5fr 0.8fr;
+      gap: 6px;
+    }
+
+    .btn-kick-comm {
+      background: rgba(239, 68, 68, 0.28);
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      color: #fecaca;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-dismiss-rep {
+      background: rgba(51, 65, 85, 0.8);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-report-runner {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      color: #fde68a;
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-report-runner:hover {
+      background: rgba(245, 158, 11, 0.3);
+    }
+
+    .badge-alert {
+      background: #ef4444;
+      color: #fff;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .route-list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.68);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 10px;
+      cursor: pointer;
+    }
+
+    .route-list-item.inactive {
+      opacity: 0.55;
+    }
+
     /* Popup Leaflet */
     .leaflet-popup-content-wrapper {
       background: #0f172a;
@@ -1767,8 +1938,12 @@
   <!-- Toast Notifikasi -->
   <div class="toast hidden" id="toast"></div>
 
-  <!-- Tombol Cepat Khusus Videografer (Ramah 1 Tangan): + Titik Stay & Standby ON/OFF -->
+  <!-- Tombol Cepat Khusus Videografer (Ramah 1 Tangan): Rute GPX/FIT, + Titik Stay, & Standby ON/OFF -->
   <div class="vg-fab-stack hidden" id="vgFabStack">
+    <button class="vg-route-fab" id="btnQuickRoutes">
+      <span>🗺️</span>
+      <span>Rute GPX/FIT</span>
+    </button>
     <button class="vg-add-spot-fab" id="btnQuickAddSpot">
       <span>📍</span>
       <span>+ Titik Stay</span>
@@ -1885,6 +2060,38 @@
       <div class="spot-form-actions">
         <button class="btn-secondary" id="btnCancelEditVg" type="button">Batal</button>
         <button class="btn-primary-vg" id="btnSubmitEditVg" type="button">💾 Simpan Profil</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Form Bottom Sheet Kelola & Upload Rute GPX / FIT (Mode Videografer) -->
+  <aside class="bottom-sheet hidden" id="routesSheet">
+    <div class="sheet-handle-bar"></div>
+    <div class="sheet-header">
+      <div>
+        <div class="sheet-title">🗺️ Rute Lari (GPX / FIT)</div>
+        <div class="sheet-sub">Rute tampil di peta pelari &amp; videografer lengkap dengan titik KM</div>
+      </div>
+      <button class="close-btn" id="btnCloseRoutes" title="Tutup">✕</button>
+    </div>
+    <div class="spot-form-body">
+      <div class="spot-field">
+        <label class="spot-label" for="inputRouteFile">Upload File Rute (.GPX atau .FIT)</label>
+        <input class="spot-input" id="inputRouteFile" type="file" accept=".gpx,.fit,application/gpx+xml" style="padding:8px;" />
+      </div>
+
+      <div class="spot-field">
+        <label class="spot-label" for="inputRouteName">Nama Rute (Opsional)</label>
+        <input class="spot-input" id="inputRouteName" type="text" placeholder="mis. Rute 10K CFD Sudirman" maxlength="64" />
+      </div>
+
+      <button class="btn-primary-vg" id="btnSubmitRoute" type="button" style="width:100%;">🗺️ Pasang Rute ke Peta</button>
+
+      <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:2px;">
+        <div class="spot-label" style="margin-bottom:6px;">Daftar Rute Terpasang</div>
+        <div id="routesListContainer" style="display:flex;flex-direction:column;gap:7px;">
+          <div class="empty-state" style="padding:12px;">Belum ada rute GPX/FIT.</div>
+        </div>
       </div>
     </div>
   </aside>
@@ -2242,6 +2449,12 @@
     const vgSpotsMap = new Map();
     const vgSpotMarkersMap = new Map();
     const vgLiveMarkersMap = new Map();
+    const vgTracksMap = new Map();
+    const vgPolylinesMap = new Map();
+
+    const eventRoutesMap = new Map();
+    const routeLayersMap = new Map();
+    let pendingReports = [];
 
     let followingId = null;
     let hasAutoFitted = false;
@@ -2291,9 +2504,16 @@
     const vgPhotoEditHintEl = document.getElementById("vgPhotoEditHint");
     const btnSubmitEditVgEl = document.getElementById("btnSubmitEditVg");
 
+    const routesSheetEl = document.getElementById("routesSheet");
+    const inputRouteFileEl = document.getElementById("inputRouteFile");
+    const inputRouteNameEl = document.getElementById("inputRouteName");
+    const btnSubmitRouteEl = document.getElementById("btnSubmitRoute");
+    const routesListContainerEl = document.getElementById("routesListContainer");
+
     let addSpotOpen = false;
     let editingSpotId = null;
     let editVgOpen = false;
+    let routesSheetOpen = false;
     let pendingVgPhotoDataUrl = null;
     let pinPickerActive = false;
     let pickedSpotLat = null;
@@ -2468,6 +2688,7 @@
       btnHomeOrLogout.textContent = "🚪 Keluar";
       activeTab = "runners";
       sheetOpen = false;
+      loadCommunityReports().then(() => renderSheet());
       refreshAllVisualsAfterModeChange();
     }
 
@@ -2523,7 +2744,7 @@
       vgFabStackEl.classList.remove("hidden");
       btnQuickStandby.classList.toggle("on", isOn);
       quickStandbyLabel.textContent = isOn ? "⚡ Standby: ON" : "⚡ Standby: OFF";
-      const hideOverlayFabs = sheetOpen || addSpotOpen || editVgOpen || pinPickerActive;
+      const hideOverlayFabs = sheetOpen || addSpotOpen || editVgOpen || routesSheetOpen || pinPickerActive;
       vgFabStackEl.style.opacity = hideOverlayFabs ? "0" : "1";
       vgFabStackEl.style.pointerEvents = hideOverlayFabs ? "none" : "auto";
     }
@@ -2555,11 +2776,12 @@
     function syncAddSpotOverlays() {
       addSpotSheetEl.classList.toggle("hidden", !addSpotOpen);
       editVgSheetEl.classList.toggle("hidden", !editVgOpen);
+      routesSheetEl.classList.toggle("hidden", !routesSheetOpen);
       pinPickerCrosshairEl.classList.toggle("hidden", !pinPickerActive);
       pinPickerBarEl.classList.toggle("hidden", !pinPickerActive);
       bottomDockEl.style.display = pinPickerActive ? "none" : "";
 
-      const hideZoom = sheetOpen || addSpotOpen || editVgOpen;
+      const hideZoom = sheetOpen || addSpotOpen || editVgOpen || routesSheetOpen;
       zoomStackEl.style.opacity = hideZoom ? "0" : "1";
       zoomStackEl.style.pointerEvents = hideZoom ? "none" : "auto";
       syncQuickStandbyButton();
@@ -2623,6 +2845,7 @@
       addSpotOpen = false;
       editingSpotId = null;
       editVgOpen = false;
+      routesSheetOpen = false;
       pinPickerActive = false;
       syncAddSpotOverlays();
     }
@@ -2651,6 +2874,7 @@
       sheetOpen = false;
       addSpotOpen = false;
       editVgOpen = false;
+      routesSheetOpen = false;
       pinPickerActive = false;
       editVgOpen = true;
       syncSheetUI();
@@ -2797,6 +3021,353 @@
         showToast(`🗑️ "${runnerLabel}" dihapus dari peta & daftar.`);
       } catch (err) {
         showToast(`Gagal menghapus pelari: ${err.message}`, true);
+      }
+    };
+
+    // ==================== RUTE GPX / FIT (TAMPIL DI PETA & KELOLA DI WEB) ====================
+    function renderAllEventRoutes() {
+      const activeIds = new Set();
+
+      for (const [routeId, rt] of eventRoutesMap.entries()) {
+        if (!rt.is_active || !Array.isArray(rt.points) || rt.points.length < 2) continue;
+        activeIds.add(routeId);
+
+        if (routeLayersMap.has(routeId)) {
+          map.removeLayer(routeLayersMap.get(routeId));
+          routeLayersMap.delete(routeId);
+        }
+
+        const group = L.layerGroup();
+
+        // Garis luar gelap agar kontras di semua gaya peta (Terang/Gelap/Satelit)
+        L.polyline(rt.points, {
+          color: "#0f172a",
+          weight: 8,
+          opacity: 0.55,
+          lineCap: "round",
+          lineJoin: "round",
+          interactive: false
+        }).addTo(group);
+
+        // Garis utama rute (cyan terang)
+        const kmStr = ((Number(rt.distance_m) || 0) / 1000).toFixed(2);
+        const mainLine = L.polyline(rt.points, {
+          color: "#06b6d4",
+          weight: 4.5,
+          opacity: 0.92,
+          dashArray: "10, 6",
+          lineCap: "round",
+          lineJoin: "round"
+        }).addTo(group);
+        mainLine.bindPopup(`
+          <div class="popup-box">
+            <div style="font-weight:800;font-size:14px;color:#67e8f9;margin-bottom:4px;">🗺️ ${escapeHtml(rt.name)}</div>
+            <div>📏 Total Jarak Rute: <b>${kmStr} km</b></div>
+          </div>
+        `);
+
+        // Pin START & FINISH
+        const startPt = rt.points[0];
+        const endPt = rt.points[rt.points.length - 1];
+        L.marker(startPt, {
+          icon: L.divIcon({
+            html: `<div class="route-endpoint-pin">🏁 START</div>`,
+            className: "",
+            iconSize: [74, 24],
+            iconAnchor: [37, 12]
+          }),
+          zIndexOffset: 250
+        }).addTo(group);
+
+        L.marker(endPt, {
+          icon: L.divIcon({
+            html: `<div class="route-endpoint-pin finish">🏆 FINISH (${kmStr} km)</div>`,
+            className: "",
+            iconSize: [120, 24],
+            iconAnchor: [60, 12]
+          }),
+          zIndexOffset: 250
+        }).addTo(group);
+
+        // Penanda KM 1, KM 2, KM 3... sepanjang rute
+        if (Array.isArray(rt.km_markers)) {
+          for (const kmPt of rt.km_markers) {
+            if (kmPt?.lat == null || kmPt?.lng == null) continue;
+            L.marker([kmPt.lat, kmPt.lng], {
+              icon: L.divIcon({
+                html: `<div class="route-km-badge">KM ${kmPt.km}</div>`,
+                className: "",
+                iconSize: [44, 20],
+                iconAnchor: [22, 10]
+              }),
+              zIndexOffset: 200,
+              interactive: false
+            }).addTo(group);
+          }
+        }
+
+        group.addTo(map);
+        routeLayersMap.set(routeId, group);
+      }
+
+      for (const [routeId, layer] of routeLayersMap.entries()) {
+        if (!activeIds.has(routeId)) {
+          map.removeLayer(layer);
+          routeLayersMap.delete(routeId);
+        }
+      }
+
+      renderRoutesSheetList();
+    }
+
+    function renderRoutesSheetList() {
+      if (!routesListContainerEl) return;
+      const list = Array.from(eventRoutesMap.values()).sort((a, b) => Number(b.id) - Number(a.id));
+      if (list.length === 0) {
+        routesListContainerEl.innerHTML = `<div class="empty-state" style="padding:12px;">Belum ada rute GPX/FIT yang terpasang.</div>`;
+        return;
+      }
+
+      routesListContainerEl.innerHTML = list
+        .map((rt) => {
+          const km = ((Number(rt.distance_m) || 0) / 1000).toFixed(2);
+          return `
+            <div class="route-list-item ${rt.is_active ? "" : "inactive"}" onclick="focusEventRoute('${rt.id}')">
+              <div style="min-width:0;flex:1;">
+                <div class="spot-name">🗺️ ${escapeHtml(rt.name)}</div>
+                <div class="spot-coords">${km} km · ${rt.is_active ? "Tampil di peta" : "Disembunyikan"}</div>
+              </div>
+              <div class="spot-actions">
+                <button class="spot-edit-btn" title="${rt.is_active ? "Sembunyikan rute" : "Tampilkan rute"}" onclick="toggleEventRoute('${rt.id}', ${!rt.is_active}, event)">
+                  ${rt.is_active ? "👁️" : "🙈"}
+                </button>
+                <button class="spot-del-btn" title="Hapus rute" onclick="deleteEventRoute('${rt.id}', event)">🗑️</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    window.openRoutesModal = function (event) {
+      if (event) event.stopPropagation();
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+      sheetOpen = false;
+      addSpotOpen = false;
+      editVgOpen = false;
+      pinPickerActive = false;
+      routesSheetOpen = true;
+      renderRoutesSheetList();
+      syncSheetUI();
+      syncAddSpotOverlays();
+    };
+
+    document.getElementById("btnQuickRoutes").addEventListener("click", window.openRoutesModal);
+    document.getElementById("btnCloseRoutes").addEventListener("click", closeAddSpotAll);
+
+    window.focusEventRoute = function (routeId) {
+      const rt = eventRoutesMap.get(String(routeId));
+      if (!rt || !Array.isArray(rt.points) || rt.points.length < 2) return;
+      map.fitBounds(L.latLngBounds(rt.points), { padding: [55, 95] });
+      closeAddSpotAll();
+    };
+
+    window.toggleEventRoute = async function (routeId, nextActive, event) {
+      if (event) event.stopPropagation();
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+      try {
+        const res = await fetch("/api/vg-routes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "toggle", token: VG_TOKEN, route_id: Number(routeId), is_active: Boolean(nextActive) })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) throw new Error(json.error || "Gagal mengubah status rute.");
+        if (json.route) eventRoutesMap.set(String(json.route.id), json.route);
+        renderAllEventRoutes();
+        showToast(nextActive ? "👁️ Rute ditampilkan di peta." : "🙈 Rute disembunyikan sementara.");
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    };
+
+    window.deleteEventRoute = async function (routeId, event) {
+      if (event) event.stopPropagation();
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+      const rt = eventRoutesMap.get(String(routeId));
+      if (!window.confirm(`Hapus rute "${rt?.name || "ini"}" dari peta?`)) return;
+      try {
+        const res = await fetch("/api/vg-routes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "delete", token: VG_TOKEN, route_id: Number(routeId) })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) throw new Error(json.error || "Gagal menghapus rute.");
+        eventRoutesMap.delete(String(routeId));
+        renderAllEventRoutes();
+        showToast("🗑️ Rute berhasil dihapus.");
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    };
+
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Gagal membaca file."));
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    btnSubmitRouteEl.addEventListener("click", async () => {
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+      const file = inputRouteFileEl.files?.[0];
+      if (!file) {
+        showToast("Pilih file .GPX atau .FIT terlebih dahulu.", true);
+        return;
+      }
+
+      btnSubmitRouteEl.disabled = true;
+      btnSubmitRouteEl.textContent = "Memproses rute...";
+      try {
+        const base64 = await readFileAsBase64(file);
+        const res = await fetch("/api/vg-routes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "upload",
+            token: VG_TOKEN,
+            filename: file.name,
+            custom_name: inputRouteNameEl.value.trim(),
+            file_base64: base64
+          })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok || !json.route) {
+          throw new Error(json.detail || json.error || `HTTP ${res.status}`);
+        }
+        const rt = json.route;
+        eventRoutesMap.set(String(rt.id), rt);
+        inputRouteFileEl.value = "";
+        inputRouteNameEl.value = "";
+        renderAllEventRoutes();
+        if (Array.isArray(rt.points) && rt.points.length >= 2) {
+          map.fitBounds(L.latLngBounds(rt.points), { padding: [55, 95] });
+        }
+        closeAddSpotAll();
+        showToast(`✅ Rute "${rt.name}" (${((rt.distance_m || 0) / 1000).toFixed(2)} km) dipasang di peta!`);
+      } catch (err) {
+        showToast(`Gagal upload rute: ${err.message}`, true);
+      } finally {
+        btnSubmitRouteEl.disabled = false;
+        btnSubmitRouteEl.textContent = "🗺️ Pasang Rute ke Peta";
+      }
+    });
+
+    // ==================== LAPORAN KOMUNITAS (PELARI) & MODERASI (VIDEOGRAFER) ====================
+    window.reportCommunityImpostor = async function (reportedId, communityName, runnerName, event) {
+      if (event) event.stopPropagation();
+      const reason = window.prompt(
+        `Laporkan "${runnerName}" karena bukan anggota komunitas "${communityName}"?
+
+Tulis keterangan singkat (opsional) lalu tekan OK:`,
+        "Bukan anggota komunitas ini"
+      );
+      if (reason === null) return;
+
+      try {
+        const res = await fetch("/api/report-community", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            reported_telegram_id: Number(reportedId),
+            reporter_telegram_id: VIEWER_UID ? Number(VIEWER_UID) : null,
+            community: communityName,
+            reason: reason.trim()
+          })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) {
+          throw new Error(json.error || "Gagal mengirim laporan.");
+        }
+        showToast(`🚩 ${json.message || "Laporan terkirim ke videografer."}`);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    };
+
+    async function loadCommunityReports() {
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) {
+        pendingReports = [];
+        return;
+      }
+      try {
+        const res = await fetch(`/api/vg-community?token=${encodeURIComponent(VG_TOKEN)}`);
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.ok && Array.isArray(json.reports)) {
+          pendingReports = json.reports;
+        }
+      } catch {
+        // silent fail
+      }
+    }
+
+    window.kickRunnerFromCommunity = async function (telegramId, runnerName, commName, reportId = null, event = null) {
+      if (event) event.stopPropagation();
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+
+      if (!window.confirm(`Keluarkan "${runnerName}" dari komunitas "${commName}"?`)) {
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/vg-community", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "kick",
+            token: VG_TOKEN,
+            telegram_id: Number(telegramId),
+            report_id: reportId ? Number(reportId) : null
+          })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) {
+          throw new Error(json.error || "Gagal mengeluarkan dari komunitas.");
+        }
+
+        const r = runnersMap.get(String(telegramId));
+        if (r) {
+          r.community = "";
+          runnersMap.set(String(telegramId), r);
+          renderRunnerOnMap(r, false);
+        }
+        pendingReports = pendingReports.filter((rep) => String(rep.reported_telegram_id) !== String(telegramId));
+        renderSheet();
+        showToast(`🚫 ${runnerName} dikeluarkan dari komunitas ${commName}.`);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    };
+
+    window.dismissCommunityReport = async function (reportId, event) {
+      if (event) event.stopPropagation();
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+      try {
+        const res = await fetch("/api/vg-community", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "dismiss", token: VG_TOKEN, report_id: Number(reportId) })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) throw new Error(json.error || "Gagal mengabaikan laporan.");
+        pendingReports = pendingReports.filter((rep) => Number(rep.id) !== Number(reportId));
+        renderSheet();
+        showToast("✕ Laporan komunitas diabaikan.");
+      } catch (err) {
+        showToast(err.message, true);
       }
     };
 
@@ -3084,6 +3655,7 @@
     btnDockRunners.addEventListener("click", () => {
       addSpotOpen = false;
       editVgOpen = false;
+      routesSheetOpen = false;
       pinPickerActive = false;
       if (sheetOpen && activeTab === "runners") {
         sheetOpen = false;
@@ -3098,6 +3670,7 @@
     btnDockVg.addEventListener("click", () => {
       addSpotOpen = false;
       editVgOpen = false;
+      routesSheetOpen = false;
       pinPickerActive = false;
       if (sheetOpen && activeTab === "videographer") {
         sheetOpen = false;
@@ -3220,6 +3793,14 @@
         ? `<img class="popup-img js-zoomable" src="${photoUrl(r.outfit_photo_id)}" data-zoom-src="${photoUrl(r.outfit_photo_id)}" data-zoom-caption="${escapeHtml(r.name)}${r.bib ? " #" + escapeHtml(r.bib) : ""}" alt="Outfit" />`
         : "";
 
+      const isOtherCommunityMate =
+        VIEW_MODE === "runner" &&
+        Boolean(r.community) &&
+        (!VIEWER_UID || id !== VIEWER_UID);
+
+      const safeNameJs = escapeHtml(r.name).replace(/'/g, "");
+      const safeCommJs = escapeHtml(r.community || "").replace(/'/g, "");
+
       const metBtnHtml =
         VIEW_MODE === "vg"
           ? `
@@ -3229,6 +3810,18 @@
             >
               ${r.is_met ? "↩️ Tandai Belum Bertemu" : "✓ Tandai Sudah Bertemu"}
             </button>
+            ${
+              r.community
+                ? `
+                  <button
+                    onclick="kickRunnerFromCommunity('${id}', '${safeNameJs}', '${safeCommJs}', null, event)"
+                    style="width:100%;margin-top:6px;padding:7px 10px;border-radius:8px;border:1px solid rgba(251,191,36,0.45);background:rgba(245,158,11,0.18);color:#fde68a;font-weight:700;cursor:pointer;"
+                  >
+                    🚫 Keluarkan dari ${escapeHtml(r.community)}
+                  </button>
+                `
+                : ""
+            }
             <button
               onclick="deleteRunnerFromMap('${id}', event)"
               style="width:100%;margin-top:6px;padding:7px 10px;border-radius:8px;border:1px solid rgba(248,113,113,0.45);background:rgba(239,68,68,0.2);color:#fecaca;font-weight:700;cursor:pointer;"
@@ -3236,7 +3829,16 @@
               🗑️ Hapus Pelari dari Peta
             </button>
           `
-          : "";
+          : isOtherCommunityMate
+            ? `
+              <button
+                onclick="reportCommunityImpostor('${id}', '${safeCommJs}', '${safeNameJs}', event)"
+                style="width:100%;margin-top:8px;padding:7px 10px;border-radius:8px;border:1px solid rgba(251,191,36,0.45);background:rgba(245,158,11,0.18);color:#fde68a;font-weight:700;cursor:pointer;"
+              >
+                🚩 Laporkan Bukan Anggota Komunitas
+              </button>
+            `
+            : "";
 
       return `
         <div class="popup-box">
@@ -3437,7 +4039,7 @@
         }
       }
 
-      // Live Tracking Videografer
+      // Live Tracking Videografer (lengkap dengan jarak, pace, waktu & garis rute)
       let liveVgCount = 0;
       const activeVgLiveIds = new Set();
 
@@ -3449,6 +4051,10 @@
         const vgName = vg.name || "Videografer";
         const vgOutfit = vg.outfit_desc || "Belum ada info outfit";
         const isStb = Boolean(vg.is_standby);
+        const isPaused = Boolean(vg.is_paused);
+        const vgKm = ((Number(vg.total_distance_m) || 0) / 1000).toFixed(2);
+        const vgPace = formatPace(vg.avg_pace_sec);
+        const vgDur = formatRunnerDuration(vg, !isPaused);
         const mapsUrl = `https://www.google.com/maps?q=${vg.lat},${vg.lng}`;
         const photoHtml = vg.outfit_photo_id
           ? `<img class="popup-img js-zoomable" src="${photoUrl(vg.outfit_photo_id)}" data-zoom-src="${photoUrl(vg.outfit_photo_id)}" data-zoom-caption="Videografer LIVE: ${escapeHtml(vgName)}" alt="Outfit Videografer" />`
@@ -3456,14 +4062,17 @@
 
         const popupHtml = `
           <div class="popup-box">
-            <div style="font-weight:700;font-size:14px;color:#4ade80;margin-bottom:4px;">
-              📡 LIVE · ${escapeHtml(vgName)}
+            <div style="font-weight:700;font-size:14px;color:${isPaused ? "#fde047" : "#4ade80"};margin-bottom:4px;">
+              ${isPaused ? "⏸️ PAUSE" : "📡 LIVE"} · ${escapeHtml(vgName)}
             </div>
             <div style="margin-bottom:6px;font-weight:700;color:${isStb ? "#4ade80" : "#94a3b8"};">
               ⚡ ${isStb ? "STANDBY ON" : "STANDBY OFF"}
             </div>
             ${photoHtml}
             <div style="margin-bottom:6px;">👕 <b>Ciri Outfit:</b> ${escapeHtml(vgOutfit)}</div>
+            <div style="margin-bottom:6px;">
+              📏 <b>${vgKm} km</b> · ⏱️ <b>${vgDur}</b> · ⚡ <b>${vgPace} /km</b>
+            </div>
             <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">Update: ${timeAgo(vg.live_updated_at || vg.updated_at)}</div>
             <a href="${mapsUrl}" target="_blank" rel="noopener" style="display:block;text-align:center;padding:7px 10px;border-radius:8px;background:#16a34a;color:#fff;font-weight:700;text-decoration:none;">
               Buka di Google Maps ↗
@@ -3474,13 +4083,13 @@
         const icon = L.divIcon({
           html: `
             <div class="vg-marker-wrap">
-              <div class="vg-marker-label live-vg-lbl">📡 LIVE · ${escapeHtml(vgName)}</div>
-              <div class="vg-marker-pin vg-live-pulse">🎥</div>
+              <div class="vg-marker-label live-vg-lbl">${isPaused ? "⏸️" : "📡"} ${escapeHtml(vgName)} · ${vgKm} km</div>
+              <div class="vg-marker-pin ${isPaused ? "" : "vg-live-pulse"}">🎥</div>
             </div>
           `,
           className: "",
-          iconSize: [180, 52],
-          iconAnchor: [90, 44]
+          iconSize: [190, 52],
+          iconAnchor: [95, 44]
         });
 
         if (vgLiveMarkersMap.has(vgId)) {
@@ -3493,6 +4102,24 @@
           marker.bindPopup(popupHtml);
           vgLiveMarkersMap.set(vgId, marker);
         }
+
+        // Garis rute live tracking videografer
+        const vgPts = vgTracksMap.get(vgId) || [[vg.lat, vg.lng]];
+        const vgLineStyle = {
+          color: "#22c55e",
+          weight: 4,
+          opacity: 0.85,
+          dashArray: isPaused ? "8, 6" : null,
+          smoothFactor: 1.5,
+          lineCap: "round",
+          lineJoin: "round"
+        };
+        if (vgPolylinesMap.has(vgId)) {
+          vgPolylinesMap.get(vgId).setLatLngs(vgPts).setStyle(vgLineStyle);
+        } else {
+          const line = L.polyline(vgPts, vgLineStyle).addTo(map);
+          vgPolylinesMap.set(vgId, line);
+        }
       }
 
       for (const [vgId, marker] of vgLiveMarkersMap.entries()) {
@@ -3500,6 +4127,13 @@
           marker.closePopup();
           map.removeLayer(marker);
           vgLiveMarkersMap.delete(vgId);
+        }
+      }
+
+      for (const [vgId, line] of vgPolylinesMap.entries()) {
+        if (!activeVgLiveIds.has(vgId)) {
+          map.removeLayer(line);
+          vgPolylinesMap.delete(vgId);
         }
       }
 
@@ -3511,7 +4145,7 @@
       const visibleRunners = getVisibleRunners();
       const metCount = visibleRunners.filter((r) => Boolean(r.is_met)).length;
 
-      document.getElementById("runnerCountBadge").textContent = String(visibleRunners.length);
+      document.getElementById("runnerCountBadge").textContent = VIEW_MODE === "vg" && pendingReports.length > 0 ? `${visibleRunners.length} · 🚩${pendingReports.length}` : String(visibleRunners.length);
       document.getElementById("metSummary").textContent = `${metCount}/${visibleRunners.length} bertemu`;
 
       if (activeTab === "videographer") {
@@ -3653,6 +4287,10 @@
                     <span>Edit Outfit</span>
                   </button>
                 </div>
+                <button class="vg-routes-card-btn" onclick="openRoutesModal(event)">
+                  <span>🗺️</span>
+                  <span>Kelola / Upload Rute GPX &amp; FIT (${eventRoutesMap.size})</span>
+                </button>
               `
               : "";
 
@@ -3660,14 +4298,33 @@
               ? `<img class="vg-photo-large js-zoomable" src="${photoUrl(vg.outfit_photo_id)}" data-zoom-src="${photoUrl(vg.outfit_photo_id)}" data-zoom-caption="Videografer: ${escapeHtml(vg.name)}" alt="Foto Videografer" />`
               : "";
 
+            const vgLiveKm = ((Number(vg.total_distance_m) || 0) / 1000).toFixed(2);
+            const vgLivePace = formatPace(vg.avg_pace_sec);
+            const vgLiveDur = formatRunnerDuration(vg, !vg.is_paused);
             const liveBlock = isVgLive
               ? `
-                <div class="spot-item live-spot" onclick="focusVgLive(${vg.lat}, ${vg.lng}, '${vgId}')">
-                  <div>
-                    <div class="spot-name" style="color:#4ade80;">📡 Sedang LIVE Tracking</div>
-                    <div class="spot-coords">Update: ${timeAgo(vg.live_updated_at || vg.updated_at)}</div>
+                <div class="spot-item live-spot" style="flex-direction:column;align-items:stretch;gap:7px;" onclick="focusVgLive(${vg.lat}, ${vg.lng}, '${vgId}')">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <div>
+                      <div class="spot-name" style="color:${vg.is_paused ? "#fde047" : "#4ade80"};">${vg.is_paused ? "⏸️ LIVE Tracking Di-Pause" : "📡 Sedang LIVE Tracking"}</div>
+                      <div class="spot-coords">Update: ${timeAgo(vg.live_updated_at || vg.updated_at)}</div>
+                    </div>
+                    <a class="gmaps-link" style="background:rgba(34,197,94,0.22);color:#86efac;" href="https://www.google.com/maps?q=${vg.lat},${vg.lng}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Maps ↗</a>
                   </div>
-                  <a class="gmaps-link" style="background:rgba(34,197,94,0.22);color:#86efac;" href="https://www.google.com/maps?q=${vg.lat},${vg.lng}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Maps ↗</a>
+                  <div class="stats-grid">
+                    <div class="stat-item">
+                      <span class="stat-label">Jarak</span>
+                      <span class="stat-value">${vgLiveKm} km</span>
+                    </div>
+                    <div class="stat-item">
+                      <span class="stat-label">Avg Pace</span>
+                      <span class="stat-value">${vgLivePace} /km</span>
+                    </div>
+                    <div class="stat-item">
+                      <span class="stat-label">Waktu</span>
+                      <span class="stat-value">${vgLiveDur}</span>
+                    </div>
+                  </div>
                 </div>
               `
               : "";
@@ -3727,8 +4384,46 @@
           return new Date(b.updated_at || 0).getTime() - new Date(a.updated_at || 0).getTime();
         });
 
+      const reportsBoxHtml =
+        VIEW_MODE === "vg" && pendingReports.length > 0
+          ? `
+            <div class="report-alert-box">
+              <div class="report-alert-title">
+                <span>🚩 Laporan Komunitas (${pendingReports.length})</span>
+                <span style="font-size:10px;color:#fca5a5;">Perlu Tinjauan</span>
+              </div>
+              ${pendingReports
+                .map((rep) => {
+                  const sName = escapeHtml(rep.reported_name || "Pelari").replace(/'/g, "");
+                  const sComm = escapeHtml(rep.community || "").replace(/'/g, "");
+                  return `
+                    <div class="report-item">
+                      <div style="font-size:12px;line-height:1.4;">
+                        <b>${escapeHtml(rep.reported_name)}</b>${rep.reported_bib ? ` <span style="color:#7dd3fc;">#${escapeHtml(rep.reported_bib)}</span>` : ""}
+                        dilaporkan bukan anggota <b style="color:#d8b4fe;">${escapeHtml(rep.community)}</b>
+                        <div style="font-size:11px;color:#94a3b8;margin-top:2px;">
+                          Pelapor: ${escapeHtml(rep.reporter_name || "Pelari")} · "${escapeHtml(rep.reason || "Bukan anggota")}"
+                        </div>
+                      </div>
+                      <div class="report-item-actions">
+                        <button class="btn-kick-comm" onclick="kickRunnerFromCommunity('${rep.reported_telegram_id}', '${sName}', '${sComm}', '${rep.id}', event)">
+                          🚫 Keluarkan dari Komunitas
+                        </button>
+                        <button class="btn-dismiss-rep" onclick="dismissCommunityReport('${rep.id}', event)">
+                          ✕ Abaikan
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                })
+                .join("")}
+            </div>
+          `
+          : "";
+
       if (filtered.length === 0) {
         bodyEl.innerHTML = `
+          ${reportsBoxHtml}
           <div class="empty-state">
             ${
               VIEW_MODE === "runner"
@@ -3742,7 +4437,7 @@
         return;
       }
 
-      bodyEl.innerHTML = filtered
+      bodyEl.innerHTML = reportsBoxHtml + filtered
         .map((r) => {
           const id = String(r.telegram_id);
           const color = getRunnerColor(id);
@@ -3827,7 +4522,19 @@
               </div>
               <div class="runner-foot">
                 <span>Update: ${timeAgo(r.updated_at)}</span>
-                <span>${r.lat == null ? "Menunggu Live Loc" : r.is_paused ? "Sedang di-pause" : isFollow ? "Mengikuti" : "Ketuk untuk fokus"}</span>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  ${
+                    VIEW_MODE === "runner" && !isSelf && r.community
+                      ? `<button class="btn-report-runner" onclick="reportCommunityImpostor('${id}', '${escapeHtml(r.community).replace(/'/g, "")}', '${escapeHtml(r.name).replace(/'/g, "")}', event)">🚩 Laporkan</button>`
+                      : ""
+                  }
+                  ${
+                    VIEW_MODE === "vg" && r.community
+                      ? `<button class="btn-report-runner" title="Keluarkan dari komunitas" onclick="kickRunnerFromCommunity('${id}', '${escapeHtml(r.name).replace(/'/g, "")}', '${escapeHtml(r.community).replace(/'/g, "")}', null, event)">🚫 Hapus Komunitas</button>`
+                      : ""
+                  }
+                  <span>${r.lat == null ? "Menunggu Live Loc" : r.is_paused ? "Sedang di-pause" : isFollow ? "Mengikuti" : "Ketuk untuk fokus"}</span>
+                </div>
               </div>
             </div>
           `;
@@ -3878,6 +4585,13 @@
       for (const vg of videographersMap.values()) {
         if (vg.is_live && vg.lat != null && vg.lng != null) {
           coords.push([vg.lat, vg.lng]);
+        }
+      }
+      if (coords.length === 0) {
+        for (const rt of eventRoutesMap.values()) {
+          if (rt.is_active && Array.isArray(rt.points) && rt.points.length >= 2) {
+            coords.push(rt.points[0], rt.points[Math.floor(rt.points.length / 2)], rt.points[rt.points.length - 1]);
+          }
         }
       }
       if (coords.length === 1) {
@@ -3944,13 +4658,18 @@
         { data: runners, error: rErr },
         { data: points, error: pErr },
         { data: vgs, error: vErr },
-        { data: spots, error: sErr }
+        { data: spots, error: sErr },
+        { data: vgPts, error: vpErr },
+        { data: routes, error: rtErr }
       ] = await Promise.all([
         supabaseClient.from("runners").select("*"),
         supabaseClient.from("track_points").select("telegram_id, lat, lng, recorded_at").order("id", { ascending: true }).limit(5000),
         supabaseClient.from("videographers").select("*"),
-        supabaseClient.from("videographer_spots").select("*").order("id", { ascending: true })
+        supabaseClient.from("videographer_spots").select("*").order("id", { ascending: true }),
+        supabaseClient.from("vg_track_points").select("telegram_id, lat, lng, recorded_at").order("id", { ascending: true }).limit(3000),
+        supabaseClient.from("event_routes").select("*").order("id", { ascending: false }).limit(20)
       ]);
+      await loadCommunityReports();
 
       if (rErr) console.error("Gagal memuat runners:", rErr);
 
@@ -4006,14 +4725,31 @@
         }
       }
 
+      vgTracksMap.clear();
+      if (!vpErr && Array.isArray(vgPts)) {
+        for (const p of vgPts) {
+          const id = String(p.telegram_id);
+          if (!vgTracksMap.has(id)) vgTracksMap.set(id, []);
+          vgTracksMap.get(id).push([p.lat, p.lng]);
+        }
+      }
+
+      if (!rtErr && Array.isArray(routes)) {
+        eventRoutesMap.clear();
+        for (const rt of routes) {
+          eventRoutesMap.set(String(rt.id), rt);
+        }
+      }
+
       dataLoaded = true;
+      renderAllEventRoutes();
       renderAllVideographerMarkers();
       syncQuickStandbyButton();
       syncDockLayout();
       renderSheet();
       updateTopHeader();
 
-      if (!hasAutoFitted && (getVisibleRunners().length > 0 || vgSpotsMap.size > 0 || vgLiveMarkersMap.size > 0)) {
+      if (!hasAutoFitted && (getVisibleRunners().length > 0 || vgSpotsMap.size > 0 || vgLiveMarkersMap.size > 0 || routeLayersMap.size > 0)) {
         fitAllPoints();
         hasAutoFitted = true;
       }
@@ -4130,7 +4866,15 @@
               if (payload.eventType === "DELETE" && payload.old) {
                 videographersMap.delete(String(payload.old.telegram_id));
               } else if (payload.new) {
-                videographersMap.set(String(payload.new.telegram_id), payload.new);
+                const vgNew = payload.new;
+                const vgId = String(vgNew.telegram_id);
+                const prevVg = videographersMap.get(vgId);
+                if (!vgNew.is_live) {
+                  vgTracksMap.delete(vgId);
+                } else if (prevVg && prevVg.live_msg_id !== vgNew.live_msg_id && Number(vgNew.total_distance_m) === 0 && vgNew.lat != null) {
+                  vgTracksMap.set(vgId, [[vgNew.lat, vgNew.lng]]);
+                }
+                videographersMap.set(vgId, vgNew);
               }
               renderAllVideographerMarkers();
               syncQuickStandbyButton();
@@ -4148,6 +4892,33 @@
                 vgSpotsMap.set(String(payload.new.id), payload.new);
               }
               renderAllVideographerMarkers();
+              renderSheet();
+            }
+          )
+          .on(
+            "postgres_changes",
+            { event: "INSERT", schema: "public", table: "vg_track_points" },
+            (payload) => {
+              const p = payload.new;
+              if (!p) return;
+              const id = String(p.telegram_id);
+              if (!vgTracksMap.has(id)) vgTracksMap.set(id, []);
+              vgTracksMap.get(id).push([p.lat, p.lng]);
+              if (vgPolylinesMap.has(id)) {
+                vgPolylinesMap.get(id).setLatLngs(vgTracksMap.get(id));
+              }
+            }
+          )
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "event_routes" },
+            (payload) => {
+              if (payload.eventType === "DELETE" && payload.old) {
+                eventRoutesMap.delete(String(payload.old.id));
+              } else if (payload.new) {
+                eventRoutesMap.set(String(payload.new.id), payload.new);
+              }
+              renderAllEventRoutes();
               renderSheet();
             }
           )

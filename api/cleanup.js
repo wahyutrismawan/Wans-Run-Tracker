@@ -96,7 +96,7 @@ async function sendAutoStopNotification(runner, reason = "inactive") {
 
   const reasonNote =
     reason === "expired"
-      ? "Durasi Live Location kamu di Telegram telah selesai, sehingga hasil lari & overlay PNG langsung kami kirimkan."
+      ? "Durasi Live Location kamu di Telegram telah selesai, sehingga hasil lari &amp; overlay PNG langsung kami kirimkan."
       : "Karena tidak ada pembaruan lokasi selama lebih dari <b>1 jam</b>, data tracking kamu di website sudah <b>otomatis dihapus</b> demi privasi.";
 
   const text = [
@@ -107,7 +107,7 @@ async function sendAutoStopNotification(runner, reason = "inactive") {
     `⚡ Average Pace: <b>${pace}</b>`,
     "",
     reasonNote,
-    "Kalau masih mau lanjut lari, tekan tombol <b>▶️ Lanjutkan Lari Sebelumnya</b> di bawah agar jarak & waktu otomatis tersambung!",
+    "Data overlay masih kurang pas? Tekan <b>📂 Koreksi Overlay (GPX/FIT)</b> untuk unggah file dari Strava/Garmin/Coros!",
     "",
     "━━━━━━━━━━━━━━━━━━━━",
     "<b>🎥 Apakah kamu tadi sempat bertemu dengan videografer di rute?</b>",
@@ -125,6 +125,7 @@ async function sendAutoStopNotification(runner, reason = "inactive") {
         disable_web_page_preview: true,
         reply_markup: {
           inline_keyboard: [
+            [{ text: "📂 Koreksi Overlay (GPX / FIT)", callback_data: "correct_overlay_gpx" }],
             [{ text: "▶️ Lanjutkan Lari Sebelumnya", callback_data: "runner_continue_last" }],
             [
               { text: "✅ Ya, Ketemu Videografer", callback_data: "confirm_met_yes" },
@@ -139,7 +140,168 @@ async function sendAutoStopNotification(runner, reason = "inactive") {
     console.error("Failed sending auto-stop notification:", err);
   }
 
-  await sendOverlayPngToTelegram(runner.telegram_id, runner, endRef);
+  await sendOverlayPngToTelegram(runner.telegram_id, { ...runner, avg_pace_sec: paceVal }, endRef);
+}
+
+async function sendVgAutoStopNotification(vg, reason = "inactive") {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token || !vg?.telegram_id) return;
+
+  const endRef =
+    reason === "expired" && vg.live_expires_at
+      ? new Date(vg.live_expires_at).getTime()
+      : vg.live_updated_at
+        ? new Date(vg.live_updated_at).getTime()
+        : Date.now();
+
+  const totalDistM = Number(vg.total_distance_m || 0);
+  const km = (totalDistM / 1000).toFixed(2);
+  const activeSec = calcActiveElapsedSec(vg, endRef);
+  const timeStr = formatSecondsHMS(activeSec);
+  const distKmNum = totalDistM / 1000;
+  const paceVal =
+    vg.avg_pace_sec > 0
+      ? vg.avg_pace_sec
+      : distKmNum >= 0.05 && activeSec > 0
+        ? activeSec / distKmNum
+        : 0;
+  const pace = formatPace(paceVal);
+
+  const text = [
+    reason === "expired"
+      ? "<b>⏱️ Live Tracking Videografer Selesai (Durasi Habis)</b>"
+      : "<b>⏱️ Live Tracking Videografer Dihentikan Otomatis (&gt;1 Jam Tidak Aktif)</b>",
+    "",
+    `📏 Jarak tercatat: <b>${km} km</b>`,
+    `⏱️ Time: <b>${timeStr}</b>`,
+    `⚡ Average Pace: <b>${pace}</b>`,
+    "",
+    "Data overlay masih kurang tepat? Kirim file <b>.GPX / .FIT</b> lewat tombol di bawah untuk mengoreksi overlay PNG kamu."
+  ].join("\n");
+
+  try {
+    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: vg.telegram_id,
+        text,
+        parse_mode: "HTML",
+        disable_web_page_preview: true,
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: "📂 Koreksi Overlay (GPX / FIT)", callback_data: "correct_overlay_gpx" }],
+            [{ text: "▶️ Lanjutkan Tracking Sebelumnya", callback_data: "vg_continue_last" }],
+            [{ text: "🎥 Menu Videografer", callback_data: "menu_videografer" }]
+          ]
+        }
+      })
+    });
+  } catch (err) {
+    console.error("Failed sending VG auto-stop notification:", err);
+  }
+
+  await sendOverlayPngToTelegram(
+    vg.telegram_id,
+    {
+      name: vg.name || "VIDEOGRAPHER",
+      bib: "",
+      community: "",
+      total_distance_m: totalDistM,
+      started_at: vg.started_at,
+      is_paused: vg.is_paused,
+      paused_at: vg.paused_at,
+      total_paused_sec: vg.total_paused_sec,
+      avg_pace_sec: paceVal
+    },
+    endRef
+  );
+}
+
+async function cleanupInactiveVideographers(supabase) {
+  const nowMs = Date.now();
+  const inactiveCutoffIso = new Date(nowMs - INACTIVE_TIMEOUT_MS).toISOString();
+  const expiredCutoffIso = new Date(nowMs - EXPIRY_GRACE_MS).toISOString();
+
+  const { data: vgs, error } = await supabase
+    .from("videographers")
+    .select("*")
+    .eq("is_live", true)
+    .or(`live_expires_at.lt.${expiredCutoffIso},live_updated_at.lt.${inactiveCutoffIso}`);
+
+  if (error || !Array.isArray(vgs) || vgs.length === 0) return 0;
+
+  let stopped = 0;
+  const nowIso = new Date(nowMs).toISOString();
+
+  for (const vg of vgs) {
+    if (vg.is_paused) {
+      const pausedMs = vg.paused_at ? new Date(vg.paused_at).getTime() : nowMs;
+      if (nowMs - pausedMs < 6 * 60 * 60 * 1000) continue;
+    }
+
+    const isDurationExpired =
+      Boolean(vg.live_expires_at) && new Date(vg.live_expires_at).getTime() < nowMs - EXPIRY_GRACE_MS;
+    const isInactive1h =
+      Boolean(vg.live_updated_at) && new Date(vg.live_updated_at).getTime() < nowMs - INACTIVE_TIMEOUT_MS;
+
+    if (!isDurationExpired && !isInactive1h) continue;
+
+    const endRefMs = isDurationExpired
+      ? new Date(vg.live_expires_at).getTime()
+      : new Date(vg.live_updated_at || nowMs).getTime();
+
+    const { data: pts } = await supabase
+      .from("vg_track_points")
+      .select("lat, lng")
+      .eq("telegram_id", vg.telegram_id)
+      .order("id", { ascending: true })
+      .limit(500);
+
+    const activeSec = calcActiveElapsedSec(vg, endRefMs);
+    const totalDistM = Number(vg.total_distance_m || 0);
+    const avgPaceSec =
+      totalDistM >= 50 && activeSec > 0 ? activeSec / (totalDistM / 1000) : Number(vg.avg_pace_sec || 0);
+
+    const snapshot = {
+      total_distance_m: totalDistM,
+      elapsed_sec: activeSec,
+      avg_pace_sec: avgPaceSec,
+      last_lat: vg.lat,
+      last_lng: vg.lng,
+      track_points: (pts || []).map((p) => [p.lat, p.lng]),
+      saved_at: nowIso,
+      run_date: getWibDateStr()
+    };
+
+    // Atomic update: pastikan is_live masih true agar anti-notifikasi ganda
+    const { data: updatedVg, error: updErr } = await supabase
+      .from("videographers")
+      .update({
+        is_live: false,
+        lat: null,
+        lng: null,
+        live_msg_id: null,
+        live_expires_at: null,
+        is_paused: false,
+        paused_at: null,
+        live_updated_at: nowIso,
+        last_run_snapshot: snapshot,
+        updated_at: nowIso
+      })
+      .eq("telegram_id", vg.telegram_id)
+      .eq("is_live", true)
+      .select()
+      .maybeSingle();
+
+    if (updErr || !updatedVg) continue;
+
+    stopped += 1;
+    await supabase.from("vg_track_points").delete().eq("telegram_id", vg.telegram_id);
+    await sendVgAutoStopNotification(vg, isDurationExpired ? "expired" : "inactive");
+  }
+
+  return stopped;
 }
 
 export async function cleanupInactiveRunners(supabase) {
@@ -147,8 +309,11 @@ export async function cleanupInactiveRunners(supabase) {
   const inactiveCutoffIso = new Date(nowMs - INACTIVE_TIMEOUT_MS).toISOString();
   const expiredCutoffIso = new Date(nowMs - EXPIRY_GRACE_MS).toISOString();
 
-  // Cari pelari yang benar-benar sudah live tracking (lat tidak null) & tidak sedang di-pause
-  // yang durasi Live Location-nya sudah habis ATAU tidak ada update > 1 jam
+  // Sekaligus bersihkan videografer live yang durasinya habis / >1 jam
+  await cleanupInactiveVideographers(supabase).catch((e) =>
+    console.error("cleanupInactiveVideographers error:", e)
+  );
+
   const { data: candidates, error: selErr } = await supabase
     .from("runners")
     .select("*")
@@ -169,7 +334,6 @@ export async function cleanupInactiveRunners(supabase) {
   let removedCount = 0;
 
   for (const r of candidates) {
-    // Jangan hentikan otomatis jika pelari sedang menekan Pause (kecuali > 6 jam)
     if (r.is_paused) {
       const pausedMs = r.paused_at ? new Date(r.paused_at).getTime() : nowMs;
       if (nowMs - pausedMs < 6 * 60 * 60 * 1000) continue;
@@ -182,14 +346,12 @@ export async function cleanupInactiveRunners(supabase) {
 
     if (!isDurationExpired && !isInactive1h) continue;
 
-    // Simpan snapshot dulu sebelum delete (untuk tombol Lanjutkan Lari)
     const endRefMs = isDurationExpired
       ? new Date(r.live_expires_at).getTime()
       : new Date(r.updated_at || nowMs).getTime();
 
     await saveRunSnapshotBeforeDelete(supabase, r, endRefMs);
 
-    // Atomic delete dengan mencocokkan updated_at agar tidak mengirim notifikasi ganda
     const { data: deletedRow, error: delErr } = await supabase
       .from("runners")
       .delete()
