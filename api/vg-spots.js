@@ -13,8 +13,27 @@ function formatKmPrefix(rawKm) {
   return s.slice(0, 20);
 }
 
+function buildSpotLabel(kmRaw, placeRaw, autoLabel, fallbackLabel) {
+  const kmPart = formatKmPrefix(kmRaw);
+  const placePart = String(placeRaw || "").trim().slice(0, 50);
+
+  let finalLabel = "";
+  if (kmPart && placePart) {
+    finalLabel = `${kmPart} · ${placePart}`;
+  } else if (kmPart) {
+    finalLabel = autoLabel ? `${kmPart} · ${autoLabel}` : kmPart;
+  } else if (placePart) {
+    finalLabel = placePart;
+  } else if (autoLabel) {
+    finalLabel = autoLabel;
+  } else {
+    finalLabel = fallbackLabel;
+  }
+  return finalLabel.slice(0, 68);
+}
+
 export default async function handler(req, res) {
-  if (req.method !== "POST" && req.method !== "DELETE") {
+  if (req.method !== "POST" && req.method !== "DELETE" && req.method !== "PUT") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
@@ -50,10 +69,10 @@ export default async function handler(req, res) {
     }
 
     const vgId = authRow.telegram_id;
-    const isDelete = req.method === "DELETE" || body?.action === "delete";
+    const action = req.method === "DELETE" ? "delete" : req.method === "PUT" ? "update" : body?.action || "create";
 
     // ==================== HAPUS TITIK STAY ====================
-    if (isDelete) {
+    if (action === "delete") {
       const spotId = Number(body?.spot_id);
       if (!spotId || !Number.isFinite(spotId)) {
         return res.status(400).json({ error: "ID titik stay tidak valid." });
@@ -79,13 +98,73 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, deleted_id: deleted.id });
     }
 
+    // ==================== EDIT TITIK STAY ====================
+    if (action === "update") {
+      const spotId = Number(body?.spot_id);
+      if (!spotId || !Number.isFinite(spotId)) {
+        return res.status(400).json({ error: "ID titik stay tidak valid." });
+      }
+
+      const { data: existingSpot, error: fetchErr } = await supabase
+        .from("videographer_spots")
+        .select("*")
+        .eq("id", spotId)
+        .eq("telegram_id", vgId)
+        .maybeSingle();
+
+      if (fetchErr || !existingSpot) {
+        return res.status(404).json({ error: "Titik stay tidak ditemukan atau bukan milik akun kamu." });
+      }
+
+      let lat = body?.lat !== undefined && body?.lat !== null && body?.lat !== "" ? Number(body.lat) : existingSpot.lat;
+      let lng = body?.lng !== undefined && body?.lng !== null && body?.lng !== "" ? Number(body.lng) : existingSpot.lng;
+      const gmapsInput = typeof body?.gmaps_input === "string" ? body.gmaps_input.trim() : "";
+      let autoLabel = "";
+
+      if (gmapsInput) {
+        const resolved = await resolveCoordsAndLabel(gmapsInput);
+        if (!resolved) {
+          return res.status(400).json({
+            error: "Link Google Maps atau koordinat tidak terbaca."
+          });
+        }
+        lat = resolved.lat;
+        lng = resolved.lng;
+        autoLabel = resolved.label || "";
+      }
+
+      if (!isValidLatLng(lat, lng)) {
+        return res.status(400).json({ error: "Koordinat titik stay tidak valid." });
+      }
+
+      const finalLabel = buildSpotLabel(body?.km, body?.place_name, autoLabel, existingSpot.label);
+
+      const { data: updated, error: updErr } = await supabase
+        .from("videographer_spots")
+        .update({
+          label: finalLabel,
+          lat,
+          lng
+        })
+        .eq("id", spotId)
+        .eq("telegram_id", vgId)
+        .select()
+        .maybeSingle();
+
+      if (updErr) {
+        console.error("Update vg spot error:", updErr);
+        return res.status(500).json({ error: "Gagal memperbarui titik stay.", detail: updErr.message });
+      }
+
+      return res.status(200).json({ ok: true, spot: updated });
+    }
+
     // ==================== TAMBAH TITIK STAY ====================
     let lat = body?.lat !== undefined && body?.lat !== null && body?.lat !== "" ? Number(body.lat) : NaN;
     let lng = body?.lng !== undefined && body?.lng !== null && body?.lng !== "" ? Number(body.lng) : NaN;
     const gmapsInput = typeof body?.gmaps_input === "string" ? body.gmaps_input.trim() : "";
     let autoLabel = "";
 
-    // Jika user menempel link Google Maps atau koordinat teks
     if (gmapsInput && !isValidLatLng(lat, lng)) {
       const resolved = await resolveCoordsAndLabel(gmapsInput);
       if (!resolved) {
@@ -104,27 +183,12 @@ export default async function handler(req, res) {
       });
     }
 
-    const kmPart = formatKmPrefix(body?.km);
-    const placePart = String(body?.place_name || "").trim().slice(0, 50);
-
-    let finalLabel = "";
-    if (kmPart && placePart) {
-      finalLabel = `${kmPart} · ${placePart}`;
-    } else if (kmPart) {
-      finalLabel = autoLabel ? `${kmPart} · ${autoLabel}` : kmPart;
-    } else if (placePart) {
-      finalLabel = placePart;
-    } else if (autoLabel) {
-      finalLabel = autoLabel;
-    } else {
-      const { data: existingSpots } = await supabase
-        .from("videographer_spots")
-        .select("id")
-        .eq("telegram_id", vgId);
-      const nextNum = (existingSpots?.length || 0) + 1;
-      finalLabel = `Titik Stay #${nextNum}`;
-    }
-    finalLabel = finalLabel.slice(0, 68);
+    const { data: existingSpots } = await supabase
+      .from("videographer_spots")
+      .select("id")
+      .eq("telegram_id", vgId);
+    const nextNum = (existingSpots?.length || 0) + 1;
+    const finalLabel = buildSpotLabel(body?.km, body?.place_name, autoLabel, `Titik Stay #${nextNum}`);
 
     const { data: inserted, error: insErr } = await supabase
       .from("videographer_spots")
@@ -142,7 +206,6 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: "Gagal menyimpan titik stay.", detail: insErr.message });
     }
 
-    // Tandai profil videografer sudah aktif/lengkap
     await supabase
       .from("videographers")
       .update({

@@ -57,15 +57,34 @@ function cleanText(str, fallback = "") {
   return s || fallback;
 }
 
-export function formatMovingTime(startedAt, endedAt = Date.now()) {
-  if (!startedAt) return "00:00:00";
-  const startMs = new Date(startedAt).getTime();
-  const endMs = typeof endedAt === "number" ? endedAt : new Date(endedAt).getTime();
-  const totalSec = Math.max(0, Math.floor((endMs - startMs) / 1000));
+export function formatSecondsHMS(totalSeconds) {
+  const totalSec = Math.max(0, Math.floor(Number(totalSeconds) || 0));
   const h = Math.floor(totalSec / 3600);
   const m = Math.floor((totalSec % 3600) / 60);
   const s = totalSec % 60;
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+export function calcActiveElapsedSec(runnerData, endedAt = Date.now()) {
+  if (!runnerData?.started_at) return 0;
+  const startMs = new Date(runnerData.started_at).getTime();
+  const refEndMs =
+    runnerData.is_paused && runnerData.paused_at
+      ? new Date(runnerData.paused_at).getTime()
+      : typeof endedAt === "number"
+        ? endedAt
+        : new Date(endedAt).getTime();
+  const rawSec = Math.max(0, (refEndMs - startMs) / 1000);
+  const pausedSec = Math.max(0, Number(runnerData.total_paused_sec || 0));
+  return Math.max(0, Math.floor(rawSec - pausedSec));
+}
+
+export function formatMovingTime(startedAt, endedAt = Date.now(), totalPausedSec = 0) {
+  if (!startedAt) return "00:00:00";
+  const startMs = new Date(startedAt).getTime();
+  const endMs = typeof endedAt === "number" ? endedAt : new Date(endedAt).getTime();
+  const totalSec = Math.max(0, Math.floor((endMs - startMs) / 1000 - (Number(totalPausedSec) || 0)));
+  return formatSecondsHMS(totalSec);
 }
 
 export function formatOverlayPace(secPerKm) {
@@ -413,8 +432,16 @@ export async function sendOverlayPngToTelegram(chatId, runnerData, endedAt = Dat
 
   try {
     const km = ((Number(runnerData.total_distance_m) || 0) / 1000).toFixed(2);
-    const movingTime = formatMovingTime(runnerData.started_at, endedAt);
-    const avgPace = formatOverlayPace(runnerData.avg_pace_sec);
+    const activeSec = calcActiveElapsedSec(runnerData, endedAt);
+    const movingTime = formatSecondsHMS(activeSec);
+    const distKmNum = (Number(runnerData.total_distance_m) || 0) / 1000;
+    const computedPace =
+      runnerData.avg_pace_sec > 0
+        ? runnerData.avg_pace_sec
+        : distKmNum >= 0.05 && activeSec > 0
+          ? activeSec / distKmNum
+          : 0;
+    const avgPace = formatOverlayPace(computedPace);
 
     const pngBuffer = await generateRunOverlayPng({
       name: runnerData.name || "RUNNER",

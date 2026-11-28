@@ -485,13 +485,13 @@
     /* Tombol Tambah & Hapus Titik Stay di dalam kartu Videografer */
     .vg-add-spot-card-btn {
       width: 100%;
-      margin-bottom: 10px;
-      padding: 10px 12px;
+      margin-bottom: 0;
+      padding: 10px 10px;
       border-radius: 11px;
       border: 1.5px dashed rgba(244, 63, 94, 0.6);
       background: rgba(190, 18, 60, 0.2);
       color: #fecdd3;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 800;
       cursor: pointer;
       display: flex;
@@ -1145,6 +1145,127 @@
       border: 1px solid rgba(148, 163, 184, 0.4);
     }
 
+    .status-paused {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.45);
+    }
+
+    .status-reg {
+      background: rgba(139, 92, 246, 0.22);
+      color: #c4b5fd;
+      border: 1px solid rgba(139, 92, 246, 0.4);
+    }
+
+    .spot-edit-btn {
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+      border-radius: 8px;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .spot-edit-btn:hover {
+      background: rgba(56, 189, 248, 0.34);
+    }
+
+    .vg-card-actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .vg-edit-profile-btn {
+      width: 100%;
+      padding: 10px 10px;
+      border-radius: 11px;
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      background: rgba(14, 116, 144, 0.24);
+      color: #bae6fd;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .vg-edit-profile-btn:hover {
+      background: rgba(14, 116, 144, 0.4);
+    }
+
+    .runner-status-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .runner-del-btn {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      color: #fca5a5;
+      border-radius: 7px;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .runner-del-btn:hover {
+      background: rgba(239, 68, 68, 0.36);
+    }
+
+    .spot-textarea {
+      width: 100%;
+      min-height: 76px;
+      resize: vertical;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      border-radius: 11px;
+      padding: 10px 11px;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .spot-textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .vg-photo-preview-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 10px;
+    }
+
+    .vg-photo-preview-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      flex-shrink: 0;
+    }
+
     .outfit-box {
       display: flex;
       gap: 10px;
@@ -1675,13 +1796,13 @@
     </div>
   </div>
 
-  <!-- Form Bottom Sheet Tambah Titik Stay (Khusus Mode Videografer) -->
+  <!-- Form Bottom Sheet Tambah / Edit Titik Stay (Khusus Mode Videografer) -->
   <aside class="bottom-sheet hidden" id="addSpotSheet">
     <div class="sheet-handle-bar"></div>
     <div class="sheet-header">
       <div>
-        <div class="sheet-title">📍 Tambah Titik Stay</div>
-        <div class="sheet-sub">Pilih lokasi di peta, GPS, atau tempel link Google Maps</div>
+        <div class="sheet-title" id="addSpotSheetTitle">📍 Tambah Titik Stay</div>
+        <div class="sheet-sub" id="addSpotSheetSub">Pilih lokasi di peta, GPS, atau tempel link Google Maps</div>
       </div>
       <button class="close-btn" id="btnCloseAddSpot" title="Tutup form">✕</button>
     </div>
@@ -1720,6 +1841,50 @@
       <div class="spot-form-actions">
         <button class="btn-secondary" id="btnCancelAddSpot" type="button">Batal</button>
         <button class="btn-primary-vg" id="btnSubmitAddSpot" type="button">📍 Simpan Titik Stay</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Form Bottom Sheet Edit Profil & Outfit Videografer -->
+  <aside class="bottom-sheet hidden" id="editVgSheet">
+    <div class="sheet-handle-bar"></div>
+    <div class="sheet-header">
+      <div>
+        <div class="sheet-title">✏️ Edit Profil &amp; Outfit Videografer</div>
+        <div class="sheet-sub">Perubahan langsung tampil realtime ke pelari</div>
+      </div>
+      <button class="close-btn" id="btnCloseEditVg" title="Tutup form">✕</button>
+    </div>
+    <div class="spot-form-body">
+      <div class="spot-field">
+        <label class="spot-label" for="inputVgName">Nama Videografer</label>
+        <input class="spot-input" id="inputVgName" type="text" placeholder="mis. Wans Visual - Cam 1" maxlength="50" />
+      </div>
+
+      <div class="spot-field">
+        <label class="spot-label" for="inputVgOutfit">Ciri-ciri &amp; Outfit Videografer</label>
+        <textarea
+          class="spot-textarea"
+          id="inputVgOutfit"
+          placeholder="mis. Kaos hitam wans_visual, topi krem, gimbal abu-abu, sepatu putih"
+          maxlength="300"
+        ></textarea>
+      </div>
+
+      <div class="spot-field">
+        <label class="spot-label" for="inputVgPhotoFile">Ganti Foto Outfit (Opsional)</label>
+        <div class="vg-photo-preview-row">
+          <img class="vg-photo-preview-thumb" id="vgPhotoEditPreview" src="" alt="Preview" style="display:none;" />
+          <div style="flex:1;min-width:0;">
+            <input id="inputVgPhotoFile" type="file" accept="image/*" style="width:100%;font-size:12px;color:#cbd5e1;" />
+            <div id="vgPhotoEditHint" style="font-size:10px;color:#94a3b8;margin-top:3px;">Biarkan kosong jika tidak ingin mengganti foto.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="spot-form-actions">
+        <button class="btn-secondary" id="btnCancelEditVg" type="button">Batal</button>
+        <button class="btn-primary-vg" id="btnSubmitEditVg" type="button">💾 Simpan Profil</button>
       </div>
     </div>
   </aside>
@@ -1851,11 +2016,16 @@
       return `${mins}:${String(secs).padStart(2, "0")}`;
     }
 
-    function formatDuration(startedAt, updatedAt, isLive) {
-      if (!startedAt) return "00:00";
-      const start = new Date(startedAt).getTime();
-      const end = isLive ? Date.now() : new Date(updatedAt || Date.now()).getTime();
-      const totalSec = Math.max(0, Math.floor((end - start) / 1000));
+    function formatRunnerDuration(r, isLiveRunning) {
+      if (!r || r.lat == null || !r.started_at) return "00:00";
+      const start = new Date(r.started_at).getTime();
+      const end = r.is_paused && r.paused_at
+        ? new Date(r.paused_at).getTime()
+        : isLiveRunning
+          ? Date.now()
+          : new Date(r.updated_at || Date.now()).getTime();
+      const pausedSec = Math.max(0, Number(r.total_paused_sec || 0));
+      const totalSec = Math.max(0, Math.floor((end - start) / 1000 - pausedSec));
       const h = Math.floor(totalSec / 3600);
       const m = Math.floor((totalSec % 3600) / 60);
       const s = totalSec % 60;
@@ -1927,8 +2097,20 @@
     }
 
     function isRunnerExpired(r) {
-      if (!r || !r.updated_at) return false;
-      const ageSec = (Date.now() - new Date(r.updated_at).getTime()) / 1000;
+      if (!r || r.lat == null || r.lng == null) return false;
+      if (r.is_paused) {
+        const pMs = r.paused_at ? new Date(r.paused_at).getTime() : Date.now();
+        return (Date.now() - pMs) / 1000 > 6 * 3600;
+      }
+      const nowMs = Date.now();
+      if (r.live_expires_at) {
+        const expMs = new Date(r.live_expires_at).getTime();
+        if (Number.isFinite(expMs) && nowMs > expMs + 20000) {
+          return true;
+        }
+      }
+      if (!r.updated_at) return false;
+      const ageSec = (nowMs - new Date(r.updated_at).getTime()) / 1000;
       return ageSec > MAX_INACTIVE_SEC;
     }
 
@@ -2089,6 +2271,8 @@
     const btnHomeOrLogout = document.getElementById("btnHomeOrLogout");
 
     const addSpotSheetEl = document.getElementById("addSpotSheet");
+    const addSpotSheetTitleEl = document.getElementById("addSpotSheetTitle");
+    const addSpotSheetSubEl = document.getElementById("addSpotSheetSub");
     const pinPickerCrosshairEl = document.getElementById("pinPickerCrosshair");
     const pinPickerBarEl = document.getElementById("pinPickerBar");
     const pinPickerCoordsEl = document.getElementById("pinPickerCoords");
@@ -2099,7 +2283,18 @@
     const inputSpotNameEl = document.getElementById("inputSpotName");
     const btnSubmitAddSpotEl = document.getElementById("btnSubmitAddSpot");
 
+    const editVgSheetEl = document.getElementById("editVgSheet");
+    const inputVgNameEl = document.getElementById("inputVgName");
+    const inputVgOutfitEl = document.getElementById("inputVgOutfit");
+    const inputVgPhotoFileEl = document.getElementById("inputVgPhotoFile");
+    const vgPhotoEditPreviewEl = document.getElementById("vgPhotoEditPreview");
+    const vgPhotoEditHintEl = document.getElementById("vgPhotoEditHint");
+    const btnSubmitEditVgEl = document.getElementById("btnSubmitEditVg");
+
     let addSpotOpen = false;
+    let editingSpotId = null;
+    let editVgOpen = false;
+    let pendingVgPhotoDataUrl = null;
     let pinPickerActive = false;
     let pickedSpotLat = null;
     let pickedSpotLng = null;
@@ -2328,7 +2523,7 @@
       vgFabStackEl.classList.remove("hidden");
       btnQuickStandby.classList.toggle("on", isOn);
       quickStandbyLabel.textContent = isOn ? "⚡ Standby: ON" : "⚡ Standby: OFF";
-      const hideOverlayFabs = sheetOpen || addSpotOpen || pinPickerActive;
+      const hideOverlayFabs = sheetOpen || addSpotOpen || editVgOpen || pinPickerActive;
       vgFabStackEl.style.opacity = hideOverlayFabs ? "0" : "1";
       vgFabStackEl.style.pointerEvents = hideOverlayFabs ? "none" : "auto";
     }
@@ -2343,13 +2538,28 @@
       }
     }
 
+    function parseSpotLabelToKmAndName(label) {
+      const s = String(label || "").trim();
+      if (!s) return { km: "", place: "" };
+      const dotMatch = s.match(/^(KM\s*\d+(?:[.,]\d+)?)\s*[·\-|]\s*(.*)$/i);
+      if (dotMatch) {
+        return { km: dotMatch[1].trim(), place: (dotMatch[2] || "").trim() };
+      }
+      const kmOnly = s.match(/^(KM\s*\d+(?:[.,]\d+)?)$/i);
+      if (kmOnly) {
+        return { km: kmOnly[1].trim(), place: "" };
+      }
+      return { km: "", place: s };
+    }
+
     function syncAddSpotOverlays() {
       addSpotSheetEl.classList.toggle("hidden", !addSpotOpen);
+      editVgSheetEl.classList.toggle("hidden", !editVgOpen);
       pinPickerCrosshairEl.classList.toggle("hidden", !pinPickerActive);
       pinPickerBarEl.classList.toggle("hidden", !pinPickerActive);
       bottomDockEl.style.display = pinPickerActive ? "none" : "";
 
-      const hideZoom = sheetOpen || addSpotOpen;
+      const hideZoom = sheetOpen || addSpotOpen || editVgOpen;
       zoomStackEl.style.opacity = hideZoom ? "0" : "1";
       zoomStackEl.style.pointerEvents = hideZoom ? "none" : "auto";
       syncQuickStandbyButton();
@@ -2360,6 +2570,11 @@
         showToast("Silakan login sebagai Videografer terlebih dahulu.", true);
         return;
       }
+      editingSpotId = null;
+      addSpotSheetTitleEl.textContent = "📍 Tambah Titik Stay";
+      addSpotSheetSubEl.textContent = "Pilih lokasi di peta, GPS, atau tempel link Google Maps";
+      btnSubmitAddSpotEl.textContent = "📍 Simpan Titik Stay";
+
       if (resetFields) {
         pickedSpotLat = null;
         pickedSpotLng = null;
@@ -2368,6 +2583,7 @@
         inputSpotNameEl.value = "";
       }
       sheetOpen = false;
+      editVgOpen = false;
       pinPickerActive = false;
       addSpotOpen = true;
       syncPickedPinUI();
@@ -2375,11 +2591,214 @@
       syncAddSpotOverlays();
     };
 
+    window.openEditSpotModal = function (spotId, event) {
+      if (event) event.stopPropagation();
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+      const sp = vgSpotsMap.get(String(spotId));
+      if (!sp) return;
+
+      editingSpotId = String(sp.id);
+      const parsed = parseSpotLabelToKmAndName(sp.label);
+      pickedSpotLat = Number(sp.lat);
+      pickedSpotLng = Number(sp.lng);
+      inputSpotGmapsEl.value = "";
+      inputSpotKmEl.value = parsed.km;
+      inputSpotNameEl.value = parsed.place;
+
+      addSpotSheetTitleEl.textContent = "✏️ Edit Titik Stay";
+      addSpotSheetSubEl.textContent = "Ubah KM, nama lokasi, atau geser posisi pin";
+      btnSubmitAddSpotEl.textContent = "💾 Simpan Perubahan";
+
+      sheetOpen = false;
+      editVgOpen = false;
+      pinPickerActive = false;
+      addSpotOpen = true;
+      map.panTo([sp.lat, sp.lng], { animate: true });
+      syncPickedPinUI();
+      syncSheetUI();
+      syncAddSpotOverlays();
+    };
+
     function closeAddSpotAll() {
       addSpotOpen = false;
+      editingSpotId = null;
+      editVgOpen = false;
       pinPickerActive = false;
       syncAddSpotOverlays();
     }
+
+    // ==================== EDIT PROFIL & OUTFIT VIDEOGRAFER DARI WEB ====================
+    window.openEditVgModal = function (event) {
+      if (event) event.stopPropagation();
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+
+      const myVg = getMyVideographerRow();
+      inputVgNameEl.value = myVg?.name || "";
+      inputVgOutfitEl.value = myVg?.outfit_desc || "";
+      inputVgPhotoFileEl.value = "";
+      pendingVgPhotoDataUrl = null;
+
+      if (myVg?.outfit_photo_id) {
+        vgPhotoEditPreviewEl.src = photoUrl(myVg.outfit_photo_id);
+        vgPhotoEditPreviewEl.style.display = "block";
+        vgPhotoEditHintEl.textContent = "Foto saat ini terpasang. Pilih file baru jika ingin mengganti.";
+      } else {
+        vgPhotoEditPreviewEl.src = "";
+        vgPhotoEditPreviewEl.style.display = "none";
+        vgPhotoEditHintEl.textContent = "Opsional: unggah foto outfit agar pelari mudah mengenalimu.";
+      }
+
+      sheetOpen = false;
+      addSpotOpen = false;
+      editVgOpen = false;
+      pinPickerActive = false;
+      editVgOpen = true;
+      syncSheetUI();
+      syncAddSpotOverlays();
+    };
+
+    document.getElementById("btnCloseEditVg").addEventListener("click", closeAddSpotAll);
+    document.getElementById("btnCancelEditVg").addEventListener("click", closeAddSpotAll);
+
+    // Kompresi foto di sisi browser (maks 960px JPEG) agar cepat & hemat kuota
+    function compressImageToDataUrl(file, maxDim = 960, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Gagal membaca file gambar."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Format gambar tidak didukung."));
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    inputVgPhotoFileEl.addEventListener("change", async () => {
+      const file = inputVgPhotoFileEl.files?.[0];
+      if (!file) {
+        pendingVgPhotoDataUrl = null;
+        return;
+      }
+      vgPhotoEditHintEl.textContent = "Memproses foto...";
+      try {
+        pendingVgPhotoDataUrl = await compressImageToDataUrl(file, 960, 0.8);
+        vgPhotoEditPreviewEl.src = pendingVgPhotoDataUrl;
+        vgPhotoEditPreviewEl.style.display = "block";
+        vgPhotoEditHintEl.textContent = "✅ Foto baru siap disimpan.";
+      } catch (err) {
+        pendingVgPhotoDataUrl = null;
+        vgPhotoEditHintEl.textContent = err.message;
+        showToast(err.message, true);
+      }
+    });
+
+    btnSubmitEditVgEl.addEventListener("click", async () => {
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+
+      const nameVal = inputVgNameEl.value.trim();
+      const outfitVal = inputVgOutfitEl.value.trim();
+
+      if (!nameVal) {
+        showToast("Nama videografer tidak boleh kosong.", true);
+        return;
+      }
+
+      btnSubmitEditVgEl.disabled = true;
+      btnSubmitEditVgEl.textContent = "Menyimpan...";
+
+      try {
+        const payload = {
+          token: VG_TOKEN,
+          name: nameVal,
+          outfit_desc: outfitVal
+        };
+        if (pendingVgPhotoDataUrl) {
+          payload.photo_data_url = pendingVgPhotoDataUrl;
+        }
+
+        const res = await fetch("/api/vg-profile", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json().catch(() => ({}));
+
+        if (!res.ok || !json.ok || !json.videographer) {
+          throw new Error(json.detail || json.error || `HTTP ${res.status}`);
+        }
+
+        videographersMap.set(String(json.videographer.telegram_id), json.videographer);
+        closeAddSpotAll();
+        renderAllVideographerMarkers();
+        activeTab = "videographer";
+        sheetOpen = true;
+        syncSheetUI();
+        showToast("✅ Profil & ciri outfit videografer berhasil diperbarui!");
+      } catch (err) {
+        showToast(`Gagal menyimpan profil: ${err.message}`, true);
+      } finally {
+        btnSubmitEditVgEl.disabled = false;
+        btnSubmitEditVgEl.textContent = "💾 Simpan Profil";
+      }
+    });
+
+    // ==================== HAPUS PELARI LANGSUNG DARI WEBSITE (MODE VG) ====================
+    window.deleteRunnerFromMap = async function (telegramId, event) {
+      if (event) event.stopPropagation();
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+
+      const idKey = String(telegramId);
+      const r = runnersMap.get(idKey);
+      const runnerLabel = r?.name || "pelari ini";
+
+      if (!window.confirm(`Hapus "${runnerLabel}" dari peta & daftar pelari?`)) {
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/vg-runners", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "delete",
+            token: VG_TOKEN,
+            telegram_id: Number(idKey)
+          })
+        });
+        const json = await res.json().catch(() => ({}));
+
+        if (!res.ok || !json.ok) {
+          throw new Error(json.detail || json.error || `HTTP ${res.status}`);
+        }
+
+        removeRunnerCompletely(idKey);
+        syncDockLayout();
+        renderSheet();
+        showToast(`🗑️ "${runnerLabel}" dihapus dari peta & daftar.`);
+      } catch (err) {
+        showToast(`Gagal menghapus pelari: ${err.message}`, true);
+      }
+    };
 
     function startMapPinPicker() {
       addSpotOpen = false;
@@ -2478,11 +2897,14 @@
       btnSubmitAddSpotEl.disabled = true;
       btnSubmitAddSpotEl.textContent = "Menyimpan...";
 
+      const isEdit = Boolean(editingSpotId);
       try {
         const res = await fetch("/api/vg-spots", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            action: isEdit ? "update" : "create",
+            spot_id: isEdit ? Number(editingSpotId) : undefined,
             token: VG_TOKEN,
             lat: pickedSpotLat,
             lng: pickedSpotLng,
@@ -2505,12 +2927,12 @@
         map.flyTo([sp.lat, sp.lng], Math.max(map.getZoom(), 16), { duration: 0.6 });
         const marker = vgSpotMarkersMap.get(String(sp.id));
         if (marker) marker.openPopup();
-        showToast(`✅ Titik stay "${sp.label}" berhasil ditambahkan!`);
+        showToast(isEdit ? `✅ Titik stay "${sp.label}" diperbarui!` : `✅ Titik stay "${sp.label}" berhasil ditambahkan!`);
       } catch (err) {
-        showToast(`Gagal menambah titik: ${err.message}`, true);
+        showToast(`Gagal menyimpan titik: ${err.message}`, true);
       } finally {
         btnSubmitAddSpotEl.disabled = false;
-        btnSubmitAddSpotEl.textContent = "📍 Simpan Titik Stay";
+        btnSubmitAddSpotEl.textContent = editingSpotId ? "💾 Simpan Perubahan" : "📍 Simpan Titik Stay";
       }
     });
 
@@ -2661,6 +3083,7 @@
 
     btnDockRunners.addEventListener("click", () => {
       addSpotOpen = false;
+      editVgOpen = false;
       pinPickerActive = false;
       if (sheetOpen && activeTab === "runners") {
         sheetOpen = false;
@@ -2674,6 +3097,7 @@
 
     btnDockVg.addEventListener("click", () => {
       addSpotOpen = false;
+      editVgOpen = false;
       pinPickerActive = false;
       if (sheetOpen && activeTab === "videographer") {
         sheetOpen = false;
@@ -2771,6 +3195,12 @@
     };
 
     function getRunnerStatus(r) {
+      if (r.lat == null || r.lng == null) {
+        return { code: "reg", label: "Terdaftar", cls: "status-reg", isGrey: false };
+      }
+      if (r.is_paused) {
+        return { code: "paused", label: "⏸️ PAUSE", cls: "status-paused", isGrey: false };
+      }
       const ageSec = (Date.now() - new Date(r.updated_at).getTime()) / 1000;
       if (ageSec > 600) {
         return { code: "offline10m", label: "Offline >10m", cls: "status-offline", isGrey: true };
@@ -2798,6 +3228,12 @@
               style="width:100%;padding:8px 10px;border-radius:8px;border:none;cursor:pointer;font-weight:700;background:${r.is_met ? "#334155" : "#22c55e"};color:${r.is_met ? "#fff" : "#052e16"};"
             >
               ${r.is_met ? "↩️ Tandai Belum Bertemu" : "✓ Tandai Sudah Bertemu"}
+            </button>
+            <button
+              onclick="deleteRunnerFromMap('${id}', event)"
+              style="width:100%;margin-top:6px;padding:7px 10px;border-radius:8px;border:1px solid rgba(248,113,113,0.45);background:rgba(239,68,68,0.2);color:#fecaca;font-weight:700;cursor:pointer;"
+            >
+              🗑️ Hapus Pelari dari Peta
             </button>
           `
           : "";
@@ -2878,8 +3314,11 @@
       const lineStyle = {
         color: isGrey ? "#64748b" : baseColor,
         weight: 4,
-        opacity: isGrey ? 0.45 : 0.85,
-        dashArray: isGrey ? "6, 6" : null
+        opacity: isGrey ? 0.45 : 0.88,
+        dashArray: isGrey ? "6, 6" : r.is_paused ? "8, 6" : null,
+        smoothFactor: 1.5,
+        lineCap: "round",
+        lineJoin: "round"
       };
 
       if (polylinesMap.has(id)) {
@@ -2936,12 +3375,20 @@
         const isOwnSpot = VIEW_MODE === "vg" && CURRENT_VG_ID && String(sp.telegram_id) === CURRENT_VG_ID;
         const deleteSpotPopupBtn = isOwnSpot
           ? `
-            <button
-              onclick="deleteVgSpot('${sp.id}', event)"
-              style="width:100%;margin-top:6px;padding:7px 10px;border-radius:8px;border:1px solid rgba(248,113,113,0.45);background:rgba(239,68,68,0.2);color:#fecaca;font-weight:700;cursor:pointer;"
-            >
-              🗑️ Hapus Titik Stay
-            </button>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
+              <button
+                onclick="openEditSpotModal('${sp.id}', event)"
+                style="padding:7px 8px;border-radius:8px;border:1px solid rgba(56,189,248,0.45);background:rgba(14,116,144,0.28);color:#bae6fd;font-weight:700;cursor:pointer;"
+              >
+                ✏️ Edit
+              </button>
+              <button
+                onclick="deleteVgSpot('${sp.id}', event)"
+                style="padding:7px 8px;border-radius:8px;border:1px solid rgba(248,113,113,0.45);background:rgba(239,68,68,0.2);color:#fecaca;font-weight:700;cursor:pointer;"
+              >
+                🗑️ Hapus
+              </button>
+            </div>
           `
           : "";
 
@@ -3131,6 +3578,9 @@
             const spotsHtml = mySpots
               .map((sp) => {
                 const gmaps = `https://www.google.com/maps?q=${sp.lat},${sp.lng}`;
+                const editBtn = isOwnVg
+                  ? `<button class="spot-edit-btn" title="Edit titik stay" onclick="openEditSpotModal('${sp.id}', event)">✏️</button>`
+                  : "";
                 const delBtn = isOwnVg
                   ? `<button class="spot-del-btn" title="Hapus titik stay" onclick="deleteVgSpot('${sp.id}', event)">🗑️</button>`
                   : "";
@@ -3142,6 +3592,7 @@
                     </div>
                     <div class="spot-actions">
                       <a class="gmaps-link" href="${gmaps}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Maps ↗</a>
+                      ${editBtn}
                       ${delBtn}
                     </div>
                   </div>
@@ -3192,10 +3643,16 @@
                   <span>⚡ Status Standby Kamu: <b>${isStb ? "ON" : "OFF"}</b></span>
                   <span>${isStb ? "Ketuk Matikan" : "Ketuk Aktifkan"}</span>
                 </button>
-                <button class="vg-add-spot-card-btn" onclick="openAddSpotModal(true)">
-                  <span>📍</span>
-                  <span>+ Tambah Titik Stay Baru</span>
-                </button>
+                <div class="vg-card-actions-grid">
+                  <button class="vg-add-spot-card-btn" onclick="openAddSpotModal(true)">
+                    <span>📍</span>
+                    <span>+ Titik Stay</span>
+                  </button>
+                  <button class="vg-edit-profile-btn" onclick="openEditVgModal(event)">
+                    <span>✏️</span>
+                    <span>Edit Outfit</span>
+                  </button>
+                </div>
               `
               : "";
 
@@ -3292,7 +3749,7 @@
           const status = getRunnerStatus(r);
           const km = ((Number(r.total_distance_m) || 0) / 1000).toFixed(2);
           const pace = formatPace(r.avg_pace_sec);
-          const dur = formatDuration(r.started_at, r.updated_at, !status.isGrey);
+          const dur = formatRunnerDuration(r, status.code === "live" || status.code === "stale");
           const isFollow = followingId === id;
           const isMet = VIEW_MODE === "vg" && Boolean(r.is_met);
           const isSelf = VIEW_MODE === "runner" && VIEWER_UID && id === VIEWER_UID;
@@ -3344,7 +3801,14 @@
                     </div>
                   </div>
                 </div>
-                <span class="status-pill ${status.cls}">${status.label}</span>
+                <div class="runner-status-wrap">
+                  <span class="status-pill ${status.cls}">${status.label}</span>
+                  ${
+                    VIEW_MODE === "vg"
+                      ? `<button class="runner-del-btn" title="Hapus pelari dari peta" onclick="deleteRunnerFromMap('${id}', event)">🗑️</button>`
+                      : ""
+                  }
+                </div>
               </div>
               ${outfitSection}
               <div class="stats-grid">
@@ -3363,7 +3827,7 @@
               </div>
               <div class="runner-foot">
                 <span>Update: ${timeAgo(r.updated_at)}</span>
-                <span>${isFollow ? "Mengikuti" : "Ketuk untuk fokus"}</span>
+                <span>${r.lat == null ? "Menunggu Live Loc" : r.is_paused ? "Sedang di-pause" : isFollow ? "Mengikuti" : "Ketuk untuk fokus"}</span>
               </div>
             </div>
           `;
