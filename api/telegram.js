@@ -473,11 +473,56 @@ async function downloadTelegramFileBuffer(fileId) {
   return Buffer.from(await fileRes.arrayBuffer());
 }
 
-async function sendCorrectedOverlayFromActivity(chatId, role, profileObj, parsed, defaultName) {
+function parseManualTimeToSec(str) {
+  const s = String(str || "").trim();
+  if (!s) return null;
+  const parts = s.split(":").map((p) => Number(p.trim()));
+  if (parts.some((n) => !Number.isFinite(n) || n < 0)) return null;
+  if (parts.length === 3) return Math.round(parts[0] * 3600 + parts[1] * 60 + parts[2]);
+  if (parts.length === 2) return Math.round(parts[0] * 60 + parts[1]);
+  return null;
+}
+
+function parseManualOverlayInput(text, defaultDistKm = 0) {
+  const raw = String(text || "").trim();
+  if (!raw) return null;
+
+  // Format 1: "5.02 | 00:28:15" atau "5,02 | 28:15"
+  if (raw.includes("|")) {
+    const parts = raw.split("|").map((p) => p.trim());
+    const distNum = Number(parts[0].replace(/km/gi, "").replace(",", ".").trim());
+    const timeSec = parseManualTimeToSec(parts[1]);
+    if (!Number.isFinite(distNum) || distNum <= 0 || !timeSec || timeSec <= 0) return null;
+    return { distKmNum: distNum, timeSec };
+  }
+
+  // Format 2: hanya waktu saja "00:28:15" atau "28:15" (jarak pakai dari GPX/FIT terakhir)
+  if (/^\d{1,2}:\d{2}(?::\d{2})?$/.test(raw)) {
+    const timeSec = parseManualTimeToSec(raw);
+    if (!timeSec || timeSec <= 0 || !(defaultDistKm > 0)) return null;
+    return { distKmNum: defaultDistKm, timeSec };
+  }
+
+  // Format 3: spasi "5.02 00:28:15" atau "5.02km 28:15"
+  const m = raw.match(/^(\d+(?:[.,]\d+)?)\s*(?:km)?[\s,\-]+(\d{1,2}:\d{2}(?::\d{2})?)$/i);
+  if (m) {
+    const distNum = Number(m[1].replace(",", "."));
+    const timeSec = parseManualTimeToSec(m[2]);
+    if (Number.isFinite(distNum) && distNum > 0 && timeSec && timeSec > 0) {
+      return { distKmNum: distNum, timeSec };
+    }
+  }
+
+  return null;
+}
+
+async function sendDirectOverlayPng(chatId, role, profileObj, distKmNum, timeSec, modeLabel, sourceLabel, defaultName) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
-  const distKm = ((Number(parsed.totalDistanceM) || 0) / 1000).toFixed(2);
-  const timeStr = formatSecondsHMS(parsed.timeSec || 0);
-  const paceDisplay = formatOverlayPace(parsed.avgPaceSec || 0);
+  const distKm = (Number(distKmNum) || 0).toFixed(2);
+  const cleanSec = Math.max(0, Math.round(Number(timeSec) || 0));
+  const timeStr = formatSecondsHMS(cleanSec);
+  const paceSec = distKmNum >= 0.05 && cleanSec > 0 ? cleanSec / distKmNum : 0;
+  const paceDisplay = formatOverlayPace(paceSec);
 
   const displayName = profileObj?.name || defaultName || (role === "videographer" ? "VIDEOGRAPHER" : "RUNNER");
   const bib = role === "videographer" ? "" : profileObj?.bib || "";
@@ -502,9 +547,9 @@ async function sendCorrectedOverlayFromActivity(chatId, role, profileObj, parsed
   form.append(
     "caption",
     [
-      `✅ <b>Overlay PNG Berhasil Dikoreksi (${parsed.format.toUpperCase()})!</b>`,
+      `✅ <b>Overlay PNG Berhasil Dikoreksi (${escapeHtml(sourceLabel)})!</b>`,
       `📏 Jarak: <b>${distKm} km</b>`,
-      `⏱️ Time (Moving/Activity): <b>${timeStr}</b>`,
+      `⏱️ Time (${escapeHtml(modeLabel)}): <b>${timeStr}</b>`,
       `⚡ Avg Pace: <b>${paceDisplay}</b>`,
       "",
       "File PNG transparan siap langsung tempel ke foto/video kamu di CapCut atau IG Story!"
@@ -523,6 +568,73 @@ async function sendCorrectedOverlayFromActivity(chatId, role, profileObj, parsed
   });
   const json = await resp.json().catch(() => null);
   return Boolean(json?.ok);
+}
+
+async function sendCorrectedOverlayFromActivity(chatId, role, profileObj, parsed, defaultName) {
+  const distKmNum = (Number(parsed.totalDistanceM) || 0) / 1000;
+  const distKmStr = distKmNum.toFixed(2);
+  const actSec = Math.round(Number(parsed.activityTimeSec || parsed.timeSec || 0));
+  const movSec = Math.round(Number(parsed.movingTimeSec || parsed.timeSec || 0));
+  const elpSec = Math.round(Number(parsed.elapsedTimeSec || actSec || 0));
+  const chosenSec = Math.round(Number(parsed.timeSec || actSec || 0));
+  const modeLabel = parsed.timeMode === "moving" ? "Moving Time" : "Activity Time";
+
+  const ok = await sendDirectOverlayPng(
+    chatId,
+    role,
+    profileObj,
+    distKmNum,
+    chosenSec,
+    modeLabel,
+    parsed.format.toUpperCase(),
+    defaultName
+  );
+
+  // Kirim opsi cepat 1-klik ganti mode durasi (Activity / Moving / Elapsed) atau input manual
+  const kb = [];
+  if (actSec > 0 && Math.abs(actSec - chosenSec) >= 2) {
+    kb.push([
+      {
+        text: `⏱️ Pakai Activity Time (${formatSecondsHMS(actSec)})`,
+        callback_data: `ov_pick|${distKmStr}|${actSec}|act`
+      }
+    ]);
+  }
+  if (movSec > 0 && Math.abs(movSec - chosenSec) >= 2) {
+    kb.push([
+      {
+        text: `🏃 Pakai Moving Time (${formatSecondsHMS(movSec)})`,
+        callback_data: `ov_pick|${distKmStr}|${movSec}|mov`
+      }
+    ]);
+  }
+  if (elpSec > 0 && Math.abs(elpSec - chosenSec) >= 5 && Math.abs(elpSec - actSec) >= 5) {
+    kb.push([
+      {
+        text: `🕒 Pakai Elapsed Time (${formatSecondsHMS(elpSec)})`,
+        callback_data: `ov_pick|${distKmStr}|${elpSec}|elp`
+      }
+    ]);
+  }
+  kb.push([
+    {
+      text: "✏️ Input Manual Jarak / Time dari Jam",
+      callback_data: `ov_manual|${distKmStr}`
+    }
+  ]);
+
+  const noteLines = [
+    `<b>📊 Ringkasan File ${parsed.format.toUpperCase()}</b>`,
+    `• <b>Jarak:</b> ${distKmStr} km`,
+    `• <b>Activity Time (Jam):</b> ${formatSecondsHMS(actSec)}`,
+    `• <b>Moving Time:</b> ${formatSecondsHMS(movSec)}`,
+    `• <b>Elapsed Time:</b> ${formatSecondsHMS(elpSec)}`,
+    "",
+    "Jika angka di aplikasi sportwatch kamu sedikit berbeda, langsung pilih mode waktu lain atau ketuk <b>Input Manual</b> di bawah:"
+  ];
+
+  await sendMessage(chatId, noteLines.join("\n"), { inline_keyboard: kb });
+  return ok;
 }
 
 async function saveEventRouteFromParsed(supabase, telegramId, parsed, customName = "") {
@@ -782,6 +894,40 @@ async function getActiveRunner(supabase, telegramId) {
     .eq("telegram_id", telegramId)
     .maybeSingle();
   return data || null;
+}
+
+// Perbarui timestamp titik terakhir saat resume agar jeda pause tidak terhitung ganda oleh detektor idle
+async function touchLastTrackPoint(supabase, tableName, telegramId, nowIso) {
+  try {
+    const { data: latest } = await supabase
+      .from(tableName)
+      .select("id")
+      .eq("telegram_id", telegramId)
+      .order("id", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (latest?.id) {
+      await supabase
+        .from(tableName)
+        .update({ recorded_at: nowIso })
+        .eq("id", latest.id);
+    }
+  } catch (err) {
+    console.error(`touchLastTrackPoint [${tableName}] error:`, err);
+  }
+}
+
+// Hitung waktu kedaluwarsa Live Location dengan aman untuk Android & iPhone (termasuk opsi "Until I turn it off")
+function computeLiveExpiresIso(msg, nowMs) {
+  const livePeriodSec = Number(msg?.location?.live_period || 0);
+  if (!Number.isFinite(livePeriodSec) || livePeriodSec <= 0) return null;
+  // Telegram "Until I turn it off" mengirim 0x7FFFFFFF (2147483647 dtk) -> tidak kedaluwarsa
+  if (livePeriodSec >= 2000000000) return null;
+  const baseMs =
+    msg?.date && Number.isFinite(Number(msg.date)) && Number(msg.date) > 1600000000
+      ? Number(msg.date) * 1000
+      : nowMs;
+  return new Date(Math.max(nowMs, baseMs) + livePeriodSec * 1000).toISOString();
 }
 
 async function upsertRunnerProfile(supabase, telegramId, defaultName, patch = {}) {
@@ -1608,7 +1754,7 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     return res.status(200).json({
       status: "OK",
-      message: "Webhook Telegram Wans Run Tracker v10.3 aktif."
+      message: "Webhook Telegram Wans Run Tracker v10.6 aktif."
     });
   }
 
@@ -1801,7 +1947,8 @@ export default async function handler(req, res) {
         const newTotalPausedSec = Number(activeRunner.total_paused_sec || 0) + extraPauseSec;
 
         const liveExpired =
-          Boolean(activeRunner.live_expires_at) && new Date(activeRunner.live_expires_at).getTime() <= nowMs;
+          !activeRunner.session_msg_id ||
+          (Boolean(activeRunner.live_expires_at) && new Date(activeRunner.live_expires_at).getTime() <= nowMs);
 
         const { data: updated } = await supabase
           .from("runners")
@@ -1815,12 +1962,18 @@ export default async function handler(req, res) {
           .select()
           .maybeSingle();
 
+        // Sinkronkan timestamp titik terakhir agar waktu pause tidak dikurangi dua kali
+        await touchLastTrackPoint(supabase, "track_points", telegramId, nowIso);
+
         const profile = await getRunnerProfile(supabase, telegramId);
+        const resumedSec = calcActiveElapsedSec(updated || { ...activeRunner, is_paused: false, paused_at: null, total_paused_sec: newTotalPausedSec }, nowMs);
+        const resumedTimeStr = formatSecondsHMS(resumedSec);
+        const resumedKm = ((Number(activeRunner.total_distance_m) || 0) / 1000).toFixed(2);
         await answerCallback(cb.id, "▶️ Tracking dilanjutkan!");
 
         const resumeNote = liveExpired
-          ? "⚠️ <i>Durasi Live Location kamu tadi sempat habis saat di-pause. Kirim <b>Share My Live Location</b> baru — jarak &amp; waktu kamu akan langsung tersambung otomatis!</i>"
-          : "Pencatatan jarak, rute, dan timer kembali berjalan. Jika Live Location sempat terhenti, kamu bisa kirim Share My Live Location baru untuk menyambungnya.";
+          ? `📏 Jarak: <b>${resumedKm} km</b> · ⏱️ Time: <b>${resumedTimeStr}</b>\n\n⚠️ <i>Live Location kamu sebelumnya sempat terhenti/habis. Kirim <b>Share My Live Location</b> baru — jarak &amp; waktu kamu otomatis tersambung dari <b>${resumedTimeStr}</b>!</i>`
+          : `📏 Jarak: <b>${resumedKm} km</b> · ⏱️ Time dilanjutkan dari: <b>${resumedTimeStr}</b>\n\nPencatatan jarak, rute, dan timer kembali berjalan. Jika Live Location sempat terhenti, kirim Share My Live Location baru untuk langsung menyambung.`;
 
         if (liveExpired) {
           await setSession(supabase, telegramId, "runner", "awaiting_resume_live");
@@ -2063,7 +2216,7 @@ export default async function handler(req, res) {
             "1. Tekan ikon <b>klip 📎</b> (lampiran) di kolom chat bawah",
             "2. Pilih menu <b>Location</b>",
             "3. Pilih <b>Share My Live Location</b> <i>(jangan Send My Current Location)</i>",
-            "4. Pilih durasi lari yang cukup (disarankan <b>8 jam</b> agar tidak habis di tengah jalan), lalu tekan <b>Share</b>",
+            "4. Pilih durasi <b>8 jam</b> atau <b>Sampai saya matikan (Until I turn it off)</b> — <i>khusus iPhone jangan dibiarkan di default 15 menit</i> — lalu tekan <b>Share</b>",
             "",
             "<b>🔋 Tips Agar Lokasi Tidak Terputus di Latar Belakang:</b>",
             "• Atur Izin Lokasi Telegram ke <b>Izinkan sepanjang waktu / Always</b>",
@@ -2149,7 +2302,7 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true });
       }
 
-      // --- Koreksi Overlay dengan File GPX / FIT (Pelari & Videografer) ---
+      // --- Koreksi Overlay dengan File GPX / FIT atau Manual (Pelari & Videografer) ---
       if (data === "correct_overlay_gpx") {
         await answerCallback(cb.id);
         const roleForOverlay = session.role === "videographer" ? "videographer" : "runner";
@@ -2159,12 +2312,14 @@ export default async function handler(req, res) {
           [
             "<b>📂 Koreksi Overlay dengan File GPX / FIT</b>",
             "",
-            "Kirim file <b>.GPX</b> atau <b>.FIT</b> (ekspor dari Strava, Garmin, Coros, Suunto, dll) langsung ke chat ini sebagai <b>File / Document</b> (📎 → File).",
+            "Kirim file <b>.GPX</b> atau <b>.FIT</b> (ekspor dari Garmin, Coros, Zepp, Huawei, Strava, dll) langsung ke chat ini sebagai <b>File / Document</b> (📎 → File).",
+            "<i>💡 Tips: Jika tersedia di aplikasi jam, file <b>.FIT</b> paling presisi karena menyimpan langsung durasi &amp; jarak resmi jam.</i>",
             "",
-            "Bot akan membaca <b>Jarak (KM)</b>, <b>Time</b>, dan <b>Avg Pace</b> yang akurat dari file tersebut lalu mengirimkan <b>Overlay PNG Transparan</b> terbaru!"
+            "Atau kamu juga bisa langsung ketuk <b>Input Manual</b> untuk memasukkan angka persis dari layar jam:"
           ].join("\n"),
           {
             inline_keyboard: [
+              [{ text: "✏️ Input Manual (Jarak & Time)", callback_data: "ov_manual|0" }],
               [
                 {
                   text: "❌ Batal",
@@ -2174,6 +2329,75 @@ export default async function handler(req, res) {
             ]
           }
         );
+        return res.status(200).json({ ok: true });
+      }
+
+      if (data.startsWith("ov_pick|")) {
+        const parts = data.split("|");
+        const distKmNum = Number(parts[1]);
+        const timeSec = Number(parts[2]);
+        const modeCode = parts[3] || "act";
+        const modeLabel =
+          modeCode === "mov" ? "Moving Time" : modeCode === "elp" ? "Elapsed Time" : "Activity Time";
+
+        if (!Number.isFinite(distKmNum) || !Number.isFinite(timeSec) || timeSec <= 0) {
+          await answerCallback(cb.id, "Data overlay tidak valid.", true);
+          return res.status(200).json({ ok: true });
+        }
+
+        await answerCallback(cb.id, `🎨 Membuat overlay (${modeLabel})...`);
+        const roleForOverlay = session.role === "videographer" ? "videographer" : "runner";
+        const profileObj =
+          roleForOverlay === "videographer"
+            ? (await supabase.from("videographers").select("*").eq("telegram_id", telegramId).maybeSingle()).data
+            : await getRunnerProfile(supabase, telegramId);
+
+        await sendDirectOverlayPng(
+          chatId,
+          roleForOverlay,
+          profileObj,
+          distKmNum,
+          timeSec,
+          modeLabel,
+          modeLabel,
+          defaultName
+        );
+        return res.status(200).json({ ok: true });
+      }
+
+      if (data.startsWith("ov_manual|")) {
+        await answerCallback(cb.id);
+        const defaultDistStr = data.split("|")[1] || "0";
+        const defaultDist = Number(defaultDistStr) || 0;
+        const roleForOverlay = session.role === "videographer" ? "videographer" : "runner";
+        await setSession(supabase, telegramId, roleForOverlay, `awaiting_manual_overlay|${defaultDist.toFixed(2)}`);
+
+        const lines = [
+          "<b>✏️ Input Manual Jarak &amp; Time Overlay</b>",
+          "Ketik angka persis dari aplikasi sportwatch kamu dengan format:",
+          "",
+          "<code>Jarak_KM | HH:MM:SS</code>",
+          "",
+          "<b>Contoh:</b>",
+          "• <code>5.02 | 00:28:15</code>",
+          "• <code>10.00 | 54:12</code>",
+          ...(defaultDist > 0
+            ? [`• Atau cukup ketik waktunya saja <code>00:28:15</code> (otomatis memakai jarak <b>${defaultDist.toFixed(2)} km</b> dari file)`]
+            : []),
+          "",
+          "<i>Average Pace akan dihitung otomatis dengan presisi.</i>"
+        ];
+
+        await sendMessage(chatId, lines.join("\n"), {
+          inline_keyboard: [
+            [
+              {
+                text: "❌ Batal",
+                callback_data: roleForOverlay === "videographer" ? "menu_videografer" : "menu_runner"
+              }
+            ]
+          ]
+        });
         return res.status(200).json({ ok: true });
       }
 
@@ -2292,7 +2516,9 @@ export default async function handler(req, res) {
           live_updated_at: nowIso
         });
 
-        if (liveExpired) {
+        await touchLastTrackPoint(supabase, "vg_track_points", telegramId, nowIso);
+
+        if (liveExpired || !vg.live_msg_id) {
           await setSession(supabase, telegramId, "videographer", "awaiting_vg_resume_live");
         }
 
@@ -2816,6 +3042,49 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true });
       }
 
+      // --- Balasan teks input manual Overlay (berlaku untuk Pelari maupun Videografer) ---
+      if (currentState.startsWith("awaiting_manual_overlay|")) {
+        const defaultDist = Number(currentState.split("|")[1]) || 0;
+        const parsedManual = parseManualOverlayInput(text, defaultDist);
+        if (!parsedManual) {
+          await sendMessage(
+            chatId,
+            [
+              "⚠️ Format belum terbaca.",
+              "Ketik seperti: <code>5.02 | 00:28:15</code> atau <code>10.00 | 54:12</code>" +
+                (defaultDist > 0 ? ` (atau cukup <code>00:28:15</code> untuk jarak ${defaultDist.toFixed(2)} km)` : "")
+            ].join("\n")
+          );
+          return res.status(200).json({ ok: true });
+        }
+
+        const roleForOverlay = currentRole === "videographer" ? "videographer" : "runner";
+        await setSession(supabase, telegramId, roleForOverlay, "");
+
+        const profileObj =
+          roleForOverlay === "videographer"
+            ? (await supabase.from("videographers").select("*").eq("telegram_id", telegramId).maybeSingle()).data
+            : await getRunnerProfile(supabase, telegramId);
+
+        await sendDirectOverlayPng(
+          chatId,
+          roleForOverlay,
+          profileObj,
+          parsedManual.distKmNum,
+          parsedManual.timeSec,
+          "Manual",
+          "Manual",
+          defaultName
+        );
+
+        if (roleForOverlay === "videographer" && profileObj) {
+          await sendVideographerWelcome(supabase, chatId, profileObj, baseUrl);
+        } else {
+          await sendRunnerWelcome(supabase, chatId, telegramId, baseUrl);
+        }
+        return res.status(200).json({ ok: true });
+      }
+
       // --- Balasan teks sesuai ROLE & STATE ---
       if (currentRole === "videographer") {
         // Proses pendaftaran / ubah PIN 6 digit videografer
@@ -3303,28 +3572,21 @@ export default async function handler(req, res) {
           .maybeSingle();
 
         if (vgLive) {
-          if (!isLive) {
-            if (vgLive.is_paused) {
-              await supabase
-                .from("videographers")
-                .update({ live_msg_id: null, live_expires_at: null })
-                .eq("telegram_id", telegramId);
-              return res.status(200).json({ ok: true });
-            }
-            await handleStopVideographerLive(supabase, telegramId, chatId, defaultName, baseUrl, null, true);
-            return res.status(200).json({ ok: true });
-          }
-
+          // PENTING (Fix iPhone/iOS): Telegram iOS kadang tidak mengirim ulang field live_period
+          // pada edited_message. JANGAN auto-stop saat !isLive agar tracking tidak terpotong tiba-tiba!
           if (vgLive.is_paused) {
             return res.status(200).json({ ok: true });
           }
+
+          const hAcc = Number(msg.location.horizontal_accuracy || 0);
+          const isLowAccuracy = Number.isFinite(hAcc) && hAcc > 75;
 
           let totalDistM = Number(vgLive.total_distance_m || 0);
           let totalPausedSec = Number(vgLive.total_paused_sec || 0);
           let nextLat = vgLive.lat ?? lat;
           let nextLng = vgLive.lng ?? lng;
 
-          if (vgLive.lat != null && vgLive.lng != null) {
+          if (!isLowAccuracy && vgLive.lat != null && vgLive.lng != null) {
             const rawDistM = haversineMeters(vgLive.lat, vgLive.lng, lat, lng);
             const prevUpdatedMs = vgLive.live_updated_at
               ? new Date(vgLive.live_updated_at).getTime()
@@ -3411,24 +3673,18 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // Jika pelari menekan Stop Sharing bawaan Telegram (live_period hilang)
-        if (!isLive) {
-          // Jika sedang di-pause, jangan langsung hapus sesi; tunggu pelari kirim Live Loc baru saat lanjut
-          if (existingRunner.is_paused) {
-            await supabase
-              .from("runners")
-              .update({ session_msg_id: null, live_expires_at: null })
-              .eq("telegram_id", telegramId);
-            return res.status(200).json({ ok: true });
-          }
-          await handleStopRunnerTracking(supabase, telegramId, chatId, null, true);
-          return res.status(200).json({ ok: true });
-        }
+        // PENTING (Fix Bug Telegram iPhone/iOS):
+        // Di Telegram iPhone, update edited_message saat layar terkunci / pindah aplikasi sering tidak
+        // menyertakan field live_period. JANGAN hentikan tracking secara otomatis di sini!
+        // Tracking hanya dihentikan jika pelari menekan tombol Stop Tracking / /stop, atau tidak aktif >1 jam.
 
         // Jika sedang di-PAUSE -> bekukan jarak, garis rute, dan timer!
         if (existingRunner.is_paused) {
           return res.status(200).json({ ok: true });
         }
+
+        const hAcc = Number(msg.location.horizontal_accuracy || 0);
+        const isLowAccuracy = Number.isFinite(hAcc) && hAcc > 70;
 
         const rawDistM = haversineMeters(existingRunner.lat, existingRunner.lng, lat, lng);
         const prevUpdatedMs = existingRunner.updated_at
@@ -3442,8 +3698,8 @@ export default async function handler(req, res) {
         let nextLat = existingRunner.lat;
         let nextLng = existingRunner.lng;
 
-        // Tolak lompatan GPS ekstrem (glitch gedung/blok lain) dan micro-jitter < 7 meter
-        const isOutlierJump = (rawDistM > 120 && rawSpeedMps > 12) || rawSpeedMps > 40;
+        // Tolak sinyal GPS akurasi buruk (>70m), lompatan GPS ekstrem, dan micro-jitter < 7m
+        const isOutlierJump = isLowAccuracy || (rawDistM > 120 && rawSpeedMps > 12) || rawSpeedMps > 40;
         const isValidMove = !isOutlierJump && rawDistM >= 7;
 
         if (isValidMove) {
@@ -3496,17 +3752,22 @@ export default async function handler(req, res) {
         );
         const avgPaceSec = totalDistM >= 50 ? activeElapsedSec / (totalDistM / 1000) : 0;
 
+        const runnerUpdatePayload = {
+          lat: nextLat,
+          lng: nextLng,
+          total_distance_m: totalDistM,
+          total_paused_sec: totalPausedSec,
+          avg_pace_sec: avgPaceSec,
+          is_active: true,
+          updated_at: nowIso
+        };
+        if (isLive) {
+          runnerUpdatePayload.live_expires_at = computeLiveExpiresIso(msg, nowMs);
+        }
+
         await supabase
           .from("runners")
-          .update({
-            lat: nextLat,
-            lng: nextLng,
-            total_distance_m: totalDistM,
-            total_paused_sec: totalPausedSec,
-            avg_pace_sec: avgPaceSec,
-            is_active: true,
-            updated_at: nowIso
-          })
+          .update(runnerUpdatePayload)
           .eq("telegram_id", telegramId);
 
         return res.status(200).json({ ok: true });
@@ -3521,14 +3782,15 @@ export default async function handler(req, res) {
             .eq("telegram_id", telegramId)
             .maybeSingle();
 
-          const livePeriodSec = Number(msg.location.live_period || 0);
-          const liveExpiresIso =
-            livePeriodSec > 0 ? new Date(nowMs + livePeriodSec * 1000).toISOString() : null;
+          const liveExpiresIso = computeLiveExpiresIso(msg, nowMs);
 
+          // Otomatis lanjutkan sesi bila VG memang sedang live/pause/lanjutkan (meski sempat tekan tombol menu lain)
           const isVgResuming =
-            currentState === "awaiting_vg_resume_live" &&
             Boolean(prevVg) &&
-            (Number(prevVg.total_distance_m || 0) > 0 || Boolean(prevVg.is_paused));
+            Boolean(prevVg.started_at) &&
+            (currentState === "awaiting_vg_resume_live" ||
+              Boolean(prevVg.is_live) ||
+              Boolean(prevVg.is_paused));
 
           const startSnapped = await snapPointToRoadOrSidewalk(lat, lng);
           const startLat = startSnapped.lat;
@@ -3536,10 +3798,13 @@ export default async function handler(req, res) {
 
           let vgPatch;
           if (isVgResuming) {
-            const extraPauseSec =
-              prevVg.is_paused && prevVg.paused_at
-                ? Math.max(0, (nowMs - new Date(prevVg.paused_at).getTime()) / 1000)
-                : 0;
+            let extraPauseSec = 0;
+            if (prevVg.is_paused && prevVg.paused_at) {
+              extraPauseSec = Math.max(0, (nowMs - new Date(prevVg.paused_at).getTime()) / 1000);
+            } else if (prevVg.live_updated_at) {
+              const gapSec = (nowMs - new Date(prevVg.live_updated_at).getTime()) / 1000;
+              if (gapSec > 30) extraPauseSec = gapSec;
+            }
             vgPatch = {
               lat: startLat,
               lng: startLng,
@@ -3596,7 +3861,7 @@ export default async function handler(req, res) {
             chatId,
             [
               isVgResuming
-                ? `<b>▶️ Live Tracking Videografer Dilanjutkan!</b>\nMenyambung dari jarak <b>${kmNow} km</b>.`
+                ? `<b>▶️ Live Tracking Videografer Dilanjutkan!</b>\nMenyambung dari jarak <b>${kmNow} km</b> · Time <b>${formatSecondsHMS(calcActiveElapsedSec(vg, nowMs))}</b>.`
                 : `<b>📡 Live Tracking Videografer Dimulai!</b>\nPosisi, jarak, dan pace <b>${escapeHtml(vg.name)}</b> sekarang tercatat &amp; tampil realtime di peta.`,
               "",
               "Gunakan tombol <b>⏸️ Pause Live</b> atau <b>🛑 Stop Live &amp; Overlay</b> di bawah saat selesai."
@@ -3618,17 +3883,23 @@ export default async function handler(req, res) {
       const runnerName = profile?.name || existingRunner?.name || defaultName;
       const todayWib = getWibDateStr();
 
-      // Hitung kapan durasi Live Location Telegram akan habis (mis. 15 mnt / 1 jam / 8 jam)
-      const livePeriodSec = Number(msg.location.live_period || 0);
-      const liveExpiresIso =
-        isLive && livePeriodSec > 0
-          ? new Date(nowMs + livePeriodSec * 1000).toISOString()
-          : null;
+      // Hitung kapan durasi Live Location Telegram akan habis (aman untuk opsi "Until I turn it off")
+      const liveExpiresIso = isLive ? computeLiveExpiresIso(msg, nowMs) : null;
+
+      // Otomatis lanjutkan sesi yang sedang aktif / di-pause / dipulihkan (tidak pernah mereset waktu ke 0
+      // meski pelari sempat membuka menu lain atau menyambung ulang Live Location di iPhone!)
+      const hasExistingLiveSession =
+        Boolean(existingRunner) &&
+        existingRunner.lat != null &&
+        existingRunner.lng != null &&
+        Boolean(existingRunner.started_at);
 
       const isResuming =
-        currentState === "awaiting_resume_live" &&
-        Boolean(existingRunner) &&
-        (Number(existingRunner.total_distance_m || 0) > 0 || Boolean(existingRunner.is_paused));
+        hasExistingLiveSession &&
+        (currentState === "awaiting_resume_live" ||
+          Boolean(existingRunner.is_paused) ||
+          Number(existingRunner.total_distance_m || 0) > 0 ||
+          calcActiveElapsedSec(existingRunner, nowMs) >= 5);
 
       await setSession(supabase, telegramId, "runner", "");
 
@@ -3640,10 +3911,13 @@ export default async function handler(req, res) {
       let savedRunner = null;
 
       if (isResuming) {
-        const extraPauseSec =
-          existingRunner.is_paused && existingRunner.paused_at
-            ? Math.max(0, (nowMs - new Date(existingRunner.paused_at).getTime()) / 1000)
-            : 0;
+        let extraPauseSec = 0;
+        if (existingRunner.is_paused && existingRunner.paused_at) {
+          extraPauseSec = Math.max(0, (nowMs - new Date(existingRunner.paused_at).getTime()) / 1000);
+        } else if (existingRunner.updated_at) {
+          const gapSec = (nowMs - new Date(existingRunner.updated_at).getTime()) / 1000;
+          if (gapSec > 30) extraPauseSec = gapSec;
+        }
         const nextTotalPaused = Number(existingRunner.total_paused_sec || 0) + extraPauseSec;
 
         const { data: resumedRow, error: resErr } = await supabase
@@ -3743,8 +4017,9 @@ export default async function handler(req, res) {
 
       if (isLive) {
         const kmNow = ((Number(savedRunner?.total_distance_m) || 0) / 1000).toFixed(2);
+        const timeNowStr = formatSecondsHMS(calcActiveElapsedSec(savedRunner, nowMs));
         const startHeading = isResuming
-          ? `<b>▶️ Pelacakan dilanjutkan untuk ${escapeHtml(runnerName)}${bibText}${commText}!</b>\nMenyambung dari jarak <b>${kmNow} km</b>.`
+          ? `<b>▶️ Pelacakan dilanjutkan untuk ${escapeHtml(runnerName)}${bibText}${commText}!</b>\nMenyambung dari jarak <b>${kmNow} km</b> · Time <b>${timeNowStr}</b>.`
           : `<b>🟢 Pelacakan dimulai untuk ${escapeHtml(runnerName)}${bibText}${commText}!</b>\nPosisi, jarak, dan <b>Average Pace</b> kamu otomatis tampil di peta tracking.`;
 
         await sendMessage(

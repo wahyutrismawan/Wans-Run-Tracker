@@ -1653,6 +1653,25 @@
       color: #fde68a;
     }
 
+    @keyframes gpxRouteSmoothBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.42; }
+    }
+
+    .gpx-route-blink {
+      animation: gpxRouteSmoothBlink 1.15s ease-in-out infinite;
+    }
+
+    .route-badge-dim {
+      opacity: 0.4;
+      transition: opacity 0.25s ease;
+    }
+
+    .route-badge-bright {
+      opacity: 1;
+      animation: gpxRouteSmoothBlink 1.15s ease-in-out infinite;
+    }
+
     /* Tombol FAB Rute GPX/FIT untuk Videografer */
     .vg-route-fab {
       display: inline-flex;
@@ -1947,7 +1966,7 @@
           </button>
         </div>
         <div class="gate-foot-note">
-          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v10.4</span>
+          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v10.6</span>
         </div>
       </div>
 
@@ -2262,18 +2281,78 @@
       }
     }
 
-    const COLORS = [
-      "#ef4444", "#3b82f6", "#10b981", "#f59e0b",
-      "#a855f7", "#ec4899", "#06b6d4", "#84cc16"
+    // Spektrum warna kontras tinggi (16 spektrum utama berbeda + generator Golden Angle tak terbatas)
+    const SPECTRUM_PALETTE = [
+      "#ff3b5c", // Merah Crimson
+      "#3b82f6", // Biru Royal
+      "#f97316", // Oranye Cerah
+      "#a855f7", // Ungu Vivid
+      "#eab308", // Kuning Emas
+      "#ec4899", // Pink Magenta
+      "#84cc16", // Hijau Lime
+      "#6366f1", // Indigo Elektrik
+      "#fb7185", // Coral Rose
+      "#14b8a6", // Teal Toska
+      "#f59e0b", // Amber Hangat
+      "#d946ef", // Fuchsia Neon
+      "#0ea5e9", // Biru Langit
+      "#ef4444", // Merah Menyala
+      "#8b5cf6", // Violet Terang
+      "#10b981"  // Zamrud Segar
     ];
+
+    const runnerColorCache = new Map();
+    let nextGoldenColorIdx = 0;
 
     function normalizeCommunity(str) {
       return String(str || "").trim().toLowerCase().replace(/\s+/g, " ");
     }
 
+    function hslToHex(h, s, l) {
+      const sn = s / 100;
+      const ln = l / 100;
+      const a = sn * Math.min(ln, 1 - ln);
+      const f = (n) => {
+        const k = (n + h / 30) % 12;
+        const c = ln - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+        return Math.round(255 * c).toString(16).padStart(2, "0");
+      };
+      return `#${f(0)}${f(8)}${f(4)}`;
+    }
+
     function getRunnerColor(id) {
-      const n = Math.abs(Number(id) || 0);
-      return COLORS[n % COLORS.length];
+      const key = String(id);
+      if (runnerColorCache.has(key)) {
+        return runnerColorCache.get(key);
+      }
+
+      // Kumpulkan warna yang sedang dipakai pelari aktif agar tidak pernah bentrok spektrum
+      const usedColors = new Set();
+      for (const [otherId, col] of runnerColorCache.entries()) {
+        if (typeof runnersMap !== "undefined" && runnersMap.has(otherId)) {
+          usedColors.add(col);
+        }
+      }
+
+      // Pilih slot spektrum pertama yang belum dipakai
+      let chosen = null;
+      for (const col of SPECTRUM_PALETTE) {
+        if (!usedColors.has(col)) {
+          chosen = col;
+          break;
+        }
+      }
+
+      // Jika pelari > 16 orang, buat warna spektrum baru dengan sudut emas (137.508°)
+      if (!chosen) {
+        const hue = Math.round(((nextGoldenColorIdx * 137.508) + 23) % 360);
+        const lightness = nextGoldenColorIdx % 2 === 0 ? 58 : 66;
+        nextGoldenColorIdx += 1;
+        chosen = hslToHex(hue, 90, lightness);
+      }
+
+      runnerColorCache.set(key, chosen);
+      return chosen;
     }
 
     function formatPace(secPerKm) {
@@ -2373,14 +2452,17 @@
         return (Date.now() - pMs) / 1000 > 6 * 3600;
       }
       const nowMs = Date.now();
+      const updatedMs = r.updated_at ? new Date(r.updated_at).getTime() : 0;
+      const ageSec = updatedMs > 0 ? (nowMs - updatedMs) / 1000 : 0;
+
       if (r.live_expires_at) {
         const expMs = new Date(r.live_expires_at).getTime();
-        if (Number.isFinite(expMs) && nowMs > expMs + 20000) {
+        // Hanya dianggap selesai bila sudah lewat 5 menit dari durasi habis DAN tidak ada update baru 5 menit
+        if (Number.isFinite(expMs) && nowMs > expMs + 300000 && ageSec > 300) {
           return true;
         }
       }
       if (!r.updated_at) return false;
-      const ageSec = (nowMs - new Date(r.updated_at).getTime()) / 1000;
       return ageSec > MAX_INACTIVE_SEC;
     }
 
@@ -2626,9 +2708,10 @@
         const lng = s.p1[1] + (s.p2[1] - s.p1[1]) * ratio;
         const angle = calcVisualAngleDeg(s.p1[0], s.p1[1], s.p2[0], s.p2[1]);
 
+        const extraCls = options.className ? ` ${options.className}` : "";
         const arrowIcon = L.divIcon({
           html: `
-            <div class="line-dir-arrow" style="opacity:${opacity};transform:rotate(${angle.toFixed(1)}deg);">
+            <div class="line-dir-arrow${extraCls}" style="opacity:${opacity};transform:rotate(${angle.toFixed(1)}deg);">
               <svg viewBox="0 0 16 16" width="13" height="13">
                 <path d="M8 2L14 13L8 9.8L2 13Z" fill="${fillColor}" stroke="${strokeColor}" stroke-width="1.6" stroke-linejoin="round"/>
               </svg>
@@ -2685,6 +2768,8 @@
 
     const eventRoutesMap = new Map();
     const routeLayersMap = new Map();
+    const routeHighlightUntilMap = new Map();
+    const routeHighlightTimersMap = new Map();
     let pendingReports = [];
 
     let followingId = null;
@@ -3255,7 +3340,31 @@
       }
     };
 
-    // ==================== RUTE GPX / FIT (TAMPIL DI PETA & KELOLA DI WEB) ====================
+    // ==================== RUTE GPX / FIT (TAMPIL SAMAR DEFAULT + KLIK -> 100% BERKEDIP HALUS 8 DETIK) ====================
+    function isRouteHighlighted(routeId) {
+      const until = routeHighlightUntilMap.get(String(routeId)) || 0;
+      return until > Date.now();
+    }
+
+    window.highlightEventRoute = function (routeId, durationMs = 8000) {
+      const key = String(routeId);
+      if (!eventRoutesMap.has(key)) return;
+
+      routeHighlightUntilMap.set(key, Date.now() + durationMs);
+      if (routeHighlightTimersMap.has(key)) {
+        clearTimeout(routeHighlightTimersMap.get(key));
+      }
+
+      renderAllEventRoutes();
+
+      const timer = setTimeout(() => {
+        routeHighlightUntilMap.delete(key);
+        routeHighlightTimersMap.delete(key);
+        renderAllEventRoutes();
+      }, durationMs);
+      routeHighlightTimersMap.set(key, timer);
+    };
+
     function renderAllEventRoutes() {
       const activeIds = new Set();
 
@@ -3268,65 +3377,83 @@
           routeLayersMap.delete(routeId);
         }
 
+        const isHighlighted = isRouteHighlighted(routeId);
+        const blinkCls = isHighlighted ? "gpx-route-blink" : "";
+        const badgeStateCls = isHighlighted ? "route-badge-bright" : "route-badge-dim";
         const group = L.layerGroup();
 
-        // Garis luar gelap agar kontras di semua gaya peta (Terang/Gelap/Satelit)
+        // Garis luar gelap (samar default agar fokus ke pelari; tegas & berkedip halus saat diklik)
         L.polyline(rt.points, {
           color: "#0f172a",
-          weight: 8,
-          opacity: 0.55,
+          weight: isHighlighted ? 9 : 7,
+          opacity: isHighlighted ? 0.78 : 0.14,
+          className: blinkCls,
           lineCap: "round",
           lineJoin: "round",
           interactive: false
         }).addTo(group);
 
-        // Garis utama rute SOLID (bukan putus-putus) + panah arah lari kecil
+        // Garis utama rute SOLID (transparansi dikurangi default -> 100% + kedip halus 8 detik saat diklik)
         const kmStr = ((Number(rt.distance_m) || 0) / 1000).toFixed(2);
         const mainLine = L.polyline(rt.points, {
           color: "#06b6d4",
-          weight: 4.5,
-          opacity: 0.94,
+          weight: isHighlighted ? 5.5 : 4.2,
+          opacity: isHighlighted ? 1.0 : 0.28,
+          className: blinkCls,
           lineCap: "round",
           lineJoin: "round"
         }).addTo(group);
 
+        // Area klik lebar tak terlihat agar mudah disentuh dengan 1 tangan di HP
+        const hitLine = L.polyline(rt.points, {
+          color: "#06b6d4",
+          weight: 22,
+          opacity: 0.001,
+          interactive: true
+        }).addTo(group);
+
+        const onRouteTap = (e) => {
+          if (e) L.DomEvent.stopPropagation(e);
+          window.highlightEventRoute(routeId, 8000);
+          showToast(`🗺️ ${rt.name} (${kmStr} km) — sorotan aktif 8 detik`);
+        };
+        mainLine.on("click", onRouteTap);
+        hitLine.on("click", onRouteTap);
+
         const routeArrows = buildArrowMarkersGroup(rt.points, {
           fillColor: "#ffffff",
           strokeColor: "#0e7490",
-          opacity: 0.96,
+          opacity: isHighlighted ? 1.0 : 0.3,
+          className: blinkCls,
           isEventRoute: true,
-          zIndexOffset: 190
+          zIndexOffset: isHighlighted ? 240 : 140
         });
         routeArrows.addTo(group);
-        mainLine.bindPopup(`
-          <div class="popup-box">
-            <div style="font-weight:800;font-size:14px;color:#67e8f9;margin-bottom:4px;">🗺️ ${escapeHtml(rt.name)}</div>
-            <div>📏 Total Jarak Rute: <b>${kmStr} km</b></div>
-          </div>
-        `);
 
-        // Pin START & FINISH
+        // Pin START & FINISH (juga bisa diklik untuk menyorot rute 100% + berkedip halus)
         const startPt = rt.points[0];
         const endPt = rt.points[rt.points.length - 1];
-        L.marker(startPt, {
+        const startMarker = L.marker(startPt, {
           icon: L.divIcon({
-            html: `<div class="route-endpoint-pin">🏁 START</div>`,
+            html: `<div class="route-endpoint-pin ${badgeStateCls}">🏁 START</div>`,
             className: "",
             iconSize: [74, 24],
             iconAnchor: [37, 12]
           }),
-          zIndexOffset: 250
+          zIndexOffset: isHighlighted ? 260 : 150
         }).addTo(group);
+        startMarker.on("click", onRouteTap);
 
-        L.marker(endPt, {
+        const endMarker = L.marker(endPt, {
           icon: L.divIcon({
-            html: `<div class="route-endpoint-pin finish">🏆 FINISH (${kmStr} km)</div>`,
+            html: `<div class="route-endpoint-pin finish ${badgeStateCls}">🏆 FINISH (${kmStr} km)</div>`,
             className: "",
             iconSize: [120, 24],
             iconAnchor: [60, 12]
           }),
-          zIndexOffset: 250
+          zIndexOffset: isHighlighted ? 260 : 150
         }).addTo(group);
+        endMarker.on("click", onRouteTap);
 
         // Penanda KM 1, KM 2, KM 3... sepanjang rute
         if (Array.isArray(rt.km_markers)) {
@@ -3334,12 +3461,12 @@
             if (kmPt?.lat == null || kmPt?.lng == null) continue;
             L.marker([kmPt.lat, kmPt.lng], {
               icon: L.divIcon({
-                html: `<div class="route-km-badge">KM ${kmPt.km}</div>`,
+                html: `<div class="route-km-badge ${badgeStateCls}">KM ${kmPt.km}</div>`,
                 className: "",
                 iconSize: [44, 20],
                 iconAnchor: [22, 10]
               }),
-              zIndexOffset: 200,
+              zIndexOffset: isHighlighted ? 250 : 145,
               interactive: false
             }).addTo(group);
           }
@@ -3408,6 +3535,7 @@
       const rt = eventRoutesMap.get(String(routeId));
       if (!rt || !Array.isArray(rt.points) || rt.points.length < 2) return;
       map.fitBounds(L.latLngBounds(rt.points), { padding: [55, 95] });
+      window.highlightEventRoute(routeId, 8000);
       closeAddSpotAll();
     };
 
@@ -3974,6 +4102,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const key = String(id);
       runnersMap.delete(key);
       tracksMap.delete(key);
+      runnerColorCache.delete(key);
       removeRunnerVisuals(key);
     }
 
@@ -4093,7 +4222,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       return `
         <div class="popup-box">
-          <div style="font-weight:700;font-size:14px;margin-bottom:4px;">
+          <div style="font-weight:800;font-size:14px;margin-bottom:4px;color:${status.isGrey ? "#cbd5e1" : getRunnerColor(id)};">
             ${escapeHtml(r.name)} ${r.bib ? `<span style="color:#7dd3fc;">#${escapeHtml(r.bib)}</span>` : ""}
           </div>
           <div style="color:#94a3b8;margin-bottom:6px;">
@@ -4148,7 +4277,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const iconHtml = `
         <div class="runner-marker-wrap" style="${isGrey ? "opacity:0.65;filter:grayscale(100%);" : ""}">
           <div class="runner-label" style="border-color: ${pinColor};">
-            ${metMark}${bibTag}${escapeHtml(r.name)} · ${paceText}
+            <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${pinColor};margin-right:4px;vertical-align:middle;"></span><span style="color:${isGrey ? "#cbd5e1" : pinColor};">${metMark}${bibTag}${escapeHtml(r.name)}</span> · ${paceText}
           </div>
           <div class="runner-point-wrap">
             ${headingArrowHtml}
@@ -4770,15 +4899,16 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               `
               : "";
 
+          const accentCol = status.isGrey ? "#64748b" : color;
           return `
-            <div class="runner-card ${isFollow ? "following" : ""} ${isMet ? "is-met" : ""} ${status.isGrey ? "is-offline-grey" : ""}" data-id="${id}">
+            <div class="runner-card ${isFollow ? "following" : ""} ${isMet ? "is-met" : ""} ${status.isGrey ? "is-offline-grey" : ""}" style="border-left: 4px solid ${accentCol};" data-id="${id}">
               <div class="runner-top">
                 <div class="runner-identity">
                   ${checkboxHtml}
                   <div class="runner-name-col">
                     <div class="runner-name-line">
-                      <span class="color-badge" style="background: ${status.isGrey ? "#64748b" : color};"></span>
-                      <span class="runner-name">${escapeHtml(r.name)}${isSelf ? " (Kamu)" : ""}</span>
+                      <span class="color-badge" style="background: ${accentCol}; box-shadow: 0 0 8px ${accentCol};"></span>
+                      <span class="runner-name" style="${isMet || status.isGrey ? "" : `color: ${accentCol};`}">${escapeHtml(r.name)}${isSelf ? " (Kamu)" : ""}</span>
                     </div>
                     <div class="tag-row">
                       ${r.bib ? `<span class="meta-tag bib">#${escapeHtml(r.bib)}</span>` : ""}
@@ -5121,9 +5251,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               const id = String(r.telegram_id);
               const prev = runnersMap.get(id);
 
-              if (prev && prev.session_msg_id !== r.session_msg_id && r.lat != null) {
-                tracksMap.set(id, [[r.lat, r.lng]]);
-              } else if (Number(r.total_distance_m) === 0 && prev && Number(prev.total_distance_m) > 0 && r.lat != null) {
+              // Hanya reset garis rute jika benar-benar sesi baru (jarak kembali 0), JANGAN hapus saat lanjutkan lari!
+              if (Number(r.total_distance_m) === 0 && prev && (Number(prev.total_distance_m) > 0 || prev.session_msg_id !== r.session_msg_id) && r.lat != null) {
                 tracksMap.set(id, [[r.lat, r.lng]]);
               }
 
