@@ -1492,15 +1492,77 @@
       white-space: nowrap;
       border: 1.5px solid #fff;
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
-      margin-bottom: 4px;
+      margin-bottom: 10px;
+    }
+
+    .runner-point-wrap {
+      position: relative;
+      width: 16px;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .runner-dot {
+      position: relative;
+      z-index: 2;
       width: 16px;
       height: 16px;
       border-radius: 50%;
       border: 3px solid #fff;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .heading-arrow-orbit {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 14px;
+      height: 38px;
+      margin-left: -7px;
+      margin-top: -19px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 3;
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.75));
+    }
+
+    .vg-point-wrap {
+      position: relative;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .vg-heading-orbit {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 16px;
+      height: 50px;
+      margin-left: -8px;
+      margin-top: -25px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 3;
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8));
+    }
+
+    .line-dir-arrow {
+      width: 14px;
+      height: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.78));
     }
 
     .runner-dot.pulse {
@@ -1540,6 +1602,7 @@
 
     .vg-marker-label.live-vg-lbl {
       background: #15803d;
+      margin-bottom: 10px;
     }
 
     .vg-marker-pin {
@@ -1884,7 +1947,7 @@
           </button>
         </div>
         <div class="gate-foot-note">
-          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v10.3</span>
+          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v10.4</span>
         </div>
       </div>
 
@@ -2444,6 +2507,7 @@
     const tracksMap = new Map();
     const markersMap = new Map();
     const polylinesMap = new Map();
+    const polylineArrowsMap = new Map();
 
     const videographersMap = new Map();
     const vgSpotsMap = new Map();
@@ -2451,6 +2515,173 @@
     const vgLiveMarkersMap = new Map();
     const vgTracksMap = new Map();
     const vgPolylinesMap = new Map();
+    const vgPolylineArrowsMap = new Map();
+
+    // ==================== HELPER PANAH ARAH GARIS & TITIK POIN ====================
+    function calcDistMeters(lat1, lng1, lat2, lng2) {
+      const R = 6371000;
+      const toRad = (d) => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    // Sudut visual peta (0° = Utara/Atas, 90° = Timur/Kanan, 180° = Selatan/Bawah, 270° = Barat/Kiri)
+    function calcVisualAngleDeg(lat1, lng1, lat2, lng2) {
+      const midLatRad = (((lat1 + lat2) / 2) * Math.PI) / 180;
+      const dx = (lng2 - lng1) * Math.cos(midLatRad);
+      const dy = lat2 - lat1;
+      return ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360;
+    }
+
+    function getTrackHeadingDeg(pts) {
+      if (!Array.isArray(pts) || pts.length < 2) return null;
+      const last = pts[pts.length - 1];
+      if (!Array.isArray(last) || last.length < 2) return null;
+
+      for (let i = pts.length - 2; i >= 0; i -= 1) {
+        const prev = pts[i];
+        if (!Array.isArray(prev) || prev.length < 2) continue;
+        const d = calcDistMeters(prev[0], prev[1], last[0], last[1]);
+        if (d >= 6) {
+          return calcVisualAngleDeg(prev[0], prev[1], last[0], last[1]);
+        }
+      }
+      const fallbackPrev = pts[pts.length - 2];
+      if (Array.isArray(fallbackPrev) && calcDistMeters(fallbackPrev[0], fallbackPrev[1], last[0], last[1]) >= 1) {
+        return calcVisualAngleDeg(fallbackPrev[0], fallbackPrev[1], last[0], last[1]);
+      }
+      return null;
+    }
+
+    function getAdaptiveArrowSpacingM(zoom, isEventRoute = false) {
+      if (isEventRoute) {
+        if (zoom >= 17) return 85;
+        if (zoom >= 16) return 150;
+        if (zoom >= 15) return 260;
+        if (zoom >= 14) return 480;
+        if (zoom >= 13) return 850;
+        return 1500;
+      }
+      if (zoom >= 17) return 70;
+      if (zoom >= 16) return 120;
+      if (zoom >= 15) return 220;
+      if (zoom >= 14) return 400;
+      if (zoom >= 13) return 750;
+      return 1300;
+    }
+
+    function buildArrowMarkersGroup(pts, options = {}) {
+      const group = L.layerGroup();
+      if (!Array.isArray(pts) || pts.length < 2) return group;
+
+      const fillColor = options.fillColor || "#ffffff";
+      const strokeColor = options.strokeColor || "#0f172a";
+      const opacity = options.opacity !== undefined ? options.opacity : 0.95;
+      const isEventRoute = Boolean(options.isEventRoute);
+      const maxArrows = options.maxArrows || (isEventRoute ? 75 : 32);
+      const zIndexOffset = options.zIndexOffset !== undefined ? options.zIndexOffset : 180;
+
+      // Hitung panjang total & segmen
+      let totalLen = 0;
+      const segs = [];
+      for (let i = 1; i < pts.length; i += 1) {
+        const p1 = pts[i - 1];
+        const p2 = pts[i];
+        if (!Array.isArray(p1) || !Array.isArray(p2)) continue;
+        const d = calcDistMeters(p1[0], p1[1], p2[0], p2[1]);
+        if (!Number.isFinite(d) || d <= 0.5) continue;
+        segs.push({ p1, p2, d, startDist: totalLen, endDist: totalLen + d });
+        totalLen += d;
+      }
+
+      if (totalLen < 12 || segs.length === 0) return group;
+
+      const zoom = map.getZoom();
+      const baseSpacing = getAdaptiveArrowSpacingM(zoom, isEventRoute);
+      const spacing = Math.max(baseSpacing, totalLen / maxArrows);
+
+      const targetDists = [];
+      if (totalLen < spacing * 1.15) {
+        // Garis pendek tapi >= 12m -> taruh 1 panah di tengah garis agar arah langsung terlihat
+        targetDists.push(totalLen * 0.5);
+      } else {
+        for (let dist = spacing * 0.55; dist < totalLen - Math.min(25, spacing * 0.25); dist += spacing) {
+          targetDists.push(dist);
+          if (targetDists.length >= maxArrows) break;
+        }
+      }
+
+      let segIdx = 0;
+      for (const td of targetDists) {
+        while (segIdx < segs.length - 1 && segs[segIdx].endDist < td) {
+          segIdx += 1;
+        }
+        const s = segs[segIdx];
+        const ratio = Math.max(0, Math.min(1, (td - s.startDist) / s.d));
+        const lat = s.p1[0] + (s.p2[0] - s.p1[0]) * ratio;
+        const lng = s.p1[1] + (s.p2[1] - s.p1[1]) * ratio;
+        const angle = calcVisualAngleDeg(s.p1[0], s.p1[1], s.p2[0], s.p2[1]);
+
+        const arrowIcon = L.divIcon({
+          html: `
+            <div class="line-dir-arrow" style="opacity:${opacity};transform:rotate(${angle.toFixed(1)}deg);">
+              <svg viewBox="0 0 16 16" width="13" height="13">
+                <path d="M8 2L14 13L8 9.8L2 13Z" fill="${fillColor}" stroke="${strokeColor}" stroke-width="1.6" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          `,
+          className: "",
+          iconSize: [14, 14],
+          iconAnchor: [7, 7]
+        });
+
+        L.marker([lat, lng], {
+          icon: arrowIcon,
+          interactive: false,
+          zIndexOffset
+        }).addTo(group);
+      }
+
+      return group;
+    }
+
+    function updateRunnerTrackArrows(id, pts, color, isGrey) {
+      if (polylineArrowsMap.has(id)) {
+        map.removeLayer(polylineArrowsMap.get(id));
+        polylineArrowsMap.delete(id);
+      }
+      if (!Array.isArray(pts) || pts.length < 2) return;
+      const grp = buildArrowMarkersGroup(pts, {
+        fillColor: "#ffffff",
+        strokeColor: isGrey ? "#475569" : color,
+        opacity: isGrey ? 0.55 : 0.96,
+        isEventRoute: false,
+        zIndexOffset: 160
+      });
+      grp.addTo(map);
+      polylineArrowsMap.set(id, grp);
+    }
+
+    function updateVgTrackArrows(vgId, pts, isPaused) {
+      if (vgPolylineArrowsMap.has(vgId)) {
+        map.removeLayer(vgPolylineArrowsMap.get(vgId));
+        vgPolylineArrowsMap.delete(vgId);
+      }
+      if (!Array.isArray(pts) || pts.length < 2) return;
+      const grp = buildArrowMarkersGroup(pts, {
+        fillColor: "#ffffff",
+        strokeColor: isPaused ? "#ca8a04" : "#15803d",
+        opacity: 0.96,
+        isEventRoute: false,
+        zIndexOffset: 170
+      });
+      grp.addTo(map);
+      vgPolylineArrowsMap.set(vgId, grp);
+    }
 
     const eventRoutesMap = new Map();
     const routeLayersMap = new Map();
@@ -3049,16 +3280,24 @@
           interactive: false
         }).addTo(group);
 
-        // Garis utama rute (cyan terang)
+        // Garis utama rute SOLID (bukan putus-putus) + panah arah lari kecil
         const kmStr = ((Number(rt.distance_m) || 0) / 1000).toFixed(2);
         const mainLine = L.polyline(rt.points, {
           color: "#06b6d4",
           weight: 4.5,
-          opacity: 0.92,
-          dashArray: "10, 6",
+          opacity: 0.94,
           lineCap: "round",
           lineJoin: "round"
         }).addTo(group);
+
+        const routeArrows = buildArrowMarkersGroup(rt.points, {
+          fillColor: "#ffffff",
+          strokeColor: "#0e7490",
+          opacity: 0.96,
+          isEventRoute: true,
+          zIndexOffset: 190
+        });
+        routeArrows.addTo(group);
         mainLine.bindPopup(`
           <div class="popup-box">
             <div style="font-weight:800;font-size:14px;color:#67e8f9;margin-bottom:4px;">🗺️ ${escapeHtml(rt.name)}</div>
@@ -3694,6 +3933,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     });
 
+    map.on("zoomend", () => {
+      renderAllEventRoutes();
+      for (const r of runnersMap.values()) {
+        renderRunnerOnMap(r, false);
+      }
+      renderAllVideographerMarkers();
+    });
+
     document.querySelectorAll(".pill-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".pill-btn").forEach((b) => b.classList.remove("active"));
@@ -3716,6 +3963,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (polylinesMap.has(key)) {
         map.removeLayer(polylinesMap.get(key));
         polylinesMap.delete(key);
+      }
+      if (polylineArrowsMap.has(key)) {
+        map.removeLayer(polylineArrowsMap.get(key));
+        polylineArrowsMap.delete(key);
       }
     }
 
@@ -3881,20 +4132,36 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const metMark = VIEW_MODE === "vg" && r.is_met ? "✓ " : "";
       const bibTag = r.bib ? `#${escapeHtml(r.bib)} ` : "";
 
+      const pts = tracksMap.get(id) || [[r.lat, r.lng]];
+      const headingDeg = getTrackHeadingDeg(pts);
+      const headingArrowHtml =
+        headingDeg !== null
+          ? `
+            <div class="heading-arrow-orbit" style="transform: rotate(${headingDeg.toFixed(1)}deg);">
+              <svg viewBox="0 0 16 16" width="12" height="12">
+                <path d="M8 1L14.5 14L8 10.6L1.5 14Z" fill="${pinColor}" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          `
+          : "";
+
       const iconHtml = `
         <div class="runner-marker-wrap" style="${isGrey ? "opacity:0.65;filter:grayscale(100%);" : ""}">
           <div class="runner-label" style="border-color: ${pinColor};">
             ${metMark}${bibTag}${escapeHtml(r.name)} · ${paceText}
           </div>
-          <div class="runner-dot ${isLive ? "pulse" : ""}" style="background: ${pinColor};"></div>
+          <div class="runner-point-wrap">
+            ${headingArrowHtml}
+            <div class="runner-dot ${isLive ? "pulse" : ""}" style="background: ${pinColor};"></div>
+          </div>
         </div>
       `;
 
       const icon = L.divIcon({
         html: iconHtml,
         className: "",
-        iconSize: [170, 44],
-        iconAnchor: [85, 36]
+        iconSize: [170, 50],
+        iconAnchor: [85, 42]
       });
 
       if (markersMap.has(id)) {
@@ -3912,12 +4179,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         markersMap.set(id, marker);
       }
 
-      const pts = tracksMap.get(id) || [[r.lat, r.lng]];
+      // Garis tracking pelari SOLID (bukan putus-putus) + panah arah kecil
       const lineStyle = {
         color: isGrey ? "#64748b" : baseColor,
         weight: 4,
-        opacity: isGrey ? 0.45 : 0.88,
-        dashArray: isGrey ? "6, 6" : r.is_paused ? "8, 6" : null,
+        opacity: isGrey ? 0.5 : 0.9,
+        dashArray: null,
         smoothFactor: 1.5,
         lineCap: "round",
         lineJoin: "round"
@@ -3929,6 +4196,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const line = L.polyline(pts, lineStyle).addTo(map);
         polylinesMap.set(id, line);
       }
+
+      updateRunnerTrackArrows(id, pts, baseColor, isGrey);
 
       if (followingId === id && shouldPan) {
         map.panTo([r.lat, r.lng], { animate: true });
@@ -4080,16 +4349,32 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           </div>
         `;
 
+        const vgPts = vgTracksMap.get(vgId) || [[vg.lat, vg.lng]];
+        const vgHeadingDeg = getTrackHeadingDeg(vgPts);
+        const vgHeadingArrowHtml =
+          vgHeadingDeg !== null
+            ? `
+              <div class="vg-heading-orbit" style="transform: rotate(${vgHeadingDeg.toFixed(1)}deg);">
+                <svg viewBox="0 0 16 16" width="13" height="13">
+                  <path d="M8 1L14.5 14L8 10.6L1.5 14Z" fill="#22c55e" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            `
+            : "";
+
         const icon = L.divIcon({
           html: `
             <div class="vg-marker-wrap">
               <div class="vg-marker-label live-vg-lbl">${isPaused ? "⏸️" : "📡"} ${escapeHtml(vgName)} · ${vgKm} km</div>
-              <div class="vg-marker-pin ${isPaused ? "" : "vg-live-pulse"}">🎥</div>
+              <div class="vg-point-wrap">
+                ${vgHeadingArrowHtml}
+                <div class="vg-marker-pin ${isPaused ? "" : "vg-live-pulse"}">🎥</div>
+              </div>
             </div>
           `,
           className: "",
-          iconSize: [190, 52],
-          iconAnchor: [95, 44]
+          iconSize: [190, 58],
+          iconAnchor: [95, 50]
         });
 
         if (vgLiveMarkersMap.has(vgId)) {
@@ -4103,13 +4388,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           vgLiveMarkersMap.set(vgId, marker);
         }
 
-        // Garis rute live tracking videografer
-        const vgPts = vgTracksMap.get(vgId) || [[vg.lat, vg.lng]];
+        // Garis rute live tracking videografer SOLID (bukan putus-putus) + panah arah kecil
         const vgLineStyle = {
           color: "#22c55e",
           weight: 4,
-          opacity: 0.85,
-          dashArray: isPaused ? "8, 6" : null,
+          opacity: 0.9,
+          dashArray: null,
           smoothFactor: 1.5,
           lineCap: "round",
           lineJoin: "round"
@@ -4120,6 +4404,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           const line = L.polyline(vgPts, vgLineStyle).addTo(map);
           vgPolylinesMap.set(vgId, line);
         }
+
+        updateVgTrackArrows(vgId, vgPts, isPaused);
       }
 
       for (const [vgId, marker] of vgLiveMarkersMap.entries()) {
@@ -4134,6 +4420,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (!activeVgLiveIds.has(vgId)) {
           map.removeLayer(line);
           vgPolylinesMap.delete(vgId);
+        }
+      }
+
+      for (const [vgId, arrowGrp] of vgPolylineArrowsMap.entries()) {
+        if (!activeVgLiveIds.has(vgId)) {
+          map.removeLayer(arrowGrp);
+          vgPolylineArrowsMap.delete(vgId);
         }
       }
 
@@ -4854,7 +5147,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               if (!tracksMap.has(id)) tracksMap.set(id, []);
               tracksMap.get(id).push([p.lat, p.lng]);
 
-              if (polylinesMap.has(id)) {
+              const rObj = runnersMap.get(id);
+              if (rObj) {
+                renderRunnerOnMap(rObj, false);
+              } else if (polylinesMap.has(id)) {
                 polylinesMap.get(id).setLatLngs(tracksMap.get(id));
               }
             }
@@ -4904,7 +5200,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               const id = String(p.telegram_id);
               if (!vgTracksMap.has(id)) vgTracksMap.set(id, []);
               vgTracksMap.get(id).push([p.lat, p.lng]);
-              if (vgPolylinesMap.has(id)) {
+              if (videographersMap.has(id)) {
+                renderAllVideographerMarkers();
+              } else if (vgPolylinesMap.has(id)) {
                 vgPolylinesMap.get(id).setLatLngs(vgTracksMap.get(id));
               }
             }
