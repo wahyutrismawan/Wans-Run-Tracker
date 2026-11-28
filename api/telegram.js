@@ -504,7 +504,7 @@ async function sendCorrectedOverlayFromActivity(chatId, role, profileObj, parsed
     [
       `✅ <b>Overlay PNG Berhasil Dikoreksi (${parsed.format.toUpperCase()})!</b>`,
       `📏 Jarak: <b>${distKm} km</b>`,
-      `⏱️ Time: <b>${timeStr}</b>`,
+      `⏱️ Time (Moving/Activity): <b>${timeStr}</b>`,
       `⚡ Avg Pace: <b>${paceDisplay}</b>`,
       "",
       "File PNG transparan siap langsung tempel ke foto/video kamu di CapCut atau IG Story!"
@@ -1223,7 +1223,29 @@ async function handleStopRunnerTracking(supabase, telegramId, chatId, callbackQu
   const nowIso = new Date(endMs).toISOString();
 
   const hasLiveRun = Boolean(existing && existing.lat != null && existing.lng != null);
-  const activeSec = hasLiveRun ? calcActiveElapsedSec(existing, endMs) : 0;
+  let runnerTrackPts = [];
+  let effectiveEndMs = endMs;
+
+  if (existing && hasLiveRun) {
+    const { data: pts } = await supabase
+      .from("track_points")
+      .select("lat, lng, recorded_at")
+      .eq("telegram_id", telegramId)
+      .order("id", { ascending: true })
+      .limit(500);
+    runnerTrackPts = Array.isArray(pts) ? pts : [];
+
+    // Jika pelari sudah berhenti bergerak > 25 detik sebelum menekan Stop, akhiri Moving Time di titik gerak terakhir
+    if (!existing.is_paused && runnerTrackPts.length > 0) {
+      const lastPt = runnerTrackPts[runnerTrackPts.length - 1];
+      const lastPtMs = lastPt?.recorded_at ? new Date(lastPt.recorded_at).getTime() : 0;
+      if (Number.isFinite(lastPtMs) && lastPtMs > 0 && endMs - lastPtMs > 25000) {
+        effectiveEndMs = lastPtMs;
+      }
+    }
+  }
+
+  const activeSec = hasLiveRun ? calcActiveElapsedSec(existing, effectiveEndMs) : 0;
   const totalDistM = Number(existing?.total_distance_m || 0);
   const distKmNum = totalDistM / 1000;
   const finalPaceSec =
@@ -1234,12 +1256,7 @@ async function handleStopRunnerTracking(supabase, telegramId, chatId, callbackQu
   if (existing && hasLiveRun) {
     // Simpan snapshot lari ke runner_profiles agar bisa pencet "Lanjutkan Lari Sebelumnya" setelah selesai
     try {
-      const { data: pts } = await supabase
-        .from("track_points")
-        .select("lat, lng")
-        .eq("telegram_id", telegramId)
-        .order("id", { ascending: true })
-        .limit(500);
+      const pts = runnerTrackPts;
 
       const snapshot = {
         total_distance_m: totalDistM,
@@ -1354,7 +1371,7 @@ async function handleStopRunnerTracking(supabase, telegramId, chatId, callbackQu
       ...existing,
       avg_pace_sec: finalPaceSec
     };
-    await sendOverlayPngToTelegram(chatId, overlayData, endMs);
+    await sendOverlayPngToTelegram(chatId, overlayData, effectiveEndMs);
   }
 }
 
@@ -1370,7 +1387,28 @@ async function handleStopVideographerLive(supabase, telegramId, chatId, defaultN
 
   const hadLive = Boolean(prevVg && (prevVg.is_live || prevVg.lat != null));
   const totalDistM = Number(prevVg?.total_distance_m || 0);
-  const activeSec = hadLive ? calcActiveElapsedSec(prevVg, endMs) : 0;
+  let vgTrackPts = [];
+  let effectiveEndMs = endMs;
+
+  if (hadLive) {
+    const { data: pts } = await supabase
+      .from("vg_track_points")
+      .select("lat, lng, recorded_at")
+      .eq("telegram_id", telegramId)
+      .order("id", { ascending: true })
+      .limit(500);
+    vgTrackPts = Array.isArray(pts) ? pts : [];
+
+    if (!prevVg.is_paused && vgTrackPts.length > 0) {
+      const lastPt = vgTrackPts[vgTrackPts.length - 1];
+      const lastPtMs = lastPt?.recorded_at ? new Date(lastPt.recorded_at).getTime() : 0;
+      if (Number.isFinite(lastPtMs) && lastPtMs > 0 && endMs - lastPtMs > 25000) {
+        effectiveEndMs = lastPtMs;
+      }
+    }
+  }
+
+  const activeSec = hadLive ? calcActiveElapsedSec(prevVg, effectiveEndMs) : 0;
   const distKmNum = totalDistM / 1000;
   const finalPaceSec =
     distKmNum >= 0.05 && activeSec > 0
@@ -1379,12 +1417,7 @@ async function handleStopVideographerLive(supabase, telegramId, chatId, defaultN
 
   let snapshot = prevVg?.last_run_snapshot || null;
   if (hadLive) {
-    const { data: pts } = await supabase
-      .from("vg_track_points")
-      .select("lat, lng")
-      .eq("telegram_id", telegramId)
-      .order("id", { ascending: true })
-      .limit(500);
+    const pts = vgTrackPts;
 
     snapshot = {
       total_distance_m: totalDistM,
@@ -1467,7 +1500,7 @@ async function handleStopVideographerLive(supabase, telegramId, chatId, defaultN
         total_paused_sec: prevVg.total_paused_sec,
         avg_pace_sec: finalPaceSec
       },
-      endMs
+      effectiveEndMs
     );
   }
 }
@@ -1575,7 +1608,7 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     return res.status(200).json({
       status: "OK",
-      message: "Webhook Telegram Wans Run Tracker v10.1 aktif."
+      message: "Webhook Telegram Wans Run Tracker v10.3 aktif."
     });
   }
 
@@ -3287,6 +3320,7 @@ export default async function handler(req, res) {
           }
 
           let totalDistM = Number(vgLive.total_distance_m || 0);
+          let totalPausedSec = Number(vgLive.total_paused_sec || 0);
           let nextLat = vgLive.lat ?? lat;
           let nextLng = vgLive.lng ?? lng;
 
@@ -3304,17 +3338,28 @@ export default async function handler(req, res) {
             if (isValidMove) {
               const { data: recentPts } = await supabase
                 .from("vg_track_points")
-                .select("lat, lng")
+                .select("lat, lng, recorded_at")
                 .eq("telegram_id", telegramId)
                 .order("id", { ascending: false })
                 .limit(2);
 
+              const lastPt = Array.isArray(recentPts) && recentPts.length >= 1 ? recentPts[0] : null;
               const prev2 = Array.isArray(recentPts) && recentPts.length >= 2 ? recentPts[1] : null;
               const aligned = await alignSegmentToRoad(vgLive.lat, vgLive.lng, lat, lng, prev2);
 
               if (!aligned.rejected) {
                 const segDistM = Number.isFinite(aligned.distanceM) ? aligned.distanceM : rawDistM;
                 if (segDistM >= 6) {
+                  // Auto-deteksi jeda berhenti diam (>25 detik tanpa berpindah) agar waktu tetap Moving Time
+                  const lastPtMs = lastPt?.recorded_at ? new Date(lastPt.recorded_at).getTime() : 0;
+                  if (Number.isFinite(lastPtMs) && lastPtMs > 0) {
+                    const moveGapSec = (nowMs - lastPtMs) / 1000;
+                    if (moveGapSec > 25 && segDistM / moveGapSec < 0.55) {
+                      const estMoveSec = Math.min(moveGapSec, Math.max(4, segDistM / 2.2));
+                      totalPausedSec += Math.max(0, moveGapSec - estMoveSec);
+                    }
+                  }
+
                   totalDistM += segDistM;
                   nextLat = aligned.finalLat;
                   nextLng = aligned.finalLng;
@@ -3333,7 +3378,10 @@ export default async function handler(req, res) {
             }
           }
 
-          const activeElapsedSec = Math.max(1, calcActiveElapsedSec(vgLive, nowMs));
+          const activeElapsedSec = Math.max(
+            1,
+            calcActiveElapsedSec({ ...vgLive, total_paused_sec: totalPausedSec }, nowMs)
+          );
           const avgPaceSec = totalDistM >= 50 ? activeElapsedSec / (totalDistM / 1000) : 0;
 
           await supabase
@@ -3342,6 +3390,7 @@ export default async function handler(req, res) {
               lat: nextLat,
               lng: nextLng,
               total_distance_m: totalDistM,
+              total_paused_sec: totalPausedSec,
               avg_pace_sec: avgPaceSec,
               is_live: true,
               live_updated_at: nowIso,
@@ -3389,6 +3438,7 @@ export default async function handler(req, res) {
         const rawSpeedMps = rawDistM / dtSec;
 
         let totalDistM = Number(existingRunner.total_distance_m || 0);
+        let totalPausedSec = Number(existingRunner.total_paused_sec || 0);
         let nextLat = existingRunner.lat;
         let nextLng = existingRunner.lng;
 
@@ -3397,20 +3447,31 @@ export default async function handler(req, res) {
         const isValidMove = !isOutlierJump && rawDistM >= 7;
 
         if (isValidMove) {
-          // Ambil 2 titik terakhir untuk membaca arah gerak (bearing) agar garis tetap lurus & tidak kriting/menyeberang
+          // Ambil 2 titik terakhir untuk membaca arah gerak (bearing) & waktu bergerak terakhir
           const { data: recentPts } = await supabase
             .from("track_points")
-            .select("lat, lng")
+            .select("lat, lng, recorded_at")
             .eq("telegram_id", telegramId)
             .order("id", { ascending: false })
             .limit(2);
 
+          const lastPt = Array.isArray(recentPts) && recentPts.length >= 1 ? recentPts[0] : null;
           const prev2 = Array.isArray(recentPts) && recentPts.length >= 2 ? recentPts[1] : null;
           const aligned = await alignSegmentToRoad(existingRunner.lat, existingRunner.lng, lat, lng, prev2);
 
           if (!aligned.rejected) {
             const segDistM = Number.isFinite(aligned.distanceM) ? aligned.distanceM : rawDistM;
             if (segDistM >= 6) {
+              // Auto-deteksi jeda berhenti diam (>25 detik tanpa berpindah) agar Time tetap Moving Time
+              const lastPtMs = lastPt?.recorded_at ? new Date(lastPt.recorded_at).getTime() : 0;
+              if (Number.isFinite(lastPtMs) && lastPtMs > 0) {
+                const moveGapSec = (nowMs - lastPtMs) / 1000;
+                if (moveGapSec > 25 && segDistM / moveGapSec < 0.55) {
+                  const estMoveSec = Math.min(moveGapSec, Math.max(4, segDistM / 2.2));
+                  totalPausedSec += Math.max(0, moveGapSec - estMoveSec);
+                }
+              }
+
               totalDistM += segDistM;
               nextLat = aligned.finalLat;
               nextLng = aligned.finalLng;
@@ -3429,7 +3490,10 @@ export default async function handler(req, res) {
           }
         }
 
-        const activeElapsedSec = Math.max(1, calcActiveElapsedSec(existingRunner, nowMs));
+        const activeElapsedSec = Math.max(
+          1,
+          calcActiveElapsedSec({ ...existingRunner, total_paused_sec: totalPausedSec }, nowMs)
+        );
         const avgPaceSec = totalDistM >= 50 ? activeElapsedSec / (totalDistM / 1000) : 0;
 
         await supabase
@@ -3438,6 +3502,7 @@ export default async function handler(req, res) {
             lat: nextLat,
             lng: nextLng,
             total_distance_m: totalDistM,
+            total_paused_sec: totalPausedSec,
             avg_pace_sec: avgPaceSec,
             is_active: true,
             updated_at: nowIso
