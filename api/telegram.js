@@ -1754,7 +1754,7 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     return res.status(200).json({
       status: "OK",
-      message: "Webhook Telegram Wans Run Tracker v10.6 aktif."
+      message: "Webhook Telegram Wans Run Tracker v10.7 aktif."
     });
   }
 
@@ -1977,6 +1977,8 @@ export default async function handler(req, res) {
 
         if (liveExpired) {
           await setSession(supabase, telegramId, "runner", "awaiting_resume_live");
+        } else {
+          await setSession(supabase, telegramId, "runner", "just_resumed");
         }
 
         await sendMessage(
@@ -2520,6 +2522,8 @@ export default async function handler(req, res) {
 
         if (liveExpired || !vg.live_msg_id) {
           await setSession(supabase, telegramId, "videographer", "awaiting_vg_resume_live");
+        } else {
+          await setSession(supabase, telegramId, "videographer", "vg_just_resumed");
         }
 
         await answerCallback(cb.id, "▶️ Live Tracking dilanjutkan!");
@@ -3579,25 +3583,23 @@ export default async function handler(req, res) {
           }
 
           const hAcc = Number(msg.location.horizontal_accuracy || 0);
-          const isLowAccuracy = Number.isFinite(hAcc) && hAcc > 75;
+          const vgJustResumed = currentState === "vg_just_resumed";
+          if (vgJustResumed) {
+            await setSession(supabase, telegramId, "videographer", "");
+          }
 
           let totalDistM = Number(vgLive.total_distance_m || 0);
           let totalPausedSec = Number(vgLive.total_paused_sec || 0);
           let nextLat = vgLive.lat ?? lat;
           let nextLng = vgLive.lng ?? lng;
 
-          if (!isLowAccuracy && vgLive.lat != null && vgLive.lng != null) {
+          if (vgLive.lat != null && vgLive.lng != null) {
             const rawDistM = haversineMeters(vgLive.lat, vgLive.lng, lat, lng);
-            const prevUpdatedMs = vgLive.live_updated_at
-              ? new Date(vgLive.live_updated_at).getTime()
-              : nowMs - 15000;
-            const dtSec = Math.max(1, (nowMs - prevUpdatedMs) / 1000);
-            const rawSpeedMps = rawDistM / dtSec;
+            const isLowAccuracy =
+              Number.isFinite(hAcc) && (hAcc > 140 || (hAcc > 90 && rawDistM < 40));
 
-            const isOutlierJump = (rawDistM > 150 && rawSpeedMps > 20) || rawSpeedMps > 45;
-            const isValidMove = !isOutlierJump && rawDistM >= 7;
-
-            if (isValidMove) {
+            if (!isLowAccuracy && rawDistM >= 7) {
+              // Baca titik gerak terakhir SEBELUM cek kecepatan agar rejection sebelumnya tidak memicu stuck!
               const { data: recentPts } = await supabase
                 .from("vg_track_points")
                 .select("lat, lng, recorded_at")
@@ -3607,33 +3609,49 @@ export default async function handler(req, res) {
 
               const lastPt = Array.isArray(recentPts) && recentPts.length >= 1 ? recentPts[0] : null;
               const prev2 = Array.isArray(recentPts) && recentPts.length >= 2 ? recentPts[1] : null;
-              const aligned = await alignSegmentToRoad(vgLive.lat, vgLive.lng, lat, lng, prev2);
+              const lastMoveMs = lastPt?.recorded_at
+                ? new Date(lastPt.recorded_at).getTime()
+                : vgLive.live_updated_at
+                  ? new Date(vgLive.live_updated_at).getTime()
+                  : nowMs - 15000;
+              const moveDtSec = Math.max(1, (nowMs - lastMoveMs) / 1000);
+              const moveSpeedMps = rawDistM / moveDtSec;
 
-              if (!aligned.rejected) {
-                const segDistM = Number.isFinite(aligned.distanceM) ? aligned.distanceM : rawDistM;
-                if (segDistM >= 6) {
-                  // Auto-deteksi jeda berhenti diam (>25 detik tanpa berpindah) agar waktu tetap Moving Time
-                  const lastPtMs = lastPt?.recorded_at ? new Date(lastPt.recorded_at).getTime() : 0;
-                  if (Number.isFinite(lastPtMs) && lastPtMs > 0) {
-                    const moveGapSec = (nowMs - lastPtMs) / 1000;
-                    if (moveGapSec > 25 && segDistM / moveGapSec < 0.55) {
-                      const estMoveSec = Math.min(moveGapSec, Math.max(4, segDistM / 2.2));
-                      totalPausedSec += Math.max(0, moveGapSec - estMoveSec);
+              const isOutlierJump =
+                !vgJustResumed &&
+                ((rawDistM > 160 && moveSpeedMps > 20) || moveSpeedMps > 45);
+
+              if (!isOutlierJump) {
+                const aligned = await alignSegmentToRoad(
+                  vgLive.lat,
+                  vgLive.lng,
+                  lat,
+                  lng,
+                  vgJustResumed ? null : prev2,
+                  { stuckSec: moveDtSec, forceRecover: vgJustResumed }
+                );
+
+                if (!aligned.rejected) {
+                  const segDistM = Number.isFinite(aligned.distanceM) ? aligned.distanceM : rawDistM;
+                  if (segDistM >= 6) {
+                    if (!vgJustResumed && moveDtSec > 25 && segDistM / moveDtSec < 0.55) {
+                      const estMoveSec = Math.min(moveDtSec, Math.max(4, segDistM / 2.2));
+                      totalPausedSec += Math.max(0, moveDtSec - estMoveSec);
                     }
-                  }
 
-                  totalDistM += segDistM;
-                  nextLat = aligned.finalLat;
-                  nextLng = aligned.finalLng;
+                    totalDistM += segDistM;
+                    nextLat = aligned.finalLat;
+                    nextLng = aligned.finalLng;
 
-                  const rowsToInsert = aligned.points.map((pt) => ({
-                    telegram_id: telegramId,
-                    lat: pt.lat,
-                    lng: pt.lng,
-                    recorded_at: nowIso
-                  }));
-                  if (rowsToInsert.length > 0) {
-                    await supabase.from("vg_track_points").insert(rowsToInsert);
+                    const rowsToInsert = aligned.points.map((pt) => ({
+                      telegram_id: telegramId,
+                      lat: pt.lat,
+                      lng: pt.lng,
+                      recorded_at: nowIso
+                    }));
+                    if (rowsToInsert.length > 0) {
+                      await supabase.from("vg_track_points").insert(rowsToInsert);
+                    }
                   }
                 }
               }
@@ -3684,26 +3702,23 @@ export default async function handler(req, res) {
         }
 
         const hAcc = Number(msg.location.horizontal_accuracy || 0);
-        const isLowAccuracy = Number.isFinite(hAcc) && hAcc > 70;
+        const runnerJustResumed = currentState === "just_resumed";
+        if (runnerJustResumed) {
+          await setSession(supabase, telegramId, "runner", "");
+        }
 
         const rawDistM = haversineMeters(existingRunner.lat, existingRunner.lng, lat, lng);
-        const prevUpdatedMs = existingRunner.updated_at
-          ? new Date(existingRunner.updated_at).getTime()
-          : nowMs - 15000;
-        const dtSec = Math.max(1, (nowMs - prevUpdatedMs) / 1000);
-        const rawSpeedMps = rawDistM / dtSec;
+        const isLowAccuracy =
+          Number.isFinite(hAcc) && (hAcc > 130 || (hAcc > 85 && rawDistM < 35));
 
         let totalDistM = Number(existingRunner.total_distance_m || 0);
         let totalPausedSec = Number(existingRunner.total_paused_sec || 0);
         let nextLat = existingRunner.lat;
         let nextLng = existingRunner.lng;
 
-        // Tolak sinyal GPS akurasi buruk (>70m), lompatan GPS ekstrem, dan micro-jitter < 7m
-        const isOutlierJump = isLowAccuracy || (rawDistM > 120 && rawSpeedMps > 12) || rawSpeedMps > 40;
-        const isValidMove = !isOutlierJump && rawDistM >= 7;
-
-        if (isValidMove) {
-          // Ambil 2 titik terakhir untuk membaca arah gerak (bearing) & waktu bergerak terakhir
+        if (!isLowAccuracy && rawDistM >= 7) {
+          // PENTING: Baca waktu titik bergerak TERAKHIR (track_points.recorded_at), BUKAN runners.updated_at!
+          // Mencegah bug permanen "tracking stuck" saat 1-2 update sempat tertolak.
           const { data: recentPts } = await supabase
             .from("track_points")
             .select("lat, lng, recorded_at")
@@ -3713,34 +3728,54 @@ export default async function handler(req, res) {
 
           const lastPt = Array.isArray(recentPts) && recentPts.length >= 1 ? recentPts[0] : null;
           const prev2 = Array.isArray(recentPts) && recentPts.length >= 2 ? recentPts[1] : null;
-          const aligned = await alignSegmentToRoad(existingRunner.lat, existingRunner.lng, lat, lng, prev2);
+          const lastMoveMs = lastPt?.recorded_at
+            ? new Date(lastPt.recorded_at).getTime()
+            : existingRunner.updated_at
+              ? new Date(existingRunner.updated_at).getTime()
+              : nowMs - 15000;
+          const moveDtSec = Math.max(1, (nowMs - lastMoveMs) / 1000);
+          const moveSpeedMps = rawDistM / moveDtSec;
 
-          if (!aligned.rejected) {
-            const segDistM = Number.isFinite(aligned.distanceM) ? aligned.distanceM : rawDistM;
-            if (segDistM >= 6) {
-              // Auto-deteksi jeda berhenti diam (>25 detik tanpa berpindah) agar Time tetap Moving Time
-              const lastPtMs = lastPt?.recorded_at ? new Date(lastPt.recorded_at).getTime() : 0;
-              if (Number.isFinite(lastPtMs) && lastPtMs > 0) {
-                const moveGapSec = (nowMs - lastPtMs) / 1000;
-                if (moveGapSec > 25 && segDistM / moveGapSec < 0.55) {
-                  const estMoveSec = Math.min(moveGapSec, Math.max(4, segDistM / 2.2));
-                  totalPausedSec += Math.max(0, moveGapSec - estMoveSec);
+          // Tolak hanya lompatan GPS ekstrem; izinkan pemulihan setelah tertahan >= 30s atau baru Resume
+          const isNormalRecovery = moveDtSec >= 30 && rawDistM <= 3000 && moveSpeedMps <= 9.5;
+          const isOutlierJump =
+            !runnerJustResumed &&
+            !isNormalRecovery &&
+            ((rawDistM > 150 && moveSpeedMps > 12) || moveSpeedMps > 35);
+
+          if (!isOutlierJump) {
+            const aligned = await alignSegmentToRoad(
+              existingRunner.lat,
+              existingRunner.lng,
+              lat,
+              lng,
+              runnerJustResumed ? null : prev2,
+              { stuckSec: moveDtSec, forceRecover: runnerJustResumed }
+            );
+
+            if (!aligned.rejected) {
+              const segDistM = Number.isFinite(aligned.distanceM) ? aligned.distanceM : rawDistM;
+              if (segDistM >= 6) {
+                // Auto-deteksi jeda berhenti diam (>25 detik tanpa berpindah) agar Time tetap Moving Time
+                if (!runnerJustResumed && moveDtSec > 25 && segDistM / moveDtSec < 0.55) {
+                  const estMoveSec = Math.min(moveDtSec, Math.max(4, segDistM / 2.2));
+                  totalPausedSec += Math.max(0, moveDtSec - estMoveSec);
                 }
-              }
 
-              totalDistM += segDistM;
-              nextLat = aligned.finalLat;
-              nextLng = aligned.finalLng;
+                totalDistM += segDistM;
+                nextLat = aligned.finalLat;
+                nextLng = aligned.finalLng;
 
-              const rowsToInsert = aligned.points.map((pt) => ({
-                telegram_id: telegramId,
-                lat: pt.lat,
-                lng: pt.lng,
-                recorded_at: nowIso
-              }));
+                const rowsToInsert = aligned.points.map((pt) => ({
+                  telegram_id: telegramId,
+                  lat: pt.lat,
+                  lng: pt.lng,
+                  recorded_at: nowIso
+                }));
 
-              if (rowsToInsert.length > 0) {
-                await supabase.from("track_points").insert(rowsToInsert);
+                if (rowsToInsert.length > 0) {
+                  await supabase.from("track_points").insert(rowsToInsert);
+                }
               }
             }
           }
