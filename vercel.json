@@ -58,6 +58,26 @@
     {
       "source": "/api/vg-community",
       "destination": "/api/app?route=vg-community"
+    },
+    {
+      "source": "/api/gallery-data",
+      "destination": "/api/app?route=gallery-data"
+    },
+    {
+      "source": "/api/bib-search",
+      "destination": "/api/app?route=bib-search"
+    },
+    {
+      "source": "/api/vg-daily-links",
+      "destination": "/api/app?route=vg-daily-links"
+    },
+    {
+      "source": "/api/vg-bib-events",
+      "destination": "/api/app?route=vg-bib-events"
+    },
+    {
+      "source": "/api/vg-bib-sync",
+      "destination": "/api/app?route=vg-bib-sync"
     }
   ]
 }

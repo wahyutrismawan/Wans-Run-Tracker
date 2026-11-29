@@ -1914,6 +1914,342 @@
       cursor: pointer;
     }
 
+    /* ==================== GALERI KETEMU VIDEOGRAFER (DAILY & EVENT BIB) ==================== */
+    .gate-card-btn.gallery-opt {
+      border-color: rgba(245, 158, 11, 0.52);
+      background: linear-gradient(135deg, rgba(120, 53, 15, 0.34), rgba(30, 41, 59, 0.92));
+    }
+
+    .gallery-opt .gate-icon {
+      background: rgba(245, 158, 11, 0.22);
+    }
+
+    .gate-pill.gold {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fde047;
+    }
+
+    .top-btn.gallery-pill {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: rgba(15, 23, 42, 0.92);
+      color: #fde68a;
+    }
+
+    .gallery-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2550;
+      background: rgba(2, 6, 23, 0.94);
+      backdrop-filter: blur(16px);
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      padding: 12px 10px calc(12px + var(--safe-bottom));
+    }
+
+    .gallery-overlay.hidden {
+      display: none;
+    }
+
+    .gallery-modal {
+      width: 100%;
+      max-width: 480px;
+      height: 92vh;
+      max-height: 860px;
+      background: rgba(15, 23, 42, 0.98);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 22px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.72);
+    }
+
+    .gallery-header {
+      padding: 14px 16px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .gallery-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.35);
+      flex-shrink: 0;
+    }
+
+    .gallery-tab-btn {
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: rgba(30, 41, 59, 0.75);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+    }
+
+    .gallery-tab-btn.active {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(234, 88, 12, 0.2));
+      border-color: #f59e0b;
+      color: #fef08a;
+    }
+
+    .gallery-body {
+      padding: 12px 14px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+      overscroll-behavior: contain;
+    }
+
+    .daily-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .daily-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .daily-date-pill {
+      font-size: 11px;
+      font-weight: 800;
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .daily-open-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .bib-search-card {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.96));
+      border: 1.5px solid rgba(245, 158, 11, 0.42);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .bib-search-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+
+    .bib-input-big {
+      width: 100%;
+      background: rgba(2, 6, 23, 0.72);
+      border: 1.5px solid rgba(148, 163, 184, 0.35);
+      border-radius: 12px;
+      padding: 11px 12px;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      outline: none;
+    }
+
+    .bib-input-big:focus {
+      border-color: #f59e0b;
+    }
+
+    .bib-search-btn {
+      padding: 0 16px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .bib-search-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .bib-video-card {
+      background: var(--card);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bib-video-head {
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .bib-player-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 9 / 14;
+      max-height: 460px;
+      background: #020617;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bib-player-iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #020617;
+    }
+
+    .bib-lazy-play-btn {
+      padding: 12px 18px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .bib-video-actions {
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 8px;
+    }
+
+    .btn-drive-open {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: rgba(51, 65, 85, 0.9);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .btn-wa-order {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .vg-admin-panel {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px dashed rgba(244, 63, 94, 0.48);
+      border-radius: 14px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .vg-admin-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .vg-mini-btn {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      background: rgba(15, 23, 42, 0.8);
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .vg-mini-btn.accent {
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #bae6fd;
+      background: rgba(14, 116, 144, 0.25);
+    }
+
+    .vg-gallery-card-btn {
+      width: 100%;
+      margin-bottom: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1.5px solid rgba(245, 158, 11, 0.55);
+      background: rgba(180, 83, 9, 0.24);
+      color: #fde68a;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
     .leaflet-bottom.leaflet-right {
       display: none;
     }
@@ -1952,6 +2288,19 @@
             <span>Belum daftar / tracking? Daftar di Bot Telegram ↗</span>
           </a>
 
+          <button class="gate-card-btn gallery-opt" id="btnOpenGalleryLanding">
+            <div class="gate-icon">📸</div>
+            <div>
+              <div class="gate-card-title">
+                <span>Merasa Ketemu Videografer?</span>
+                <span class="gate-pill gold">Cek BIB</span>
+              </div>
+              <div class="gate-card-desc">
+                Cek album Google Foto (Daily) atau cari preview video lewat No BIB (Event).
+              </div>
+            </div>
+          </button>
+
           <button class="gate-card-btn vg-opt" id="btnChooseVg">
             <div class="gate-icon">🎥</div>
             <div>
@@ -1966,7 +2315,7 @@
           </button>
         </div>
         <div class="gate-foot-note">
-          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v10.7</span>
+          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v11.0</span>
         </div>
       </div>
 
@@ -2014,7 +2363,7 @@
       <span class="conn-dot" id="connDot"></span>
       <span id="connText">Menghubungkan...</span>
     </div>
-    <div style="width:52px;"></div>
+    <button class="top-btn gallery-pill" id="btnOpenGalleryTop">📸 Cek BIB</button>
   </div>
 
   <!-- Toast Notifikasi -->
@@ -2237,6 +2586,34 @@
       <span class="dock-label" id="styleLabel">Terang</span>
     </button>
   </nav>
+
+  <!-- MODAL: MERASA KETEMU VIDEOGRAFER? (SUB MENU: KETEMU DI DAILY & KETEMU DI EVENT CEK BIB) -->
+  <div class="gallery-overlay hidden" id="galleryOverlay">
+    <div class="gallery-modal">
+      <div class="gallery-header">
+        <div>
+          <div class="sheet-title">📸 Merasa Ketemu Videografer?</div>
+          <div class="sheet-sub">Cek hasil dokumentasi <b>@wans_visual</b> (Daily &amp; Event)</div>
+        </div>
+        <button class="close-btn" id="btnCloseGallery" title="Tutup">✕</button>
+      </div>
+
+      <div class="gallery-tabs">
+        <button class="gallery-tab-btn active" id="tabGalleryDaily" data-gtab="daily">
+          <span>☀️</span>
+          <span>Ketemu di Daily</span>
+        </button>
+        <button class="gallery-tab-btn" id="tabGalleryEvent" data-gtab="event">
+          <span>🎬</span>
+          <span>Ketemu di Event</span>
+        </button>
+      </div>
+
+      <div class="gallery-body" id="galleryBody">
+        <div class="empty-state">Memuat galeri...</div>
+      </div>
+    </div>
+  </div>
 
   <!-- Lightbox Foto -->
   <div class="lightbox hidden" id="lightbox">
@@ -4808,6 +5185,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   <span>🗺️</span>
                   <span>Kelola / Upload Rute GPX &amp; FIT (${eventRoutesMap.size})</span>
                 </button>
+                <button class="vg-gallery-card-btn" onclick="openGalleryModal('event', event)">
+                  <span>📸</span>
+                  <span>Kelola Galeri Daily &amp; Index BIB (GDrive)</span>
+                </button>
               `
               : "";
 
@@ -5273,6 +5654,580 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     }
 
+    // ==================== GALERI KETEMU VIDEOGRAFER (DAILY & EVENT BIB GDRIVE) ====================
+    const WA_ORDER_PHONE = "6285159121533";
+    const galleryOverlayEl = document.getElementById("galleryOverlay");
+    const galleryBodyEl = document.getElementById("galleryBody");
+    const tabGalleryDailyEl = document.getElementById("tabGalleryDaily");
+    const tabGalleryEventEl = document.getElementById("tabGalleryEvent");
+
+    let galleryOpen = false;
+    let galleryTab = "daily"; // "daily" | "event"
+    let galleryDailyLinks = [];
+    let galleryEvents = [];
+    let galleryLoading = false;
+    let selectedBibEventId = "";
+    let lastBibQuery = "";
+    let lastBibResults = null;
+    let bibSearching = false;
+    let vgShowDailyForm = false;
+    let vgShowManualClipForm = false;
+
+    function formatIndoDate(dateStr) {
+      if (!dateStr) return "-";
+      const m = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return dateStr;
+      const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+      const monIdx = Math.max(0, Math.min(11, Number(m[2]) - 1));
+      return `${Number(m[3])} ${months[monIdx]} ${m[1]}`;
+    }
+
+    function buildWaOrderUrl(codeName) {
+      const msg = `Halo kak mau order foto/video dengan kode : ${codeName}\ncatatan : _example request hilang object_`;
+      return `https://wa.me/${WA_ORDER_PHONE}?text=${encodeURIComponent(msg)}`;
+    }
+
+    async function loadGalleryData() {
+      galleryLoading = true;
+      renderGalleryBody();
+      try {
+        const res = await fetch("/api/app?route=gallery-data");
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.ok) {
+          galleryDailyLinks = Array.isArray(json.dailyLinks) ? json.dailyLinks : [];
+          galleryEvents = Array.isArray(json.events) ? json.events : [];
+        }
+      } catch (err) {
+        console.error("loadGalleryData error:", err);
+      } finally {
+        galleryLoading = false;
+        renderGalleryBody();
+      }
+    }
+
+    window.openGalleryModal = function (tab = "daily", event = null) {
+      if (event) event.stopPropagation();
+      galleryTab = tab === "event" ? "event" : "daily";
+      galleryOpen = true;
+      sheetOpen = false;
+      closeAddSpotAll();
+      syncSheetUI();
+
+      // Auto-prefill nomor BIB jika pelari sudah mengisi BIB di profil Telegram
+      if (!lastBibQuery && viewerProfile?.bib) {
+        lastBibQuery = String(viewerProfile.bib).trim();
+      }
+
+      tabGalleryDailyEl.classList.toggle("active", galleryTab === "daily");
+      tabGalleryEventEl.classList.toggle("active", galleryTab === "event");
+      galleryOverlayEl.classList.remove("hidden");
+      loadGalleryData();
+    };
+
+    function closeGalleryModal() {
+      galleryOpen = false;
+      galleryOverlayEl.classList.add("hidden");
+    }
+
+    document.getElementById("btnOpenGalleryLanding").addEventListener("click", () => {
+      window.openGalleryModal("daily");
+    });
+    document.getElementById("btnOpenGalleryTop").addEventListener("click", () => {
+      window.openGalleryModal("event");
+    });
+    document.getElementById("btnCloseGallery").addEventListener("click", closeGalleryModal);
+    galleryOverlayEl.addEventListener("click", (e) => {
+      if (e.target === galleryOverlayEl) closeGalleryModal();
+    });
+
+    tabGalleryDailyEl.addEventListener("click", () => {
+      galleryTab = "daily";
+      tabGalleryDailyEl.classList.add("active");
+      tabGalleryEventEl.classList.remove("active");
+      renderGalleryBody();
+    });
+
+    tabGalleryEventEl.addEventListener("click", () => {
+      galleryTab = "event";
+      tabGalleryEventEl.classList.add("active");
+      tabGalleryDailyEl.classList.remove("active");
+      renderGalleryBody();
+    });
+
+    window.mountDrivePlayer = function (wrapperId, previewUrl) {
+      const wrap = document.getElementById(wrapperId);
+      if (!wrap) return;
+      wrap.innerHTML = `<iframe class="bib-player-iframe" src="${previewUrl}" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>`;
+    };
+
+    window.runBibSearch = async function () {
+      const inputEl = document.getElementById("inputBibSearch");
+      const selEl = document.getElementById("selectBibEvent");
+      const q = inputEl ? inputEl.value.trim() : lastBibQuery;
+      selectedBibEventId = selEl ? selEl.value : selectedBibEventId;
+      lastBibQuery = q;
+
+      if (!q) {
+        showToast("Masukkan nomor BIB terlebih dahulu (mis. A1234 atau 1234).", true);
+        return;
+      }
+
+      bibSearching = true;
+      renderGalleryBody();
+
+      try {
+        let url = `/api/app?route=bib-search&q=${encodeURIComponent(q)}`;
+        if (selectedBibEventId) {
+          url += `&event_id=${encodeURIComponent(selectedBibEventId)}`;
+        }
+        const res = await fetch(url);
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) {
+          throw new Error(json.detail || json.error || "Gagal mencari nomor BIB.");
+        }
+        lastBibResults = json;
+      } catch (err) {
+        lastBibResults = { ok: false, error: err.message, results: [] };
+        showToast(err.message, true);
+      } finally {
+        bibSearching = false;
+        renderGalleryBody();
+      }
+    };
+
+    window.copyVgSyncToken = async function () {
+      if (!VG_TOKEN) {
+        showToast("Login sebagai Videografer terlebih dahulu.", true);
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(VG_TOKEN);
+        showToast("✅ Token Sinkronisasi disalin! Tempel ke CONFIG.VG_TOKEN di Google Apps Script.");
+      } catch {
+        window.prompt("Salin Token Sinkronisasi ini ke Google Apps Script:", VG_TOKEN);
+      }
+    };
+
+    window.toggleVgDailyForm = function () {
+      vgShowDailyForm = !vgShowDailyForm;
+      renderGalleryBody();
+    };
+
+    window.submitVgDailyLink = async function () {
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+      const urlVal = document.getElementById("inputDailyUrl")?.value.trim() || "";
+      const noteVal = document.getElementById("inputDailyNote")?.value.trim() || "";
+      const dateVal = document.getElementById("inputDailyDate")?.value.trim() || "";
+
+      if (!/^https?:\/\/\S+/i.test(urlVal)) {
+        showToast("Masukkan link Google Foto yang valid (diawali https://).", true);
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/app?route=vg-daily-links", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "create", token: VG_TOKEN, url: urlVal, note: noteVal, run_date: dateVal })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) throw new Error(json.detail || json.error || "Gagal menyimpan link.");
+        vgShowDailyForm = false;
+        showToast("✅ Link Google Foto Daily berhasil ditambahkan!");
+        await loadGalleryData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    };
+
+    window.deleteVgDailyLink = async function (linkId) {
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+      if (!window.confirm("Hapus link Google Foto ini dari daftar Daily?")) return;
+      try {
+        const res = await fetch("/api/app?route=vg-daily-links", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "delete", token: VG_TOKEN, link_id: Number(linkId) })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) throw new Error(json.error || "Gagal menghapus link.");
+        showToast("🗑️ Link Google Foto dihapus.");
+        await loadGalleryData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    };
+
+    window.toggleVgManualClipForm = function () {
+      vgShowManualClipForm = !vgShowManualClipForm;
+      renderGalleryBody();
+    };
+
+    window.submitVgManualClip = async function () {
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+      const eventName = document.getElementById("inputManualEventName")?.value.trim() || "";
+      const eventDate = document.getElementById("inputManualEventDate")?.value.trim() || "";
+      const gdriveUrl = document.getElementById("inputManualDriveUrl")?.value.trim() || "";
+      const bibs = document.getElementById("inputManualBibs")?.value.trim() || "";
+      const fileName = document.getElementById("inputManualFileName")?.value.trim() || "";
+
+      if (!eventName || !gdriveUrl || !bibs) {
+        showToast("Nama Event, Link Google Drive, dan Nomor BIB wajib diisi.", true);
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/app?route=vg-bib-events", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "add_clip",
+            token: VG_TOKEN,
+            event_name: eventName,
+            event_date: eventDate,
+            gdrive_url: gdriveUrl,
+            bibs,
+            file_name: fileName
+          })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) throw new Error(json.detail || json.error || "Gagal menambahkan klip.");
+        vgShowManualClipForm = false;
+        showToast(`✅ Klip BIB (${(json.indexed_bibs || []).join(", ")}) berhasil ditambahkan!`);
+        await loadGalleryData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    };
+
+    window.deleteVgBibEvent = async function (eventId, eventName) {
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+      if (!window.confirm(`Hapus seluruh index BIB untuk event "${eventName}"?`)) return;
+      try {
+        const res = await fetch("/api/app?route=vg-bib-events", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "delete_event", token: VG_TOKEN, event_id: Number(eventId) })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) throw new Error(json.error || "Gagal menghapus event.");
+        if (String(selectedBibEventId) === String(eventId)) selectedBibEventId = "";
+        lastBibResults = null;
+        showToast(`🗑️ Event "${eventName}" dihapus.`);
+        await loadGalleryData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    };
+
+    window.deleteVgBibClip = async function (eventId, gdriveId) {
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+      if (!window.confirm("Hapus klip video ini dari index BIB?")) return;
+      try {
+        const res = await fetch("/api/app?route=vg-bib-events", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "delete_clip", token: VG_TOKEN, event_id: Number(eventId), gdrive_file_id: gdriveId })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) throw new Error(json.error || "Gagal menghapus klip.");
+        showToast("🗑️ Klip dihapus dari index.");
+        await loadGalleryData();
+        if (lastBibQuery) await window.runBibSearch();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    };
+
+    function renderGalleryBody() {
+      if (!galleryBodyEl) return;
+      const isVg = VIEW_MODE === "vg" && Boolean(VG_TOKEN);
+      const todayIso = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+
+      // ==================== SUB-MENU 1: KETEMU DI DAILY (GOOGLE FOTO) ====================
+      if (galleryTab === "daily") {
+        const vgAddBlock = isVg
+          ? `
+            <div class="vg-admin-panel">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <span style="font-size:12px;font-weight:800;color:#fda4af;">🎥 Panel Videografer (Daily)</span>
+                <button class="vg-mini-btn accent" onclick="toggleVgDailyForm()">
+                  ${vgShowDailyForm ? "✕ Tutup" : "+ Tambah Google Foto"}
+                </button>
+              </div>
+              ${
+                vgShowDailyForm
+                  ? `
+                    <div class="spot-field">
+                      <label class="spot-label">Link Album Google Foto</label>
+                      <input class="spot-input" id="inputDailyUrl" type="url" placeholder="https://photos.app.goo.gl/..." />
+                    </div>
+                    <div class="spot-field-row">
+                      <div class="spot-field">
+                        <label class="spot-label">Tanggal</label>
+                        <input class="spot-input" id="inputDailyDate" type="date" value="${todayIso}" />
+                      </div>
+                      <div class="spot-field">
+                        <label class="spot-label">Keterangan / Lokasi</label>
+                        <input class="spot-input" id="inputDailyNote" type="text" placeholder="mis. CFD Sudirman Pagi" />
+                      </div>
+                    </div>
+                    <button class="btn-primary-vg" style="width:100%;height:40px;font-size:13px;" onclick="submitVgDailyLink()">💾 Simpan ke Daftar Daily</button>
+                  `
+                  : ""
+              }
+            </div>
+          `
+          : "";
+
+        if (galleryLoading && galleryDailyLinks.length === 0) {
+          galleryBodyEl.innerHTML = `${vgAddBlock}<div class="empty-state">Memuat daftar Google Foto Daily...</div>`;
+          return;
+        }
+
+        if (galleryDailyLinks.length === 0) {
+          galleryBodyEl.innerHTML = `
+            ${vgAddBlock}
+            <div class="empty-state">
+              📸 Belum ada link album Google Foto Daily yang dibagikan.<br/><br/>
+              Begitu videografer membagikan link Google Foto lewat Bot Telegram atau Web, daftar album langsung tampil otomatis di sini!
+            </div>
+          `;
+          return;
+        }
+
+        const listHtml = galleryDailyLinks
+          .map((item) => {
+            const delBtn = isVg
+              ? `<button class="spot-del-btn" title="Hapus link" onclick="deleteVgDailyLink('${item.id}')">🗑️</button>`
+              : "";
+            return `
+              <div class="daily-card">
+                <div class="daily-card-top">
+                  <span class="daily-date-pill">📅 ${escapeHtml(formatIndoDate(item.run_date))}</span>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <span style="font-size:11px;color:#94a3b8;">🎥 ${escapeHtml(item.vg_name || "@wans_visual")}</span>
+                    ${delBtn}
+                  </div>
+                </div>
+                <div style="font-size:13px;font-weight:700;color:#f8fafc;line-height:1.4;">
+                  ${escapeHtml(item.note || "Album Preview Foto & Video Lari Daily")}
+                </div>
+                <a class="daily-open-btn" href="${escapeHtml(item.url)}" target="_blank" rel="noopener">
+                  <span>📸</span>
+                  <span>Buka Album Google Foto ↗</span>
+                </a>
+              </div>
+            `;
+          })
+          .join("");
+
+        galleryBodyEl.innerHTML = `
+          ${vgAddBlock}
+          <div style="font-size:12px;color:#94a3b8;line-height:1.45;">
+            Daftar album <b>Google Foto</b> sesi lari harian (Daily) yang dibagikan oleh tim <b>@wans_visual</b>:
+          </div>
+          ${listHtml}
+        `;
+        return;
+      }
+
+      // ==================== SUB-MENU 2: KETEMU DI EVENT (CEK NO BIB · PREVIEW GDRIVE) ====================
+      const eventOptions = galleryEvents
+        .map(
+          (ev) =>
+            `<option value="${ev.id}" ${String(selectedBibEventId) === String(ev.id) ? "selected" : ""}>${escapeHtml(ev.event_name)} (${formatIndoDate(ev.event_date)} · ${ev.clip_count} klip)</option>`
+        )
+        .join("");
+
+      const vgEventAdminHtml = isVg
+        ? `
+          <div class="vg-admin-panel">
+            <div style="font-size:12px;font-weight:800;color:#fda4af;">🎥 Kelola Index Video Google Drive (Mode Videografer)</div>
+            <div class="vg-admin-row">
+              <button class="vg-mini-btn accent" onclick="copyVgSyncToken()">🔑 Salin Token Sync</button>
+              <button class="vg-mini-btn" onclick="toggleVgManualClipForm()">${vgShowManualClipForm ? "✕ Tutup Form" : "➕ Tambah 1 Klip"}</button>
+            </div>
+            <div style="font-size:10.5px;color:#94a3b8;line-height:1.4;">
+              Untuk sync ratusan video sekaligus dari folder Google Drive, tempel Token di atas ke file <b>gdrive-sync-script.gs</b> (Google Apps Script) lalu klik Run.
+            </div>
+            ${
+              vgShowManualClipForm
+                ? `
+                  <div class="spot-field-row">
+                    <div class="spot-field">
+                      <label class="spot-label">Nama Event</label>
+                      <input class="spot-input" id="inputManualEventName" type="text" placeholder="mis. Borobudur 2026" />
+                    </div>
+                    <div class="spot-field">
+                      <label class="spot-label">Tanggal Event</label>
+                      <input class="spot-input" id="inputManualEventDate" type="date" value="${todayIso}" />
+                    </div>
+                  </div>
+                  <div class="spot-field">
+                    <label class="spot-label">Link Share Video Google Drive (atau File ID)</label>
+                    <input class="spot-input" id="inputManualDriveUrl" type="text" placeholder="https://drive.google.com/file/d/.../view" />
+                  </div>
+                  <div class="spot-field-row">
+                    <div class="spot-field">
+                      <label class="spot-label">No BIB (pisah koma)</label>
+                      <input class="spot-input" id="inputManualBibs" type="text" placeholder="A1234, B5678" />
+                    </div>
+                    <div class="spot-field">
+                      <label class="spot-label">Nama File (Opsional)</label>
+                      <input class="spot-input" id="inputManualFileName" type="text" placeholder="A1234_B5678.mp4" />
+                    </div>
+                  </div>
+                  <button class="btn-primary-vg" style="width:100%;height:40px;font-size:13px;" onclick="submitVgManualClip()">💾 Simpan Klip BIB</button>
+                `
+                : ""
+            }
+            ${
+              galleryEvents.length > 0
+                ? `
+                  <div style="border-top:1px solid rgba(148,163,184,0.2);padding-top:8px;display:flex;flex-direction:column;gap:6px;">
+                    <span class="spot-label">Event Ter-index (${galleryEvents.length})</span>
+                    ${galleryEvents
+                      .map((ev) => {
+                        const sEvName = escapeHtml(ev.event_name).replace(/'/g, "");
+                        return `
+                          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(15,23,42,0.65);border:1px solid var(--border);border-radius:9px;padding:7px 9px;">
+                            <div style="min-width:0;flex:1;">
+                              <div style="font-size:12px;font-weight:700;">🏁 ${escapeHtml(ev.event_name)}</div>
+                              <div style="font-size:10px;color:#94a3b8;">${formatIndoDate(ev.event_date)} · ${ev.clip_count} klip · ${ev.bib_count} BIB</div>
+                            </div>
+                            <button class="spot-del-btn" title="Hapus event" onclick="deleteVgBibEvent('${ev.id}', '${sEvName}')">🗑️</button>
+                          </div>
+                        `;
+                      })
+                      .join("")}
+                  </div>
+                `
+                : ""
+            }
+          </div>
+        `
+        : "";
+
+      const searchCardHtml = `
+        <div class="bib-search-card">
+          <div style="font-size:13px;font-weight:800;color:#fef08a;">
+            🔍 Cek Preview Video Event Pakai No BIB
+          </div>
+          <div style="font-size:11.5px;color:#cbd5e1;line-height:1.4;">
+            Ketik nomor BIB kamu (contoh: <b>A1234</b> atau cukup angkanya <b>1234</b>) untuk langsung memutar preview video dari Google Drive.
+          </div>
+          <select class="spot-input" id="selectBibEvent" style="padding:9px 10px;font-size:12px;">
+            <option value="">🏁 Semua Event (${galleryEvents.length} event tersedia)</option>
+            ${eventOptions}
+          </select>
+          <div class="bib-search-row">
+            <input
+              class="bib-input-big"
+              id="inputBibSearch"
+              type="text"
+              value="${escapeHtml(lastBibQuery)}"
+              placeholder="NO BIB (mis. A1234)"
+              autocomplete="off"
+            />
+            <button class="bib-search-btn" id="btnDoBibSearch" ${bibSearching ? "disabled" : ""} onclick="runBibSearch()">
+              ${bibSearching ? "..." : "🔍 Cek BIB"}
+            </button>
+          </div>
+        </div>
+      `;
+
+      let resultsHtml = "";
+      if (bibSearching) {
+        resultsHtml = `<div class="empty-state">🔎 Mencari video untuk BIB <b>${escapeHtml(lastBibQuery.toUpperCase())}</b>...</div>`;
+      } else if (lastBibResults && lastBibResults.ok) {
+        const clips = Array.isArray(lastBibResults.results) ? lastBibResults.results : [];
+        if (clips.length === 0) {
+          resultsHtml = `
+            <div class="empty-state" style="background:var(--card);border:1px solid var(--border);border-radius:14px;">
+              Belum ditemukan klip untuk BIB <b>#${escapeHtml(lastBibResults.query)}</b>.<br/><br/>
+              <span style="font-size:12px;">
+                • Coba masukkan <b>angkanya saja</b> (mis. <code>1234</code> tanpa huruf depan)<br/>
+                • Atau video kamu masih dalam proses render/upload — pantau update di <b>@wans_visual</b>!
+              </span>
+            </div>
+          `;
+        } else {
+          resultsHtml = `
+            <div style="font-size:12px;font-weight:800;color:#4ade80;">
+              ✅ Ditemukan ${clips.length} klip video untuk BIB #${escapeHtml(lastBibResults.query)}!
+            </div>
+            ${clips
+              .map((clip, idx) => {
+                const wrapId = `bibPlayerWrap_${idx}_${clip.id}`;
+                const autoMount = idx < 2; // 2 klip pertama langsung tampil player Google Drive instan
+                const playerInner = autoMount
+                  ? `<iframe class="bib-player-iframe" src="${escapeHtml(clip.preview_url)}" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>`
+                  : `<button class="bib-lazy-play-btn" onclick="mountDrivePlayer('${wrapId}', '${escapeHtml(clip.preview_url)}')"><span>▶</span><span>Putar Preview Video</span></button>`;
+
+                const cleanCode = String(clip.file_name || clip.bib_code).replace(/\.[a-z0-9]{2,5}$/i, "");
+                const waUrl = buildWaOrderUrl(cleanCode);
+                const delClipBtn = isVg
+                  ? `<button class="spot-del-btn" title="Hapus klip dari index" onclick="deleteVgBibClip('${clip.event_id}', '${escapeHtml(clip.gdrive_file_id)}')">🗑️</button>`
+                  : "";
+
+                return `
+                  <div class="bib-video-card">
+                    <div class="bib-video-head">
+                      <div style="min-width:0;flex:1;">
+                        <div style="font-size:12px;font-weight:800;color:#f8fafc;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                          <span>🏁 ${escapeHtml(clip.event_name)}</span>
+                          <span class="meta-tag bib">#${escapeHtml(clip.bib_code)}</span>
+                          ${clip.captured_time ? `<span class="meta-tag">🕒 ${escapeHtml(clip.captured_time)}</span>` : ""}
+                        </div>
+                        <div style="font-size:10.5px;color:#94a3b8;margin-top:3px;word-break:break-all;">
+                          Kode: <b>${escapeHtml(clip.file_name)}</b>${clip.all_bibs && clip.all_bibs.includes(",") ? ` · BIB: ${escapeHtml(clip.all_bibs)}` : ""}
+                        </div>
+                      </div>
+                      ${delClipBtn}
+                    </div>
+                    <div class="bib-player-wrap" id="${wrapId}">
+                      ${playerInner}
+                    </div>
+                    <div class="bib-video-actions">
+                      <a class="btn-drive-open" href="${escapeHtml(clip.open_url)}" target="_blank" rel="noopener">↗ Buka di Drive</a>
+                      <a class="btn-wa-order" href="${waUrl}" target="_blank" rel="noopener">💬 Order HD (WA)</a>
+                    </div>
+                  </div>
+                `;
+              })
+              .join("")}
+          `;
+        }
+      } else if (galleryEvents.length === 0 && !galleryLoading) {
+        resultsHtml = `
+          <div class="empty-state">
+            🎬 Belum ada event yang selesai di-index.<br/><br/>
+            Jika kamu bertemu videografer pada sesi lari harian (CFD / latihan rutin), cek tab <b>☀️ Ketemu di Daily</b>!
+          </div>
+        `;
+      }
+
+      galleryBodyEl.innerHTML = `${searchCardHtml}${resultsHtml}${vgEventAdminHtml}`;
+
+      // Pasang listener Enter pada input pencarian BIB
+      const bibInput = document.getElementById("inputBibSearch");
+      if (bibInput) {
+        bibInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            window.runBibSearch();
+          }
+        });
+      }
+      const evSelect = document.getElementById("selectBibEvent");
+      if (evSelect) {
+        evSelect.addEventListener("change", () => {
+          selectedBibEventId = evSelect.value;
+        });
+      }
+    }
+
     async function bootstrapEntryMode() {
       // 1) Akses langsung dari tombol Telegram Videografer (?mode=vg&token=...) -> TANPA LOGIN & lewati landing page
       if (urlMode === "vg" && urlToken) {
@@ -5294,13 +6249,20 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         return;
       }
 
-      // 3) Akses langsung dari tombol Telegram Runners (?mode=runner&uid=...&open=vg) -> lewati landing page & langsung info videografer
+      // 3) Akses langsung ke Galeri Ketemu Videografer (?open=gallery | ?open=daily | ?open=bib)
+      if (urlOpen === "gallery" || urlOpen === "daily" || urlOpen === "bib") {
+        enterRunnerMode(false);
+        window.openGalleryModal(urlOpen === "bib" ? "event" : "daily");
+        return;
+      }
+
+      // 4) Akses langsung dari tombol Telegram Runners (?mode=runner&uid=...&open=vg) -> lewati landing page & langsung info videografer
       if (urlMode === "runner") {
         enterRunnerMode(urlOpen === "vg");
         return;
       }
 
-      // 4) Akses langsung ke domain website (bukan dari Telegram) -> tampilkan Landing Page 2 menu
+      // 5) Akses langsung ke domain website (bukan dari Telegram) -> tampilkan Landing Page
       VIEW_MODE = "landing";
       openLandingChoice();
     }

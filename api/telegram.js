@@ -723,6 +723,13 @@ function getRunnerMenu(profile, activeRunnerOrBool, baseUrl, telegramId) {
       { text: "📂 Koreksi Overlay (GPX/FIT)", callback_data: "correct_overlay_gpx" }
     ]);
 
+    keyboard.push([
+      {
+        text: "📸 Ketemu Videografer? Cek Daily & Video BIB",
+        url: `${baseUrl}/?open=gallery`
+      }
+    ]);
+
     if (isRunnerProfileReady(profile)) {
       keyboard.push([
         {
@@ -1754,7 +1761,7 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     return res.status(200).json({
       status: "OK",
-      message: "Webhook Telegram Wans Run Tracker v10.7 aktif."
+      message: "Webhook Telegram Wans Run Tracker v11.0 aktif."
     });
   }
 
