@@ -1968,8 +1968,8 @@
     .gallery-modal {
       width: 100%;
       max-width: 480px;
-      height: 92vh;
-      max-height: 860px;
+      height: 92dvh;
+      max-height: 880px;
       background: rgba(15, 23, 42, 0.98);
       border: 1px solid rgba(148, 163, 184, 0.28);
       border-radius: 22px;
@@ -2022,13 +2022,20 @@
     }
 
     .gallery-body {
-      padding: 12px 14px 20px;
+      padding: 12px 14px 24px;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       display: flex;
       flex-direction: column;
       gap: 12px;
       flex: 1;
+      min-height: 0;
       overscroll-behavior: contain;
+    }
+
+    /* Cegah kartu di dalam galeri terjepit/terpotong vertikal oleh flexbox */
+    .gallery-body > * {
+      flex-shrink: 0;
     }
 
     .daily-card {
@@ -2131,6 +2138,7 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      flex-shrink: 0;
     }
 
     .bib-video-head {
@@ -2140,63 +2148,66 @@
       justify-content: space-between;
       gap: 8px;
       border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      flex-shrink: 0;
     }
 
+    /* Preview 1:1 penuh tanpa ruang kosong hitam kanan-kiri, crop fill tepat bagian tengah video */
     .bib-thumb-stage {
       position: relative;
       width: 100%;
-      background: #020617;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 10px;
+      padding: 0;
+      background: #0f172a;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     .bib-thumb-frame {
       position: relative;
-      width: min(100%, 275px);
-      aspect-ratio: 9 / 16;
-      max-height: 430px;
-      border-radius: 13px;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      min-height: 260px;
       overflow: hidden;
-      background: radial-gradient(circle at center, #1e293b, #020617);
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      background: radial-gradient(circle at center, #1e293b, #0f172a);
+      display: block;
     }
 
     .bib-thumb-img {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
-      object-fit: contain;
+      object-fit: cover;
+      object-position: center center;
       display: block;
-      background: #020617;
     }
 
     .bib-thumb-play-overlay {
       position: absolute;
       inset: 0;
-      background: linear-gradient(to top, rgba(2, 6, 23, 0.65) 0%, rgba(2, 6, 23, 0.12) 45%, rgba(2, 6, 23, 0.15) 100%);
+      background: linear-gradient(
+        to top,
+        rgba(2, 6, 23, 0.72) 0%,
+        rgba(2, 6, 23, 0.14) 45%,
+        rgba(2, 6, 23, 0.18) 100%
+      );
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 10px;
       transition: background 0.18s ease;
     }
 
     .bib-thumb-stage:hover .bib-thumb-play-overlay {
-      background: rgba(2, 6, 23, 0.32);
+      background: rgba(2, 6, 23, 0.34);
     }
 
     .bib-play-circle {
-      width: 58px;
-      height: 58px;
+      width: 60px;
+      height: 60px;
       border-radius: 50%;
-      background: rgba(15, 23, 42, 0.84);
-      border: 2px solid rgba(255, 255, 255, 0.9);
+      background: rgba(15, 23, 42, 0.86);
+      border: 2.5px solid rgba(255, 255, 255, 0.92);
       color: #fff;
       font-size: 22px;
       display: flex;
@@ -2207,13 +2218,40 @@
     }
 
     .bib-play-hint {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 800;
-      color: #f8fafc;
-      background: rgba(15, 23, 42, 0.78);
-      padding: 4px 10px;
+      color: #ffffff;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.92), rgba(234, 88, 12, 0.92));
+      padding: 6px 14px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    }
+
+    .bib-preview-cta-wrap {
+      padding: 10px 12px 0;
+      flex-shrink: 0;
+    }
+
+    .btn-open-preview {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: none;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      box-shadow: 0 4px 14px rgba(234, 88, 12, 0.35);
+    }
+
+    .btn-open-preview:active {
+      transform: scale(0.98);
     }
 
     /* Fullscreen Portrait Video Player Modal (Anti-Terpotong & Penuh di Layar HP) */
@@ -2349,10 +2387,11 @@
     }
 
     .bib-video-actions {
-      padding: 10px 12px;
+      padding: 8px 12px 11px;
       display: grid;
       grid-template-columns: 1fr 1.25fr;
       gap: 8px;
+      flex-shrink: 0;
     }
 
     .btn-drive-open {
@@ -2571,7 +2610,7 @@
         </div>
         <div class="social-links-bar" id="landingSocialBar"></div>
         <div class="gate-foot-note">
-          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v11.2</span>
+          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v11.3</span>
         </div>
       </div>
 
@@ -6675,9 +6714,19 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                         />
                         <div class="bib-thumb-play-overlay">
                           <div class="bib-play-circle">▶</div>
-                          <div class="bib-play-hint">Ketuk untuk Putar Layar Penuh</div>
+                          <div class="bib-play-hint">Klik untuk Lihat Preview</div>
                         </div>
                       </div>
+                    </div>
+                    <div class="bib-preview-cta-wrap">
+                      <button
+                        type="button"
+                        class="btn-open-preview"
+                        onclick="openVideoPlayerModal('${sPreview}', '${sOpen}', '${sEvName}', '${sBib}', '${sFile}')"
+                      >
+                        <span>▶</span>
+                        <span>Klik untuk Lihat Preview</span>
+                      </button>
                     </div>
                     <div class="bib-video-actions" style="${waUrl ? "" : "grid-template-columns:1fr;"}">
                       <a class="btn-drive-open" href="${escapeHtml(clip.open_url)}" target="_blank" rel="noopener">↗ Buka di Drive</a>
