@@ -2228,31 +2228,6 @@
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
     }
 
-    .bib-preview-cta-wrap {
-      padding: 10px 12px 0;
-      flex-shrink: 0;
-    }
-
-    .btn-open-preview {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 11px;
-      border: none;
-      background: linear-gradient(135deg, #f59e0b, #ea580c);
-      color: #fff;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      box-shadow: 0 4px 14px rgba(234, 88, 12, 0.35);
-    }
-
-    .btn-open-preview:active {
-      transform: scale(0.98);
-    }
 
     /* Fullscreen Portrait Video Player Modal (Anti-Terpotong & Penuh di Layar HP) */
     .video-player-overlay {
@@ -2610,7 +2585,7 @@
         </div>
         <div class="social-links-bar" id="landingSocialBar"></div>
         <div class="gate-foot-note">
-          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v11.3</span>
+          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v11.4</span>
         </div>
       </div>
 
@@ -6166,11 +6141,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       vpSubEl.textContent = fileName || "";
       vpOpenDriveEl.href = openUrl || previewUrl;
       const vpWa = buildWaOrderUrl(cleanCode);
+      const vpBottomEl = vpOrderWaEl.parentElement;
       if (vpWa) {
         vpOrderWaEl.href = vpWa;
         vpOrderWaEl.style.display = "flex";
+        if (vpBottomEl) vpBottomEl.style.gridTemplateColumns = "1fr 1.3fr";
       } else {
         vpOrderWaEl.style.display = "none";
+        if (vpBottomEl) vpBottomEl.style.gridTemplateColumns = "1fr";
       }
 
       vpStageEl.innerHTML = `
@@ -6677,8 +6655,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             ${clips
               .map((clip) => {
                 const thumbUrl = clip.thumbnail_url || `https://drive.google.com/thumbnail?id=${encodeURIComponent(clip.gdrive_file_id)}&sz=w900`;
-                const cleanCode = String(clip.file_name || clip.bib_code).replace(/\.[a-z0-9]{2,5}$/i, "");
-                const waUrl = buildWaOrderUrl(cleanCode);
                 const sPreview = escapeHtml(clip.preview_url).replace(/'/g, "");
                 const sOpen = escapeHtml(clip.open_url).replace(/'/g, "");
                 const sEvName = escapeHtml(clip.event_name).replace(/'/g, "");
@@ -6714,23 +6690,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                         />
                         <div class="bib-thumb-play-overlay">
                           <div class="bib-play-circle">▶</div>
-                          <div class="bib-play-hint">Klik untuk Lihat Preview</div>
+                          <div class="bib-play-hint">Lihat Preview</div>
                         </div>
                       </div>
-                    </div>
-                    <div class="bib-preview-cta-wrap">
-                      <button
-                        type="button"
-                        class="btn-open-preview"
-                        onclick="openVideoPlayerModal('${sPreview}', '${sOpen}', '${sEvName}', '${sBib}', '${sFile}')"
-                      >
-                        <span>▶</span>
-                        <span>Klik untuk Lihat Preview</span>
-                      </button>
-                    </div>
-                    <div class="bib-video-actions" style="${waUrl ? "" : "grid-template-columns:1fr;"}">
-                      <a class="btn-drive-open" href="${escapeHtml(clip.open_url)}" target="_blank" rel="noopener">↗ Buka di Drive</a>
-                      ${waUrl ? `<a class="btn-wa-order" href="${waUrl}" target="_blank" rel="noopener">💬 Order HD (WA)</a>` : ""}
                     </div>
                   </div>
                 `;
