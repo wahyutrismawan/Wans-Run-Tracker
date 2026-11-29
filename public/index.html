@@ -165,20 +165,31 @@
       background: rgba(244, 63, 94, 0.18);
     }
 
+    .gate-card-btn > div:last-child {
+      flex: 1;
+      min-width: 0;
+    }
+
     .gate-card-title {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 800;
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 8px;
+      line-height: 1.25;
+      width: 100%;
     }
 
     .gate-pill {
       font-size: 10px;
-      font-weight: 700;
-      padding: 2px 7px;
+      font-weight: 800;
+      padding: 3px 9px;
       border-radius: 999px;
       text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+      letter-spacing: 0.02em;
     }
 
     .gate-pill.free {
@@ -382,31 +393,34 @@
       border: 1px solid var(--border);
       color: var(--text);
       border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 12px;
+      padding: 6px 10px;
+      font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .top-status-pill {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      justify-content: center;
+      gap: 6px;
       background: rgba(15, 23, 42, 0.88);
       backdrop-filter: blur(10px);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 6px 13px;
-      font-size: 12px;
+      padding: 6px 11px;
+      font-size: 11.5px;
       font-weight: 600;
       color: var(--text);
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 72vw;
+      max-width: 54vw;
+      min-width: 0;
     }
 
     .conn-dot {
@@ -2128,36 +2142,210 @@
       border-bottom: 1px solid rgba(148, 163, 184, 0.14);
     }
 
-    .bib-player-wrap {
+    .bib-thumb-stage {
       position: relative;
       width: 100%;
-      aspect-ratio: 9 / 14;
-      max-height: 460px;
       background: #020617;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      cursor: pointer;
+    }
+
+    .bib-thumb-frame {
+      position: relative;
+      width: min(100%, 275px);
+      aspect-ratio: 9 / 16;
+      max-height: 430px;
+      border-radius: 13px;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #1e293b, #020617);
+      border: 1px solid rgba(148, 163, 184, 0.22);
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    .bib-player-iframe {
+    .bib-thumb-img {
       width: 100%;
       height: 100%;
-      border: none;
+      object-fit: contain;
+      display: block;
       background: #020617;
     }
 
-    .bib-lazy-play-btn {
-      padding: 12px 18px;
-      border-radius: 999px;
-      border: 1.5px solid rgba(255, 255, 255, 0.35);
-      background: rgba(15, 23, 42, 0.85);
-      color: #fff;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-      display: inline-flex;
+    .bib-thumb-play-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(2, 6, 23, 0.65) 0%, rgba(2, 6, 23, 0.12) 45%, rgba(2, 6, 23, 0.15) 100%);
+      display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 7px;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.18s ease;
+    }
+
+    .bib-thumb-stage:hover .bib-thumb-play-overlay {
+      background: rgba(2, 6, 23, 0.32);
+    }
+
+    .bib-play-circle {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.84);
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      color: #fff;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-left: 4px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    }
+
+    .bib-play-hint {
+      font-size: 11px;
+      font-weight: 800;
+      color: #f8fafc;
+      background: rgba(15, 23, 42, 0.78);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    /* Fullscreen Portrait Video Player Modal (Anti-Terpotong & Penuh di Layar HP) */
+    .video-player-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2950;
+      background: rgba(2, 6, 23, 0.97);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .video-player-overlay.hidden {
+      display: none;
+    }
+
+    .video-player-shell {
+      width: 100%;
+      height: 100dvh;
+      max-width: 460px;
+      max-height: 100dvh;
+      background: #020617;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (min-width: 640px) {
+      .video-player-overlay {
+        padding: 16px;
+      }
+      .video-player-shell {
+        height: min(94vh, 860px);
+        max-width: 440px;
+        border-radius: 20px;
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      }
+    }
+
+    .video-player-top {
+      padding: 10px 12px;
+      background: rgba(15, 23, 42, 0.96);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .video-player-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .video-player-loading {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: #94a3b8;
+      font-size: 12px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .video-player-iframe {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+    }
+
+    .video-player-bottom {
+      padding: 10px 12px calc(10px + var(--safe-bottom));
+      background: rgba(15, 23, 42, 0.96);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1.3fr;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .gphoto-fallback-box {
+      background: linear-gradient(135deg, rgba(14, 116, 144, 0.25), rgba(30, 41, 59, 0.92));
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 13px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .gphoto-inline-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .event-gphoto-btn {
+      background: rgba(14, 165, 233, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
     }
 
     .bib-video-actions {
@@ -2250,6 +2438,73 @@
       gap: 6px;
     }
 
+    /* ==================== SOCIAL & CP BAR (SYNC DARI GOOGLE APPS SCRIPT) ==================== */
+    .social-links-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 12px;
+    }
+
+    .social-links-bar.hidden {
+      display: none;
+    }
+
+    .social-pill-link {
+      flex: 1 1 92px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      font-size: 11.5px;
+      font-weight: 800;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .social-pill-link:active {
+      transform: scale(0.96);
+    }
+
+    .social-pill-link:hover {
+      filter: brightness(1.1);
+    }
+
+    .social-pill-link.wa {
+      background: rgba(22, 163, 74, 0.22);
+      border: 1px solid rgba(34, 197, 94, 0.48);
+      color: #86efac;
+    }
+
+    .social-pill-link.ig {
+      background: rgba(225, 29, 72, 0.2);
+      border: 1px solid rgba(244, 63, 94, 0.48);
+      color: #fda4af;
+    }
+
+    .social-pill-link.fy {
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.48);
+      color: #7dd3fc;
+    }
+
+    .gallery-social-box {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .gallery-social-box .social-links-bar {
+      margin-top: 2px;
+    }
+
     .leaflet-bottom.leaflet-right {
       display: none;
     }
@@ -2292,7 +2547,7 @@
             <div class="gate-icon">📸</div>
             <div>
               <div class="gate-card-title">
-                <span>Merasa Ketemu Videografer?</span>
+                <span>Ketemu Videografer?</span>
                 <span class="gate-pill gold">Cek BIB</span>
               </div>
               <div class="gate-card-desc">
@@ -2314,8 +2569,9 @@
             </div>
           </button>
         </div>
+        <div class="social-links-bar" id="landingSocialBar"></div>
         <div class="gate-foot-note">
-          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v11.0</span>
+          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v11.2</span>
         </div>
       </div>
 
@@ -2611,6 +2867,29 @@
 
       <div class="gallery-body" id="galleryBody">
         <div class="empty-state">Memuat galeri...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL FULLSCREEN PORTRAIT VIDEO PREVIEW (GOOGLE DRIVE) -->
+  <div class="video-player-overlay hidden" id="videoPlayerOverlay">
+    <div class="video-player-shell">
+      <div class="video-player-top">
+        <div style="min-width:0;flex:1;">
+          <div id="vpTitle" style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Preview Video</div>
+          <div id="vpSub" style="font-size:10.5px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">-</div>
+        </div>
+        <button class="close-btn" id="btnCloseVideoPlayer" title="Tutup Video">✕</button>
+      </div>
+      <div class="video-player-stage" id="vpStage">
+        <div class="video-player-loading">
+          <span>⏳ Memuat preview video Google Drive...</span>
+          <span style="font-size:11px;color:#64748b;">Jika terasa lambat, ketuk "Buka di Drive" di bawah</span>
+        </div>
+      </div>
+      <div class="video-player-bottom">
+        <a class="btn-drive-open" id="vpOpenDrive" href="#" target="_blank" rel="noopener">↗ Buka di Drive</a>
+        <a class="btn-wa-order" id="vpOrderWa" href="#" target="_blank" rel="noopener">💬 Order HD (WA)</a>
       </div>
     </div>
   </div>
@@ -5654,8 +5933,80 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     }
 
+    // ==================== SOCIAL & CP LINKS (BISA DIUBAH KAPAN SAJA VIA GOOGLE APPS SCRIPT) ====================
+    let SOCIAL_LINKS = {
+      wa_number: "6285159121533",
+      wa_label: "CP WhatsApp",
+      wa_general_text: "Halo kak @wans_visual, mau tanya info dokumentasi lari ya 🙌",
+      wa_order_template: "Halo kak mau order foto/video dengan kode : {CODE}\ncatatan : _example request hilang object_",
+      ig_url: "https://instagram.com/wans_visual",
+      ig_label: "Instagram",
+      fotoyu_url: "https://www.fotoyu.com/wans_visual",
+      fotoyu_label: "FotoYu"
+    };
+
+    function applySocialLinks(incoming) {
+      if (!incoming || typeof incoming !== "object") return;
+      SOCIAL_LINKS = {
+        ...SOCIAL_LINKS,
+        ...incoming
+      };
+      renderLandingSocialBar();
+      if (typeof galleryOpen !== "undefined" && galleryOpen) {
+        renderGalleryBody();
+      }
+    }
+
+    function buildWaGeneralUrl() {
+      const num = String(SOCIAL_LINKS.wa_number || "").replace(/[^0-9]/g, "");
+      if (!num) return "";
+      const txt = String(SOCIAL_LINKS.wa_general_text || "").trim();
+      return txt ? `https://wa.me/${num}?text=${encodeURIComponent(txt)}` : `https://wa.me/${num}`;
+    }
+
+    function buildSocialLinksButtonsHtml() {
+      const items = [];
+      const waUrl = buildWaGeneralUrl();
+      if (waUrl) {
+        items.push(
+          `<a class="social-pill-link wa" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener"><span>💬</span><span>${escapeHtml(SOCIAL_LINKS.wa_label || "CP WhatsApp")}</span></a>`
+        );
+      }
+      if (SOCIAL_LINKS.ig_url) {
+        items.push(
+          `<a class="social-pill-link ig" href="${escapeHtml(SOCIAL_LINKS.ig_url)}" target="_blank" rel="noopener"><span>📷</span><span>${escapeHtml(SOCIAL_LINKS.ig_label || "Instagram")}</span></a>`
+        );
+      }
+      if (SOCIAL_LINKS.fotoyu_url) {
+        items.push(
+          `<a class="social-pill-link fy" href="${escapeHtml(SOCIAL_LINKS.fotoyu_url)}" target="_blank" rel="noopener"><span>📸</span><span>${escapeHtml(SOCIAL_LINKS.fotoyu_label || "FotoYu")}</span></a>`
+        );
+      }
+      return items.join("");
+    }
+
+    function renderLandingSocialBar() {
+      const el = document.getElementById("landingSocialBar");
+      if (!el) return;
+      const htmlBtns = buildSocialLinksButtonsHtml();
+      el.innerHTML = htmlBtns;
+      el.classList.toggle("hidden", !htmlBtns);
+    }
+
+    function buildGallerySocialSectionHtml() {
+      const htmlBtns = buildSocialLinksButtonsHtml();
+      if (!htmlBtns) return "";
+      return `
+        <div class="gallery-social-box">
+          <div style="font-size:11px;font-weight:700;color:#94a3b8;text-align:center;">
+            Hubungi atau kunjungi dokumentasi resmi kami:
+          </div>
+          <div class="social-links-bar">${htmlBtns}</div>
+        </div>
+      `;
+    }
+
     // ==================== GALERI KETEMU VIDEOGRAFER (DAILY & EVENT BIB GDRIVE) ====================
-    const WA_ORDER_PHONE = "6285159121533";
     const galleryOverlayEl = document.getElementById("galleryOverlay");
     const galleryBodyEl = document.getElementById("galleryBody");
     const tabGalleryDailyEl = document.getElementById("tabGalleryDaily");
@@ -5683,8 +6034,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     }
 
     function buildWaOrderUrl(codeName) {
-      const msg = `Halo kak mau order foto/video dengan kode : ${codeName}\ncatatan : _example request hilang object_`;
-      return `https://wa.me/${WA_ORDER_PHONE}?text=${encodeURIComponent(msg)}`;
+      const num = String(SOCIAL_LINKS.wa_number || "").replace(/[^0-9]/g, "");
+      if (!num) return "";
+      const tpl =
+        String(SOCIAL_LINKS.wa_order_template || "").trim() ||
+        "Halo kak mau order foto/video dengan kode : {CODE}\ncatatan : _example request hilang object_";
+      const msg = tpl.includes("{CODE}") ? tpl.replace(/\{CODE\}/g, codeName) : `${tpl} ${codeName}`;
+      return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
     }
 
     async function loadGalleryData() {
@@ -5696,6 +6052,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (res.ok && json.ok) {
           galleryDailyLinks = Array.isArray(json.dailyLinks) ? json.dailyLinks : [];
           galleryEvents = Array.isArray(json.events) ? json.events : [];
+          if (json.socialLinks) {
+            SOCIAL_LINKS = { ...SOCIAL_LINKS, ...json.socialLinks };
+            renderLandingSocialBar();
+          }
         }
       } catch (err) {
         console.error("loadGalleryData error:", err);
@@ -5754,10 +6114,79 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       renderGalleryBody();
     });
 
-    window.mountDrivePlayer = function (wrapperId, previewUrl) {
-      const wrap = document.getElementById(wrapperId);
-      if (!wrap) return;
-      wrap.innerHTML = `<iframe class="bib-player-iframe" src="${previewUrl}" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>`;
+    const videoPlayerOverlayEl = document.getElementById("videoPlayerOverlay");
+    const vpTitleEl = document.getElementById("vpTitle");
+    const vpSubEl = document.getElementById("vpSub");
+    const vpStageEl = document.getElementById("vpStage");
+    const vpOpenDriveEl = document.getElementById("vpOpenDrive");
+    const vpOrderWaEl = document.getElementById("vpOrderWa");
+
+    window.openVideoPlayerModal = function (previewUrl, openUrl, eventName, bibCode, fileName) {
+      const cleanCode = String(fileName || bibCode || "").replace(/\.[a-z0-9]{2,5}$/i, "");
+      vpTitleEl.textContent = `🎬 ${eventName || "Preview Video"} · #${bibCode || ""}`;
+      vpSubEl.textContent = fileName || "";
+      vpOpenDriveEl.href = openUrl || previewUrl;
+      const vpWa = buildWaOrderUrl(cleanCode);
+      if (vpWa) {
+        vpOrderWaEl.href = vpWa;
+        vpOrderWaEl.style.display = "flex";
+      } else {
+        vpOrderWaEl.style.display = "none";
+      }
+
+      vpStageEl.innerHTML = `
+        <div class="video-player-loading">
+          <span>⏳ Memuat preview video Google Drive...</span>
+          <span style="font-size:11px;color:#64748b;">Jika terasa lambat, ketuk "Buka di Drive" di bawah</span>
+        </div>
+        <iframe
+          class="video-player-iframe"
+          src="${escapeHtml(previewUrl)}"
+          allow="autoplay; fullscreen"
+          allowfullscreen
+        ></iframe>
+      `;
+      videoPlayerOverlayEl.classList.remove("hidden");
+    };
+
+    function closeVideoPlayerModal() {
+      videoPlayerOverlayEl.classList.add("hidden");
+      vpStageEl.innerHTML = "";
+    }
+
+    document.getElementById("btnCloseVideoPlayer").addEventListener("click", closeVideoPlayerModal);
+    videoPlayerOverlayEl.addEventListener("click", (e) => {
+      if (e.target === videoPlayerOverlayEl) closeVideoPlayerModal();
+    });
+
+    window.editVgEventGphoto = async function (eventId, eventName, currentUrl) {
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+      const nextUrl = window.prompt(
+        `Masukkan Link Album Google Foto untuk event "${eventName}"\n(Cadangan agar pelari yang BIB-nya tidak terdeteksi tetap bisa cari manual.\nKosongkan lalu OK jika ingin menghapus link):`,
+        currentUrl || ""
+      );
+      if (nextUrl === null) return;
+
+      try {
+        const res = await fetch("/api/app?route=vg-bib-events", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "update_event",
+            token: VG_TOKEN,
+            event_id: Number(eventId),
+            gphoto_url: nextUrl.trim()
+          })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) {
+          throw new Error(json.detail || json.error || "Gagal menyimpan link Google Foto event.");
+        }
+        showToast(nextUrl.trim() ? "✅ Link Google Foto event berhasil dipasang!" : "🗑️ Link Google Foto event dihapus.");
+        await loadGalleryData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
     };
 
     window.runBibSearch = async function () {
@@ -5870,6 +6299,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const gdriveUrl = document.getElementById("inputManualDriveUrl")?.value.trim() || "";
       const bibs = document.getElementById("inputManualBibs")?.value.trim() || "";
       const fileName = document.getElementById("inputManualFileName")?.value.trim() || "";
+      const gphotoUrl = document.getElementById("inputManualEventGphoto")?.value.trim() || "";
 
       if (!eventName || !gdriveUrl || !bibs) {
         showToast("Nama Event, Link Google Drive, dan Nomor BIB wajib diisi.", true);
@@ -5886,6 +6316,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             event_name: eventName,
             event_date: eventDate,
             gdrive_url: gdriveUrl,
+            gphoto_url: gphotoUrl,
             bibs,
             file_name: fileName
           })
@@ -5992,6 +6423,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               📸 Belum ada link album Google Foto Daily yang dibagikan.<br/><br/>
               Begitu videografer membagikan link Google Foto lewat Bot Telegram atau Web, daftar album langsung tampil otomatis di sini!
             </div>
+            ${buildGallerySocialSectionHtml()}
           `;
           return;
         }
@@ -6028,6 +6460,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             Daftar album <b>Google Foto</b> sesi lari harian (Daily) yang dibagikan oleh tim <b>@wans_visual</b>:
           </div>
           ${listHtml}
+          ${buildGallerySocialSectionHtml()}
         `;
         return;
       }
@@ -6049,7 +6482,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               <button class="vg-mini-btn" onclick="toggleVgManualClipForm()">${vgShowManualClipForm ? "✕ Tutup Form" : "➕ Tambah 1 Klip"}</button>
             </div>
             <div style="font-size:10.5px;color:#94a3b8;line-height:1.4;">
-              Untuk sync ratusan video sekaligus dari folder Google Drive, tempel Token di atas ke file <b>gdrive-sync-script.gs</b> (Google Apps Script) lalu klik Run.
+              Untuk sync folder video BIB <b>atau mengubah link WA / IG / FotoYu</b>, edit file <b>gdrive-sync-script.gs</b> di Google Apps Script lalu klik Run.<br/>
+              <span style="color:#cbd5e1;">Aktif saat ini: WA <b>${escapeHtml(SOCIAL_LINKS.wa_number || "-")}</b> · IG <b>${SOCIAL_LINKS.ig_url ? "ON" : "OFF"}</b> · FotoYu <b>${SOCIAL_LINKS.fotoyu_url ? "ON" : "OFF"}</b></span>
             </div>
             ${
               vgShowManualClipForm
@@ -6078,6 +6512,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                       <input class="spot-input" id="inputManualFileName" type="text" placeholder="A1234_B5678.mp4" />
                     </div>
                   </div>
+                  <div class="spot-field">
+                    <label class="spot-label">Link Album Google Foto Event (Opsional)</label>
+                    <input class="spot-input" id="inputManualEventGphoto" type="url" placeholder="https://photos.app.goo.gl/... (cadangan cari manual)" />
+                  </div>
                   <button class="btn-primary-vg" style="width:100%;height:40px;font-size:13px;" onclick="submitVgManualClip()">💾 Simpan Klip BIB</button>
                 `
                 : ""
@@ -6090,13 +6528,23 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                     ${galleryEvents
                       .map((ev) => {
                         const sEvName = escapeHtml(ev.event_name).replace(/'/g, "");
+                        const sGphoto = escapeHtml(ev.gphoto_url || "").replace(/'/g, "");
+                        const hasGphoto = Boolean(ev.gphoto_url);
                         return `
                           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(15,23,42,0.65);border:1px solid var(--border);border-radius:9px;padding:7px 9px;">
                             <div style="min-width:0;flex:1;">
-                              <div style="font-size:12px;font-weight:700;">🏁 ${escapeHtml(ev.event_name)}</div>
+                              <div style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                                <span>🏁 ${escapeHtml(ev.event_name)}</span>
+                                ${hasGphoto ? `<span class="meta-tag met-badge">✅ GFoto</span>` : ""}
+                              </div>
                               <div style="font-size:10px;color:#94a3b8;">${formatIndoDate(ev.event_date)} · ${ev.clip_count} klip · ${ev.bib_count} BIB</div>
                             </div>
-                            <button class="spot-del-btn" title="Hapus event" onclick="deleteVgBibEvent('${ev.id}', '${sEvName}')">🗑️</button>
+                            <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+                              <button class="event-gphoto-btn" title="Pasang / edit link Google Foto event" onclick="editVgEventGphoto('${ev.id}', '${sEvName}', '${sGphoto}')">
+                                ${hasGphoto ? "✏️ GFoto" : "📸 +GFoto"}
+                              </button>
+                              <button class="spot-del-btn" title="Hapus event" onclick="deleteVgBibEvent('${ev.id}', '${sEvName}')">🗑️</button>
+                            </div>
                           </div>
                         `;
                       })
@@ -6109,13 +6557,42 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         `
         : "";
 
+      const selectedEventObj = selectedBibEventId
+        ? galleryEvents.find((ev) => String(ev.id) === String(selectedBibEventId))
+        : null;
+      const eventsWithGphoto = selectedEventObj
+        ? (selectedEventObj.gphoto_url ? [selectedEventObj] : [])
+        : galleryEvents.filter((ev) => Boolean(ev.gphoto_url));
+
+      const buildGphotoFallbackHtml = (headingText) => {
+        if (eventsWithGphoto.length === 0) return "";
+        return `
+          <div class="gphoto-fallback-box">
+            <div style="font-size:11.5px;color:#e0f2fe;line-height:1.4;">
+              <b>📸 ${headingText}</b><br/>
+              <span style="color:#94a3b8;font-size:11px;">Cari manual langsung di album Google Foto event:</span>
+            </div>
+            ${eventsWithGphoto
+              .map(
+                (ev) => `
+                  <a class="gphoto-inline-btn" href="${escapeHtml(ev.gphoto_url)}" target="_blank" rel="noopener">
+                    <span>📸</span>
+                    <span>Google Foto · ${escapeHtml(ev.event_name)} ↗</span>
+                  </a>
+                `
+              )
+              .join("")}
+          </div>
+        `;
+      };
+
       const searchCardHtml = `
         <div class="bib-search-card">
           <div style="font-size:13px;font-weight:800;color:#fef08a;">
             🔍 Cek Preview Video Event Pakai No BIB
           </div>
           <div style="font-size:11.5px;color:#cbd5e1;line-height:1.4;">
-            Ketik nomor BIB kamu (contoh: <b>A1234</b> atau cukup angkanya <b>1234</b>) untuk langsung memutar preview video dari Google Drive.
+            Ketik nomor BIB kamu (contoh: <b>A2003</b> atau angkanya saja <b>2003</b>) lalu ketuk thumbnail untuk putar layar penuh.
           </div>
           <select class="spot-input" id="selectBibEvent" style="padding:9px 10px;font-size:12px;">
             <option value="">🏁 Semua Event (${galleryEvents.length} event tersedia)</option>
@@ -6127,7 +6604,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               id="inputBibSearch"
               type="text"
               value="${escapeHtml(lastBibQuery)}"
-              placeholder="NO BIB (mis. A1234)"
+              placeholder="NO BIB (mis. A2003)"
               autocomplete="off"
             />
             <button class="bib-search-btn" id="btnDoBibSearch" ${bibSearching ? "disabled" : ""} onclick="runBibSearch()">
@@ -6147,10 +6624,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             <div class="empty-state" style="background:var(--card);border:1px solid var(--border);border-radius:14px;">
               Belum ditemukan klip untuk BIB <b>#${escapeHtml(lastBibResults.query)}</b>.<br/><br/>
               <span style="font-size:12px;">
-                • Coba masukkan <b>angkanya saja</b> (mis. <code>1234</code> tanpa huruf depan)<br/>
-                • Atau video kamu masih dalam proses render/upload — pantau update di <b>@wans_visual</b>!
+                • Coba masukkan <b>angkanya saja</b> (mis. <code>2003</code> tanpa huruf depan)<br/>
+                • Kadang BIB tertutup tangan/terlipat saat direkam — kamu bisa cek manual lewat Google Foto di bawah!
               </span>
             </div>
+            ${buildGphotoFallbackHtml("BIB belum ter-index? Cari manual di Google Foto")}
           `;
         } else {
           resultsHtml = `
@@ -6158,15 +6636,15 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               ✅ Ditemukan ${clips.length} klip video untuk BIB #${escapeHtml(lastBibResults.query)}!
             </div>
             ${clips
-              .map((clip, idx) => {
-                const wrapId = `bibPlayerWrap_${idx}_${clip.id}`;
-                const autoMount = idx < 2; // 2 klip pertama langsung tampil player Google Drive instan
-                const playerInner = autoMount
-                  ? `<iframe class="bib-player-iframe" src="${escapeHtml(clip.preview_url)}" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>`
-                  : `<button class="bib-lazy-play-btn" onclick="mountDrivePlayer('${wrapId}', '${escapeHtml(clip.preview_url)}')"><span>▶</span><span>Putar Preview Video</span></button>`;
-
+              .map((clip) => {
+                const thumbUrl = clip.thumbnail_url || `https://drive.google.com/thumbnail?id=${encodeURIComponent(clip.gdrive_file_id)}&sz=w900`;
                 const cleanCode = String(clip.file_name || clip.bib_code).replace(/\.[a-z0-9]{2,5}$/i, "");
                 const waUrl = buildWaOrderUrl(cleanCode);
+                const sPreview = escapeHtml(clip.preview_url).replace(/'/g, "");
+                const sOpen = escapeHtml(clip.open_url).replace(/'/g, "");
+                const sEvName = escapeHtml(clip.event_name).replace(/'/g, "");
+                const sBib = escapeHtml(clip.bib_code).replace(/'/g, "");
+                const sFile = escapeHtml(clip.file_name).replace(/'/g, "");
                 const delClipBtn = isVg
                   ? `<button class="spot-del-btn" title="Hapus klip dari index" onclick="deleteVgBibClip('${clip.event_id}', '${escapeHtml(clip.gdrive_file_id)}')">🗑️</button>`
                   : "";
@@ -6181,22 +6659,35 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                           ${clip.captured_time ? `<span class="meta-tag">🕒 ${escapeHtml(clip.captured_time)}</span>` : ""}
                         </div>
                         <div style="font-size:10.5px;color:#94a3b8;margin-top:3px;word-break:break-all;">
-                          Kode: <b>${escapeHtml(clip.file_name)}</b>${clip.all_bibs && clip.all_bibs.includes(",") ? ` · BIB: ${escapeHtml(clip.all_bibs)}` : ""}
+                          Kode: <b>${escapeHtml(clip.file_name)}</b>
                         </div>
                       </div>
                       ${delClipBtn}
                     </div>
-                    <div class="bib-player-wrap" id="${wrapId}">
-                      ${playerInner}
+                    <div class="bib-thumb-stage" onclick="openVideoPlayerModal('${sPreview}', '${sOpen}', '${sEvName}', '${sBib}', '${sFile}')">
+                      <div class="bib-thumb-frame">
+                        <img
+                          class="bib-thumb-img"
+                          src="${escapeHtml(thumbUrl)}"
+                          alt="Preview ${escapeHtml(clip.bib_code)}"
+                          loading="lazy"
+                          onerror="this.style.display='none'"
+                        />
+                        <div class="bib-thumb-play-overlay">
+                          <div class="bib-play-circle">▶</div>
+                          <div class="bib-play-hint">Ketuk untuk Putar Layar Penuh</div>
+                        </div>
+                      </div>
                     </div>
-                    <div class="bib-video-actions">
+                    <div class="bib-video-actions" style="${waUrl ? "" : "grid-template-columns:1fr;"}">
                       <a class="btn-drive-open" href="${escapeHtml(clip.open_url)}" target="_blank" rel="noopener">↗ Buka di Drive</a>
-                      <a class="btn-wa-order" href="${waUrl}" target="_blank" rel="noopener">💬 Order HD (WA)</a>
+                      ${waUrl ? `<a class="btn-wa-order" href="${waUrl}" target="_blank" rel="noopener">💬 Order HD (WA)</a>` : ""}
                     </div>
                   </div>
                 `;
               })
               .join("")}
+            ${buildGphotoFallbackHtml("Ingin cek klip lain yang BIB-nya belum terbaca?")}
           `;
         }
       } else if (galleryEvents.length === 0 && !galleryLoading) {
@@ -6206,9 +6697,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             Jika kamu bertemu videografer pada sesi lari harian (CFD / latihan rutin), cek tab <b>☀️ Ketemu di Daily</b>!
           </div>
         `;
+      } else {
+        resultsHtml = buildGphotoFallbackHtml("BIB tidak ter-index atau mau lihat semua album event?");
       }
 
-      galleryBodyEl.innerHTML = `${searchCardHtml}${resultsHtml}${vgEventAdminHtml}`;
+      galleryBodyEl.innerHTML = `${searchCardHtml}${resultsHtml}${buildGallerySocialSectionHtml()}${vgEventAdminHtml}`;
 
       // Pasang listener Enter pada input pencarian BIB
       const bibInput = document.getElementById("inputBibSearch");
@@ -6224,6 +6717,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (evSelect) {
         evSelect.addEventListener("change", () => {
           selectedBibEventId = evSelect.value;
+          renderGalleryBody();
         });
       }
     }
@@ -6271,6 +6765,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const connDot = document.getElementById("connDot");
       const connText = document.getElementById("connText");
 
+      renderLandingSocialBar();
       await bootstrapEntryMode();
 
       try {
@@ -6284,6 +6779,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (cfg.botUsername) {
           BOT_USERNAME = String(cfg.botUsername).replace(/^@/, "").trim();
           syncRunnerRegisterButton();
+        }
+        if (cfg.socialLinks) {
+          applySocialLinks(cfg.socialLinks);
+        } else {
+          renderLandingSocialBar();
         }
 
         supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);

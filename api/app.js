@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { cleanupInactiveRunners } from "../lib/cleanup.js";
 import { isValidLatLng, resolveCoordsAndLabel } from "../lib/gmaps.js";
 import { parseActivityFile } from "../lib/activity-parser.js";
+import { getSocialLinks, saveSocialLinks } from "../lib/social-settings.js";
 import {
   extractGdriveId,
   normalizeBibCode,
@@ -25,6 +26,18 @@ function escapeHtml(str) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
+}
+
+function normalizeUrlKey(rawUrl) {
+  const s = String(rawUrl || "").trim();
+  if (!s) return "";
+  try {
+    const u = new URL(s);
+    const cleanPath = u.pathname.replace(/\/+$/, "");
+    return `${u.hostname.toLowerCase()}${cleanPath}${u.search}`;
+  } catch {
+    return s.toLowerCase().replace(/\/+$/, "");
+  }
 }
 
 function parseJsonBody(req) {
@@ -236,12 +249,17 @@ export default async function handler(req, res) {
           error: "Environment variables SUPABASE_URL atau SUPABASE_PUBLISHABLE_KEY belum diatur di Vercel."
         });
       }
-      const botUsername = await getBotUsername();
+      const supabaseOpt = getSupabaseAdmin();
+      const [botUsername, socialLinks] = await Promise.all([
+        getBotUsername(),
+        getSocialLinks(supabaseOpt)
+      ]);
       return res.status(200).json({
         supabaseUrl,
         supabaseKey,
         botUsername: botUsername || null,
-        version: "11.0"
+        socialLinks,
+        version: "11.2"
       });
     }
 
@@ -429,11 +447,11 @@ export default async function handler(req, res) {
           .select("id, run_date, videographer_id, url, note, created_at")
           .order("run_date", { ascending: false })
           .order("id", { ascending: false })
-          .limit(40),
+          .limit(100),
         supabase.from("videographers").select("telegram_id, name"),
         supabase
           .from("bib_events")
-          .select("id, event_name, event_date, gdrive_folder_url, note, is_active, created_at")
+          .select("*")
           .eq("is_active", true)
           .order("event_date", { ascending: false })
           .order("id", { ascending: false })
@@ -449,10 +467,27 @@ export default async function handler(req, res) {
         vgNameMap.set(String(vg.telegram_id), vg.name || "Videografer");
       }
 
-      const dailyLinks = (!lErr && Array.isArray(links) ? links : []).map((row) => ({
-        ...row,
-        vg_name: vgNameMap.get(String(row.videographer_id)) || "@wans_visual"
-      }));
+      // Deduplikasi link Google Foto yang sama agar tidak muncul berulang di daftar Daily
+      const seenLinkMap = new Map();
+      const dailyLinks = [];
+      for (const row of !lErr && Array.isArray(links) ? links : []) {
+        const key = normalizeUrlKey(row.url);
+        if (!key) continue;
+        if (seenLinkMap.has(key)) {
+          // Jika baris duplikat sebelumnya tidak punya catatan tapi baris lama punya, wariskan catatannya
+          const existingEntry = seenLinkMap.get(key);
+          if (!existingEntry.note && row.note) {
+            existingEntry.note = row.note;
+          }
+          continue;
+        }
+        const entry = {
+          ...row,
+          vg_name: vgNameMap.get(String(row.videographer_id)) || "@wans_visual"
+        };
+        seenLinkMap.set(key, entry);
+        dailyLinks.push(entry);
+      }
 
       // Hitung jumlah klip unik & BIB unik per event
       const clipSets = new Map();
@@ -474,10 +509,12 @@ export default async function handler(req, res) {
         };
       });
 
+      const socialLinks = await getSocialLinks(supabase);
       return res.status(200).json({
         ok: true,
         dailyLinks,
-        events: eventList
+        events: eventList,
+        socialLinks
       });
     }
 
@@ -537,13 +574,13 @@ export default async function handler(req, res) {
         return Boolean(digitsNoZero && rNoZero === digitsNoZero);
       });
 
-      // Ambil metadata nama & tanggal event
+      // Ambil metadata nama, tanggal & link Google Foto event
       const evIds = Array.from(new Set(filteredRows.map((r) => r.event_id).filter(Boolean)));
       const eventMap = new Map();
       if (evIds.length > 0) {
         const { data: evRows } = await supabase
           .from("bib_events")
-          .select("id, event_name, event_date, gdrive_folder_url")
+          .select("*")
           .in("id", evIds);
         for (const ev of evRows || []) {
           eventMap.set(String(ev.id), ev);
@@ -559,18 +596,21 @@ export default async function handler(req, res) {
         seenClips.add(clipKey);
 
         const ev = eventMap.get(String(r.event_id));
+        const encId = encodeURIComponent(r.gdrive_file_id);
         results.push({
           id: r.id,
           event_id: r.event_id,
           event_name: ev?.event_name || "Event Lari",
           event_date: ev?.event_date || "",
+          event_gphoto_url: ev?.gphoto_url || "",
           bib_code: r.bib_code,
           all_bibs: r.all_bibs || r.bib_code,
           file_name: r.file_name,
           gdrive_file_id: r.gdrive_file_id,
           captured_time: r.captured_time || "",
-          preview_url: `https://drive.google.com/file/d/${encodeURIComponent(r.gdrive_file_id)}/preview`,
-          open_url: `https://drive.google.com/file/d/${encodeURIComponent(r.gdrive_file_id)}/view`
+          thumbnail_url: `https://drive.google.com/thumbnail?id=${encId}&sz=w900`,
+          preview_url: `https://drive.google.com/file/d/${encId}/preview`,
+          open_url: `https://drive.google.com/file/d/${encId}/view`
         });
       }
 
@@ -925,6 +965,25 @@ export default async function handler(req, res) {
       if (action === "delete") {
         const linkId = Number(body?.link_id);
         if (!linkId || !Number.isFinite(linkId)) return res.status(400).json({ error: "ID link tidak valid." });
+        const { data: targetRow } = await supabase
+          .from("preview_links")
+          .select("id, url")
+          .eq("id", linkId)
+          .maybeSingle();
+
+        // Hapus sekaligus baris duplikat lama yang punya URL sama persis agar langsung bersih
+        if (targetRow?.url) {
+          const targetKey = normalizeUrlKey(targetRow.url);
+          const { data: allRows } = await supabase.from("preview_links").select("id, url").limit(200);
+          const dupIds = (allRows || [])
+            .filter((r) => normalizeUrlKey(r.url) === targetKey)
+            .map((r) => r.id);
+          if (dupIds.length > 0) {
+            await supabase.from("preview_links").delete().in("id", dupIds);
+            return res.status(200).json({ ok: true, deleted_id: linkId, deleted_count: dupIds.length });
+          }
+        }
+
         const { error: delErr } = await supabase.from("preview_links").delete().eq("id", linkId);
         if (delErr) return res.status(500).json({ error: "Gagal menghapus link Google Foto.", detail: delErr.message });
         return res.status(200).json({ ok: true, deleted_id: linkId });
@@ -938,6 +997,31 @@ export default async function handler(req, res) {
 
       if (!/^https?:\/\/\S+/i.test(url)) {
         return res.status(400).json({ error: "URL Google Foto tidak valid (harus diawali https://)." });
+      }
+
+      // Cek apakah link Google Foto yang sama sudah ada -> update agar tidak dobel
+      const targetKey = normalizeUrlKey(url);
+      const { data: recentLinks } = await supabase
+        .from("preview_links")
+        .select("id, url, note")
+        .order("id", { ascending: false })
+        .limit(100);
+      const existingDup = (recentLinks || []).find((r) => normalizeUrlKey(r.url) === targetKey);
+
+      if (existingDup) {
+        const { data: updated, error: updErr } = await supabase
+          .from("preview_links")
+          .update({
+            run_date: runDate,
+            videographer_id: vgId,
+            url,
+            note: note || existingDup.note || ""
+          })
+          .eq("id", existingDup.id)
+          .select()
+          .maybeSingle();
+        if (updErr) return res.status(500).json({ error: "Gagal memperbarui link Google Foto.", detail: updErr.message });
+        return res.status(200).json({ ok: true, link: updated, updated_existing: true });
       }
 
       const { data: inserted, error: insErr } = await supabase
@@ -981,6 +1065,43 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, deleted_gdrive_id: gdriveId });
       }
 
+      if (action === "update_event") {
+        const eventId = Number(body?.event_id);
+        if (!eventId || !Number.isFinite(eventId)) {
+          return res.status(400).json({ error: "ID event tidak valid." });
+        }
+        const gphotoUrl = String(body?.gphoto_url || "").trim().slice(0, 300);
+        if (gphotoUrl && !/^https?:\/\/\S+/i.test(gphotoUrl)) {
+          return res.status(400).json({ error: "Link Google Foto harus diawali https:// (atau kosongkan untuk menghapus)." });
+        }
+
+        const patch = {
+          gphoto_url: gphotoUrl,
+          updated_at: new Date().toISOString()
+        };
+        if (typeof body?.event_name === "string" && body.event_name.trim()) {
+          patch.event_name = body.event_name.trim().slice(0, 80);
+        }
+        if (/^\d{4}-\d{2}-\d{2}$/.test(String(body?.event_date || ""))) {
+          patch.event_date = String(body.event_date);
+        }
+
+        const { data: updatedEv, error: updErr } = await supabase
+          .from("bib_events")
+          .update(patch)
+          .eq("id", eventId)
+          .select()
+          .maybeSingle();
+
+        if (updErr) {
+          return res.status(500).json({
+            error: "Gagal menyimpan link Google Foto event. Pastikan SQL update v11.1 sudah dijalankan di Supabase.",
+            detail: updErr.message
+          });
+        }
+        return res.status(200).json({ ok: true, event: updatedEv });
+      }
+
       // Manual add 1 Google Drive clip from Website Videografer
       const eventName = String(body?.event_name || "").trim().slice(0, 80);
       const eventDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.event_date || ""))
@@ -1010,17 +1131,31 @@ export default async function handler(req, res) {
         .limit(1)
         .maybeSingle();
 
+      const gphotoUrlManual = String(body?.gphoto_url || "").trim().slice(0, 300);
       if (existingEv) {
         eventRow = existingEv;
+        if (gphotoUrlManual && /^https?:\/\/\S+/i.test(gphotoUrlManual)) {
+          const { data: updEv } = await supabase
+            .from("bib_events")
+            .update({ gphoto_url: gphotoUrlManual, updated_at: new Date().toISOString() })
+            .eq("id", existingEv.id)
+            .select()
+            .maybeSingle();
+          if (updEv) eventRow = updEv;
+        }
       } else {
+        const insertEvObj = {
+          telegram_id: vgId,
+          event_name: eventName,
+          event_date: eventDate,
+          is_active: true
+        };
+        if (gphotoUrlManual && /^https?:\/\/\S+/i.test(gphotoUrlManual)) {
+          insertEvObj.gphoto_url = gphotoUrlManual;
+        }
         const { data: createdEv, error: evErr } = await supabase
           .from("bib_events")
-          .insert({
-            telegram_id: vgId,
-            event_name: eventName,
-            event_date: eventDate,
-            is_active: true
-          })
+          .insert(insertEvObj)
           .select()
           .maybeSingle();
         if (evErr) return res.status(500).json({ error: "Gagal membuat event.", detail: evErr.message });
@@ -1068,6 +1203,8 @@ export default async function handler(req, res) {
         ? `https://drive.google.com/drive/folders/${folderId}`
         : String(body?.gdrive_folder_url || "").trim().slice(0, 240);
       const note = String(body?.note || "").trim().slice(0, 200);
+      const gphotoUrlSync = String(body?.gphoto_url || "").trim().slice(0, 300);
+      const validGphotoSync = /^https?:\/\/\S+/i.test(gphotoUrlSync) ? gphotoUrlSync : "";
       const replaceExisting = Boolean(body?.replace_existing);
       const files = Array.isArray(body?.files) ? body.files : [];
 
@@ -1099,34 +1236,38 @@ export default async function handler(req, res) {
 
       const nowIso = new Date().toISOString();
       if (eventRow) {
+        const updPayload = {
+          event_name: eventName,
+          event_date: eventDate,
+          gdrive_folder_id: folderId || eventRow.gdrive_folder_id,
+          gdrive_folder_url: folderUrl || eventRow.gdrive_folder_url,
+          note: note || eventRow.note,
+          is_active: true,
+          updated_at: nowIso
+        };
+        if (validGphotoSync) updPayload.gphoto_url = validGphotoSync;
         const { data: updEv } = await supabase
           .from("bib_events")
-          .update({
-            event_name: eventName,
-            event_date: eventDate,
-            gdrive_folder_id: folderId || eventRow.gdrive_folder_id,
-            gdrive_folder_url: folderUrl || eventRow.gdrive_folder_url,
-            note: note || eventRow.note,
-            is_active: true,
-            updated_at: nowIso
-          })
+          .update(updPayload)
           .eq("id", eventRow.id)
           .select()
           .maybeSingle();
         if (updEv) eventRow = updEv;
       } else {
+        const insPayload = {
+          telegram_id: vgId,
+          event_name: eventName,
+          event_date: eventDate,
+          gdrive_folder_id: folderId,
+          gdrive_folder_url: folderUrl,
+          note,
+          is_active: true,
+          updated_at: nowIso
+        };
+        if (validGphotoSync) insPayload.gphoto_url = validGphotoSync;
         const { data: newEv, error: evErr } = await supabase
           .from("bib_events")
-          .insert({
-            telegram_id: vgId,
-            event_name: eventName,
-            event_date: eventDate,
-            gdrive_folder_id: folderId,
-            gdrive_folder_url: folderUrl,
-            note,
-            is_active: true,
-            updated_at: nowIso
-          })
+          .insert(insPayload)
           .select()
           .maybeSingle();
         if (evErr) return res.status(500).json({ error: "Gagal membuat event BIB.", detail: evErr.message });
@@ -1189,13 +1330,35 @@ export default async function handler(req, res) {
         }
       }
 
+      let socialSynced = false;
+      if (body?.social_links && typeof body.social_links === "object") {
+        try {
+          await saveSocialLinks(supabase, body.social_links);
+          socialSynced = true;
+        } catch (sErr) {
+          console.error("Optional social sync inside vg-bib-sync skipped:", sErr?.message);
+        }
+      }
+
       return res.status(200).json({
         ok: true,
         event_id: eventRow.id,
         event_name: eventRow.event_name,
         synced_files: syncedFileCount,
         indexed_bib_rows: upsertRows.length,
-        skipped_no_bib: skippedFiles
+        skipped_no_bib: skippedFiles,
+        social_synced: socialSynced
+      });
+    }
+
+    // 16. VG SOCIAL & CP LINKS SYNC (Dari Google Apps Script -> Website & Bot Telegram)
+    if (route === "vg-social-sync") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+      const rawSocial = body?.social_links && typeof body.social_links === "object" ? body.social_links : body;
+      const savedSocial = await saveSocialLinks(supabase, rawSocial);
+      return res.status(200).json({
+        ok: true,
+        social_links: savedSocial
       });
     }
 

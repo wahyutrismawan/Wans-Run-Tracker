@@ -4,6 +4,7 @@ import { cleanupInactiveRunners } from "../lib/cleanup.js";
 import { snapPointToRoadOrSidewalk, alignSegmentToRoad } from "../lib/road-snap.js";
 import { sendOverlayPngToTelegram, formatMovingTime, calcActiveElapsedSec, formatSecondsHMS, generateRunOverlayPng, formatOverlayPace } from "../lib/overlay-gen.js";
 import { parseActivityFile } from "../lib/activity-parser.js";
+import { getSocialLinks, buildTelegramSocialRows } from "../lib/social-settings.js";
 
 function haversineMeters(lat1, lon1, lat2, lon2) {
   const R = 6371000;
@@ -1351,7 +1352,7 @@ async function sendVideographerInfoToUser(supabase, chatId, telegramId, currentR
   await sendRunnerWelcome(supabase, chatId, telegramId, baseUrl);
 }
 
-async function deliverPreviewLinkToRunner(chatId, linkRow) {
+async function deliverPreviewLinkToRunner(chatId, linkRow, socialLinks = null) {
   const lines = [
     "<b>📸 Preview Foto & Video Sudah Siap!</b>",
     "",
@@ -1359,10 +1360,11 @@ async function deliverPreviewLinkToRunner(chatId, linkRow) {
     "Terima kasih sudah berlari dan bertemu tim <b>@wans_visual</b> hari ini! Silakan buka preview lewat tombol Google Foto di bawah:"
   ];
 
+  const socialRows = buildTelegramSocialRows(socialLinks || {});
   const resp = await sendMessage(chatId, lines.join("\n"), {
     inline_keyboard: [
       [{ text: "📸 Buka Preview Google Foto", url: linkRow.url }],
-      [{ text: "📷 Instagram @wans_visual", url: "https://instagram.com/wans_visual" }]
+      ...socialRows
     ]
   });
 
@@ -1512,7 +1514,10 @@ async function handleStopRunnerTracking(supabase, telegramId, chatId, callbackQu
     { text: "✅ Ya, Ketemu Videografer", callback_data: "confirm_met_yes" },
     { text: "❌ Tidak", callback_data: "confirm_met_no" }
   ]);
-  finishKeyboard.push([{ text: "📷 Instagram @wans_visual", url: "https://instagram.com/wans_visual" }]);
+  const socialLinks = await getSocialLinks(supabase);
+  for (const row of buildTelegramSocialRows(socialLinks)) {
+    finishKeyboard.push(row);
+  }
 
   await sendMessage(chatId, thankYouLines.join("\n"), {
     inline_keyboard: finishKeyboard
@@ -1761,7 +1766,7 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     return res.status(200).json({
       status: "OK",
-      message: "Webhook Telegram Wans Run Tracker v11.0 aktif."
+      message: "Webhook Telegram Wans Run Tracker v11.2 aktif."
     });
   }
 
@@ -1843,8 +1848,9 @@ export default async function handler(req, res) {
           .limit(1)
           .maybeSingle();
 
+        const socialLinks = await getSocialLinks(supabase);
         if (latestLink && logRow.last_link_sent_id !== latestLink.id) {
-          const sent = await deliverPreviewLinkToRunner(chatId, latestLink);
+          const sent = await deliverPreviewLinkToRunner(chatId, latestLink, socialLinks);
           if (sent) {
             await supabase
               .from("daily_logs")
@@ -1863,7 +1869,7 @@ export default async function handler(req, res) {
             ].join("\n"),
             {
               inline_keyboard: [
-                [{ text: "📷 Instagram @wans_visual", url: "https://instagram.com/wans_visual" }],
+                ...buildTelegramSocialRows(socialLinks),
                 [{ text: "🏠 Menu Utama", callback_data: "menu_runner" }]
               ]
             }
@@ -1884,12 +1890,13 @@ export default async function handler(req, res) {
           .eq("telegram_id", telegramId);
 
         await answerCallback(cb.id, "Terima kasih konfirmasinya!");
+        const socialLinksNo = await getSocialLinks(supabase);
         await sendMessage(
           chatId,
-          "🙏 Terima kasih sudah mengonfirmasi! Tetap semangat berlari dan pantau informasi jadwal serta hasil dokumentasi di Instagram <b>@wans_visual</b>.",
+          "🙏 Terima kasih sudah mengonfirmasi! Tetap semangat berlari dan pantau informasi jadwal serta hasil dokumentasi dari tim <b>@wans_visual</b>.",
           {
             inline_keyboard: [
-              [{ text: "📷 Instagram @wans_visual", url: "https://instagram.com/wans_visual" }],
+              ...buildTelegramSocialRows(socialLinksNo),
               [{ text: "🏠 Menu Utama", callback_data: "menu_runner" }]
             ]
           }
@@ -3183,16 +3190,46 @@ export default async function handler(req, res) {
           }
 
           const todayWib = getWibDateStr();
-          const { data: savedLink, error: linkErr } = await supabase
+          const normKey = parsedLink.url.trim().toLowerCase().replace(/\/+$/, "");
+          const { data: existingLinks } = await supabase
             .from("preview_links")
-            .insert({
-              run_date: todayWib,
-              videographer_id: telegramId,
-              url: parsedLink.url,
-              note: parsedLink.note
-            })
-            .select()
-            .maybeSingle();
+            .select("*")
+            .order("id", { ascending: false })
+            .limit(80);
+          const dupRow = (existingLinks || []).find(
+            (r) => String(r.url || "").trim().toLowerCase().replace(/\/+$/, "") === normKey
+          );
+
+          let savedLink = null;
+          let linkErr = null;
+          if (dupRow) {
+            const resUpd = await supabase
+              .from("preview_links")
+              .update({
+                run_date: todayWib,
+                videographer_id: telegramId,
+                url: parsedLink.url,
+                note: parsedLink.note || dupRow.note || ""
+              })
+              .eq("id", dupRow.id)
+              .select()
+              .maybeSingle();
+            savedLink = resUpd.data;
+            linkErr = resUpd.error;
+          } else {
+            const resIns = await supabase
+              .from("preview_links")
+              .insert({
+                run_date: todayWib,
+                videographer_id: telegramId,
+                url: parsedLink.url,
+                note: parsedLink.note
+              })
+              .select()
+              .maybeSingle();
+            savedLink = resIns.data;
+            linkErr = resIns.error;
+          }
 
           if (linkErr) {
             await notifyDbError(chatId, "menyimpan link preview Google Foto", linkErr);
@@ -3209,10 +3246,11 @@ export default async function handler(req, res) {
             (l) => l.runner_met_choice === "yes" || (l.runner_met_choice == null && l.vg_marked_met)
           );
 
+          const socialLinksBcast = await getSocialLinks(supabase);
           let successCount = 0;
           for (const rec of recipients) {
             const targetChat = rec.chat_id || rec.telegram_id;
-            const sent = await deliverPreviewLinkToRunner(targetChat, savedLink);
+            const sent = await deliverPreviewLinkToRunner(targetChat, savedLink, socialLinksBcast);
             if (sent) {
               successCount += 1;
               await supabase

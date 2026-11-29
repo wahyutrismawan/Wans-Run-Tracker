@@ -78,6 +78,10 @@
     {
       "source": "/api/vg-bib-sync",
       "destination": "/api/app?route=vg-bib-sync"
+    },
+    {
+      "source": "/api/vg-social-sync",
+      "destination": "/api/app?route=vg-social-sync"
     }
   ]
 }
