@@ -2723,7 +2723,7 @@
         </div>
         <div class="social-links-bar" id="landingSocialBar"></div>
         <div class="gate-foot-note">
-          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v12.1</span>
+          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v12.3</span>
         </div>
       </div>
 
@@ -3445,7 +3445,7 @@
       maxPitch: 68,
       attributionControl: false,
       dragRotate: true,
-      touchPitch: true
+      touchPitch: false
     });
 
     if (map.touchZoomRotate) {
@@ -3683,14 +3683,18 @@
     let povFollowMode = false;
     let povBearingOffset = 0; // Offset rotasi geser manual oleh pengguna di Mode POV
     let povUserPitch = 62;    // Sudut kemiringan (pitch) yang bisa digeser manual di Mode POV
+    let povUserPanned = false; // True bila user menggeser peta dengan 2 jari di Mode POV (untuk mengintip rute/VG)
     let lastPovBaseHeading = 0;
     let isPovProgrammatic = false;
     let povOrbitActive = false;
+    let povTwoFingerActive = false;
 
     let deviceCompassMode = false;
     let compassSensorReceived = false;
+    let compassHasAbsolute = false;
     let compassCheckTimer = null;
     let compassRafId = null;
+    let compassSampleWindow = [];
     let compassSinEma = null;
     let compassCosEma = null;
     let compassAnchorBearing = null;
@@ -3700,6 +3704,9 @@
     let compassPendingTurnMs = 0;
     let compassLastSignificantMs = 0;
     let compassLastFrameMs = 0;
+    let compassGyroAvailable = false;
+    let compassGyroSpeedEma = 0;
+    let compassLastGyroMoveMs = 0;
 
     function wrapAngle180(deg) {
       return ((((Number(deg) || 0) + 180) % 360) + 360) % 360 - 180;
@@ -3713,6 +3720,43 @@
       const norm = normAngle360(deg);
       const dirs = ["U", "TL", "T", "TG", "S", "BD", "B", "BL"];
       return dirs[Math.round(norm / 45) % 8];
+    }
+
+    // Hitung heading kompas terkompensasi kemiringan (W3C Rotation Matrix) agar stabil meski HP dipegang tegak
+    function computeTiltCompensatedHeading(alphaDeg, betaDeg, gammaDeg, screenAngle = 0) {
+      const a = (alphaDeg * Math.PI) / 180;
+      const b = ((Number.isFinite(betaDeg) ? betaDeg : 0) * Math.PI) / 180;
+      const g = ((Number.isFinite(gammaDeg) ? gammaDeg : 0) * Math.PI) / 180;
+
+      const cA = Math.cos(a), sA = Math.sin(a);
+      const cB = Math.cos(b), sB = Math.sin(b);
+      const cG = Math.cos(g), sG = Math.sin(g);
+
+      // Proyeksi sumbu atas HP (+Y_dev) dan kamera belakang (-Z_dev) ke bidang horizontal Bumi (X=Timur, Y=Utara)
+      const yE = -sA * cB;
+      const yN = cA * cB;
+      const nzE = -(cA * sG + sA * sB * cG);
+      const nzN = -(sA * sG - cA * sB * cG);
+
+      const absB = Math.abs(Number.isFinite(betaDeg) ? betaDeg : 0);
+      const wZ = Math.max(0, Math.min(1, (absB - 25) / 40));
+      const signB = (betaDeg || 0) >= 0 ? 1 : -1;
+
+      const vx = (1 - wZ) * yE + wZ * signB * nzE;
+      const vy = (1 - wZ) * yN + wZ * signB * nzN;
+      if (Math.hypot(vx, vy) < 1e-4) {
+        return normAngle360(360 - alphaDeg + screenAngle);
+      }
+      return normAngle360((Math.atan2(vx, vy) * 180) / Math.PI + screenAngle);
+    }
+
+    function circularMedianHeading(samples) {
+      if (!samples || samples.length === 0) return 0;
+      if (samples.length === 1) return samples[0];
+      const ref = samples[samples.length - 1];
+      const rel = samples.map((s) => wrapAngle180(s - ref)).sort((a, b) => a - b);
+      const mid = rel[Math.floor(rel.length / 2)];
+      return normAngle360(ref + mid);
     }
 
     function syncAllMarkerHeadingArrows() {
@@ -3749,6 +3793,10 @@
       if (btnPovFollowEl) {
         btnPovFollowEl.classList.toggle("pov-active", povFollowMode);
       }
+      const resetBtn = document.getElementById("btnPovResetAngle");
+      if (resetBtn) {
+        resetBtn.textContent = povUserPanned ? "↺ Fokus" : "↺ Lurus";
+      }
       if (povBannerEl && povBannerTextEl) {
         if (povFollowMode && followingId) {
           const r = runnersMap.get(String(followingId));
@@ -3766,6 +3814,8 @@
       if (!deviceCompassMode) return;
       deviceCompassMode = false;
       compassSensorReceived = false;
+      compassHasAbsolute = false;
+      compassSampleWindow = [];
       compassSinEma = null;
       compassCosEma = null;
       compassAnchorBearing = null;
@@ -3774,6 +3824,9 @@
       compassActivelyTurning = false;
       compassPendingTurnMs = 0;
       compassLastSignificantMs = 0;
+      compassGyroAvailable = false;
+      compassGyroSpeedEma = 0;
+      compassLastGyroMoveMs = 0;
       clearTimeout(compassCheckTimer);
       if (compassRafId !== null) {
         cancelAnimationFrame(compassRafId);
@@ -3781,8 +3834,27 @@
       }
       window.removeEventListener("deviceorientationabsolute", onDeviceOrientationHeading, true);
       window.removeEventListener("deviceorientation", onDeviceOrientationHeading, true);
+      window.removeEventListener("devicemotion", onDeviceMotionCompass, true);
       syncCompassAndTiltUI();
       if (!silent) showToast("🧭 Mode Kompas HP dimatikan");
+    }
+
+    // Sensor giroskop untuk memastikan HP benar-benar diputar (bukan diam kena gangguan magnet)
+    function onDeviceMotionCompass(ev) {
+      if (!deviceCompassMode) return;
+      const rr = ev?.rotationRate;
+      if (!rr) return;
+      const a = Number(rr.alpha);
+      const b = Number(rr.beta);
+      const g = Number(rr.gamma);
+      if (!Number.isFinite(a) && !Number.isFinite(b) && !Number.isFinite(g)) return;
+
+      compassGyroAvailable = true;
+      const mag = Math.hypot(Number.isFinite(a) ? a : 0, Number.isFinite(b) ? b : 0, Number.isFinite(g) ? g : 0);
+      compassGyroSpeedEma = compassGyroSpeedEma * 0.72 + mag * 0.28;
+      if (compassGyroSpeedEma >= 11) {
+        compassLastGyroMoveMs = performance.now();
+      }
     }
 
     // Loop animasi 60fps super halus untuk rotasi kompas (exponential damping)
@@ -3799,9 +3871,9 @@
           compassRenderedBearing = normAngle360(map.getBearing());
         }
         const diff = wrapAngle180(compassTargetBearing - compassRenderedBearing);
-        if (Math.abs(diff) > 0.08) {
-          // Exponential smoothing: responsif saat diputar, berhenti mulus tanpa patah-patah
-          const factor = 1 - Math.exp(-dt * 6.8);
+        if (Math.abs(diff) > 0.12) {
+          // Damping lembut: mulus saat berputar & berhenti tanpa efek patah-patah
+          const factor = 1 - Math.exp(-dt * 5.2);
           compassRenderedBearing = normAngle360(compassRenderedBearing + diff * factor);
           map.setBearing(compassRenderedBearing);
         }
@@ -3813,44 +3885,69 @@
     function onDeviceOrientationHeading(ev) {
       if (!deviceCompassMode) return;
 
+      const isIosCompass = typeof ev.webkitCompassHeading === "number" && Number.isFinite(ev.webkitCompassHeading);
+      const isAbsoluteEv = ev.type === "deviceorientationabsolute" || ev.absolute === true || isIosCompass;
+
+      // PENTING (Fix Bug Android Chrome):
+      // Android mengirim deviceorientationabsolute (Utara magnetik) & deviceorientation (relatif melenceng) bersamaan!
+      // Begitu sumber absolut diterima, ABAIKAN total event non-absolut agar kompas tidak bolak-balik sendiri!
+      if (isAbsoluteEv) {
+        compassHasAbsolute = true;
+      } else if (compassHasAbsolute) {
+        return;
+      }
+
       let rawHeading = null;
-      if (typeof ev.webkitCompassHeading === "number" && Number.isFinite(ev.webkitCompassHeading)) {
-        rawHeading = ev.webkitCompassHeading;
+      if (isIosCompass) {
+        rawHeading = normAngle360(ev.webkitCompassHeading);
       } else if (typeof ev.alpha === "number" && Number.isFinite(ev.alpha)) {
         const screenAngle = Number(window.screen?.orientation?.angle ?? window.orientation ?? 0) || 0;
-        rawHeading = normAngle360(360 - ev.alpha + screenAngle);
+        rawHeading = computeTiltCompensatedHeading(ev.alpha, ev.beta, ev.gamma, screenAngle);
       }
       if (rawHeading === null) return;
 
       compassSensorReceived = true;
-      const rad = (rawHeading * Math.PI) / 180;
+
+      // 1. Filter Median 5 sampel -> buang lonjakan 1-frame noise magnetometer secara instan
+      compassSampleWindow.push(rawHeading);
+      if (compassSampleWindow.length > 5) compassSampleWindow.shift();
+      const medianDeg = circularMedianHeading(compassSampleWindow);
+
+      const rad = (medianDeg * Math.PI) / 180;
       const sinV = Math.sin(rad);
       const cosV = Math.cos(rad);
 
-      // 1. Filter low-pass vektor melingkar (redam noise magnetometer)
+      const now = performance.now();
+
+      // Inisialisasi posisi awal
       if (compassSinEma === null || compassCosEma === null) {
         compassSinEma = sinV;
         compassCosEma = cosV;
-        const initDeg = normAngle360(rawHeading);
-        compassAnchorBearing = initDeg;
-        compassTargetBearing = initDeg;
+        compassAnchorBearing = medianDeg;
+        compassTargetBearing = medianDeg;
         compassRenderedBearing = normAngle360(map.getBearing());
-        compassLastSignificantMs = performance.now();
+        compassLastSignificantMs = now;
         return;
       }
 
-      const alpha = compassActivelyTurning ? 0.2 : 0.12;
+      // 2. Filter low-pass vektor melingkar
+      const alpha = compassActivelyTurning ? 0.16 : 0.08;
       compassSinEma = compassSinEma * (1 - alpha) + sinV * alpha;
       compassCosEma = compassCosEma * (1 - alpha) + cosV * alpha;
       const filteredDeg = normAngle360((Math.atan2(compassSinEma, compassCosEma) * 180) / Math.PI);
 
-      const now = performance.now();
+      // Status gerak fisik dari giroskop (bila perangkat mendukung)
+      const isGyroPhysicallyStill = compassGyroAvailable && now - compassLastGyroMoveMs > 350 && compassGyroSpeedEma < 9;
 
-      // 2. Deadzone & Delay anti-getar saat perangkat diam (240ms delay + ambang 5.5° saat diam)
+      // 3. Kunci diam ketat saat HP cenderung diam (anti-getar & anti-geser sendiri!)
       if (!compassActivelyTurning) {
         const driftFromAnchor = Math.abs(wrapAngle180(filteredDeg - compassAnchorBearing));
-        if (driftFromAnchor < 5.5) {
-          // Diam stabil -> reset timer tunda agar orientasi sama sekali tidak bergetar
+        // Jika giroskop mendeteksi HP benar-benar diam -> butuh perubahan besar (>14° & >550ms) agar tidak pernah goyang
+        // Jika HP benar-benar digerakkan -> ambang 8° & delay 320ms
+        const unlockThresholdDeg = isGyroPhysicallyStill ? 14.0 : 8.0;
+        const unlockDelayMs = isGyroPhysicallyStill ? 550 : 320;
+
+        if (driftFromAnchor < unlockThresholdDeg) {
           compassPendingTurnMs = 0;
           return;
         }
@@ -3858,8 +3955,7 @@
           compassPendingTurnMs = now;
           return;
         }
-        if (now - compassPendingTurnMs < 240) {
-          // Tahan sebentar (delay 240ms) untuk memastikan benar-benar diputar, bukan getaran tangan
+        if (now - compassPendingTurnMs < unlockDelayMs) {
           return;
         }
         compassActivelyTurning = true;
@@ -3869,12 +3965,12 @@
         return;
       }
 
-      // 3. Saat aktif berputar: ikuti mulus, lalu kunci diam kembali jika stabil > 400ms
+      // 4. Saat aktif berputar: ikuti mulus lalu langsung kunci diam saat berhenti berputar
       const deltaFromTarget = Math.abs(wrapAngle180(filteredDeg - compassTargetBearing));
-      if (deltaFromTarget >= 1.5) {
+      if (!isGyroPhysicallyStill && deltaFromTarget >= 2.2) {
         compassTargetBearing = filteredDeg;
         compassLastSignificantMs = now;
-      } else if (now - compassLastSignificantMs >= 400) {
+      } else if (now - compassLastSignificantMs >= 320 || isGyroPhysicallyStill) {
         compassActivelyTurning = false;
         compassAnchorBearing = compassTargetBearing;
         compassPendingTurnMs = 0;
@@ -3901,6 +3997,8 @@
 
       deviceCompassMode = true;
       compassSensorReceived = false;
+      compassHasAbsolute = false;
+      compassSampleWindow = [];
       compassSinEma = null;
       compassCosEma = null;
       compassAnchorBearing = null;
@@ -3909,9 +4007,23 @@
       compassActivelyTurning = false;
       compassPendingTurnMs = 0;
       compassLastFrameMs = 0;
+      compassGyroAvailable = false;
+      compassGyroSpeedEma = 0;
+      compassLastGyroMoveMs = 0;
 
-      window.addEventListener("deviceorientationabsolute", onDeviceOrientationHeading, true);
-      window.addEventListener("deviceorientation", onDeviceOrientationHeading, true);
+      // Pada Android Chrome, prioritaskan deviceorientationabsolute saja jika didukung
+      if ("ondeviceorientationabsolute" in window) {
+        window.addEventListener("deviceorientationabsolute", onDeviceOrientationHeading, true);
+        // Fallback hanya jika absolute tidak mengirim apapun dalam 600ms
+        setTimeout(() => {
+          if (deviceCompassMode && !compassHasAbsolute && !compassSensorReceived) {
+            window.addEventListener("deviceorientation", onDeviceOrientationHeading, true);
+          }
+        }, 600);
+      } else {
+        window.addEventListener("deviceorientation", onDeviceOrientationHeading, true);
+      }
+      window.addEventListener("devicemotion", onDeviceMotionCompass, true);
 
       if (compassRafId === null) {
         compassRafId = requestAnimationFrame(runCompassAnimationLoop);
@@ -3919,15 +4031,15 @@
 
       map.easeTo({ pitch: Math.max(map.getPitch(), 45), duration: 450 });
       syncCompassAndTiltUI();
-      showToast("🧭 Mode Kompas halus aktif — putar HP untuk arahkan peta");
+      showToast("🧭 Mode Kompas stabil aktif — putar HP untuk arahkan peta");
 
       clearTimeout(compassCheckTimer);
       compassCheckTimer = setTimeout(() => {
         if (deviceCompassMode && !compassSensorReceived) {
           disableDeviceCompass(true);
-          showToast("Sensor kompas tidak tersedia di perangkat ini. Putar/miringkan peta pakai 2 jari atau klik kanan + seret.");
+          showToast("Sensor kompas tidak tersedia di perangkat ini. Putar/geser peta pakai 2 jari atau klik kanan + seret.");
         }
-      }, 1800);
+      }, 2000);
     }
 
     function getTargetLiveInfo(targetId) {
@@ -3953,7 +4065,7 @@
     }
 
     function applyPovCameraToTarget(targetId, animate = true) {
-      if (povOrbitActive) return true; // Jangan ganggu saat user sedang menggeser orientasi POV
+      if (povOrbitActive || povTwoFingerActive || povUserPanned) return true;
       const info = getTargetLiveInfo(targetId);
       if (!info) return false;
 
@@ -4012,10 +4124,11 @@
       povFollowMode = true;
       povBearingOffset = 0;
       povUserPitch = 62;
+      povUserPanned = false;
       sheetOpen = false;
       syncSheetUI();
 
-      // Matikan dragPan sementara agar geser 1 jari langsung memutar orientasi & kemiringan POV mengelilingi pelari!
+      // 1 jari = putar orientasi & kemiringan POV; 2 jari = zoom + geser (pan) + rotasi mulus!
       if (map.dragPan) map.dragPan.disable();
 
       const m = markersMap.get(id) || vgLiveMarkersMap.get(id);
@@ -4024,13 +4137,15 @@
       applyPovCameraToTarget(id, true);
       syncPovUI();
       const info = getTargetLiveInfo(id);
-      showToast(`🧭 Mode POV aktif (${info?.name || "Pelari"}) — geser layar untuk putar sudut pandang`);
+      showToast(`🧭 Mode POV aktif (${info?.name || "Pelari"}) — 1 jari putar sudut, 2 jari zoom & geser`);
     };
 
     function exitPovMode(silent = false) {
       if (!povFollowMode) return;
       povFollowMode = false;
       povOrbitActive = false;
+      povTwoFingerActive = false;
+      povUserPanned = false;
       povBearingOffset = 0;
       if (map.dragPan) map.dragPan.enable();
       map.easeTo({
@@ -4056,9 +4171,11 @@
       e.stopPropagation();
       povBearingOffset = 0;
       povUserPitch = 62;
+      povUserPanned = false;
       if (povFollowMode && followingId) {
         applyPovCameraToTarget(followingId, true);
-        showToast("↺ Sudut POV diluruskan kembali ke belakang pelari");
+        syncPovUI();
+        showToast("↺ Kamera kembali fokus tepat di belakang pelari");
       }
     });
 
@@ -4067,23 +4184,38 @@
       exitPovMode(false);
     });
 
-    // Geser orientasi 360° & kemiringan (pitch) dengan 1 jari / mouse drag di Mode POV tanpa memutus follow!
+    // Interaksi Sentuh Mode POV:
+    // - 1 jari: geser orientasi 360° & kemiringan (pitch) mengelilingi pelari
+    // - 2 jari: zoom in/out + geser (pan) peta bebas + rotasi (selaras dengan mode peta normal!)
     const mapCanvasEl = map.getCanvas();
     let povDragPointerId = null;
     let povLastX = 0;
     let povLastY = 0;
     let povActiveTouches = 0;
+    let twoFingerMidX = 0;
+    let twoFingerMidY = 0;
+    let twoFingerPanAccum = 0;
 
     mapCanvasEl.addEventListener(
       "touchstart",
       (e) => {
         povActiveTouches = e.touches.length;
-        if (povFollowMode && povActiveTouches === 1) {
+        if (!povFollowMode) return;
+
+        if (povActiveTouches === 1) {
           povOrbitActive = true;
+          povTwoFingerActive = false;
           povLastX = e.touches[0].clientX;
           povLastY = e.touches[0].clientY;
-        } else if (povActiveTouches >= 2) {
+        } else if (povActiveTouches === 2) {
           povOrbitActive = false;
+          povTwoFingerActive = true;
+          twoFingerMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+          twoFingerMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+          twoFingerPanAccum = 0;
+        } else {
+          povOrbitActive = false;
+          povTwoFingerActive = false;
         }
       },
       { passive: true }
@@ -4092,30 +4224,71 @@
     mapCanvasEl.addEventListener(
       "touchmove",
       (e) => {
-        if (!povFollowMode || !povOrbitActive || e.touches.length !== 1) return;
-        const dx = e.touches[0].clientX - povLastX;
-        const dy = e.touches[0].clientY - povLastY;
+        if (!povFollowMode) return;
+
+        // 1 jari -> putar orientasi & kemiringan 3D
+        if (povOrbitActive && e.touches.length === 1) {
+          const dx = e.touches[0].clientX - povLastX;
+          const dy = e.touches[0].clientY - povLastY;
+          povLastX = e.touches[0].clientX;
+          povLastY = e.touches[0].clientY;
+
+          if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+          const nextBearing = normAngle360(map.getBearing() - dx * 0.42);
+          const nextPitch = Math.max(15, Math.min(68, map.getPitch() + dy * 0.25));
+          povBearingOffset = wrapAngle180(nextBearing - lastPovBaseHeading);
+          povUserPitch = nextPitch;
+          map.jumpTo({ bearing: nextBearing, pitch: nextPitch });
+          return;
+        }
+
+        // 2 jari -> geser (pan) mengikuti titik tengah kedua jari (bersamaan dengan zoom & rotasi bawaan MapLibre)
+        if (e.touches.length === 2) {
+          const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+          const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+
+          if (!povTwoFingerActive) {
+            povTwoFingerActive = true;
+            povOrbitActive = false;
+            twoFingerMidX = midX;
+            twoFingerMidY = midY;
+            twoFingerPanAccum = 0;
+            return;
+          }
+
+          const panDx = midX - twoFingerMidX;
+          const panDy = midY - twoFingerMidY;
+          twoFingerMidX = midX;
+          twoFingerMidY = midY;
+
+          const stepLen = Math.hypot(panDx, panDy);
+          if (stepLen >= 0.4) {
+            twoFingerPanAccum += stepLen;
+            map.panBy([-panDx, -panDy], { animate: false });
+            if (twoFingerPanAccum >= 14 && !povUserPanned) {
+              povUserPanned = true;
+              syncPovUI();
+            }
+          }
+        }
+      },
+      { passive: true }
+    );
+
+    const handlePovTouchEnd = (e) => {
+      povActiveTouches = e.touches.length;
+      if (povActiveTouches === 0) {
+        povOrbitActive = false;
+        povTwoFingerActive = false;
+      } else if (povActiveTouches === 1 && povFollowMode) {
+        povTwoFingerActive = false;
+        povOrbitActive = true;
         povLastX = e.touches[0].clientX;
         povLastY = e.touches[0].clientY;
-
-        if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
-        const nextBearing = normAngle360(map.getBearing() - dx * 0.42);
-        const nextPitch = Math.max(15, Math.min(68, map.getPitch() + dy * 0.25));
-        povBearingOffset = wrapAngle180(nextBearing - lastPovBaseHeading);
-        povUserPitch = nextPitch;
-        map.jumpTo({ bearing: nextBearing, pitch: nextPitch });
-      },
-      { passive: true }
-    );
-
-    mapCanvasEl.addEventListener(
-      "touchend",
-      (e) => {
-        povActiveTouches = e.touches.length;
-        if (povActiveTouches === 0) povOrbitActive = false;
-      },
-      { passive: true }
-    );
+      }
+    };
+    mapCanvasEl.addEventListener("touchend", handlePovTouchEnd, { passive: true });
+    mapCanvasEl.addEventListener("touchcancel", handlePovTouchEnd, { passive: true });
 
     // Dukungan geser orientasi klik kiri mouse di desktop/laptop saat Mode POV aktif
     mapCanvasEl.addEventListener("mousedown", (e) => {

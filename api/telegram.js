@@ -1375,20 +1375,29 @@ async function sendVideographerInfoToUser(supabase, chatId, telegramId, currentR
   await sendRunnerWelcome(supabase, chatId, telegramId, baseUrl);
 }
 
-async function deliverPreviewLinkToRunner(chatId, linkRow, socialLinks = null) {
+function buildSearchBibWebUrl(baseUrl, telegramId, bib = "") {
+  const root = String(baseUrl || "https://wans-run-tracker.vercel.app").replace(/\/+$/, "");
+  const cleanBib = String(bib || "").trim();
+  return `${root}/?open=bib&uid=${telegramId}${cleanBib ? `&bib=${encodeURIComponent(cleanBib)}` : ""}`;
+}
+
+async function deliverPreviewLinkToRunner(chatId, linkRow, socialLinks = null, searchBibUrl = "") {
   const lines = [
     "<b>📸 Preview Foto & Video Sudah Siap!</b>",
     "",
     ...(linkRow.note ? [escapeHtml(linkRow.note), ""] : []),
-    "Terima kasih sudah berlari dan bertemu tim <b>@wans_visual</b> hari ini! Silakan buka preview lewat tombol Google Foto di bawah:"
+    "Terima kasih sudah berlari dan bertemu tim <b>@wans_visual</b> hari ini! Silakan buka preview lewat tombol Google Foto atau cari langsung via No BIB di bawah:"
   ];
 
   const socialRows = buildTelegramSocialRows(socialLinks || {});
+  const kb = [[{ text: "📸 Buka Preview Google Foto", url: linkRow.url }]];
+  if (searchBibUrl) {
+    kb.push([{ text: "🔍 Search by BIB (Web)", url: searchBibUrl }]);
+  }
+  kb.push(...socialRows);
+
   const resp = await sendMessage(chatId, lines.join("\n"), {
-    inline_keyboard: [
-      [{ text: "📸 Buka Preview Google Foto", url: linkRow.url }],
-      ...socialRows
-    ]
+    inline_keyboard: kb
   });
 
   return Boolean(resp?.ok);
@@ -1531,8 +1540,7 @@ async function handleStopRunnerTracking(supabase, telegramId, chatId, callbackQu
     "<i>Jika pilih <b>Ya</b> (dan kamu tercatat tracking hari ini), link preview Google Foto akan otomatis dikirim ke chat ini.</i>"
   ];
 
-  const bibQueryParam = existing?.bib ? `&bib=${encodeURIComponent(existing.bib)}` : "";
-  const searchBibWebUrl = `${String(baseUrl || "https://wans-run-tracker.vercel.app").replace(/\/+$/, "")}/?open=bib&uid=${telegramId}${bibQueryParam}`;
+  const searchBibWebUrl = buildSearchBibWebUrl(baseUrl, telegramId, existing?.bib || "");
 
   const finishKeyboard = [];
   if (hasLiveRun) {
@@ -1801,7 +1809,7 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     return res.status(200).json({
       status: "OK",
-      message: "Webhook Telegram Wans Run Tracker v12.1 aktif."
+      message: "Webhook Telegram Wans Run Tracker v12.3 aktif."
     });
   }
 
@@ -1846,19 +1854,33 @@ export default async function handler(req, res) {
       // --- Konfirmasi Ketemu Videografer setelah Stop Tracking ---
       if (data === "confirm_met_yes") {
         const todayWib = getWibDateStr();
-        const { data: logRow } = await supabase
-          .from("daily_logs")
-          .select("*")
-          .eq("run_date", todayWib)
-          .eq("telegram_id", telegramId)
-          .maybeSingle();
+        const [{ data: logRow }, runnerProfYes] = await Promise.all([
+          supabase
+            .from("daily_logs")
+            .select("*")
+            .eq("run_date", todayWib)
+            .eq("telegram_id", telegramId)
+            .maybeSingle(),
+          getRunnerProfile(supabase, telegramId)
+        ]);
+
+        const searchBibYesUrl = buildSearchBibWebUrl(
+          baseUrl,
+          telegramId,
+          logRow?.bib || runnerProfYes?.bib || ""
+        );
 
         if (!logRow || !logRow.has_tracked) {
           await answerCallback(cb.id, "Data tracking hari ini tidak ditemukan.", true);
           await sendMessage(
             chatId,
-            "ℹ️ Kamu belum tercatat melakukan live tracking hari ini. Aktifkan Live Location saat berlari agar terdaftar menerima link preview Google Foto.",
-            { inline_keyboard: [[{ text: "🏠 Menu Utama", callback_data: "menu_runner" }]] }
+            "ℹ️ Kamu belum tercatat melakukan live tracking hari ini. Aktifkan Live Location saat berlari agar terdaftar menerima link preview Google Foto.\n\nJika kamu ikut event, kamu tetap bisa cek video lewat tombol <b>Search by BIB</b> di bawah:",
+            {
+              inline_keyboard: [
+                [{ text: "🔍 Search by BIB (Web)", url: searchBibYesUrl }],
+                [{ text: "🏠 Menu Utama", callback_data: "menu_runner" }]
+              ]
+            }
           );
           return res.status(200).json({ ok: true });
         }
@@ -1885,7 +1907,7 @@ export default async function handler(req, res) {
 
         const socialLinks = await getSocialLinks(supabase);
         if (latestLink && logRow.last_link_sent_id !== latestLink.id) {
-          const sent = await deliverPreviewLinkToRunner(chatId, latestLink, socialLinks);
+          const sent = await deliverPreviewLinkToRunner(chatId, latestLink, socialLinks, searchBibYesUrl);
           if (sent) {
             await supabase
               .from("daily_logs")
@@ -1900,10 +1922,11 @@ export default async function handler(req, res) {
               "✅ <b>Tercatat!</b>",
               "Kamu tercatat melakukan tracking hari ini dan bertemu videografer.",
               "",
-              "Begitu videografer membagikan link preview <b>Google Foto</b> hari ini, bot akan <b>otomatis mengirimkannya langsung ke chat ini</b>. Jangan lupa pantau juga Instagram <b>@wans_visual</b>! 🙌"
+              "Begitu videografer membagikan link preview <b>Google Foto</b> hari ini, bot akan <b>otomatis mengirimkannya langsung ke chat ini</b>. Untuk event, kamu juga bisa cek video langsung lewat tombol <b>Search by BIB</b> di bawah! 🙌"
             ].join("\n"),
             {
               inline_keyboard: [
+                [{ text: "🔍 Search by BIB (Web)", url: searchBibYesUrl }],
                 ...buildTelegramSocialRows(socialLinks),
                 [{ text: "🏠 Menu Utama", callback_data: "menu_runner" }]
               ]
@@ -1915,22 +1938,28 @@ export default async function handler(req, res) {
 
       if (data === "confirm_met_no") {
         const todayWib = getWibDateStr();
-        await supabase
-          .from("daily_logs")
-          .update({
-            runner_met_choice: "no",
-            updated_at: new Date().toISOString()
-          })
-          .eq("run_date", todayWib)
-          .eq("telegram_id", telegramId);
+        const [, runnerProfNo, socialLinksNo] = await Promise.all([
+          supabase
+            .from("daily_logs")
+            .update({
+              runner_met_choice: "no",
+              updated_at: new Date().toISOString()
+            })
+            .eq("run_date", todayWib)
+            .eq("telegram_id", telegramId),
+          getRunnerProfile(supabase, telegramId),
+          getSocialLinks(supabase)
+        ]);
+
+        const searchBibNoUrl = buildSearchBibWebUrl(baseUrl, telegramId, runnerProfNo?.bib || "");
 
         await answerCallback(cb.id, "Terima kasih konfirmasinya!");
-        const socialLinksNo = await getSocialLinks(supabase);
         await sendMessage(
           chatId,
-          "🙏 Terima kasih sudah mengonfirmasi! Tetap semangat berlari dan pantau informasi jadwal serta hasil dokumentasi dari tim <b>@wans_visual</b>.",
+          "🙏 Terima kasih sudah mengonfirmasi! Tetap semangat berlari dan siapa tahu kamu tetap terekam saat event — cek langsung lewat tombol <b>Search by BIB</b> atau pantau dokumentasi dari tim <b>@wans_visual</b>.",
           {
             inline_keyboard: [
+              [{ text: "🔍 Search by BIB (Web)", url: searchBibNoUrl }],
               ...buildTelegramSocialRows(socialLinksNo),
               [{ text: "🏠 Menu Utama", callback_data: "menu_runner" }]
             ]
@@ -3502,7 +3531,8 @@ export default async function handler(req, res) {
           let successCount = 0;
           for (const rec of recipients) {
             const targetChat = rec.chat_id || rec.telegram_id;
-            const sent = await deliverPreviewLinkToRunner(targetChat, savedLink, socialLinksBcast);
+            const recBibUrl = buildSearchBibWebUrl(baseUrl, rec.telegram_id, rec.bib || "");
+            const sent = await deliverPreviewLinkToRunner(targetChat, savedLink, socialLinksBcast, recBibUrl);
             if (sent) {
               successCount += 1;
               await supabase
