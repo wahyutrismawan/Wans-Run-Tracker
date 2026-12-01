@@ -2723,7 +2723,7 @@
         </div>
         <div class="social-links-bar" id="landingSocialBar"></div>
         <div class="gate-foot-note">
-          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v12.0</span>
+          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v12.1</span>
         </div>
       </div>
 
@@ -2936,11 +2936,12 @@
   </aside>
 
   <!-- Banner Status Aktif Mode Follow POV Pelari -->
-  <button class="pov-banner hidden" id="povBanner" title="Ketuk untuk keluar Mode POV">
+  <div class="pov-banner hidden" id="povBanner">
     <span>🧭</span>
     <span id="povBannerText">POV Pelari Aktif</span>
-    <span style="opacity:0.75;">✕</span>
-  </button>
+    <button type="button" id="btnPovResetAngle" title="Luruskan kembali ke belakang pelari" style="background:rgba(255,255,255,0.16);border:none;color:#fff;border-radius:999px;padding:2px 7px;font-size:10.5px;font-weight:800;cursor:pointer;">↺ Lurus</button>
+    <button type="button" id="btnPovExit" title="Keluar Mode POV" style="background:rgba(239,68,68,0.28);border:none;color:#fecaca;border-radius:999px;width:22px;height:22px;font-size:11px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">✕</button>
+  </div>
 
   <!-- Tombol Kontrol Peta Kanan Bawah (Ramah 1 Tangan): POV Pelari, Kompas, 3D, Zoom -->
   <div class="zoom-fab-stack" id="zoomStack">
@@ -3087,6 +3088,7 @@
     const urlUid = params.get("uid") ? String(params.get("uid")) : null;
     const urlToken = params.get("token") ? String(params.get("token")) : null;
     const urlOpen = (params.get("open") || "").toLowerCase();
+    const urlBib = params.get("bib") ? String(params.get("bib")).trim() : "";
 
     // State Mode & Auth
     let VIEW_MODE = "landing"; // "landing" | "runner" | "vg"
@@ -3373,13 +3375,25 @@
 
     // ==================== INISIALISASI PETA MAPLIBRE GL JS (3D TILT, ROTASI 360°, KOMPAS & POV PELARI) ====================
     const BASE_STYLES = [
-      { id: "base-light", name: "Terang" },
-      { id: "base-dark", name: "Gelap" },
-      { id: "base-sat", name: "Satelit" },
-      { id: "base-street", name: "Jalan" }
+      { layers: ["base-light"], name: "Terang" },
+      { layers: ["base-dark", "base-dark-labels"], name: "Gelap" },
+      { layers: ["base-sat"], name: "Satelit" },
+      { layers: ["base-street"], name: "Jalan" }
     ];
     let currentTileIdx = 0;
     let mapStyleLoaded = false;
+
+    function applyBaseStyleVisibility() {
+      if (!mapStyleLoaded) return;
+      const activeLayers = new Set(BASE_STYLES[currentTileIdx].layers);
+      for (const st of BASE_STYLES) {
+        for (const lid of st.layers) {
+          if (map.getLayer(lid)) {
+            map.setLayoutProperty(lid, "visibility", activeLayers.has(lid) ? "visible" : "none");
+          }
+        }
+      }
+    }
 
     const map = new maplibregl.Map({
       container: "map",
@@ -3392,32 +3406,35 @@
             tileSize: 256,
             maxzoom: 19
           },
-          "src-dark": {
+          "src-dark-base": {
             type: "raster",
-            tiles: [
-              "https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png",
-              "https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png",
-              "https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png"
-            ],
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"],
             tileSize: 256,
-            maxzoom: 19
+            maxzoom: 16
+          },
+          "src-dark-ref": {
+            type: "raster",
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"],
+            tileSize: 256,
+            maxzoom: 16
           },
           "src-sat": {
             type: "raster",
             tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
             tileSize: 256,
-            maxzoom: 19
+            maxzoom: 18
           },
           "src-street": {
             type: "raster",
             tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"],
             tileSize: 256,
-            maxzoom: 19
+            maxzoom: 18
           }
         },
         layers: [
           { id: "base-light", type: "raster", source: "src-light", layout: { visibility: "visible" } },
-          { id: "base-dark", type: "raster", source: "src-dark", layout: { visibility: "none" } },
+          { id: "base-dark", type: "raster", source: "src-dark-base", layout: { visibility: "none" } },
+          { id: "base-dark-labels", type: "raster", source: "src-dark-ref", layout: { visibility: "none" } },
           { id: "base-sat", type: "raster", source: "src-sat", layout: { visibility: "none" } },
           { id: "base-street", type: "raster", source: "src-street", layout: { visibility: "none" } }
         ]
@@ -3440,13 +3457,8 @@
     document.getElementById("btnZoomOut").addEventListener("click", () => map.zoomOut({ duration: 220 }));
 
     document.getElementById("btnStyle").addEventListener("click", () => {
-      const prevId = BASE_STYLES[currentTileIdx].id;
       currentTileIdx = (currentTileIdx + 1) % BASE_STYLES.length;
-      const nextId = BASE_STYLES[currentTileIdx].id;
-      if (mapStyleLoaded) {
-        if (map.getLayer(prevId)) map.setLayoutProperty(prevId, "visibility", "none");
-        if (map.getLayer(nextId)) map.setLayoutProperty(nextId, "visibility", "visible");
-      }
+      applyBaseStyleVisibility();
       document.getElementById("styleLabel").textContent = BASE_STYLES[currentTileIdx].name;
     });
 
@@ -3601,11 +3613,7 @@
     map.on("load", () => {
       mapStyleLoaded = true;
       // Terapkan gaya aktif bila user sudah sempat menekan tombol gaya peta sebelum load selesai
-      BASE_STYLES.forEach((st, idx) => {
-        if (map.getLayer(st.id)) {
-          map.setLayoutProperty(st.id, "visibility", idx === currentTileIdx ? "visible" : "none");
-        }
-      });
+      applyBaseStyleVisibility();
       initMapVectorLayers();
       renderAllEventRoutes();
       syncAllTrackLinesAndArrows();
@@ -3673,13 +3681,36 @@
     const povBannerTextEl = document.getElementById("povBannerText");
 
     let povFollowMode = false;
+    let povBearingOffset = 0; // Offset rotasi geser manual oleh pengguna di Mode POV
+    let povUserPitch = 62;    // Sudut kemiringan (pitch) yang bisa digeser manual di Mode POV
+    let lastPovBaseHeading = 0;
+    let isPovProgrammatic = false;
+    let povOrbitActive = false;
+
     let deviceCompassMode = false;
     let compassSensorReceived = false;
     let compassCheckTimer = null;
-    let lastCompassBearing = null;
+    let compassRafId = null;
+    let compassSinEma = null;
+    let compassCosEma = null;
+    let compassAnchorBearing = null;
+    let compassTargetBearing = null;
+    let compassRenderedBearing = null;
+    let compassActivelyTurning = false;
+    let compassPendingTurnMs = 0;
+    let compassLastSignificantMs = 0;
+    let compassLastFrameMs = 0;
+
+    function wrapAngle180(deg) {
+      return ((((Number(deg) || 0) + 180) % 360) + 360) % 360 - 180;
+    }
+
+    function normAngle360(deg) {
+      return (((Number(deg) || 0) % 360) + 360) % 360;
+    }
 
     function getCardinalId(deg) {
-      const norm = ((Number(deg) || 0) % 360 + 360) % 360;
+      const norm = normAngle360(deg);
       const dirs = ["U", "TL", "T", "TG", "S", "BD", "B", "BL"];
       return dirs[Math.round(norm / 45) % 8];
     }
@@ -3689,7 +3720,7 @@
       document.querySelectorAll(".heading-arrow-orbit, .vg-heading-orbit").forEach((el) => {
         const h = Number(el.getAttribute("data-heading"));
         if (!Number.isFinite(h)) return;
-        const visualDeg = ((h - mapBearing) % 360 + 360) % 360;
+        const visualDeg = normAngle360(h - mapBearing);
         el.style.transform = `rotate(${visualDeg.toFixed(1)}deg)`;
       });
     }
@@ -3723,7 +3754,7 @@
           const r = runnersMap.get(String(followingId));
           const vg = videographersMap.get(String(followingId));
           const label = r?.name || vg?.name || "Pelari";
-          povBannerTextEl.textContent = `POV Pelari · ${label}`;
+          povBannerTextEl.textContent = `POV · ${label}`;
           povBannerEl.classList.remove("hidden");
         } else {
           povBannerEl.classList.add("hidden");
@@ -3735,36 +3766,119 @@
       if (!deviceCompassMode) return;
       deviceCompassMode = false;
       compassSensorReceived = false;
-      lastCompassBearing = null;
+      compassSinEma = null;
+      compassCosEma = null;
+      compassAnchorBearing = null;
+      compassTargetBearing = null;
+      compassRenderedBearing = null;
+      compassActivelyTurning = false;
+      compassPendingTurnMs = 0;
+      compassLastSignificantMs = 0;
       clearTimeout(compassCheckTimer);
+      if (compassRafId !== null) {
+        cancelAnimationFrame(compassRafId);
+        compassRafId = null;
+      }
       window.removeEventListener("deviceorientationabsolute", onDeviceOrientationHeading, true);
       window.removeEventListener("deviceorientation", onDeviceOrientationHeading, true);
       syncCompassAndTiltUI();
       if (!silent) showToast("🧭 Mode Kompas HP dimatikan");
     }
 
+    // Loop animasi 60fps super halus untuk rotasi kompas (exponential damping)
+    function runCompassAnimationLoop(nowMs) {
+      if (!deviceCompassMode) {
+        compassRafId = null;
+        return;
+      }
+      const dt = compassLastFrameMs > 0 ? Math.min(0.08, Math.max(0.004, (nowMs - compassLastFrameMs) / 1000)) : 0.016;
+      compassLastFrameMs = nowMs;
+
+      if (compassTargetBearing !== null) {
+        if (compassRenderedBearing === null) {
+          compassRenderedBearing = normAngle360(map.getBearing());
+        }
+        const diff = wrapAngle180(compassTargetBearing - compassRenderedBearing);
+        if (Math.abs(diff) > 0.08) {
+          // Exponential smoothing: responsif saat diputar, berhenti mulus tanpa patah-patah
+          const factor = 1 - Math.exp(-dt * 6.8);
+          compassRenderedBearing = normAngle360(compassRenderedBearing + diff * factor);
+          map.setBearing(compassRenderedBearing);
+        }
+      }
+
+      compassRafId = requestAnimationFrame(runCompassAnimationLoop);
+    }
+
     function onDeviceOrientationHeading(ev) {
       if (!deviceCompassMode) return;
-      let heading = null;
+
+      let rawHeading = null;
       if (typeof ev.webkitCompassHeading === "number" && Number.isFinite(ev.webkitCompassHeading)) {
-        heading = ev.webkitCompassHeading;
-      } else if (ev.absolute === true && typeof ev.alpha === "number" && Number.isFinite(ev.alpha)) {
-        heading = (360 - ev.alpha) % 360;
+        rawHeading = ev.webkitCompassHeading;
       } else if (typeof ev.alpha === "number" && Number.isFinite(ev.alpha)) {
-        heading = (360 - ev.alpha) % 360;
+        const screenAngle = Number(window.screen?.orientation?.angle ?? window.orientation ?? 0) || 0;
+        rawHeading = normAngle360(360 - ev.alpha + screenAngle);
       }
-      if (heading === null) return;
+      if (rawHeading === null) return;
 
       compassSensorReceived = true;
-      // Smooth angular interpolation agar jarum/peta tidak gemetar
-      if (lastCompassBearing === null) {
-        lastCompassBearing = heading;
-      } else {
-        let diff = ((heading - lastCompassBearing + 540) % 360) - 180;
-        if (Math.abs(diff) < 1.8) return;
-        lastCompassBearing = (lastCompassBearing + diff * 0.25 + 360) % 360;
+      const rad = (rawHeading * Math.PI) / 180;
+      const sinV = Math.sin(rad);
+      const cosV = Math.cos(rad);
+
+      // 1. Filter low-pass vektor melingkar (redam noise magnetometer)
+      if (compassSinEma === null || compassCosEma === null) {
+        compassSinEma = sinV;
+        compassCosEma = cosV;
+        const initDeg = normAngle360(rawHeading);
+        compassAnchorBearing = initDeg;
+        compassTargetBearing = initDeg;
+        compassRenderedBearing = normAngle360(map.getBearing());
+        compassLastSignificantMs = performance.now();
+        return;
       }
-      map.jumpTo({ bearing: lastCompassBearing });
+
+      const alpha = compassActivelyTurning ? 0.2 : 0.12;
+      compassSinEma = compassSinEma * (1 - alpha) + sinV * alpha;
+      compassCosEma = compassCosEma * (1 - alpha) + cosV * alpha;
+      const filteredDeg = normAngle360((Math.atan2(compassSinEma, compassCosEma) * 180) / Math.PI);
+
+      const now = performance.now();
+
+      // 2. Deadzone & Delay anti-getar saat perangkat diam (240ms delay + ambang 5.5° saat diam)
+      if (!compassActivelyTurning) {
+        const driftFromAnchor = Math.abs(wrapAngle180(filteredDeg - compassAnchorBearing));
+        if (driftFromAnchor < 5.5) {
+          // Diam stabil -> reset timer tunda agar orientasi sama sekali tidak bergetar
+          compassPendingTurnMs = 0;
+          return;
+        }
+        if (compassPendingTurnMs === 0) {
+          compassPendingTurnMs = now;
+          return;
+        }
+        if (now - compassPendingTurnMs < 240) {
+          // Tahan sebentar (delay 240ms) untuk memastikan benar-benar diputar, bukan getaran tangan
+          return;
+        }
+        compassActivelyTurning = true;
+        compassPendingTurnMs = 0;
+        compassTargetBearing = filteredDeg;
+        compassLastSignificantMs = now;
+        return;
+      }
+
+      // 3. Saat aktif berputar: ikuti mulus, lalu kunci diam kembali jika stabil > 400ms
+      const deltaFromTarget = Math.abs(wrapAngle180(filteredDeg - compassTargetBearing));
+      if (deltaFromTarget >= 1.5) {
+        compassTargetBearing = filteredDeg;
+        compassLastSignificantMs = now;
+      } else if (now - compassLastSignificantMs >= 400) {
+        compassActivelyTurning = false;
+        compassAnchorBearing = compassTargetBearing;
+        compassPendingTurnMs = 0;
+      }
     }
 
     async function enableDeviceCompass() {
@@ -3787,14 +3901,25 @@
 
       deviceCompassMode = true;
       compassSensorReceived = false;
-      lastCompassBearing = null;
+      compassSinEma = null;
+      compassCosEma = null;
+      compassAnchorBearing = null;
+      compassTargetBearing = null;
+      compassRenderedBearing = normAngle360(map.getBearing());
+      compassActivelyTurning = false;
+      compassPendingTurnMs = 0;
+      compassLastFrameMs = 0;
+
       window.addEventListener("deviceorientationabsolute", onDeviceOrientationHeading, true);
       window.addEventListener("deviceorientation", onDeviceOrientationHeading, true);
 
-      // Miringkan peta sedikit seperti kompas navigasi
+      if (compassRafId === null) {
+        compassRafId = requestAnimationFrame(runCompassAnimationLoop);
+      }
+
       map.easeTo({ pitch: Math.max(map.getPitch(), 45), duration: 450 });
       syncCompassAndTiltUI();
-      showToast("🧭 Mode Kompas aktif — arahkan HP untuk memutar peta");
+      showToast("🧭 Mode Kompas halus aktif — putar HP untuk arahkan peta");
 
       clearTimeout(compassCheckTimer);
       compassCheckTimer = setTimeout(() => {
@@ -3805,7 +3930,7 @@
       }, 1800);
     }
 
-    function applyPovCameraToTarget(targetId, animate = true) {
+    function getTargetLiveInfo(targetId) {
       const id = String(targetId || "");
       const r = runnersMap.get(id);
       if (r && isRunnerVisibleToViewer(r) && r.lat != null && r.lng != null) {
@@ -3813,18 +3938,7 @@
         const displayPts = rawPts.length >= 2 ? offsetPolylineLeft(rawPts, 2.8) : rawPts;
         const coord = displayPts.length > 0 ? displayPts[displayPts.length - 1] : [r.lat, r.lng];
         const heading = getTrackHeadingDeg(rawPts);
-        const targetBearing = heading !== null ? heading : map.getBearing();
-        const navTopPad = Math.round(window.innerHeight * 0.42);
-
-        map.easeTo({
-          center: [Number(coord[1]), Number(coord[0])],
-          bearing: targetBearing,
-          pitch: 62,
-          zoom: Math.max(map.getZoom(), 17.5),
-          padding: { top: navTopPad, bottom: 85, left: 0, right: 0 },
-          duration: animate ? 800 : 450
-        });
-        return true;
+        return { coord, heading, name: r.name || "Pelari" };
       }
 
       const vg = videographersMap.get(id);
@@ -3833,26 +3947,43 @@
         const displayPts = rawPts.length >= 2 ? offsetPolylineLeft(rawPts, 2.8) : rawPts;
         const coord = displayPts.length > 0 ? displayPts[displayPts.length - 1] : [vg.lat, vg.lng];
         const heading = getTrackHeadingDeg(rawPts);
-        const targetBearing = heading !== null ? heading : map.getBearing();
-        const navTopPad = Math.round(window.innerHeight * 0.42);
-
-        map.easeTo({
-          center: [Number(coord[1]), Number(coord[0])],
-          bearing: targetBearing,
-          pitch: 62,
-          zoom: Math.max(map.getZoom(), 17.5),
-          padding: { top: navTopPad, bottom: 85, left: 0, right: 0 },
-          duration: animate ? 800 : 450
-        });
-        return true;
+        return { coord, heading, name: vg.name || "Videografer" };
       }
-      return false;
+      return null;
+    }
+
+    function applyPovCameraToTarget(targetId, animate = true) {
+      if (povOrbitActive) return true; // Jangan ganggu saat user sedang menggeser orientasi POV
+      const info = getTargetLiveInfo(targetId);
+      if (!info) return false;
+
+      if (info.heading !== null) {
+        lastPovBaseHeading = info.heading;
+      }
+      const targetBearing = normAngle360(lastPovBaseHeading + povBearingOffset);
+      const navTopPad = Math.round(window.innerHeight * 0.42);
+
+      isPovProgrammatic = true;
+      map.easeTo({
+        center: [Number(info.coord[1]), Number(info.coord[0])],
+        bearing: targetBearing,
+        pitch: povUserPitch,
+        zoom: Math.max(map.getZoom(), 17.5),
+        padding: { top: navTopPad, bottom: 85, left: 0, right: 0 },
+        duration: animate ? 750 : 420
+      });
+      setTimeout(() => {
+        isPovProgrammatic = false;
+      }, animate ? 780 : 450);
+      return true;
     }
 
     function pickBestPovTargetId() {
       if (followingId) {
         const r = runnersMap.get(String(followingId));
         if (r && isRunnerVisibleToViewer(r) && r.lat != null) return String(followingId);
+        const vg = videographersMap.get(String(followingId));
+        if (vg && vg.is_live && vg.lat != null) return String(followingId);
       }
       if (VIEWER_UID) {
         const selfR = runnersMap.get(String(VIEWER_UID));
@@ -3873,29 +4004,35 @@
       if (event) event.stopPropagation();
       const id = String(targetId || pickBestPovTargetId() || "");
       if (!id) {
-        showToast("Belum ada pelari live untuk Mode Follow POV.", true);
+        showToast("Belum ada pelari atau videografer live untuk Mode POV.", true);
         return;
       }
       disableDeviceCompass(true);
       followingId = id;
       povFollowMode = true;
+      povBearingOffset = 0;
+      povUserPitch = 62;
       sheetOpen = false;
       syncSheetUI();
 
-      // Tutup popup marker agar pandangan POV bersih seperti Google Maps
-      const m = markersMap.get(id);
+      // Matikan dragPan sementara agar geser 1 jari langsung memutar orientasi & kemiringan POV mengelilingi pelari!
+      if (map.dragPan) map.dragPan.disable();
+
+      const m = markersMap.get(id) || vgLiveMarkersMap.get(id);
       if (m) closeMarkerPopup(m);
 
       applyPovCameraToTarget(id, true);
       syncPovUI();
-      const r = runnersMap.get(id);
-      const vg = videographersMap.get(id);
-      showToast(`🧭 Mode POV Pelari aktif · Mengikuti ${r?.name || vg?.name || "Pelari"}`);
+      const info = getTargetLiveInfo(id);
+      showToast(`🧭 Mode POV aktif (${info?.name || "Pelari"}) — geser layar untuk putar sudut pandang`);
     };
 
     function exitPovMode(silent = false) {
       if (!povFollowMode) return;
       povFollowMode = false;
+      povOrbitActive = false;
+      povBearingOffset = 0;
+      if (map.dragPan) map.dragPan.enable();
       map.easeTo({
         pitch: 0,
         bearing: 0,
@@ -3903,7 +4040,7 @@
         duration: 550
       });
       syncPovUI();
-      if (!silent) showToast("Mode POV Pelari dimatikan");
+      if (!silent) showToast("Mode POV dimatikan");
     }
 
     btnPovFollowEl.addEventListener("click", () => {
@@ -3915,7 +4052,99 @@
       }
     });
 
-    povBannerEl.addEventListener("click", () => exitPovMode(false));
+    document.getElementById("btnPovResetAngle").addEventListener("click", (e) => {
+      e.stopPropagation();
+      povBearingOffset = 0;
+      povUserPitch = 62;
+      if (povFollowMode && followingId) {
+        applyPovCameraToTarget(followingId, true);
+        showToast("↺ Sudut POV diluruskan kembali ke belakang pelari");
+      }
+    });
+
+    document.getElementById("btnPovExit").addEventListener("click", (e) => {
+      e.stopPropagation();
+      exitPovMode(false);
+    });
+
+    // Geser orientasi 360° & kemiringan (pitch) dengan 1 jari / mouse drag di Mode POV tanpa memutus follow!
+    const mapCanvasEl = map.getCanvas();
+    let povDragPointerId = null;
+    let povLastX = 0;
+    let povLastY = 0;
+    let povActiveTouches = 0;
+
+    mapCanvasEl.addEventListener(
+      "touchstart",
+      (e) => {
+        povActiveTouches = e.touches.length;
+        if (povFollowMode && povActiveTouches === 1) {
+          povOrbitActive = true;
+          povLastX = e.touches[0].clientX;
+          povLastY = e.touches[0].clientY;
+        } else if (povActiveTouches >= 2) {
+          povOrbitActive = false;
+        }
+      },
+      { passive: true }
+    );
+
+    mapCanvasEl.addEventListener(
+      "touchmove",
+      (e) => {
+        if (!povFollowMode || !povOrbitActive || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - povLastX;
+        const dy = e.touches[0].clientY - povLastY;
+        povLastX = e.touches[0].clientX;
+        povLastY = e.touches[0].clientY;
+
+        if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+        const nextBearing = normAngle360(map.getBearing() - dx * 0.42);
+        const nextPitch = Math.max(15, Math.min(68, map.getPitch() + dy * 0.25));
+        povBearingOffset = wrapAngle180(nextBearing - lastPovBaseHeading);
+        povUserPitch = nextPitch;
+        map.jumpTo({ bearing: nextBearing, pitch: nextPitch });
+      },
+      { passive: true }
+    );
+
+    mapCanvasEl.addEventListener(
+      "touchend",
+      (e) => {
+        povActiveTouches = e.touches.length;
+        if (povActiveTouches === 0) povOrbitActive = false;
+      },
+      { passive: true }
+    );
+
+    // Dukungan geser orientasi klik kiri mouse di desktop/laptop saat Mode POV aktif
+    mapCanvasEl.addEventListener("mousedown", (e) => {
+      if (!povFollowMode || e.button !== 0) return;
+      povDragPointerId = 1;
+      povOrbitActive = true;
+      povLastX = e.clientX;
+      povLastY = e.clientY;
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!povFollowMode || !povDragPointerId) return;
+      const dx = e.clientX - povLastX;
+      const dy = e.clientY - povLastY;
+      povLastX = e.clientX;
+      povLastY = e.clientY;
+      const nextBearing = normAngle360(map.getBearing() - dx * 0.38);
+      const nextPitch = Math.max(15, Math.min(68, map.getPitch() + dy * 0.22));
+      povBearingOffset = wrapAngle180(nextBearing - lastPovBaseHeading);
+      povUserPitch = nextPitch;
+      map.jumpTo({ bearing: nextBearing, pitch: nextPitch });
+    });
+
+    window.addEventListener("mouseup", () => {
+      if (povDragPointerId) {
+        povDragPointerId = null;
+        povOrbitActive = false;
+      }
+    });
 
     btnCompassEl.addEventListener("click", () => {
       if (deviceCompassMode) {
@@ -3928,7 +4157,7 @@
         exitPovMode(false);
         return;
       }
-      const b = ((map.getBearing() % 360) + 360) % 360;
+      const b = normAngle360(map.getBearing());
       const isOffNorth = b > 3 && b < 357;
       if (isOffNorth) {
         map.easeTo({ bearing: 0, duration: 450 });
@@ -3940,18 +4169,22 @@
 
     btnTilt3DEl.addEventListener("click", () => {
       const nextPitch = map.getPitch() >= 20 ? 0 : 58;
+      if (povFollowMode) povUserPitch = nextPitch;
       map.easeTo({ pitch: nextPitch, duration: 450 });
     });
 
-    map.on("rotate", syncCompassAndTiltUI);
-    map.on("pitch", syncCompassAndTiltUI);
-    map.on("dragstart", () => {
-      if (povFollowMode) {
-        povFollowMode = false;
-        map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
-        syncPovUI();
-        showToast("Mode POV dijeda — ketuk tombol POV untuk ikuti lagi");
+    map.on("rotate", () => {
+      if (povFollowMode && !isPovProgrammatic && !povOrbitActive) {
+        povBearingOffset = wrapAngle180(map.getBearing() - lastPovBaseHeading);
       }
+      syncCompassAndTiltUI();
+    });
+
+    map.on("pitch", () => {
+      if (povFollowMode && !isPovProgrammatic && !povOrbitActive) {
+        povUserPitch = Math.max(15, Math.min(68, map.getPitch()));
+      }
+      syncCompassAndTiltUI();
     });
 
     // State Peta & Data
@@ -5968,6 +6201,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               📏 <b>${vgKm} km</b> · ⏱️ <b>${vgDur}</b> · ⚡ <b>${vgPace} /km</b>
             </div>
             <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">Update: ${timeAgo(vg.live_updated_at || vg.updated_at)}</div>
+            <button
+              onclick="activatePovForRunner('${vgId}', event)"
+              style="width:100%;margin-bottom:6px;padding:7px 10px;border-radius:8px;border:1px solid rgba(56,189,248,0.5);background:rgba(14,165,233,0.22);color:#bae6fd;font-weight:800;cursor:pointer;"
+            >
+              🧭 Ikuti POV Videografer
+            </button>
             <a href="${mapsUrl}" target="_blank" rel="noopener" style="display:block;text-align:center;padding:7px 10px;border-radius:8px;background:#16a34a;color:#fff;font-weight:700;text-decoration:none;">
               Buka di Google Maps ↗
             </a>
@@ -6875,15 +7114,21 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       closeAddSpotAll();
       syncSheetUI();
 
-      // Auto-prefill nomor BIB jika pelari sudah mengisi BIB di profil Telegram
-      if (!lastBibQuery && viewerProfile?.bib) {
+      // Auto-prefill nomor BIB dari link tombol Telegram (?bib=...) atau profil pelari
+      if (!lastBibQuery && urlBib) {
+        lastBibQuery = urlBib;
+      } else if (!lastBibQuery && viewerProfile?.bib) {
         lastBibQuery = String(viewerProfile.bib).trim();
       }
 
       tabGalleryDailyEl.classList.toggle("active", galleryTab === "daily");
       tabGalleryEventEl.classList.toggle("active", galleryTab === "event");
       galleryOverlayEl.classList.remove("hidden");
-      loadGalleryData();
+      loadGalleryData().then(() => {
+        if (galleryTab === "event" && lastBibQuery && !lastBibResults) {
+          window.runBibSearch();
+        }
+      });
     };
 
     function closeGalleryModal() {
