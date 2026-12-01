@@ -939,7 +939,9 @@ function computeLiveExpiresIso(msg, nowMs) {
 }
 
 function hasReusableLiveLocation(snap, nowMs = Date.now()) {
-  if (!snap || !snap.session_msg_id) return false;
+  if (!snap) return false;
+  const msgId = snap.session_msg_id || snap.live_msg_id || null;
+  if (!msgId) return false;
   if (snap.last_lat == null || snap.last_lng == null) return false;
 
   const lastLiveMs = snap.last_live_at ? new Date(snap.last_live_at).getTime() : 0;
@@ -959,6 +961,76 @@ function hasReusableLiveLocation(snap, nowMs = Date.now()) {
     }
   }
   return true;
+}
+
+// Cari Live Location Telegram aktif milik user dari semua sumber (VG snapshot, Runner aktif, Runner snapshot)
+// sehingga baik di Mode Videografer maupun Mode Pelari tidak perlu kirim Share My Live Location ulang!
+async function findReusableLiveLocationForUser(supabase, telegramId, nowMs = Date.now()) {
+  const [{ data: vgRow }, { data: runnerRow }, { data: runnerProf }] = await Promise.all([
+    supabase.from("videographers").select("is_live, lat, lng, live_msg_id, live_expires_at, live_updated_at, last_run_snapshot").eq("telegram_id", telegramId).maybeSingle(),
+    supabase.from("runners").select("lat, lng, session_msg_id, live_expires_at, updated_at").eq("telegram_id", telegramId).maybeSingle(),
+    supabase.from("runner_profiles").select("last_run_snapshot").eq("telegram_id", telegramId).maybeSingle()
+  ]);
+
+  const candidates = [];
+
+  if (vgRow?.live_msg_id && vgRow.lat != null && vgRow.lng != null) {
+    const c = {
+      session_msg_id: vgRow.live_msg_id,
+      last_lat: vgRow.lat,
+      last_lng: vgRow.lng,
+      live_expires_at: vgRow.live_expires_at || null,
+      last_live_at: vgRow.live_updated_at || null,
+      saved_at: vgRow.live_updated_at || null
+    };
+    if (hasReusableLiveLocation(c, nowMs)) candidates.push(c);
+  }
+
+  if (vgRow?.last_run_snapshot && hasReusableLiveLocation(vgRow.last_run_snapshot, nowMs)) {
+    const s = vgRow.last_run_snapshot;
+    candidates.push({
+      session_msg_id: s.session_msg_id || s.live_msg_id,
+      last_lat: s.last_lat,
+      last_lng: s.last_lng,
+      live_expires_at: s.live_expires_at || null,
+      last_live_at: s.last_live_at || s.saved_at || null,
+      saved_at: s.saved_at || s.last_live_at || null
+    });
+  }
+
+  if (runnerRow?.session_msg_id && runnerRow.lat != null && runnerRow.lng != null) {
+    const c = {
+      session_msg_id: runnerRow.session_msg_id,
+      last_lat: runnerRow.lat,
+      last_lng: runnerRow.lng,
+      live_expires_at: runnerRow.live_expires_at || null,
+      last_live_at: runnerRow.updated_at || null,
+      saved_at: runnerRow.updated_at || null
+    };
+    if (hasReusableLiveLocation(c, nowMs)) candidates.push(c);
+  }
+
+  if (runnerProf?.last_run_snapshot && hasReusableLiveLocation(runnerProf.last_run_snapshot, nowMs)) {
+    const s = runnerProf.last_run_snapshot;
+    candidates.push({
+      session_msg_id: s.session_msg_id || s.live_msg_id,
+      last_lat: s.last_lat,
+      last_lng: s.last_lng,
+      live_expires_at: s.live_expires_at || null,
+      last_live_at: s.last_live_at || s.saved_at || null,
+      saved_at: s.saved_at || s.last_live_at || null
+    });
+  }
+
+  if (candidates.length === 0) return null;
+
+  candidates.sort((a, b) => {
+    const tA = new Date(a.last_live_at || a.saved_at || 0).getTime() || 0;
+    const tB = new Date(b.last_live_at || b.saved_at || 0).getTime() || 0;
+    return tB - tA;
+  });
+
+  return candidates[0];
 }
 
 async function upsertRunnerProfile(supabase, telegramId, defaultName, patch = {}) {
@@ -1627,6 +1699,9 @@ async function handleStopVideographerLive(supabase, telegramId, chatId, defaultN
       last_lat: prevVg.lat,
       last_lng: prevVg.lng,
       track_points: (pts || []).map((p) => [p.lat, p.lng]),
+      session_msg_id: prevVg.live_msg_id || null,
+      live_expires_at: prevVg.live_expires_at || null,
+      last_live_at: prevVg.live_updated_at || nowIso,
       saved_at: nowIso,
       run_date: getWibDateStr()
     };
@@ -1809,7 +1884,7 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     return res.status(200).json({
       status: "OK",
-      message: "Webhook Telegram Wans Run Tracker v12.3 aktif."
+      message: "Webhook Telegram Wans Run Tracker v12.4 aktif."
     });
   }
 
@@ -2426,9 +2501,12 @@ export default async function handler(req, res) {
         ]);
 
         // Jika sebelumnya sudah share Live Location dan masih aktif -> langsung masuk tracking tanpa perlu share ulang!
-        const snap = profile?.last_run_snapshot;
         const nowMs = Date.now();
-        if ((!activeRunner || activeRunner.lat == null) && hasReusableLiveLocation(snap, nowMs)) {
+        const snap =
+          !activeRunner || activeRunner.lat == null
+            ? await findReusableLiveLocationForUser(supabase, telegramId, nowMs)
+            : null;
+        if ((!activeRunner || activeRunner.lat == null) && snap) {
           const nowIso = new Date(nowMs).toISOString();
           const startSnapped = await snapPointToRoadOrSidewalk(snap.last_lat, snap.last_lng);
           const startLat = startSnapped.lat;
@@ -2581,8 +2659,79 @@ export default async function handler(req, res) {
       }
 
       if (data === "vg_live_guide") {
-        await answerCallback(cb.id);
         await setSession(supabase, telegramId, "videographer", "");
+        const nowMs = Date.now();
+        const nowIso = new Date(nowMs).toISOString();
+
+        const { data: currentVg } = await supabase
+          .from("videographers")
+          .select("*")
+          .eq("telegram_id", telegramId)
+          .maybeSingle();
+
+        // Jika sudah live aktif, langsung tampilkan menu videografer
+        if (currentVg?.is_live && currentVg.lat != null && currentVg.lng != null) {
+          await answerCallback(cb.id, "📡 Live Tracking Videografer sudah aktif!");
+          await sendVideographerWelcome(supabase, chatId, currentVg, baseUrl);
+          return res.status(200).json({ ok: true });
+        }
+
+        // Cek apakah Live Location Telegram kamu sebelumnya masih aktif -> langsung sambungkan otomatis!
+        const reusableLive = await findReusableLiveLocationForUser(supabase, telegramId, nowMs);
+        if (reusableLive) {
+          const startSnapped = await snapPointToRoadOrSidewalk(reusableLive.last_lat, reusableLive.last_lng);
+          const startLat = startSnapped.lat;
+          const startLng = startSnapped.lng;
+
+          await supabase.from("vg_track_points").delete().eq("telegram_id", telegramId);
+
+          const { data: autoVg, error: autoVgErr } = await upsertVideographer(supabase, telegramId, defaultName, {
+            lat: startLat,
+            lng: startLng,
+            total_distance_m: 0,
+            avg_pace_sec: 0,
+            started_at: nowIso,
+            is_paused: false,
+            paused_at: null,
+            total_paused_sec: 0,
+            is_live: true,
+            live_msg_id: reusableLive.session_msg_id,
+            live_expires_at: reusableLive.live_expires_at || null,
+            live_updated_at: nowIso,
+            profile_completed: true
+          });
+
+          if (!autoVgErr && autoVg) {
+            await supabase.from("vg_track_points").insert({
+              telegram_id: telegramId,
+              lat: startLat,
+              lng: startLng,
+              recorded_at: nowIso
+            });
+
+            await setSession(supabase, telegramId, "videographer", "vg_just_resumed");
+            const [{ auth }, { data: spots }] = await Promise.all([
+              ensureVideographerAuth(supabase, telegramId),
+              supabase.from("videographer_spots").select("id").eq("telegram_id", telegramId)
+            ]);
+
+            await answerCallback(cb.id, "📡 Live Tracking Videografer langsung aktif!");
+            await sendMessage(
+              chatId,
+              [
+                `<b>📡 Live Tracking Videografer Langsung Aktif!</b>`,
+                "",
+                `⚡ <b>Live Location Telegram kamu sebelumnya otomatis tersambung</b> — tidak perlu kirim Share My Live Location ulang. Pin <b>🎥 LIVE (${escapeHtml(autoVg.name)})</b> sudah tampil realtime di peta!`,
+                "",
+                "<i>(Jika sebelumnya kamu sudah menekan Stop Sharing manual di Telegram, cukup kirim Share My Live Location baru dan posisi langsung tersambung.)</i>"
+              ].join("\n"),
+              getVideographerMenu(autoVg, auth, spots?.length || 0, baseUrl)
+            );
+            return res.status(200).json({ ok: true });
+          }
+        }
+
+        await answerCallback(cb.id);
         await sendMessage(
           chatId,
           [
@@ -2590,7 +2739,7 @@ export default async function handler(req, res) {
             "",
             "1. Tekan ikon <b>klip 📎</b> di kolom chat bawah",
             "2. Pilih <b>Location</b> → <b>Share My Live Location</b>",
-            "3. Pilih durasi (misal <b>1 jam</b> atau <b>8 jam</b>), lalu tekan <b>Share</b>",
+            "3. Pilih durasi (misal <b>8 jam</b> atau <b>Sampai saya matikan</b>), lalu tekan <b>Share</b>",
             "",
             "Posisi kamu akan tampil bergerak realtime dengan pin <b>🎥 LIVE</b> di peta pelari dan videografer!"
           ].join("\n"),
@@ -2850,19 +2999,21 @@ export default async function handler(req, res) {
         const elapsedSec = Math.max(0, Number(snap.elapsed_sec || 0));
         const totalDistM = Math.max(0, Number(snap.total_distance_m || 0));
         const syntheticStartIso = new Date(nowMs - elapsedSec * 1000).toISOString();
+        const reusableLive = await findReusableLiveLocationForUser(supabase, telegramId, nowMs);
+        const canReuseLive = Boolean(reusableLive);
 
-        await upsertVideographer(supabase, telegramId, defaultName, {
+        const { data: restoredVg } = await upsertVideographer(supabase, telegramId, defaultName, {
           is_live: true,
-          lat: snap.last_lat ?? null,
-          lng: snap.last_lng ?? null,
+          lat: (canReuseLive ? reusableLive.last_lat : snap.last_lat) ?? null,
+          lng: (canReuseLive ? reusableLive.last_lng : snap.last_lng) ?? null,
           total_distance_m: totalDistM,
           avg_pace_sec: Number(snap.avg_pace_sec || 0),
           started_at: syntheticStartIso,
-          is_paused: true,
-          paused_at: nowIso,
+          is_paused: !canReuseLive,
+          paused_at: canReuseLive ? null : nowIso,
           total_paused_sec: 0,
-          live_msg_id: null,
-          live_expires_at: null,
+          live_msg_id: canReuseLive ? reusableLive.session_msg_id : null,
+          live_expires_at: canReuseLive ? reusableLive.live_expires_at || null : null,
           live_updated_at: nowIso
         });
 
@@ -2877,6 +3028,30 @@ export default async function handler(req, res) {
           await supabase.from("vg_track_points").insert(rows);
         }
 
+        const km = (totalDistM / 1000).toFixed(2);
+        const timeStr = formatSecondsHMS(elapsedSec);
+
+        if (canReuseLive && restoredVg) {
+          await setSession(supabase, telegramId, "videographer", "vg_just_resumed");
+          const [{ auth }, { data: spots }] = await Promise.all([
+            ensureVideographerAuth(supabase, telegramId),
+            supabase.from("videographer_spots").select("id").eq("telegram_id", telegramId)
+          ]);
+          await answerCallback(cb.id, "▶️ Live Tracking Videografer langsung dilanjutkan!");
+          await sendMessage(
+            chatId,
+            [
+              "<b>▶️ Live Tracking Videografer Langsung Dilanjutkan!</b>",
+              `📏 Menyambung dari jarak: <b>${km} km</b> · ⏱️ Time: <b>${timeStr}</b>`,
+              "",
+              "⚡ <b>Live Location kamu sebelumnya otomatis tersambung</b> — tidak perlu kirim Live Location ulang!",
+              "<i>(Jika Live Location sebelumnya sudah sempat kamu Stop Sharing manual, cukup kirim Share My Live Location baru dan jarak/waktu tetap tersambung.)</i>"
+            ].join("\n"),
+            getVideographerMenu(restoredVg, auth, spots?.length || 0, baseUrl)
+          );
+          return res.status(200).json({ ok: true });
+        }
+
         await setSession(supabase, telegramId, "videographer", "awaiting_vg_resume_live");
         await answerCallback(cb.id, "▶️ Siap melanjutkan! Kirim Share My Live Location baru.");
 
@@ -2884,7 +3059,7 @@ export default async function handler(req, res) {
           chatId,
           [
             "<b>▶️ Siap Melanjutkan Live Tracking Videografer!</b>",
-            `📏 Jarak tersimpan: <b>${(totalDistM / 1000).toFixed(2)} km</b> · ⏱️ Time: <b>${formatSecondsHMS(elapsedSec)}</b>`,
+            `📏 Jarak tersimpan: <b>${km} km</b> · ⏱️ Time: <b>${timeStr}</b>`,
             "",
             "Sekarang kirim <b>Share My Live Location</b> baru — jarak, waktu, dan rute kamu otomatis tersambung!"
           ].join("\n"),
@@ -3895,12 +4070,55 @@ export default async function handler(req, res) {
       const nowIso = new Date(nowMs).toISOString();
 
       if (isEdited) {
-        const { data: vgLive } = await supabase
+        const { data: vgRow } = await supabase
           .from("videographers")
           .select("*")
           .eq("telegram_id", telegramId)
-          .eq("live_msg_id", msgId)
           .maybeSingle();
+
+        // Jika videografer punya sesi live tanpa live_msg_id, langsung ikat ke pesan Live Location yang aktif
+        if (vgRow?.is_live && !vgRow.live_msg_id) {
+          vgRow.live_msg_id = msgId;
+          await supabase
+            .from("videographers")
+            .update({
+              live_msg_id: msgId,
+              ...(isLive ? { live_expires_at: computeLiveExpiresIso(msg, nowMs) } : {})
+            })
+            .eq("telegram_id", telegramId);
+        }
+
+        // Jika videografer belum live, simpan ping Live Location aktif di latar belakang agar
+        // begitu tombol "📡 Live Tracking" ditekan, langsung tersambung tanpa share Live Loc ulang!
+        if (vgRow && !vgRow.is_live) {
+          try {
+            const prevVgSnap = vgRow.last_run_snapshot || {};
+            const lastVgPingMs = prevVgSnap.last_live_at ? new Date(prevVgSnap.last_live_at).getTime() : 0;
+            const shouldTouchVg =
+              Number(prevVgSnap.session_msg_id || prevVgSnap.live_msg_id) !== Number(msgId) ||
+              !Number.isFinite(lastVgPingMs) ||
+              nowMs - lastVgPingMs >= 20000;
+            if (shouldTouchVg) {
+              const updatedVgSnap = {
+                ...prevVgSnap,
+                session_msg_id: msgId,
+                last_lat: lat,
+                last_lng: lng,
+                last_live_at: nowIso,
+                ...(isLive ? { live_expires_at: computeLiveExpiresIso(msg, nowMs) } : {})
+              };
+              await supabase
+                .from("videographers")
+                .update({ last_run_snapshot: updatedVgSnap })
+                .eq("telegram_id", telegramId);
+            }
+          } catch {
+            // silent fail
+          }
+        }
+
+        const vgLive =
+          vgRow && vgRow.is_live && Number(vgRow.live_msg_id) === Number(msgId) ? vgRow : null;
 
         if (vgLive) {
           // PENTING (Fix iPhone/iOS): Telegram iOS kadang tidak mengirim ulang field live_period
@@ -3991,18 +4209,23 @@ export default async function handler(req, res) {
           );
           const avgPaceSec = totalDistM >= 50 ? activeElapsedSec / (totalDistM / 1000) : 0;
 
+          const vgUpdatePayload = {
+            lat: nextLat,
+            lng: nextLng,
+            total_distance_m: totalDistM,
+            total_paused_sec: totalPausedSec,
+            avg_pace_sec: avgPaceSec,
+            is_live: true,
+            live_updated_at: nowIso,
+            updated_at: nowIso
+          };
+          if (isLive) {
+            vgUpdatePayload.live_expires_at = computeLiveExpiresIso(msg, nowMs);
+          }
+
           await supabase
             .from("videographers")
-            .update({
-              lat: nextLat,
-              lng: nextLng,
-              total_distance_m: totalDistM,
-              total_paused_sec: totalPausedSec,
-              avg_pace_sec: avgPaceSec,
-              is_live: true,
-              live_updated_at: nowIso,
-              updated_at: nowIso
-            })
+            .update(vgUpdatePayload)
             .eq("telegram_id", telegramId);
           return res.status(200).json({ ok: true });
         }
