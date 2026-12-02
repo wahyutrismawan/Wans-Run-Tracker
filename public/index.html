@@ -2501,6 +2501,22 @@
       white-space: nowrap;
     }
 
+    .event-link-btn {
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      color: #fde68a;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .event-link-btn:active {
+      transform: scale(0.95);
+    }
+
     .bib-video-actions {
       padding: 8px 12px 11px;
       display: grid;
@@ -2904,7 +2920,7 @@
         </div>
         <div class="social-links-bar" id="landingSocialBar"></div>
         <div class="gate-foot-note">
-          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v13.2</span>
+          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v13.3</span>
         </div>
       </div>
 
@@ -3421,6 +3437,9 @@
     const urlToken = params.get("token") ? String(params.get("token")) : null;
     const urlOpen = (params.get("open") || "").toLowerCase();
     const urlBib = params.get("bib") ? String(params.get("bib")).trim() : "";
+    const urlEventId = params.get("event_id") ? String(params.get("event_id")).trim() : "";
+    const urlEventName = params.get("event") ? String(params.get("event")).trim() : "";
+    let urlEventApplied = false;
     const urlRt = params.get("rt") ? String(params.get("rt")).trim() : "";
 
     // State Mode & Auth
@@ -7749,6 +7768,63 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       return raw;
     }
 
+    function normalizeEventSlug(str) {
+      return String(str || "")
+        .toLowerCase()
+        .replace(/[-_]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function applyInitialUrlEventSelection() {
+      if (urlEventApplied || galleryEvents.length === 0) return;
+      if (!urlEventId && !urlEventName) return;
+
+      let matched = null;
+      if (urlEventId) {
+        matched = galleryEvents.find((ev) => String(ev.id) === String(urlEventId)) || null;
+      }
+      if (!matched && urlEventName) {
+        const targetNorm = normalizeEventSlug(urlEventName);
+        matched =
+          galleryEvents.find((ev) => normalizeEventSlug(ev.event_name) === targetNorm) ||
+          galleryEvents.find((ev) => normalizeEventSlug(ev.event_name).includes(targetNorm)) ||
+          null;
+      }
+
+      if (matched) {
+        selectedBibEventId = String(matched.id);
+      }
+      urlEventApplied = true;
+    }
+
+    window.copyEventBibLink = async function (eventId, event = null) {
+      if (event) event.stopPropagation();
+      const ev = galleryEvents.find((item) => String(item.id) === String(eventId));
+      if (!ev) {
+        showToast("Event tidak ditemukan.", true);
+        return;
+      }
+
+      const evName = String(ev.event_name || "").trim();
+      const sameNameCount = galleryEvents.filter(
+        (item) => normalizeEventSlug(item.event_name) === normalizeEventSlug(evName)
+      ).length;
+
+      const origin = window.location.origin.replace(/\/+$/, "");
+      const shareUrl =
+        sameNameCount > 1
+          ? `${origin}/?open=bib&event_id=${encodeURIComponent(ev.id)}&event=${encodeURIComponent(evName)}`
+          : `${origin}/?open=bib&event=${encodeURIComponent(evName)}`;
+
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast(`🔗 Link Cek BIB "${evName}" disalin! Siap ditempel ke IG / WA.`);
+      } catch {
+        window.prompt(`Salin link Search by BIB untuk event "${evName}":`, shareUrl);
+      }
+    };
+
     async function loadGalleryData() {
       galleryLoading = true;
       renderGalleryBody();
@@ -7758,6 +7834,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (res.ok && json.ok) {
           galleryDailyLinks = Array.isArray(json.dailyLinks) ? json.dailyLinks : [];
           galleryEvents = Array.isArray(json.events) ? json.events : [];
+          applyInitialUrlEventSelection();
           if (json.socialLinks) {
             SOCIAL_LINKS = { ...SOCIAL_LINKS, ...json.socialLinks };
             renderLandingSocialBar();
@@ -8282,6 +8359,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                               <div style="font-size:10px;color:#94a3b8;">${formatIndoDate(ev.event_date)} · ${ev.clip_count} klip · ${ev.bib_count} BIB</div>
                             </div>
                             <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+                              <button class="event-link-btn" title="Salin link langsung Search by BIB untuk event ini" onclick="copyEventBibLink('${ev.id}', event)">
+                                🔗 Link
+                              </button>
                               <button class="event-gphoto-btn" title="Pasang / edit link Google Foto event" onclick="editVgEventGphoto('${ev.id}', '${sEvName}', '${sGphoto}')">
                                 ${hasGphoto ? "✏️ GFoto" : "📸 +GFoto"}
                               </button>
@@ -9290,10 +9370,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         return;
       }
 
-      // 3) Akses langsung ke Galeri Ketemu Videografer (?open=gallery | ?open=daily | ?open=bib)
-      if (urlOpen === "gallery" || urlOpen === "daily" || urlOpen === "bib") {
+      // 3) Akses langsung ke Galeri Ketemu Videografer (?open=gallery | ?open=daily | ?open=bib&event=...)
+      if (urlOpen === "gallery" || urlOpen === "daily" || urlOpen === "bib" || urlEventId || urlEventName) {
         enterRunnerMode(false);
-        window.openGalleryModal(urlOpen === "bib" ? "event" : "daily");
+        const openEventTab = urlOpen === "bib" || (!urlOpen && Boolean(urlEventId || urlEventName));
+        window.openGalleryModal(openEventTab ? "event" : "daily");
         return;
       }
 
