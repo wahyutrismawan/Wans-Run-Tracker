@@ -6,6 +6,7 @@ import { getSocialLinks, saveSocialLinks, buildTelegramSocialRows } from "../lib
 import { calcActiveElapsedSec, formatSecondsHMS, sendOverlayPngToTelegram } from "../lib/overlay-gen.js";
 import { snapPointToRoadOrSidewalk, alignSegmentToRoad, haversineMeters } from "../lib/road-snap.js";
 import {
+  BROWSER_GPS_MSG_ID,
   isGuestRunnerId,
   generateGuestRunnerId,
   makeRunnerToken,
@@ -20,7 +21,8 @@ import {
 import {
   notifyVideographersRunnerStartedLive,
   checkAndNotifyRunnerNearVideographer,
-  checkAndNotifyVideographersRunnerNear
+  checkAndNotifyVideographersRunnerNear,
+  checkAndNotifyRunnersNearLiveVg
 } from "../lib/proximity-alert.js";
 import {
   extractGdriveId,
@@ -400,7 +402,7 @@ export default async function handler(req, res) {
         supabaseKey,
         botUsername: botUsername || null,
         socialLinks,
-        version: "14.1"
+        version: "14.4"
       });
     }
 
@@ -1008,16 +1010,82 @@ export default async function handler(req, res) {
           .maybeSingle();
         if (!vg) return res.status(404).json({ error: "Profil videografer tidak ditemukan." });
 
-        if (action === "start" || action === "continue" || !vg.is_live || vg.lat == null || vg.lng == null) {
-          const snap = vg.last_run_snapshot || null;
+        const isVgTeleLive = Boolean(vg.is_live && Number(vg.live_msg_id) > 0);
+
+        // Mode eksklusif: jika Live Location Telegram sedang aktif dan ini hanya ping rutin, TOLAK ping browser!
+        if (action === "ping" && isVgTeleLive) {
+          return res.status(200).json({
+            ok: true,
+            blocked_by_telegram: true,
+            active_source: "telegram",
+            videographer: vg
+          });
+        }
+
+        // Switch mulus dari Telegram Live -> GPS Browser tanpa menghapus jarak & rute yang sudah berjalan
+        if (action === "switch" && vg.is_live && vg.lat != null && vg.lng != null) {
+          const prevSnap = parseSnapshotObj(vg.last_run_snapshot);
+          const nextSnap = isVgTeleLive
+            ? {
+                ...prevSnap,
+                session_msg_id: vg.live_msg_id,
+                live_expires_at: vg.live_expires_at || null,
+                last_lat: vg.lat,
+                last_lng: vg.lng,
+                last_live_at: vg.live_updated_at || nowIso
+              }
+            : prevSnap;
+
+          const startSnapped = await snapPointToRoadOrSidewalk(lat, lng, routePolylines);
+          const { data: updated, error: uErr } = await supabase
+            .from("videographers")
+            .update({
+              lat: startSnapped.lat,
+              lng: startSnapped.lng,
+              live_msg_id: BROWSER_GPS_MSG_ID,
+              live_expires_at: null,
+              is_live: true,
+              is_paused: false,
+              paused_at: null,
+              live_updated_at: nowIso,
+              last_run_snapshot: nextSnap,
+              updated_at: nowIso
+            })
+            .eq("telegram_id", vgUid)
+            .select()
+            .maybeSingle();
+          if (uErr) return res.status(500).json({ error: "Gagal mengalihkan ke GPS Browser.", detail: uErr.message });
+
+          if (isVgTeleLive) {
+            await sendTgHtmlMessage(
+              vgUid,
+              "🌐 <b>Mode GPS Dialihkan ke GPS Browser HP</b>\n\nLive Location Telegram kamu sudah <b>dinonaktifkan dari peta</b> agar tidak duplikat titik. Silakan tekan <i>Stop Sharing</i> pada pesan Live Location di Telegram agar hemat baterai."
+            );
+          }
+          await checkAndNotifyRunnersNearLiveVg(supabase, updated || vg, startSnapped.lat, startSnapped.lng, baseUrl).catch(() => {});
+          return res.status(200).json({ ok: true, switched: true, active_source: "browser", videographer: updated });
+        }
+
+        if (action === "start" || action === "continue" || action === "switch" || !vg.is_live || vg.lat == null || vg.lng == null) {
+          const snap = parseSnapshotObj(vg.last_run_snapshot);
           const isContinue =
             action === "continue" &&
-            snap &&
             (Number(snap.total_distance_m || 0) > 0 || Number(snap.elapsed_sec || 0) > 0);
 
           const startSnapped = await snapPointToRoadOrSidewalk(lat, lng, routePolylines);
           const startLat = startSnapped.lat;
           const startLng = startSnapped.lng;
+
+          const savedSnapWithOldTele = isVgTeleLive
+            ? {
+                ...snap,
+                session_msg_id: vg.live_msg_id,
+                live_expires_at: vg.live_expires_at || null,
+                last_lat: vg.lat,
+                last_lng: vg.lng,
+                last_live_at: vg.live_updated_at || nowIso
+              }
+            : null;
 
           const patch = isContinue
             ? {
@@ -1030,6 +1098,9 @@ export default async function handler(req, res) {
                 paused_at: null,
                 total_paused_sec: 0,
                 is_live: true,
+                live_msg_id: BROWSER_GPS_MSG_ID,
+                live_expires_at: null,
+                ...(savedSnapWithOldTele ? { last_run_snapshot: savedSnapWithOldTele } : {}),
                 live_updated_at: nowIso,
                 updated_at: nowIso
               }
@@ -1043,6 +1114,9 @@ export default async function handler(req, res) {
                 paused_at: null,
                 total_paused_sec: 0,
                 is_live: true,
+                live_msg_id: BROWSER_GPS_MSG_ID,
+                live_expires_at: null,
+                ...(savedSnapWithOldTele ? { last_run_snapshot: savedSnapWithOldTele } : {}),
                 live_updated_at: nowIso,
                 updated_at: nowIso
               };
@@ -1074,13 +1148,20 @@ export default async function handler(req, res) {
             });
           }
 
+          if (isVgTeleLive) {
+            await sendTgHtmlMessage(
+              vgUid,
+              "🌐 <b>Mode GPS Dialihkan ke GPS Browser HP</b>\n\nLive Location Telegram kamu sudah <b>dinonaktifkan dari peta</b> agar tidak duplikat titik. Silakan tekan <i>Stop Sharing</i> di Telegram agar hemat baterai."
+            );
+          }
+
           await checkAndNotifyRunnersNearLiveVg(supabase, updated || vg, startLat, startLng, baseUrl).catch(() => {});
-          return res.status(200).json({ ok: true, videographer: updated, started: true });
+          return res.status(200).json({ ok: true, active_source: "browser", videographer: updated, started: true });
         }
 
-        // VG Ping update
+        // VG Ping update (hanya jika sedang di mode Browser GPS)
         if (vg.is_paused) {
-          return res.status(200).json({ ok: true, paused: true, videographer: vg });
+          return res.status(200).json({ ok: true, paused: true, active_source: "browser", videographer: vg });
         }
 
         const { data: recentPts } = await supabase
@@ -1153,6 +1234,7 @@ export default async function handler(req, res) {
             total_paused_sec: totalPausedSec,
             avg_pace_sec: avgPaceSec,
             is_live: true,
+            live_msg_id: BROWSER_GPS_MSG_ID,
             live_updated_at: nowIso,
             updated_at: nowIso
           })
@@ -1211,8 +1293,78 @@ export default async function handler(req, res) {
         resolvedPhoto = sanitizeGuestPhotoDataUrl(incomingProf.outfit_photo_id);
       }
 
-      if (action === "start" || action === "continue" || !existingRunner || existingRunner.lat == null || existingRunner.lng == null) {
-        const snap = !isGuest ? savedProf?.last_run_snapshot || null : null;
+      const isRunnerTeleLive = Boolean(
+        existingRunner &&
+          existingRunner.is_active &&
+          existingRunner.lat != null &&
+          existingRunner.lng != null &&
+          Number(existingRunner.session_msg_id) > 0
+      );
+
+      // Mode eksklusif: jika Live Location Telegram sedang aktif dan ini hanya ping browser rutin -> TOLAK!
+      if (action === "ping" && isRunnerTeleLive) {
+        return res.status(200).json({
+          ok: true,
+          blocked_by_telegram: true,
+          active_source: "telegram",
+          activeRunner: existingRunner
+        });
+      }
+
+      // Switch mulus dari Telegram Live -> GPS Browser tanpa menghapus jarak & rute yang sudah berjalan
+      if (action === "switch" && existingRunner && existingRunner.lat != null && existingRunner.lng != null) {
+        if (!isGuest && isRunnerTeleLive && savedProf) {
+          const prevSnap = parseSnapshotObj(savedProf.last_run_snapshot);
+          const nextSnap = {
+            ...prevSnap,
+            session_msg_id: existingRunner.session_msg_id,
+            live_expires_at: existingRunner.live_expires_at || null,
+            last_lat: existingRunner.lat,
+            last_lng: existingRunner.lng,
+            last_live_at: existingRunner.updated_at || nowIso
+          };
+          await supabase
+            .from("runner_profiles")
+            .update({ last_run_snapshot: nextSnap, updated_at: nowIso })
+            .eq("telegram_id", uid);
+        }
+
+        const startSnapped = await snapPointToRoadOrSidewalk(lat, lng, routePolylines);
+        const { data: switchedR, error: swErr } = await supabase
+          .from("runners")
+          .update({
+            lat: startSnapped.lat,
+            lng: startSnapped.lng,
+            session_msg_id: BROWSER_GPS_MSG_ID,
+            live_expires_at: null,
+            is_active: true,
+            is_paused: false,
+            paused_at: null,
+            updated_at: nowIso
+          })
+          .eq("telegram_id", uid)
+          .select()
+          .maybeSingle();
+        if (swErr) {
+          return res.status(500).json({ error: "Gagal beralih ke GPS Browser.", detail: swErr.message });
+        }
+
+        if (!isGuest && isRunnerTeleLive) {
+          await sendTgHtmlMessage(
+            uid,
+            "🌐 <b>Mode GPS Dialihkan ke GPS Browser HP</b>\n\nLive Location Telegram kamu sudah <b>dinonaktifkan dari peta</b> agar tidak duplikat titik. Silakan tekan <i>Stop Sharing</i> pada pesan Live Location di Telegram agar hemat baterai."
+          );
+        }
+        return res.status(200).json({
+          ok: true,
+          switched: true,
+          active_source: "browser",
+          activeRunner: switchedR || existingRunner
+        });
+      }
+
+      if (action === "start" || action === "continue" || action === "switch" || !existingRunner || existingRunner.lat == null || existingRunner.lng == null) {
+        const snap = !isGuest ? parseSnapshotObj(savedProf?.last_run_snapshot) : null;
         const isContinue =
           action === "continue" &&
           snap &&
@@ -1221,6 +1373,21 @@ export default async function handler(req, res) {
         const startSnapped = await snapPointToRoadOrSidewalk(lat, lng, routePolylines);
         const startLat = startSnapped.lat;
         const startLng = startSnapped.lng;
+
+        if (!isGuest && isRunnerTeleLive && savedProf) {
+          const nextSnap = {
+            ...(snap || {}),
+            session_msg_id: existingRunner.session_msg_id,
+            live_expires_at: existingRunner.live_expires_at || null,
+            last_lat: existingRunner.lat,
+            last_lng: existingRunner.lng,
+            last_live_at: existingRunner.updated_at || nowIso
+          };
+          await supabase
+            .from("runner_profiles")
+            .update({ last_run_snapshot: nextSnap, updated_at: nowIso })
+            .eq("telegram_id", uid);
+        }
 
         const runnerPayload = isContinue
           ? {
@@ -1240,6 +1407,8 @@ export default async function handler(req, res) {
               is_paused: false,
               paused_at: null,
               total_paused_sec: 0,
+              session_msg_id: BROWSER_GPS_MSG_ID,
+              live_expires_at: null,
               is_active: true,
               updated_at: nowIso
             }
@@ -1262,6 +1431,8 @@ export default async function handler(req, res) {
               is_paused: false,
               paused_at: null,
               total_paused_sec: 0,
+              session_msg_id: BROWSER_GPS_MSG_ID,
+              live_expires_at: null,
               is_active: true,
               updated_at: nowIso
             };
@@ -1308,6 +1479,13 @@ export default async function handler(req, res) {
             },
             { onConflict: "run_date,telegram_id" }
           );
+
+          if (isRunnerTeleLive) {
+            await sendTgHtmlMessage(
+              uid,
+              "🌐 <b>Mode GPS Dialihkan ke GPS Browser HP</b>\n\nLive Location Telegram kamu sudah <b>dinonaktifkan dari peta</b> agar tidak duplikat titik. Silakan tekan <i>Stop Sharing</i> di Telegram agar hemat baterai."
+            );
+          }
         }
 
         const runnerForAlert = savedR || runnerPayload;
@@ -1317,12 +1495,12 @@ export default async function handler(req, res) {
           checkAndNotifyVideographersRunnerNear(supabase, runnerForAlert, startLat, startLng, baseUrl)
         ]).catch((e) => console.error("browser-gps start alerts error:", e?.message || e));
 
-        return res.status(200).json({ ok: true, activeRunner: savedR || runnerPayload, started: true });
+        return res.status(200).json({ ok: true, active_source: "browser", activeRunner: savedR || runnerPayload, started: true });
       }
 
       // Runner Ping Update
       if (existingRunner.is_paused) {
-        return res.status(200).json({ ok: true, paused: true, activeRunner: existingRunner });
+        return res.status(200).json({ ok: true, paused: true, active_source: "browser", activeRunner: existingRunner });
       }
 
       const { data: recentPts } = await supabase
@@ -1397,6 +1575,7 @@ export default async function handler(req, res) {
           total_distance_m: totalDistM,
           total_paused_sec: totalPausedSec,
           avg_pace_sec: avgPaceSec,
+          session_msg_id: BROWSER_GPS_MSG_ID,
           is_active: true,
           updated_at: nowIso
         })
@@ -1692,6 +1871,39 @@ export default async function handler(req, res) {
         });
       }
 
+      if (action === "switch_to_telegram") {
+        if (isGuest) {
+          return res.status(400).json({ error: "Pelari Tanpa PIN tidak terhubung ke Telegram." });
+        }
+        const reusable = await findReusableLiveLocationForUser(supabase, uid, nowMs);
+        if (activeRunner && activeRunner.lat != null && activeRunner.lng != null) {
+          const nextMsgId = reusable ? reusable.session_msg_id : null;
+          const { data: updatedR } = await supabase
+            .from("runners")
+            .update({
+              session_msg_id: nextMsgId,
+              live_expires_at: reusable?.live_expires_at || null,
+              updated_at: nowIso
+            })
+            .eq("telegram_id", uid)
+            .select()
+            .maybeSingle();
+
+          return res.status(200).json({
+            ok: true,
+            active_source: "telegram",
+            needs_live_loc: !reusable,
+            activeRunner: updatedR || activeRunner
+          });
+        }
+        return res.status(200).json({
+          ok: true,
+          active_source: "telegram",
+          needs_live_loc: !reusable,
+          activeRunner: activeRunner || null
+        });
+      }
+
       if (action === "pause") {
         if (!activeRunner || activeRunner.lat == null) {
           return res.status(400).json({ error: "Tidak ada sesi tracking aktif untuk di-pause." });
@@ -1929,7 +2141,7 @@ export default async function handler(req, res) {
             last_lat: activeRunner.lat,
             last_lng: activeRunner.lng,
             track_points: pts.map((p) => [p.lat, p.lng]),
-            session_msg_id: activeRunner.session_msg_id || null,
+            session_msg_id: Number(activeRunner.session_msg_id) > 0 ? activeRunner.session_msg_id : null,
             live_expires_at: activeRunner.live_expires_at || null,
             last_live_at: activeRunner.updated_at || nowIso,
             saved_at: nowIso,
@@ -2250,7 +2462,7 @@ export default async function handler(req, res) {
           last_lat: runnerRow.lat,
           last_lng: runnerRow.lng,
           track_points: (pts || []).map((p) => [p.lat, p.lng]),
-          session_msg_id: runnerRow.session_msg_id || null,
+          session_msg_id: Number(runnerRow.session_msg_id) > 0 ? runnerRow.session_msg_id : null,
           live_expires_at: runnerRow.live_expires_at || null,
           last_live_at: runnerRow.updated_at || nowIso,
           saved_at: nowIso,
@@ -2898,6 +3110,37 @@ export default async function handler(req, res) {
         });
       }
 
+      if (action === "switch_to_telegram") {
+        const reusable = await findReusableLiveLocationForUser(supabase, vgId, nowMs);
+        if (vg.is_live) {
+          const nextMsgId = reusable ? reusable.session_msg_id : null;
+          const { data: updatedVg } = await supabase
+            .from("videographers")
+            .update({
+              live_msg_id: nextMsgId,
+              live_expires_at: reusable?.live_expires_at || null,
+              live_updated_at: nowIso,
+              updated_at: nowIso
+            })
+            .eq("telegram_id", vgId)
+            .select()
+            .maybeSingle();
+
+          return res.status(200).json({
+            ok: true,
+            active_source: "telegram",
+            needs_live_loc: !reusable,
+            videographer: updatedVg || vg
+          });
+        }
+        return res.status(200).json({
+          ok: true,
+          active_source: "telegram",
+          needs_live_loc: !reusable,
+          videographer: vg
+        });
+      }
+
       if (action === "pause") {
         if (!vg.is_live) return res.status(400).json({ error: "Live Tracking videografer belum aktif." });
         const { data: updated, error: uErr } = await supabase
@@ -3069,7 +3312,7 @@ export default async function handler(req, res) {
             last_lat: vg.lat,
             last_lng: vg.lng,
             track_points: vgPts.map((p) => [p.lat, p.lng]),
-            session_msg_id: vg.live_msg_id || null,
+            session_msg_id: Number(vg.live_msg_id) > 0 ? vg.live_msg_id : null,
             live_expires_at: vg.live_expires_at || null,
             last_live_at: vg.live_updated_at || nowIso,
             ...(prevVgNotifPrefs ? { notif_prefs: prevVgNotifPrefs } : {}),

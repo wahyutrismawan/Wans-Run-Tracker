@@ -6,6 +6,7 @@ import { sendOverlayPngToTelegram, formatMovingTime, calcActiveElapsedSec, forma
 import { parseActivityFile } from "../lib/activity-parser.js";
 import { getSocialLinks, buildTelegramSocialRows } from "../lib/social-settings.js";
 import {
+  BROWSER_GPS_MSG_ID,
   makeRunnerToken,
   parseSnapshotObj,
   preserveRunnerSnapMeta,
@@ -1467,7 +1468,7 @@ async function handleStopRunnerTracking(supabase, telegramId, chatId, callbackQu
         last_lat: existing.lat,
         last_lng: existing.lng,
         track_points: (pts || []).map((p) => [p.lat, p.lng]),
-        session_msg_id: existing.session_msg_id || null,
+        session_msg_id: Number(existing.session_msg_id) > 0 ? existing.session_msg_id : null,
         live_expires_at: existing.live_expires_at || null,
         last_live_at: existing.updated_at || nowIso,
         saved_at: nowIso,
@@ -1643,7 +1644,7 @@ async function handleStopVideographerLive(supabase, telegramId, chatId, defaultN
       last_lat: prevVg.lat,
       last_lng: prevVg.lng,
       track_points: (pts || []).map((p) => [p.lat, p.lng]),
-      session_msg_id: prevVg.live_msg_id || null,
+      session_msg_id: Number(prevVg.live_msg_id) > 0 ? prevVg.live_msg_id : null,
       live_expires_at: prevVg.live_expires_at || null,
       last_live_at: prevVg.live_updated_at || nowIso,
       ...(prevVgNotifPrefs ? { notif_prefs: prevVgNotifPrefs } : {}),
@@ -1829,7 +1830,7 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     return res.status(200).json({
       status: "OK",
-      message: "Webhook Telegram Wans Run Tracker v14.1 aktif."
+      message: "Webhook Telegram Wans Run Tracker v14.4 aktif."
     });
   }
 
@@ -4556,8 +4557,13 @@ export default async function handler(req, res) {
           .eq("telegram_id", telegramId)
           .maybeSingle();
 
-        // Jika videografer punya sesi live tanpa live_msg_id, langsung ikat ke pesan Live Location yang aktif
-        if (vgRow?.is_live && !vgRow.live_msg_id) {
+        // Mode eksklusif: jika videografer sedang memakai GPS Browser (-1), ABAIKAN ping Live Location Telegram!
+        if (vgRow?.is_live && Number(vgRow.live_msg_id) === BROWSER_GPS_MSG_ID) {
+          return res.status(200).json({ ok: true, ignored_browser_mode: true });
+        }
+
+        // Jika videografer punya sesi live tanpa live_msg_id (null), langsung ikat ke pesan Live Location Telegram yang aktif
+        if (vgRow?.is_live && vgRow.live_msg_id == null) {
           vgRow.live_msg_id = msgId;
           await supabase
             .from("videographers")
@@ -4754,8 +4760,13 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // Jika sesi baru dipulihkan tanpa session_msg_id, langsung ikat ke pesan Live Location yang masih aktif
-        if (!existingRunner.session_msg_id) {
+        // Mode eksklusif: jika pelari sedang memakai GPS Browser (-1), ABAIKAN ping Live Location Telegram!
+        if (Number(existingRunner.session_msg_id) === BROWSER_GPS_MSG_ID) {
+          return res.status(200).json({ ok: true, ignored_browser_mode: true });
+        }
+
+        // Jika sesi baru dipulihkan tanpa session_msg_id (null), langsung ikat ke pesan Live Location Telegram yang aktif
+        if (existingRunner.session_msg_id == null) {
           existingRunner.session_msg_id = msgId;
           await supabase
             .from("runners")
