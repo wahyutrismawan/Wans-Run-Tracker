@@ -2755,6 +2755,215 @@
       cursor: pointer;
     }
 
+    .notif-toggle-row.hidden,
+    .map-tool-fab.hidden {
+      display: none !important;
+    }
+
+    .map-tool-fab.gps-searching {
+      background: rgba(180, 83, 9, 0.88);
+      border-color: #fbbf24;
+      color: #fef08a;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.4);
+    }
+
+    .map-tool-fab.gps-active {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.94), rgba(14, 165, 233, 0.94));
+      border-color: #7dd3fc;
+      color: #ffffff;
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.52);
+    }
+
+    .map-tool-fab.gps-tele-active {
+      background: linear-gradient(135deg, rgba(5, 150, 105, 0.95), rgba(2, 132, 199, 0.95));
+      border-color: #6ee7b7;
+      color: #ffffff;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5);
+    }
+
+    .map-tool-fab.gps-tele-idle {
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #bae6fd;
+    }
+
+    .gps-mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .gps-mode-card {
+      text-align: left;
+      background: rgba(30, 41, 59, 0.88);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 11px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: all 0.16s ease;
+    }
+
+    .gps-mode-card:active {
+      transform: scale(0.97);
+    }
+
+    .gps-mode-card.selected-browser {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.34), rgba(15, 23, 42, 0.94));
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    .gps-mode-card.selected-telegram {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.32), rgba(15, 23, 42, 0.94));
+      border-color: #34d399;
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.45);
+    }
+
+    .gps-mode-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .gps-mode-icon {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .gps-mode-card-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-top: 2px;
+    }
+
+    .gps-mode-card-desc {
+      font-size: 10.5px;
+      color: #94a3b8;
+      line-height: 1.38;
+    }
+
+    .gps-status-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .gps-actions-col {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .gps-actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .gps-action-btn {
+      width: 100%;
+      height: 41px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.92);
+      color: #f8fafc;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+
+    .gps-action-btn:active {
+      transform: scale(0.97);
+    }
+
+    .gps-action-btn.primary-blue {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      border-color: rgba(125, 211, 252, 0.55);
+      color: #ffffff;
+    }
+
+    .gps-action-btn.primary-green {
+      background: linear-gradient(135deg, #059669, #10b981);
+      border-color: rgba(110, 231, 183, 0.55);
+      color: #ffffff;
+    }
+
+    .gps-action-btn.danger-soft {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(248, 113, 113, 0.45);
+      color: #fecaca;
+    }
+
+    /* Marker GPS Browser (Lokasi Kamu - Lokal di Peta) */
+    .browser-gps-marker-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .browser-gps-label {
+      background: rgba(15, 23, 42, 0.94);
+      color: #e0f2fe;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      border: 1.5px solid #38bdf8;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      margin-bottom: 10px;
+    }
+
+    .browser-gps-point-wrap {
+      position: relative;
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .browser-gps-dot {
+      position: relative;
+      z-index: 2;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #0ea5e9;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.28), 0 2px 10px rgba(0, 0, 0, 0.55);
+      animation: pulseRing 2s infinite;
+    }
+
+    .browser-gps-heading-orbit {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 14px;
+      height: 42px;
+      margin-left: -7px;
+      margin-top: -21px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 3;
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8));
+    }
+
     .notif-radius-pills {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -2920,7 +3129,7 @@
         </div>
         <div class="social-links-bar" id="landingSocialBar"></div>
         <div class="gate-foot-note">
-          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v13.3</span>
+          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v13.5</span>
         </div>
       </div>
 
@@ -3220,14 +3429,6 @@
         <span id="badgeNotifVibrate" class="status-pill status-live">ON</span>
       </div>
 
-      <div class="notif-toggle-row hidden" id="rowNotifBrowserGps">
-        <div>
-          <div style="font-size:13px;font-weight:700;">🧭 GPS HP (Tanpa Live Telegram)</div>
-          <div style="font-size:11px;color:#94a3b8;">Aktifkan bila tidak sedang Live Loc di Telegram</div>
-        </div>
-        <span id="badgeNotifBrowserGps" class="status-pill status-offline">OFF</span>
-      </div>
-
       <div class="spot-field">
         <label class="spot-label" id="notifRadiusLabel">Jarak Peringatan "Sudah Dekat"</label>
         <div class="notif-radius-pills" id="notifRadiusGroup">
@@ -3244,6 +3445,46 @@
       <button class="btn-primary-vg" id="btnTestNotifAlert" type="button" style="width:100%;height:42px;background:linear-gradient(135deg,#0284c7,#0ea5e9);">
         🔊 Tes Alarm Suara &amp; Getar
       </button>
+    </div>
+  </aside>
+
+  <!-- Bottom Sheet Terpisah: Mode GPS (Browser HP vs Live Location Telegram) -->
+  <aside class="bottom-sheet hidden" id="gpsModeSheet">
+    <div class="sheet-handle-bar"></div>
+    <div class="sheet-header">
+      <div>
+        <div class="sheet-title">🛰️ Mode GPS yang Digunakan</div>
+        <div class="sheet-sub" id="gpsModeSheetSub">Pilih sumber lokasi: GPS Browser HP atau GPS Telegram</div>
+      </div>
+      <button class="close-btn" id="btnCloseGpsMode" title="Tutup">✕</button>
+    </div>
+    <div class="spot-form-body">
+      <div class="gps-mode-grid">
+        <button type="button" class="gps-mode-card" id="btnSelectGpsBrowser">
+          <div class="gps-mode-card-top">
+            <span class="gps-mode-icon">🌐</span>
+            <span id="badgeGpsOptBrowser" class="status-pill status-offline">OFF</span>
+          </div>
+          <div class="gps-mode-card-title">GPS Browser</div>
+          <div class="gps-mode-card-desc">GPS langsung dari HP di web (lokal di layarmu, tanpa Telegram).</div>
+        </button>
+
+        <button type="button" class="gps-mode-card" id="btnSelectGpsTelegram">
+          <div class="gps-mode-card-top">
+            <span class="gps-mode-icon">✈️</span>
+            <span id="badgeGpsOptTelegram" class="status-pill status-offline">OFF</span>
+          </div>
+          <div class="gps-mode-card-title">GPS Telegram</div>
+          <div class="gps-mode-card-desc">Live Location via Bot (tampil ke VG, overlay &amp; notif layar mati).</div>
+        </button>
+      </div>
+
+      <div class="gps-status-card" id="gpsStatusCard">
+        <div style="font-size:12.5px;font-weight:800;color:#f8fafc;" id="gpsStatusTitle">Status GPS</div>
+        <div style="font-size:11.5px;color:#cbd5e1;line-height:1.45;margin-top:4px;" id="gpsStatusDesc">-</div>
+      </div>
+
+      <div class="gps-actions-col" id="gpsActionButtons"></div>
     </div>
   </aside>
 
@@ -3287,8 +3528,12 @@
     <button type="button" id="btnPovExit" title="Keluar Mode POV" style="background:rgba(239,68,68,0.28);border:none;color:#fecaca;border-radius:999px;width:22px;height:22px;font-size:11px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">✕</button>
   </div>
 
-  <!-- Tombol Kontrol Peta Kanan Bawah (Ramah 1 Tangan): Notif, POV Pelari, Kompas, 3D, Zoom -->
+  <!-- Tombol Kontrol Peta Kanan Bawah (Ramah 1 Tangan): Mode GPS, Notif, POV Pelari, Kompas, 3D, Zoom -->
   <div class="zoom-fab-stack" id="zoomStack">
+    <button class="map-tool-fab" id="btnGpsMode" title="Pilih Mode GPS (Browser HP atau Telegram)" style="height:44px;">
+      <span id="gpsModeBtnIcon" style="font-size:16px;line-height:1;">🛰️</span>
+      <span class="map-tool-mini" id="gpsModeBtnLabel">GPS</span>
+    </button>
     <button class="map-tool-fab notif-on" id="btnNotifToggle" title="Notifikasi Suara & Getar (Pelari Dekat / Live Loc)" style="height:42px;">
       <span id="notifBtnIcon" style="font-size:16px;line-height:1;">🔔</span>
       <span class="map-tool-mini" id="notifBtnLabel">ON</span>
@@ -4131,7 +4376,7 @@
 
     function syncAllMarkerHeadingArrows() {
       const mapBearing = map.getBearing();
-      document.querySelectorAll(".heading-arrow-orbit, .vg-heading-orbit").forEach((el) => {
+      document.querySelectorAll(".heading-arrow-orbit, .vg-heading-orbit, .browser-gps-heading-orbit").forEach((el) => {
         const h = Number(el.getAttribute("data-heading"));
         if (!Number.isFinite(h)) return;
         const visualDeg = normAngle360(h - mapBearing);
@@ -4171,7 +4416,10 @@
         if (povFollowMode && followingId) {
           const r = runnersMap.get(String(followingId));
           const vg = videographersMap.get(String(followingId));
-          const label = r?.name || vg?.name || "Pelari";
+          const label =
+            String(followingId) === "browser_gps"
+              ? "Posisi Kamu (GPS)"
+              : r?.name || vg?.name || "Pelari";
           povBannerTextEl.textContent = `POV · ${label}`;
           povBannerEl.classList.remove("hidden");
         } else {
@@ -4414,6 +4662,19 @@
 
     function getTargetLiveInfo(targetId) {
       const id = String(targetId || "");
+      if (id === "browser_gps" && typeof runnerBrowserGeoPos !== "undefined" && runnerBrowserGeoPos) {
+        const heading =
+          Number.isFinite(runnerBrowserGeoPos.heading)
+            ? runnerBrowserGeoPos.heading
+            : typeof browserGpsTrackPts !== "undefined"
+              ? getTrackHeadingDeg(browserGpsTrackPts)
+              : null;
+        return {
+          coord: [runnerBrowserGeoPos.lat, runnerBrowserGeoPos.lng],
+          heading,
+          name: "Posisi Kamu (GPS)"
+        };
+      }
       const r = runnersMap.get(id);
       if (r && isRunnerVisibleToViewer(r) && r.lat != null && r.lng != null) {
         const rawPts = tracksMap.get(id) || [[r.lat, r.lng]];
@@ -4462,14 +4723,27 @@
 
     function pickBestPovTargetId() {
       if (followingId) {
+        if (String(followingId) === "browser_gps" && typeof runnerBrowserGeoPos !== "undefined" && runnerBrowserGeoPos) {
+          return "browser_gps";
+        }
         const r = runnersMap.get(String(followingId));
         if (r && isRunnerVisibleToViewer(r) && r.lat != null) return String(followingId);
         const vg = videographersMap.get(String(followingId));
         if (vg && vg.is_live && vg.lat != null) return String(followingId);
       }
+      if (typeof gpsSourceMode !== "undefined" && gpsSourceMode === "browser" && typeof runnerBrowserGeoPos !== "undefined" && runnerBrowserGeoPos) {
+        return "browser_gps";
+      }
+      if (VIEW_MODE === "vg" && CURRENT_VG_ID) {
+        const myVg = videographersMap.get(String(CURRENT_VG_ID));
+        if (myVg && myVg.is_live && myVg.lat != null && myVg.lng != null) return String(CURRENT_VG_ID);
+      }
       if (VIEWER_UID) {
         const selfR = runnersMap.get(String(VIEWER_UID));
         if (selfR && isRunnerVisibleToViewer(selfR) && selfR.lat != null) return String(VIEWER_UID);
+      }
+      if (VIEW_MODE === "runner" && typeof runnerBrowserGeoPos !== "undefined" && runnerBrowserGeoPos) {
+        return "browser_gps";
       }
       const visibleLive = getVisibleRunners()
         .filter((r) => r.lat != null && r.lng != null)
@@ -4478,6 +4752,10 @@
 
       const liveVgs = Array.from(videographersMap.values()).filter((v) => v.is_live && v.lat != null && v.lng != null);
       if (liveVgs.length > 0) return String(liveVgs[0].telegram_id);
+
+      if (typeof runnerBrowserGeoPos !== "undefined" && runnerBrowserGeoPos) {
+        return "browser_gps";
+      }
 
       return null;
     }
@@ -4501,7 +4779,12 @@
       // 1 jari = putar orientasi & kemiringan POV; 2 jari = zoom + geser (pan) + rotasi mulus!
       if (map.dragPan) map.dragPan.disable();
 
-      const m = markersMap.get(id) || vgLiveMarkersMap.get(id);
+      const m =
+        id === "browser_gps"
+          ? typeof browserGpsMarker !== "undefined"
+            ? browserGpsMarker
+            : null
+          : markersMap.get(id) || vgLiveMarkersMap.get(id);
       if (m) closeMarkerPopup(m);
 
       applyPovCameraToTarget(id, true);
@@ -5250,6 +5533,9 @@
         }
       }
 
+      if (!localStorage.getItem(GPS_MODE_STORAGE_KEY)) {
+        gpsSourceMode = "telegram";
+      }
       gateOverlayEl.classList.add("hidden");
       btnHomeOrLogout.textContent = "🚪 Keluar";
       activeTab = "runners";
@@ -5303,6 +5589,7 @@
 
     let editRunnerOpen = false;
     let notifSheetOpen = false;
+    let gpsSheetOpen = false;
     let pendingRunnerPhotoDataUrl = null;
 
     const runnerFabStackEl = document.getElementById("runnerFabStack");
@@ -5310,6 +5597,7 @@
     const vgLiveFabRowEl = document.getElementById("vgLiveFabRow");
     const editRunnerSheetEl = document.getElementById("editRunnerSheet");
     const notifSettingsSheetEl = document.getElementById("notifSettingsSheet");
+    const gpsModeSheetEl = document.getElementById("gpsModeSheet");
 
     function hasValidVgSnapshot(vg) {
       const snap = vg?.last_run_snapshot;
@@ -5353,7 +5641,7 @@
         `;
       }
 
-      const hideOverlayFabs = sheetOpen || addSpotOpen || editVgOpen || editRunnerOpen || notifSheetOpen || routesSheetOpen || pinPickerActive;
+      const hideOverlayFabs = sheetOpen || addSpotOpen || editVgOpen || editRunnerOpen || notifSheetOpen || gpsSheetOpen || routesSheetOpen || pinPickerActive;
       runnerFabStackEl.style.opacity = hideOverlayFabs ? "0" : "1";
       runnerFabStackEl.style.pointerEvents = hideOverlayFabs ? "none" : "auto";
     }
@@ -5395,7 +5683,7 @@
       vgFabStackEl.classList.remove("hidden");
       btnQuickStandby.classList.toggle("on", isOn);
       quickStandbyLabel.textContent = isOn ? "⚡ Standby: ON" : "⚡ Standby: OFF";
-      const hideOverlayFabs = sheetOpen || addSpotOpen || editVgOpen || editRunnerOpen || notifSheetOpen || routesSheetOpen || pinPickerActive;
+      const hideOverlayFabs = sheetOpen || addSpotOpen || editVgOpen || editRunnerOpen || notifSheetOpen || gpsSheetOpen || routesSheetOpen || pinPickerActive;
       vgFabStackEl.style.opacity = hideOverlayFabs ? "0" : "1";
       vgFabStackEl.style.pointerEvents = hideOverlayFabs ? "none" : "auto";
     }
@@ -5429,12 +5717,13 @@
       editVgSheetEl.classList.toggle("hidden", !editVgOpen);
       if (editRunnerSheetEl) editRunnerSheetEl.classList.toggle("hidden", !editRunnerOpen);
       if (notifSettingsSheetEl) notifSettingsSheetEl.classList.toggle("hidden", !notifSheetOpen);
+      if (gpsModeSheetEl) gpsModeSheetEl.classList.toggle("hidden", !gpsSheetOpen);
       routesSheetEl.classList.toggle("hidden", !routesSheetOpen);
       pinPickerCrosshairEl.classList.toggle("hidden", !pinPickerActive);
       pinPickerBarEl.classList.toggle("hidden", !pinPickerActive);
       bottomDockEl.style.display = pinPickerActive ? "none" : "";
 
-      const hideZoom = sheetOpen || addSpotOpen || editVgOpen || editRunnerOpen || notifSheetOpen || routesSheetOpen;
+      const hideZoom = sheetOpen || addSpotOpen || editVgOpen || editRunnerOpen || notifSheetOpen || gpsSheetOpen || routesSheetOpen;
       zoomStackEl.style.opacity = hideZoom ? "0" : "1";
       zoomStackEl.style.pointerEvents = hideZoom ? "none" : "auto";
       syncQuickStandbyButton();
@@ -5500,6 +5789,7 @@
       editVgOpen = false;
       editRunnerOpen = false;
       notifSheetOpen = false;
+      gpsSheetOpen = false;
       routesSheetOpen = false;
       pinPickerActive = false;
       syncAddSpotOverlays();
@@ -5887,6 +6177,8 @@
       sheetOpen = false;
       addSpotOpen = false;
       editVgOpen = false;
+      notifSheetOpen = false;
+      gpsSheetOpen = false;
       pinPickerActive = false;
       routesSheetOpen = true;
       renderRoutesSheetList();
@@ -6388,6 +6680,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     btnDockRunners.addEventListener("click", () => {
       addSpotOpen = false;
       editVgOpen = false;
+      notifSheetOpen = false;
+      gpsSheetOpen = false;
       routesSheetOpen = false;
       pinPickerActive = false;
       if (sheetOpen && activeTab === "runners") {
@@ -6403,6 +6697,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     btnDockVg.addEventListener("click", () => {
       addSpotOpen = false;
       editVgOpen = false;
+      notifSheetOpen = false;
+      gpsSheetOpen = false;
       routesSheetOpen = false;
       pinPickerActive = false;
       if (sheetOpen && activeTab === "videographer") {
@@ -7425,6 +7721,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           coords.push([vg.lat, vg.lng]);
         }
       }
+      if (typeof runnerBrowserGeoPos !== "undefined" && runnerBrowserGeoPos) {
+        coords.push([runnerBrowserGeoPos.lat, runnerBrowserGeoPos.lng]);
+      }
       if (coords.length === 0) {
         for (const rt of eventRoutesMap.values()) {
           if (rt.is_active && Array.isArray(rt.points) && rt.points.length >= 2) {
@@ -8411,10 +8710,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const searchCardHtml = `
         <div class="bib-search-card">
           <div style="font-size:13px;font-weight:800;color:#fef08a;">
-            🔍 Cek Preview Video Event Pakai No BIB
+            🔍 Cek Preview Video Event by BIB
           </div>
           <div style="font-size:11.5px;color:#cbd5e1;line-height:1.4;">
-            Ketik nomor BIB kamu (contoh: <b>A2003</b> atau angkanya saja <b>2003</b>) lalu ketuk thumbnail untuk putar layar penuh.
+            Ketik nomor BIB kamu (contoh: <b>A1234</b> atau angkanya saja <b>1234</b>) lalu ketuk thumbnail.
           </div>
           <select class="spot-input" id="selectBibEvent" style="padding:9px 10px;font-size:12px;">
             <option value="">🏁 Semua Event (${galleryEvents.length} event tersedia)</option>
@@ -8426,7 +8725,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               id="inputBibSearch"
               type="text"
               value="${escapeHtml(lastBibQuery)}"
-              placeholder="NO BIB (mis. A2003)"
+              placeholder="NO BIB (mis. A1234)"
               autocomplete="off"
             />
             <button class="bib-search-btn" id="btnDoBibSearch" ${bibSearching ? "disabled" : ""} onclick="runBibSearch()">
@@ -8446,11 +8745,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             <div class="empty-state" style="background:var(--card);border:1px solid var(--border);border-radius:14px;">
               Belum ditemukan klip untuk BIB <b>#${escapeHtml(lastBibResults.query)}</b>.<br/><br/>
               <span style="font-size:12px;">
-                • Coba masukkan <b>angkanya saja</b> (mis. <code>2003</code> tanpa huruf depan)<br/>
-                • Kadang BIB tertutup tangan/terlipat saat direkam — kamu bisa cek manual lewat Google Foto di bawah!
+                • Coba masukkan <b>angkanya saja</b> (mis. <code>1234</code> tanpa huruf depan)<br/>
+                • Kadang BIB tertutup tangan/terlipat saat direkam — kamu bisa cek lewat Google Foto di bawah!
               </span>
             </div>
-            ${buildGphotoFallbackHtml("BIB belum ter-index? Cari manual di Google Foto")}
+            ${buildGphotoFallbackHtml("BIB belum ketemu? Cari di Google Foto")}
           `;
         } else {
           resultsHtml = `
@@ -8514,7 +8813,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           </div>
         `;
       } else {
-        resultsHtml = buildGphotoFallbackHtml("BIB tidak ter-index atau mau lihat semua album event?");
+        resultsHtml = buildGphotoFallbackHtml("BIB tidak ketemu atau mau lihat semua album event?");
       }
 
       galleryBodyEl.innerHTML = `${searchCardHtml}${resultsHtml}${buildGallerySocialSectionHtml()}${vgEventAdminHtml}`;
@@ -8553,8 +8852,31 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     } catch {}
 
+    const GPS_MODE_STORAGE_KEY = "wans_gps_mode_v13";
+    let gpsSourceMode = "telegram"; // "browser" | "telegram"
+    try {
+      const savedGpsMode = localStorage.getItem(GPS_MODE_STORAGE_KEY);
+      if (savedGpsMode === "browser" || savedGpsMode === "telegram") {
+        gpsSourceMode = savedGpsMode;
+      } else if (!VIEWER_UID && urlMode !== "vg") {
+        gpsSourceMode = "browser";
+      }
+    } catch {}
+
+    function saveGpsSourceMode() {
+      try {
+        localStorage.setItem(GPS_MODE_STORAGE_KEY, gpsSourceMode);
+      } catch {}
+    }
+
     let runnerBrowserGpsWatchId = null;
     let runnerBrowserGeoPos = null;
+    let browserGpsState = "off"; // "off" | "searching" | "active"
+    let browserGpsHighAcc = true;
+    let browserGpsHasCentered = false;
+    let browserGpsMarker = null;
+    let browserGpsTrackPts = [];
+    let browserGpsFallbackTimer = null;
 
     function saveNotifPrefs(pushToServer = true) {
       try {
@@ -8729,23 +9051,30 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       let myLng = null;
       let selfKey = "self";
 
-      if (VIEWER_UID) {
-        const myR = runnersMap.get(String(VIEWER_UID));
-        if (myR && myR.is_active && !myR.is_paused && myR.lat != null && myR.lng != null) {
-          const st = getRunnerStatus(myR);
-          if (!st.isGrey) {
-            myLat = Number(myR.lat);
-            myLng = Number(myR.lng);
-            selfKey = String(VIEWER_UID);
+      if (gpsSourceMode === "browser") {
+        if (runnerBrowserGeoPos) {
+          myLat = runnerBrowserGeoPos.lat;
+          myLng = runnerBrowserGeoPos.lng;
+          selfKey = "browser_gps";
+        }
+      } else {
+        if (VIEWER_UID) {
+          const myR = runnersMap.get(String(VIEWER_UID));
+          if (myR && myR.is_active && !myR.is_paused && myR.lat != null && myR.lng != null) {
+            const st = getRunnerStatus(myR);
+            if (!st.isGrey) {
+              myLat = Number(myR.lat);
+              myLng = Number(myR.lng);
+              selfKey = String(VIEWER_UID);
+            }
           }
         }
-      }
-
-      // Fallback GPS Browser jika pelari mengaktifkan GPS Browser saat tidak live via Telegram
-      if ((myLat == null || myLng == null) && runnerBrowserGeoPos) {
-        myLat = runnerBrowserGeoPos.lat;
-        myLng = runnerBrowserGeoPos.lng;
-        selfKey = "browser_gps";
+        // Fallback jika GPS Browser masih aktif
+        if ((myLat == null || myLng == null) && runnerBrowserGeoPos) {
+          myLat = runnerBrowserGeoPos.lat;
+          myLng = runnerBrowserGeoPos.lng;
+          selfKey = "browser_gps";
+        }
       }
 
       if (myLat == null || myLng == null) return;
@@ -8893,41 +9222,511 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     }
 
-    function stopRunnerBrowserGps() {
+    function findNearestActiveVgFrom(lat, lng) {
+      let best = null;
+      for (const vg of videographersMap.values()) {
+        if (vg.is_live && vg.lat != null && vg.lng != null) {
+          const d = calcDistMeters(lat, lng, Number(vg.lat), Number(vg.lng));
+          if (!best || d < best.distM) {
+            best = { distM: d, label: `Live · ${vg.name || "Videografer"}` };
+          }
+        }
+      }
+      for (const sp of vgSpotsMap.values()) {
+        if (sp?.lat == null || sp?.lng == null) continue;
+        const vg = videographersMap.get(String(sp.telegram_id));
+        if (VIEW_MODE !== "vg" && vg && getVgActivityState(vg).hiddenFromRunner) continue;
+        const d = calcDistMeters(lat, lng, Number(sp.lat), Number(sp.lng));
+        if (!best || d < best.distM) {
+          best = { distM: d, label: sp.label || "Titik Stay" };
+        }
+      }
+      return best;
+    }
+
+    function formatShortDist(distM) {
+      if (!Number.isFinite(distM)) return "";
+      if (distM < 1000) return `${Math.max(1, Math.round(distM))} m`;
+      return `${(distM / 1000).toFixed(2)} km`;
+    }
+
+    function removeBrowserGpsMarker() {
+      if (browserGpsMarker) {
+        closeMarkerPopup(browserGpsMarker);
+        browserGpsMarker.remove();
+        browserGpsMarker = null;
+      }
+    }
+
+    function renderBrowserGpsMarker() {
+      if (!runnerBrowserGeoPos || browserGpsState === "off") {
+        removeBrowserGpsMarker();
+        return;
+      }
+
+      const { lat, lng, accuracy, heading } = runnerBrowserGeoPos;
+      const accStr = Number.isFinite(accuracy) ? `±${Math.round(accuracy)} m` : "-";
+      const nearestVg = findNearestActiveVgFrom(lat, lng);
+      const vgBadge =
+        nearestVg && nearestVg.distM <= 5000
+          ? ` · 🎥 ${formatShortDist(nearestVg.distM)}`
+          : "";
+
+      const trackHeading =
+        Number.isFinite(heading) ? heading : getTrackHeadingDeg(browserGpsTrackPts);
+      const mapBearing = map.getBearing();
+      const visualHeading =
+        trackHeading !== null ? normAngle360(trackHeading - mapBearing) : null;
+
+      const headingArrowHtml =
+        trackHeading !== null
+          ? `
+            <div class="browser-gps-heading-orbit" data-heading="${trackHeading.toFixed(1)}" style="transform: rotate(${visualHeading.toFixed(1)}deg);">
+              <svg viewBox="0 0 16 16" width="12" height="12">
+                <path d="M8 1L14.5 14L8 10.6L1.5 14Z" fill="#38bdf8" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          `
+          : "";
+
+      const iconHtml = `
+        <div class="browser-gps-marker-wrap">
+          <div class="browser-gps-label">📍 Posisi Kamu${vgBadge}</div>
+          <div class="browser-gps-point-wrap">
+            ${headingArrowHtml}
+            <div class="browser-gps-dot"></div>
+          </div>
+        </div>
+      `;
+
+      const popupHtml = `
+        <div class="popup-box">
+          <div style="font-weight:800;font-size:14px;color:#38bdf8;margin-bottom:4px;">
+            📍 Posisi Kamu (GPS Browser)
+          </div>
+          <div style="font-size:11.5px;color:#cbd5e1;margin-bottom:6px;line-height:1.45;">
+            • <b>Akurasi GPS:</b> ${accStr}<br/>
+            ${
+              nearestVg
+                ? `• <b>Videografer terdekat:</b> ${escapeHtml(nearestVg.label)} (<b>${formatShortDist(nearestVg.distM)}</b>)<br/>`
+                : "• <i>Belum ada videografer/titik stay aktif di sekitar</i><br/>"
+            }
+            <span style="font-size:10.5px;color:#94a3b8;">🔒 Hanya tampil di layarmu (tidak dibagikan ke server).</span>
+          </div>
+          <button
+            onclick="activatePovForRunner('browser_gps', event)"
+            style="width:100%;margin-bottom:6px;padding:7px 10px;border-radius:8px;border:1px solid rgba(56,189,248,0.5);background:rgba(14,165,233,0.22);color:#bae6fd;font-weight:800;cursor:pointer;"
+          >
+            🧭 Ikuti POV Posisi Saya
+          </button>
+          <button
+            onclick="stopRunnerBrowserGps(true, event)"
+            style="width:100%;padding:7px 10px;border-radius:8px;border:1px solid rgba(248,113,113,0.45);background:rgba(239,68,68,0.2);color:#fecaca;font-weight:700;cursor:pointer;"
+          >
+            ⏹️ Matikan GPS Browser
+          </button>
+        </div>
+      `;
+
+      const lngLat = [Number(lng), Number(lat)];
+      if (browserGpsMarker) {
+        browserGpsMarker.setLngLat(lngLat);
+        browserGpsMarker.getElement().innerHTML = iconHtml;
+        const popup = browserGpsMarker.getPopup();
+        if (popup) popup.setHTML(popupHtml);
+      } else {
+        const el = document.createElement("div");
+        el.style.cursor = "pointer";
+        el.style.zIndex = "32";
+        el.innerHTML = iconHtml;
+        const popup = new maplibregl.Popup({ offset: 26, maxWidth: "270px" }).setHTML(popupHtml);
+        browserGpsMarker = new maplibregl.Marker({ element: el, anchor: "bottom" })
+          .setLngLat(lngLat)
+          .setPopup(popup)
+          .addTo(map);
+      }
+    }
+
+    function getMyTelegramLiveStatus() {
+      if (VIEW_MODE === "vg") {
+        const myVg = getMyVideographerRow();
+        if (myVg && myVg.is_live && myVg.lat != null && myVg.lng != null) {
+          return {
+            active: true,
+            paused: Boolean(myVg.is_paused),
+            lat: Number(myVg.lat),
+            lng: Number(myVg.lng),
+            km: ((Number(myVg.total_distance_m) || 0) / 1000).toFixed(2),
+            updatedAt: myVg.live_updated_at || myVg.updated_at,
+            targetId: String(myVg.telegram_id),
+            role: "vg"
+          };
+        }
+        return { active: false, paused: false, role: "vg" };
+      }
+
+      if (VIEWER_UID) {
+        const myR = runnersMap.get(String(VIEWER_UID));
+        if (myR && myR.is_active && myR.lat != null && myR.lng != null) {
+          return {
+            active: true,
+            paused: Boolean(myR.is_paused),
+            lat: Number(myR.lat),
+            lng: Number(myR.lng),
+            km: ((Number(myR.total_distance_m) || 0) / 1000).toFixed(2),
+            updatedAt: myR.updated_at,
+            targetId: String(myR.telegram_id),
+            role: "runner"
+          };
+        }
+      }
+      return { active: false, paused: false, role: "runner" };
+    }
+
+    function syncBrowserGpsButtonUI() {
+      const btn = document.getElementById("btnGpsMode");
+      const iconEl = document.getElementById("gpsModeBtnIcon");
+      const lblEl = document.getElementById("gpsModeBtnLabel");
+      const tgInfo = getMyTelegramLiveStatus();
+
+      if (btn && iconEl && lblEl) {
+        btn.classList.remove("gps-searching", "gps-active", "gps-tele-active", "gps-tele-idle");
+
+        if (gpsSourceMode === "browser") {
+          if (browserGpsState === "active") {
+            btn.classList.add("gps-active");
+            iconEl.textContent = "🌐";
+            lblEl.textContent = "WEB";
+            btn.title = "Mode GPS: Browser HP (Aktif) — Ketuk untuk atur atau ganti ke Telegram";
+          } else if (browserGpsState === "searching") {
+            btn.classList.add("gps-searching");
+            iconEl.textContent = "⏳";
+            lblEl.textContent = "CARI";
+            btn.title = "Mode GPS: Browser HP (Mencari sinyal...)";
+          } else {
+            iconEl.textContent = "🌐";
+            lblEl.textContent = "GPS";
+            btn.title = "Mode GPS: Browser HP (OFF) — Ketuk untuk aktifkan atau pilih Telegram";
+          }
+        } else {
+          if (tgInfo.active) {
+            btn.classList.add("gps-tele-active");
+            iconEl.textContent = "✈️";
+            lblEl.textContent = "TELE";
+            btn.title = "Mode GPS: Telegram Live Location (Aktif) — Ketuk untuk kelola";
+          } else {
+            btn.classList.add("gps-tele-idle");
+            iconEl.textContent = "✈️";
+            lblEl.textContent = "TELE";
+            btn.title = "Mode GPS: Telegram — Ketuk untuk lihat status atau ganti ke GPS Browser";
+          }
+        }
+      }
+
+      renderGpsModeSheetUI();
+    }
+
+    function renderGpsModeSheetUI() {
+      const cardBrowser = document.getElementById("btnSelectGpsBrowser");
+      const cardTelegram = document.getElementById("btnSelectGpsTelegram");
+      const badgeBrowser = document.getElementById("badgeGpsOptBrowser");
+      const badgeTelegram = document.getElementById("badgeGpsOptTelegram");
+      const statusTitle = document.getElementById("gpsStatusTitle");
+      const statusDesc = document.getElementById("gpsStatusDesc");
+      const actionsEl = document.getElementById("gpsActionButtons");
+      if (!cardBrowser || !cardTelegram || !statusTitle || !statusDesc || !actionsEl) return;
+
+      const tgInfo = getMyTelegramLiveStatus();
+
+      cardBrowser.classList.toggle("selected-browser", gpsSourceMode === "browser");
+      cardTelegram.classList.toggle("selected-telegram", gpsSourceMode === "telegram");
+
+      if (badgeBrowser) {
+        if (browserGpsState === "active") {
+          badgeBrowser.textContent = "AKTIF";
+          badgeBrowser.className = "status-pill status-live";
+        } else if (browserGpsState === "searching") {
+          badgeBrowser.textContent = "CARI...";
+          badgeBrowser.className = "status-pill status-stale";
+        } else {
+          badgeBrowser.textContent = "OFF";
+          badgeBrowser.className = "status-pill status-offline";
+        }
+      }
+
+      if (badgeTelegram) {
+        if (tgInfo.active && !tgInfo.paused) {
+          badgeTelegram.textContent = "LIVE";
+          badgeTelegram.className = "status-pill status-live";
+        } else if (tgInfo.active && tgInfo.paused) {
+          badgeTelegram.textContent = "PAUSE";
+          badgeTelegram.className = "status-pill status-paused";
+        } else {
+          badgeTelegram.textContent = "OFF";
+          badgeTelegram.className = "status-pill status-offline";
+        }
+      }
+
+      if (gpsSourceMode === "browser") {
+        if (browserGpsState === "active" && runnerBrowserGeoPos) {
+          const accTxt = Number.isFinite(runnerBrowserGeoPos.accuracy)
+            ? `±${Math.round(runnerBrowserGeoPos.accuracy)} m`
+            : "-";
+          const nearest = findNearestActiveVgFrom(runnerBrowserGeoPos.lat, runnerBrowserGeoPos.lng);
+          const nearLine = nearest
+            ? `<br/>🎥 <b>Videografer terdekat:</b> ${escapeHtml(nearest.label)} (<b>${formatShortDist(nearest.distM)}</b>)`
+            : "";
+          statusTitle.textContent = "🌐 Mode Aktif: GPS Browser HP";
+          statusDesc.innerHTML = `Titik biru posisimu sedang aktif di peta (akurasi <b>${accTxt}</b>).${nearLine}<br/><span style="color:#94a3b8;">🔒 Privasi: Lokasi hanya muncul di layarmu, tidak dikirim ke server/videografer.</span>`;
+          actionsEl.innerHTML = `
+            <div class="gps-actions-row">
+              <button type="button" class="gps-action-btn primary-blue" onclick="focusMyActiveGps(event)">🎯 Fokus Posisi</button>
+              <button type="button" class="gps-action-btn" onclick="activatePovForRunner('browser_gps', event)">🧭 Mode POV</button>
+            </div>
+            <button type="button" class="gps-action-btn danger-soft" onclick="stopRunnerBrowserGps(true, event)">⏹️ Matikan GPS Browser</button>
+          `;
+        } else if (browserGpsState === "searching") {
+          statusTitle.textContent = "⏳ Mode Aktif: Mencari Sinyal GPS Browser...";
+          statusDesc.innerHTML = "Pastikan <b>Lokasi/GPS di HP sudah ON</b> dan tekan <b>Izinkan</b> jika browser meminta akses lokasi.";
+          actionsEl.innerHTML = `
+            <button type="button" class="gps-action-btn danger-soft" onclick="stopRunnerBrowserGps(true, event)">✕ Batalkan Pencarian</button>
+          `;
+        } else {
+          statusTitle.textContent = "🌐 Mode Dipilih: GPS Browser HP (Belum Menyala)";
+          statusDesc.innerHTML = "Tekan tombol di bawah untuk memunculkan titik biru posisimu di peta &amp; mengaktifkan alarm saat mendekati Videografer tanpa perlu Telegram.";
+          actionsEl.innerHTML = `
+            <button type="button" class="gps-action-btn primary-blue" onclick="selectGpsSourceMode('browser', true, event)">📍 Aktifkan GPS Browser Sekarang</button>
+          `;
+        }
+      } else {
+        const botUrl = getRunnerBotUrl();
+        if (tgInfo.active) {
+          const stLabel = tgInfo.paused ? "⏸️ Di-Pause" : "🟢 LIVE Aktif";
+          statusTitle.textContent = `✈️ Mode Aktif: GPS Telegram (${stLabel})`;
+          statusDesc.innerHTML = `Jarak tercatat <b>${tgInfo.km} km</b> · update ${timeAgo(tgInfo.updatedAt)}.<br/>Posisi sinkron realtime ke peta &amp; notifikasi Bot Telegram tetap aktif meski layar HP terkunci.`;
+          actionsEl.innerHTML = `
+            <div class="gps-actions-row">
+              <button type="button" class="gps-action-btn primary-green" onclick="focusMyActiveGps(event)">🎯 Fokus Posisi</button>
+              <button type="button" class="gps-action-btn" onclick="activatePovForRunner('${tgInfo.targetId}', event)">🧭 Mode POV</button>
+            </div>
+          `;
+        } else if (VIEW_MODE === "vg" && VG_TOKEN) {
+          statusTitle.textContent = "✈️ Mode Dipilih: GPS Telegram Videografer (Belum Live)";
+          statusDesc.innerHTML = "Aktifkan <b>Share My Live Location</b> di Bot Telegram agar posisi live kamu terlihat pelari, atau tekan mulai di bawah jika Live Location Telegram kamu masih aktif.";
+          actionsEl.innerHTML = `
+            <button type="button" class="gps-action-btn primary-green" onclick="closeAddSpotAll(); vgLiveCtrlAction('start', event)">📡 Mulai Live Tracking Telegram</button>
+          `;
+        } else if (VIEW_MODE === "runner" && VIEWER_UID && RUNNER_TOKEN) {
+          statusTitle.textContent = "✈️ Mode Dipilih: GPS Telegram (Belum Live)";
+          statusDesc.innerHTML = "Mulai Live Location lewat Bot Telegram agar posisimu tampil ke Videografer, mendapatkan Overlay PNG, &amp; notifikasi Telegram meski layar HP terkunci.";
+          actionsEl.innerHTML = `
+            <button type="button" class="gps-action-btn primary-green" onclick="closeAddSpotAll(); runnerSelfAction('${runnerHasSnapshot ? "continue" : "start"}', event)">
+              ${runnerHasSnapshot ? "▶️ Lanjutkan Tracking Telegram" : "🟢 Mulai Tracking Telegram"}
+            </button>
+            ${botUrl ? `<a class="gps-action-btn" href="${botUrl}" target="_blank" rel="noopener">🤖 Buka Bot Telegram (Share Live Loc) ↗</a>` : ""}
+          `;
+        } else {
+          statusTitle.textContent = "✈️ Mode Dipilih: GPS Telegram (Belum Terhubung)";
+          statusDesc.innerHTML = "Untuk memakai GPS Telegram, daftar profil &amp; kirim <b>Share My Live Location</b> lewat Bot Telegram lalu buka web dari tombol di bot.<br/><span style=\"color:#94a3b8;\">Ingin langsung pakai tanpa Telegram? Pilih kartu <b>🌐 GPS Browser</b> di atas.</span>";
+          actionsEl.innerHTML = `
+            ${botUrl ? `<a class="gps-action-btn primary-green" href="${botUrl}" target="_blank" rel="noopener">🤖 Daftar &amp; Live di Bot Telegram ↗</a>` : ""}
+            <button type="button" class="gps-action-btn primary-blue" onclick="selectGpsSourceMode('browser', true, event)">🌐 Beralih ke GPS Browser Saja</button>
+          `;
+        }
+      }
+    }
+
+    window.focusMyActiveGps = function (event = null) {
+      if (event) event.stopPropagation();
+      if (gpsSourceMode === "browser" && runnerBrowserGeoPos) {
+        closeAddSpotAll();
+        flyToLatLng(runnerBrowserGeoPos.lat, runnerBrowserGeoPos.lng, Math.max(map.getZoom(), 16.5));
+        if (browserGpsMarker) openMarkerPopup(browserGpsMarker);
+        return;
+      }
+      const tgInfo = getMyTelegramLiveStatus();
+      if (tgInfo.active) {
+        closeAddSpotAll();
+        flyToLatLng(tgInfo.lat, tgInfo.lng, Math.max(map.getZoom(), 16.5));
+        const m = tgInfo.role === "vg" ? vgLiveMarkersMap.get(tgInfo.targetId) : markersMap.get(tgInfo.targetId);
+        if (m) openMarkerPopup(m);
+        return;
+      }
+      showToast("Belum ada posisi GPS aktif untuk difokuskan.", true);
+    };
+
+    window.selectGpsSourceMode = function (mode, autoStartBrowser = true, event = null) {
+      if (event) event.stopPropagation();
+      const nextMode = mode === "browser" ? "browser" : "telegram";
+      gpsSourceMode = nextMode;
+      saveGpsSourceMode();
+
+      if (nextMode === "browser") {
+        if (autoStartBrowser && browserGpsState === "off") {
+          startRunnerBrowserGps();
+        } else if (browserGpsState === "active" && runnerBrowserGeoPos) {
+          flyToLatLng(runnerBrowserGeoPos.lat, runnerBrowserGeoPos.lng, Math.max(map.getZoom(), 16.5));
+          showToast("🌐 Mode GPS Browser aktif — menggunakan GPS HP lokal.");
+        }
+      } else {
+        if (browserGpsState !== "off") {
+          window.stopRunnerBrowserGps(false);
+        }
+        const tgInfo = getMyTelegramLiveStatus();
+        if (tgInfo.active) {
+          flyToLatLng(tgInfo.lat, tgInfo.lng, Math.max(map.getZoom(), 16.5));
+          showToast("✈️ Beralih ke Mode GPS Telegram (Live Location aktif).");
+        } else {
+          showToast("✈️ Mode GPS Telegram dipilih — gunakan Live Location di Bot Telegram.");
+        }
+      }
+
+      syncBrowserGpsButtonUI();
+    };
+
+    window.stopRunnerBrowserGps = function (showNotice = false, event = null) {
+      if (event) event.stopPropagation();
       if (runnerBrowserGpsWatchId !== null && navigator.geolocation) {
         navigator.geolocation.clearWatch(runnerBrowserGpsWatchId);
       }
+      clearTimeout(browserGpsFallbackTimer);
+      browserGpsFallbackTimer = null;
       runnerBrowserGpsWatchId = null;
       runnerBrowserGeoPos = null;
+      browserGpsState = "off";
+      browserGpsHasCentered = false;
+      browserGpsTrackPts = [];
+      removeBrowserGpsMarker();
+      if (followingId === "browser_gps") {
+        followingId = null;
+        if (povFollowMode) exitPovMode(true);
+      }
+      syncBrowserGpsButtonUI();
       syncNotifSettingsUI();
+      if (showNotice) showToast("📍 GPS Browser dimatikan.");
+    };
+
+    function handleBrowserGpsPosition(pos) {
+      const lat = Number(pos?.coords?.latitude);
+      const lng = Number(pos?.coords?.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+      const acc = Number(pos.coords.accuracy);
+      const rawHeading = Number(pos.coords.heading);
+      const speed = Number(pos.coords.speed);
+      const validHeading =
+        Number.isFinite(rawHeading) && rawHeading >= 0 && rawHeading <= 360 && (!Number.isFinite(speed) || speed >= 0.6)
+          ? rawHeading
+          : null;
+
+      // Simpan jejak pendek lokal (maks 15 titik) untuk menghitung arah jalan jika heading sensor null
+      if (browserGpsTrackPts.length === 0) {
+        browserGpsTrackPts.push([lat, lng]);
+      } else {
+        const last = browserGpsTrackPts[browserGpsTrackPts.length - 1];
+        if (calcDistMeters(last[0], last[1], lat, lng) >= 4) {
+          browserGpsTrackPts.push([lat, lng]);
+          if (browserGpsTrackPts.length > 15) browserGpsTrackPts.shift();
+        }
+      }
+
+      const wasSearching = browserGpsState !== "active";
+      browserGpsState = "active";
+      runnerBrowserGeoPos = {
+        lat,
+        lng,
+        accuracy: Number.isFinite(acc) ? acc : null,
+        heading: validHeading,
+        updatedAt: Date.now()
+      };
+
+      renderBrowserGpsMarker();
+      syncBrowserGpsButtonUI();
+      syncNotifSettingsUI();
+      checkSelfRunnerNearVideographer();
+
+      if (!browserGpsHasCentered) {
+        browserGpsHasCentered = true;
+        flyToLatLng(lat, lng, Math.max(map.getZoom(), 16.5));
+        const nearest = findNearestActiveVgFrom(lat, lng);
+        const nearMsg = nearest ? ` · Videografer terdekat ${formatShortDist(nearest.distM)}` : "";
+        showToast(`📍 Posisimu ditemukan (±${Number.isFinite(acc) ? Math.round(acc) : "?"} m)${nearMsg}`);
+      } else if (povFollowMode && followingId === "browser_gps") {
+        applyPovCameraToTarget("browser_gps", false);
+      } else if (wasSearching) {
+        showToast("📍 Sinyal GPS Browser aktif!");
+      }
     }
 
-    function toggleRunnerBrowserGps() {
-      if (runnerBrowserGpsWatchId !== null) {
-        stopRunnerBrowserGps();
-        showToast("🧭 Pantauan GPS Browser dimatikan.");
+    function startBrowserGpsWatch(highAccuracy = true) {
+      if (runnerBrowserGpsWatchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(runnerBrowserGpsWatchId);
+        runnerBrowserGpsWatchId = null;
+      }
+
+      browserGpsHighAcc = highAccuracy;
+      runnerBrowserGpsWatchId = navigator.geolocation.watchPosition(
+        handleBrowserGpsPosition,
+        (err) => {
+          const code = Number(err?.code || 0);
+          // Code 1 = PERMISSION_DENIED -> matikan & beri instruksi jelas
+          if (code === 1) {
+            window.stopRunnerBrowserGps(false);
+            showToast("Izin lokasi ditolak browser. Aktifkan izin Lokasi di pengaturan browser/HP lalu coba lagi.", true);
+            return;
+          }
+          // Code 2 (POSITION_UNAVAILABLE) atau Code 3 (TIMEOUT):
+          // JANGAN matikan GPS! Turunkan ke mode jaringan (enableHighAccuracy: false) agar cepat dapat sinyal
+          if (browserGpsHighAcc) {
+            startBrowserGpsWatch(false);
+            if (!runnerBrowserGeoPos) {
+              showToast("⏳ Sinyal satelit GPS lemah — mencoba lokasi jaringan HP...");
+            }
+          } else if (!runnerBrowserGeoPos) {
+            showToast("⏳ Masih mencari sinyal GPS HP... Pastikan GPS/Lokasi di HP sudah ON.", true);
+          }
+        },
+        {
+          enableHighAccuracy: highAccuracy,
+          maximumAge: highAccuracy ? 4000 : 15000,
+          timeout: highAccuracy ? 20000 : 25000
+        }
+      );
+    }
+
+    function startRunnerBrowserGps() {
+      if (!window.isSecureContext) {
+        showToast("GPS Browser memerlukan koneksi HTTPS agar bisa diakses.", true);
         return;
       }
       if (!navigator.geolocation) {
         showToast("Browser tidak mendukung GPS. Gunakan Live Location dari Bot Telegram.", true);
         return;
       }
-      runnerBrowserGpsWatchId = navigator.geolocation.watchPosition(
+
+      unlockWebAudio();
+      browserGpsState = "searching";
+      browserGpsHasCentered = false;
+      browserGpsTrackPts = [];
+      syncBrowserGpsButtonUI();
+      syncNotifSettingsUI();
+      showToast("⏳ Mengaktifkan GPS HP... Izinkan akses lokasi jika diminta browser.");
+
+      // 1. Pancing posisi awal secepat mungkin (jaringan/Wi-Fi/cache 30 detik) agar titik langsung muncul < 2 detik
+      navigator.geolocation.getCurrentPosition(
         (pos) => {
-          runnerBrowserGeoPos = {
-            lat: pos.coords.latitude,
-            lng: pos.coords.longitude
-          };
-          checkSelfRunnerNearVideographer();
+          if (browserGpsState !== "off") {
+            handleBrowserGpsPosition(pos);
+          }
         },
         () => {
-          stopRunnerBrowserGps();
-          showToast("Izin GPS Browser ditolak. Aktifkan Live Location di Bot Telegram untuk alarm otomatis.", true);
+          // Abaikan error pancingan awal; watchPosition tetap berjalan mengambil lokasi
         },
-        { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+        { enableHighAccuracy: false, maximumAge: 30000, timeout: 7000 }
       );
-      syncNotifSettingsUI();
-      showToast("🧭 GPS Browser aktif — alarm akan berbunyi saat kamu dekat Videografer!");
+
+      // 2. Mulai pantauan realtime akurasi tinggi dengan fallback otomatis bila timeout
+      startBrowserGpsWatch(true);
     }
 
     function syncNotifSettingsUI() {
@@ -8952,7 +9751,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const vibDescEl = document.getElementById("notifVibrateDesc");
       const radLblEl = document.getElementById("notifRadiusLabel");
       const tgNoteEl = document.getElementById("notifTgNote");
-      const gpsRowEl = document.getElementById("rowNotifBrowserGps");
 
       if (titleEl) {
         titleEl.textContent = isRunnerMode
@@ -8990,12 +9788,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           ? "📲 <b>Terhubung ke Bot Telegram:</b> Selama Live Location aktif, notifikasi teks <b>Videografer Sudah Dekat</b> otomatis masuk ke Bot Telegram meski layar HP terkunci."
           : "📲 <b>Terhubung ke Bot Telegram:</b> Notifikasi teks <b>Pelari Baru Live</b> &amp; <b>Pelari Sudah Dekat</b> (dengan tombol ✓ Tandai Bertemu) juga otomatis masuk ke Bot Telegram.";
       }
-      if (gpsRowEl) {
-        const myR = VIEWER_UID ? runnersMap.get(String(VIEWER_UID)) : null;
-        const hasTgLive = Boolean(myR && myR.is_active && myR.lat != null && myR.lng != null);
-        gpsRowEl.classList.toggle("hidden", !isRunnerMode || hasTgLive);
-      }
-
       const setPill = (elId, isOn) => {
         const el = document.getElementById(elId);
         if (!el) return;
@@ -9005,12 +9797,35 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       setPill("badgeNotifMaster", notifPrefs.enabled);
       setPill("badgeNotifSound", notifPrefs.sound);
       setPill("badgeNotifVibrate", notifPrefs.vibrate);
-      setPill("badgeNotifBrowserGps", runnerBrowserGpsWatchId !== null);
+      syncBrowserGpsButtonUI();
 
       document.querySelectorAll("#notifRadiusGroup .notif-radius-btn").forEach((b) => {
         b.classList.toggle("active", Number(b.getAttribute("data-radius")) === Number(notifPrefs.radiusM));
       });
     }
+
+    document.getElementById("btnGpsMode").addEventListener("click", () => {
+      unlockWebAudio();
+      sheetOpen = false;
+      addSpotOpen = false;
+      editVgOpen = false;
+      editRunnerOpen = false;
+      notifSheetOpen = false;
+      routesSheetOpen = false;
+      pinPickerActive = false;
+      gpsSheetOpen = !gpsSheetOpen;
+      syncBrowserGpsButtonUI();
+      syncSheetUI();
+      syncAddSpotOverlays();
+    });
+
+    document.getElementById("btnCloseGpsMode").addEventListener("click", closeAddSpotAll);
+    document.getElementById("btnSelectGpsBrowser").addEventListener("click", (e) => {
+      window.selectGpsSourceMode("browser", true, e);
+    });
+    document.getElementById("btnSelectGpsTelegram").addEventListener("click", (e) => {
+      window.selectGpsSourceMode("telegram", false, e);
+    });
 
     document.getElementById("btnNotifToggle").addEventListener("click", () => {
       unlockWebAudio();
@@ -9018,6 +9833,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       addSpotOpen = false;
       editVgOpen = false;
       editRunnerOpen = false;
+      gpsSheetOpen = false;
       routesSheetOpen = false;
       pinPickerActive = false;
       notifSheetOpen = !notifSheetOpen;
@@ -9042,7 +9858,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       saveNotifPrefs(false);
       syncNotifSettingsUI();
     });
-    document.getElementById("rowNotifBrowserGps").addEventListener("click", toggleRunnerBrowserGps);
     document.getElementById("notifRadiusGroup").addEventListener("click", (e) => {
       const b = e.target.closest(".notif-radius-btn");
       if (!b) return;
@@ -9206,6 +10021,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       addSpotOpen = false;
       editVgOpen = false;
       notifSheetOpen = false;
+      gpsSheetOpen = false;
       routesSheetOpen = false;
       pinPickerActive = false;
       editRunnerOpen = true;
@@ -9454,6 +10270,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               runnersMap.set(id, r);
               renderRunnerOnMap(r, moved);
               checkRunnerLiveAndProximityAlerts(r, false);
+              syncBrowserGpsButtonUI();
               syncQuickStandbyButton();
               syncDockLayout();
               renderSheet();
@@ -9493,7 +10310,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 videographersMap.set(vgId, vgNew);
               }
               renderAllVideographerMarkers();
+              if (typeof renderBrowserGpsMarker === "function") renderBrowserGpsMarker();
               checkSelfRunnerNearVideographer();
+              syncBrowserGpsButtonUI();
               syncQuickStandbyButton();
               renderSheet();
               updateTopHeader();
@@ -9509,6 +10328,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 vgSpotsMap.set(String(payload.new.id), payload.new);
               }
               renderAllVideographerMarkers();
+              if (typeof renderBrowserGpsMarker === "function") renderBrowserGpsMarker();
               checkSelfRunnerNearVideographer();
               renderSheet();
             }
