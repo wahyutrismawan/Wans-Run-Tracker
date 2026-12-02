@@ -5,6 +5,12 @@ import { snapPointToRoadOrSidewalk, alignSegmentToRoad } from "../lib/road-snap.
 import { sendOverlayPngToTelegram, formatMovingTime, calcActiveElapsedSec, formatSecondsHMS, generateRunOverlayPng, formatOverlayPace } from "../lib/overlay-gen.js";
 import { parseActivityFile } from "../lib/activity-parser.js";
 import { getSocialLinks, buildTelegramSocialRows } from "../lib/social-settings.js";
+import {
+  makeRunnerToken,
+  hasReusableLiveLocation,
+  findReusableLiveLocationForUser,
+  fetchActiveEventRoutes
+} from "../lib/live-auth.js";
 
 function haversineMeters(lat1, lon1, lat2, lon2) {
   const R = 6371000;
@@ -695,7 +701,7 @@ function getRunnerMenu(profile, activeRunnerOrBool, baseUrl, telegramId) {
     keyboard.push([
       {
         text: "🌐 Cek Posisi & Info Videografer (Live Web)",
-        url: `${baseUrl}/?mode=runner&uid=${telegramId}&open=vg`
+        url: `${baseUrl}/?mode=runner&uid=${telegramId}&rt=${encodeURIComponent(makeRunnerToken(telegramId))}&open=vg`
       }
     ]);
     keyboard.push([
@@ -727,7 +733,7 @@ function getRunnerMenu(profile, activeRunnerOrBool, baseUrl, telegramId) {
     keyboard.push([
       {
         text: "📸 Ketemu Videografer? Cek Daily & Video BIB",
-        url: `${baseUrl}/?open=gallery`
+        url: `${baseUrl}/?open=gallery&uid=${telegramId}&rt=${encodeURIComponent(makeRunnerToken(telegramId))}`
       }
     ]);
 
@@ -735,7 +741,7 @@ function getRunnerMenu(profile, activeRunnerOrBool, baseUrl, telegramId) {
       keyboard.push([
         {
           text: "🌐 Buka Web Tracking (Info Videografer)",
-          url: `${baseUrl}/?mode=runner&uid=${telegramId}&open=vg`
+          url: `${baseUrl}/?mode=runner&uid=${telegramId}&rt=${encodeURIComponent(makeRunnerToken(telegramId))}&open=vg`
         }
       ]);
     }
@@ -936,101 +942,6 @@ function computeLiveExpiresIso(msg, nowMs) {
       ? Number(msg.date) * 1000
       : nowMs;
   return new Date(Math.max(nowMs, baseMs) + livePeriodSec * 1000).toISOString();
-}
-
-function hasReusableLiveLocation(snap, nowMs = Date.now()) {
-  if (!snap) return false;
-  const msgId = snap.session_msg_id || snap.live_msg_id || null;
-  if (!msgId) return false;
-  if (snap.last_lat == null || snap.last_lng == null) return false;
-
-  const lastLiveMs = snap.last_live_at ? new Date(snap.last_live_at).getTime() : 0;
-  if (Number.isFinite(lastLiveMs) && lastLiveMs > 0 && nowMs - lastLiveMs <= 10 * 60 * 1000) {
-    return true;
-  }
-
-  const savedMs = snap.saved_at ? new Date(snap.saved_at).getTime() : 0;
-  if (!Number.isFinite(savedMs) || savedMs <= 0 || nowMs - savedMs > 8 * 3600 * 1000) {
-    return false;
-  }
-
-  if (snap.live_expires_at) {
-    const expMs = new Date(snap.live_expires_at).getTime();
-    if (Number.isFinite(expMs) && expMs <= nowMs + 15000) {
-      return false;
-    }
-  }
-  return true;
-}
-
-// Cari Live Location Telegram aktif milik user dari semua sumber (VG snapshot, Runner aktif, Runner snapshot)
-// sehingga baik di Mode Videografer maupun Mode Pelari tidak perlu kirim Share My Live Location ulang!
-async function findReusableLiveLocationForUser(supabase, telegramId, nowMs = Date.now()) {
-  const [{ data: vgRow }, { data: runnerRow }, { data: runnerProf }] = await Promise.all([
-    supabase.from("videographers").select("is_live, lat, lng, live_msg_id, live_expires_at, live_updated_at, last_run_snapshot").eq("telegram_id", telegramId).maybeSingle(),
-    supabase.from("runners").select("lat, lng, session_msg_id, live_expires_at, updated_at").eq("telegram_id", telegramId).maybeSingle(),
-    supabase.from("runner_profiles").select("last_run_snapshot").eq("telegram_id", telegramId).maybeSingle()
-  ]);
-
-  const candidates = [];
-
-  if (vgRow?.live_msg_id && vgRow.lat != null && vgRow.lng != null) {
-    const c = {
-      session_msg_id: vgRow.live_msg_id,
-      last_lat: vgRow.lat,
-      last_lng: vgRow.lng,
-      live_expires_at: vgRow.live_expires_at || null,
-      last_live_at: vgRow.live_updated_at || null,
-      saved_at: vgRow.live_updated_at || null
-    };
-    if (hasReusableLiveLocation(c, nowMs)) candidates.push(c);
-  }
-
-  if (vgRow?.last_run_snapshot && hasReusableLiveLocation(vgRow.last_run_snapshot, nowMs)) {
-    const s = vgRow.last_run_snapshot;
-    candidates.push({
-      session_msg_id: s.session_msg_id || s.live_msg_id,
-      last_lat: s.last_lat,
-      last_lng: s.last_lng,
-      live_expires_at: s.live_expires_at || null,
-      last_live_at: s.last_live_at || s.saved_at || null,
-      saved_at: s.saved_at || s.last_live_at || null
-    });
-  }
-
-  if (runnerRow?.session_msg_id && runnerRow.lat != null && runnerRow.lng != null) {
-    const c = {
-      session_msg_id: runnerRow.session_msg_id,
-      last_lat: runnerRow.lat,
-      last_lng: runnerRow.lng,
-      live_expires_at: runnerRow.live_expires_at || null,
-      last_live_at: runnerRow.updated_at || null,
-      saved_at: runnerRow.updated_at || null
-    };
-    if (hasReusableLiveLocation(c, nowMs)) candidates.push(c);
-  }
-
-  if (runnerProf?.last_run_snapshot && hasReusableLiveLocation(runnerProf.last_run_snapshot, nowMs)) {
-    const s = runnerProf.last_run_snapshot;
-    candidates.push({
-      session_msg_id: s.session_msg_id || s.live_msg_id,
-      last_lat: s.last_lat,
-      last_lng: s.last_lng,
-      live_expires_at: s.live_expires_at || null,
-      last_live_at: s.last_live_at || s.saved_at || null,
-      saved_at: s.saved_at || s.last_live_at || null
-    });
-  }
-
-  if (candidates.length === 0) return null;
-
-  candidates.sort((a, b) => {
-    const tA = new Date(a.last_live_at || a.saved_at || 0).getTime() || 0;
-    const tB = new Date(b.last_live_at || b.saved_at || 0).getTime() || 0;
-    return tB - tA;
-  });
-
-  return candidates[0];
 }
 
 async function upsertRunnerProfile(supabase, telegramId, defaultName, patch = {}) {
@@ -1450,7 +1361,8 @@ async function sendVideographerInfoToUser(supabase, chatId, telegramId, currentR
 function buildSearchBibWebUrl(baseUrl, telegramId, bib = "") {
   const root = String(baseUrl || "https://wans-run-tracker.vercel.app").replace(/\/+$/, "");
   const cleanBib = String(bib || "").trim();
-  return `${root}/?open=bib&uid=${telegramId}${cleanBib ? `&bib=${encodeURIComponent(cleanBib)}` : ""}`;
+  const rt = makeRunnerToken(telegramId);
+  return `${root}/?open=bib&uid=${telegramId}&rt=${encodeURIComponent(rt)}${cleanBib ? `&bib=${encodeURIComponent(cleanBib)}` : ""}`;
 }
 
 async function deliverPreviewLinkToRunner(chatId, linkRow, socialLinks = null, searchBibUrl = "") {
@@ -1884,7 +1796,7 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     return res.status(200).json({
       status: "OK",
-      message: "Webhook Telegram Wans Run Tracker v12.4 aktif."
+      message: "Webhook Telegram Wans Run Tracker v13.0 aktif."
     });
   }
 
@@ -2262,7 +2174,7 @@ export default async function handler(req, res) {
           const rawStartLat = hasActiveLoc ? activeRunner.lat : snap.last_lat;
           const rawStartLng = hasActiveLoc ? activeRunner.lng : snap.last_lng;
 
-          const startSnapped = await snapPointToRoadOrSidewalk(rawStartLat, rawStartLng);
+          const startSnapped = await snapPointToRoadOrSidewalk(rawStartLat, rawStartLng, await fetchActiveEventRoutes(supabase));
           const startLat = startSnapped.lat;
           const startLng = startSnapped.lng;
 
@@ -2355,6 +2267,312 @@ export default async function handler(req, res) {
           ].join("\n"),
           getRunnerMenu(profile, null, baseUrl, telegramId)
         );
+        return res.status(200).json({ ok: true });
+      }
+
+      // --- Pelari Meminta Izin ke Videografer untuk Melanjutkan Tracking setelah Diberhentikan ---
+      if (data === "runner_req_vg_continue") {
+        const profile = await getRunnerProfile(supabase, telegramId);
+        const snap = profile?.last_run_snapshot || null;
+        const rName = profile?.name || defaultName;
+        const rBib = profile?.bib ? ` (#${profile.bib})` : "";
+        const km = ((Number(snap?.total_distance_m) || 0) / 1000).toFixed(2);
+        const timeStr = formatSecondsHMS(Number(snap?.elapsed_sec || 0));
+
+        const { data: vgs } = await supabase
+          .from("videographers")
+          .select("telegram_id, name")
+          .limit(20);
+
+        let notifiedCount = 0;
+        for (const vg of vgs || []) {
+          if (!vg?.telegram_id) continue;
+          const sent = await sendMessage(
+            vg.telegram_id,
+            [
+              "<b>🙋 Permintaan Lanjutkan Tracking dari Pelari</b>",
+              "",
+              `• <b>Pelari:</b> ${escapeHtml(rName)}${escapeHtml(rBib)}`,
+              ...(snap
+                ? [`• <b>Data terakhir:</b> ${km} km · ⏱️ ${timeStr}`]
+                : []),
+              "",
+              "Pelari ini sebelumnya dihapus/dihentikan dari peta dan meminta izin untuk <b>melanjutkan tracking</b>. Izinkan?"
+            ].join("\n"),
+            {
+              inline_keyboard: [
+                [{ text: `✅ Izinkan & Lanjutkan (${rName.slice(0, 20)})`, callback_data: `vg_approve_cont_${telegramId}` }],
+                [{ text: "❌ Tolak", callback_data: `vg_reject_cont_${telegramId}` }]
+              ]
+            }
+          );
+          if (sent?.ok) notifiedCount += 1;
+        }
+
+        await answerCallback(
+          cb.id,
+          notifiedCount > 0
+            ? "✅ Permintaan sudah dikirim ke Videografer!"
+            : "⚠️ Videografer tidak ditemukan, kamu tetap bisa lanjutkan langsung."
+        );
+
+        await sendMessage(
+          chatId,
+          notifiedCount > 0
+            ? [
+                "✅ <b>Permintaan Terkirim ke Videografer!</b>",
+                "",
+                "Tunggu sebentar sampai videografer menyetujui — begitu diizinkan, tracking kamu akan otomatis dilanjutkan kembali di peta.",
+                "Jika kamu sebenarnya sudah selesai lari, tekan <b>🛑 Stop &amp; Selesai</b> di bawah:"
+              ].join("\n")
+            : "ℹ️ Videografer belum terhubung. Kamu bisa langsung tekan <b>▶️ Lanjutkan</b> atau <b>🛑 Stop &amp; Selesai</b> di bawah:",
+          {
+            inline_keyboard: [
+              [{ text: "🛑 Stop & Selesai (Overlay + BIB)", callback_data: "runner_stop_from_snap" }],
+              [{ text: "🏠 Menu Utama", callback_data: "menu_runner" }]
+            ]
+          }
+        );
+        return res.status(200).json({ ok: true });
+      }
+
+      if (data.startsWith("vg_approve_cont_")) {
+        const targetRunnerId = Number(data.replace("vg_approve_cont_", ""));
+        if (!targetRunnerId || !Number.isFinite(targetRunnerId)) {
+          await answerCallback(cb.id, "ID pelari tidak valid.");
+          return res.status(200).json({ ok: true });
+        }
+
+        const nowMs = Date.now();
+        const nowIso = new Date(nowMs).toISOString();
+        const profile = await getRunnerProfile(supabase, targetRunnerId);
+        const snap = profile?.last_run_snapshot || null;
+        const reusableLive = await findReusableLiveLocationForUser(supabase, targetRunnerId, nowMs);
+        const routePolylines = await fetchActiveEventRoutes(supabase);
+
+        const elapsedSec = Math.max(0, Number(snap?.elapsed_sec || 0));
+        const totalDistM = Math.max(0, Number(snap?.total_distance_m || 0));
+        const syntheticStartIso = new Date(nowMs - elapsedSec * 1000).toISOString();
+        const canReuseLive = Boolean(reusableLive);
+
+        let restoreLat = canReuseLive ? reusableLive.last_lat : snap?.last_lat ?? null;
+        let restoreLng = canReuseLive ? reusableLive.last_lng : snap?.last_lng ?? null;
+        if (restoreLat != null && restoreLng != null) {
+          const snapped = await snapPointToRoadOrSidewalk(restoreLat, restoreLng, routePolylines);
+          restoreLat = snapped.lat;
+          restoreLng = snapped.lng;
+        }
+
+        const { data: restoredRunner } = await supabase
+          .from("runners")
+          .upsert(
+            {
+              telegram_id: targetRunnerId,
+              name: profile?.name || "Runner",
+              bib: profile?.bib || "",
+              category: profile?.category || "",
+              community: profile?.community || "",
+              gender: profile?.gender || "",
+              outfit_desc: profile?.outfit_desc || "",
+              outfit_photo_id: profile?.outfit_photo_id || "",
+              lat: restoreLat,
+              lng: restoreLng,
+              total_distance_m: totalDistM,
+              avg_pace_sec: Number(snap?.avg_pace_sec || 0),
+              started_at: syntheticStartIso,
+              is_paused: !canReuseLive,
+              paused_at: canReuseLive ? null : nowIso,
+              total_paused_sec: 0,
+              session_msg_id: canReuseLive ? reusableLive.session_msg_id : null,
+              live_expires_at: canReuseLive ? reusableLive.live_expires_at || null : null,
+              is_active: true,
+              updated_at: nowIso
+            },
+            { onConflict: "telegram_id" }
+          )
+          .select()
+          .maybeSingle();
+
+        await supabase.from("track_points").delete().eq("telegram_id", targetRunnerId);
+        if (Array.isArray(snap?.track_points) && snap.track_points.length > 0) {
+          const restoreRows = snap.track_points.slice(-400).map((pt) => ({
+            telegram_id: targetRunnerId,
+            lat: Number(pt[0]),
+            lng: Number(pt[1]),
+            recorded_at: nowIso
+          }));
+          if (restoreLat != null && restoreLng != null) {
+            restoreRows.push({ telegram_id: targetRunnerId, lat: restoreLat, lng: restoreLng, recorded_at: nowIso });
+          }
+          await supabase.from("track_points").insert(restoreRows);
+        } else if (restoreLat != null && restoreLng != null) {
+          await supabase.from("track_points").insert({
+            telegram_id: targetRunnerId,
+            lat: restoreLat,
+            lng: restoreLng,
+            recorded_at: nowIso
+          });
+        }
+
+        await setSession(supabase, targetRunnerId, "runner", canReuseLive ? "just_resumed" : "awaiting_resume_live");
+
+        const km = (totalDistM / 1000).toFixed(2);
+        const timeStr = formatSecondsHMS(elapsedSec);
+        const rName = profile?.name || "Pelari";
+
+        await answerCallback(cb.id, `✅ Tracking ${rName} dilanjutkan!`);
+        await sendMessage(
+          chatId,
+          `✅ Permintaan disetujui! <b>${escapeHtml(rName)}</b> (${km} km) sudah kembali aktif di peta tracking.`
+        );
+
+        await sendMessage(
+          targetRunnerId,
+          canReuseLive
+            ? [
+                "<b>✅ Videografer Menyetujui — Tracking Kamu Dilanjutkan!</b>",
+                "",
+                `📏 Menyambung dari jarak: <b>${km} km</b> · ⏱️ Time: <b>${timeStr}</b>`,
+                "⚡ Live Location Telegram kamu otomatis tersambung tanpa perlu kirim ulang!"
+              ].join("\n")
+            : [
+                "<b>✅ Videografer Menyetujui — Siap Melanjutkan Tracking!</b>",
+                "",
+                `📏 Jarak tersimpan: <b>${km} km</b> · ⏱️ Time: <b>${timeStr}</b>`,
+                "Kirim <b>Share My Live Location</b> baru (📎 → Location → Share My Live Location) untuk menyambungkan posisi kamu kembali."
+              ].join("\n"),
+          getRunnerMenu(profile, restoredRunner, baseUrl, targetRunnerId)
+        );
+        return res.status(200).json({ ok: true });
+      }
+
+      if (data.startsWith("vg_reject_cont_")) {
+        const targetRunnerId = Number(data.replace("vg_reject_cont_", ""));
+        await answerCallback(cb.id, "Permintaan ditolak.");
+        await sendMessage(chatId, "✕ Permintaan melanjutkan tracking ditolak.");
+        if (targetRunnerId && Number.isFinite(targetRunnerId)) {
+          const prof = await getRunnerProfile(supabase, targetRunnerId);
+          const bibUrl = buildSearchBibWebUrl(baseUrl, targetRunnerId, prof?.bib || "");
+          await sendMessage(
+            targetRunnerId,
+            "ℹ️ Videografer belum mengaktifkan kembali sesi tracking sebelumnya. Kamu bisa tekan <b>🛑 Stop &amp; Selesai</b> untuk mengambil Overlay PNG atau cek hasil dokumentasi lewat <b>Search by BIB</b>.",
+            {
+              inline_keyboard: [
+                [{ text: "🛑 Stop & Selesai (Overlay + BIB)", callback_data: "runner_stop_from_snap" }],
+                [{ text: "🔍 Search by BIB (Web)", url: bibUrl }],
+                [{ text: "🏠 Menu Utama", callback_data: "menu_runner" }]
+              ]
+            }
+          );
+        }
+        return res.status(200).json({ ok: true });
+      }
+
+      if (data === "runner_stop_from_snap") {
+        const [activeRunner, profile] = await Promise.all([
+          getActiveRunner(supabase, telegramId),
+          getRunnerProfile(supabase, telegramId)
+        ]);
+
+        // Jika ternyata masih ada sesi aktif di tabel runners, pakai handleStopRunnerTracking standar
+        if (activeRunner && activeRunner.lat != null && activeRunner.lng != null) {
+          await handleStopRunnerTracking(supabase, telegramId, chatId, cb.id, false, baseUrl);
+          return res.status(200).json({ ok: true });
+        }
+
+        const snap = profile?.last_run_snapshot || null;
+        const todayWib = getWibDateStr();
+        const nowMs = Date.now();
+        const nowIso = new Date(nowMs).toISOString();
+        const totalDistM = Number(snap?.total_distance_m || 0);
+        const activeSec = Math.max(0, Number(snap?.elapsed_sec || 0));
+        const distKmNum = totalDistM / 1000;
+        const finalPaceSec =
+          distKmNum >= 0.05 && activeSec > 0
+            ? activeSec / distKmNum
+            : Number(snap?.avg_pace_sec || 0);
+        const hasRunData = totalDistM > 0 || activeSec > 0;
+
+        await supabase.from("track_points").delete().eq("telegram_id", telegramId);
+        await supabase.from("runners").delete().eq("telegram_id", telegramId);
+        await setSession(supabase, telegramId, "runner", "");
+
+        if (hasRunData) {
+          await supabase.from("daily_logs").upsert(
+            {
+              run_date: todayWib,
+              telegram_id: telegramId,
+              chat_id: chatId,
+              name: profile?.name || defaultName,
+              bib: profile?.bib || "",
+              community: profile?.community || "",
+              has_tracked: true,
+              updated_at: nowIso
+            },
+            { onConflict: "run_date,telegram_id" }
+          );
+        }
+
+        await answerCallback(cb.id, "🏁 Tracking diselesaikan! Overlay PNG & tombol Cek BIB siap.", true);
+
+        const km = distKmNum.toFixed(2);
+        const timeStr = formatSecondsHMS(activeSec);
+        const pace = formatPace(finalPaceSec);
+        const searchBibWebUrl = buildSearchBibWebUrl(baseUrl, telegramId, profile?.bib || "");
+        const socialLinks = await getSocialLinks(supabase);
+
+        const kb = [];
+        if (hasRunData) {
+          kb.push([{ text: "📂 Koreksi Overlay (GPX / FIT)", callback_data: "correct_overlay_gpx" }]);
+        }
+        kb.push([{ text: "🔍 Search by BIB (Web)", url: searchBibWebUrl }]);
+        kb.push([
+          { text: "✅ Ya, Ketemu Videografer", callback_data: "confirm_met_yes" },
+          { text: "❌ Tidak", callback_data: "confirm_met_no" }
+        ]);
+        for (const row of buildTelegramSocialRows(socialLinks)) {
+          kb.push(row);
+        }
+
+        await sendMessage(
+          chatId,
+          [
+            "<b>🏁 Tracking Dihentikan — Terima Kasih!</b>",
+            "",
+            ...(hasRunData
+              ? [
+                  `📏 Jarak tercatat: <b>${km} km</b>`,
+                  `⏱️ Time: <b>${timeStr}</b>`,
+                  `⚡ Average Pace: <b>${pace}</b>`,
+                  ""
+                ]
+              : []),
+            "Data lokasi kamu di website tracking sudah dihapus demi privasi.",
+            "🔒 <i>Jangan lupa tekan juga <b>Stop Sharing</b> pada pesan Live Location di Telegram ya.</i>",
+            "",
+            "━━━━━━━━━━━━━━━━━━━━",
+            "<b>🎥 Apakah kamu tadi sempat bertemu dengan videografer di rute?</b>"
+          ].join("\n"),
+          { inline_keyboard: kb }
+        );
+
+        if (hasRunData) {
+          await sendOverlayPngToTelegram(
+            chatId,
+            {
+              name: profile?.name || defaultName,
+              bib: profile?.bib || "",
+              community: profile?.community || "",
+              total_distance_m: totalDistM,
+              started_at: new Date(nowMs - activeSec * 1000).toISOString(),
+              is_paused: false,
+              paused_at: null,
+              total_paused_sec: 0,
+              avg_pace_sec: finalPaceSec
+            },
+            nowMs
+          );
+        }
         return res.status(200).json({ ok: true });
       }
 
@@ -2508,7 +2726,7 @@ export default async function handler(req, res) {
             : null;
         if ((!activeRunner || activeRunner.lat == null) && snap) {
           const nowIso = new Date(nowMs).toISOString();
-          const startSnapped = await snapPointToRoadOrSidewalk(snap.last_lat, snap.last_lng);
+          const startSnapped = await snapPointToRoadOrSidewalk(snap.last_lat, snap.last_lng, await fetchActiveEventRoutes(supabase));
           const startLat = startSnapped.lat;
           const startLng = startSnapped.lng;
 
@@ -2679,7 +2897,7 @@ export default async function handler(req, res) {
         // Cek apakah Live Location Telegram kamu sebelumnya masih aktif -> langsung sambungkan otomatis!
         const reusableLive = await findReusableLiveLocationForUser(supabase, telegramId, nowMs);
         if (reusableLive) {
-          const startSnapped = await snapPointToRoadOrSidewalk(reusableLive.last_lat, reusableLive.last_lng);
+          const startSnapped = await snapPointToRoadOrSidewalk(reusableLive.last_lat, reusableLive.last_lng, await fetchActiveEventRoutes(supabase));
           const startLat = startSnapped.lat;
           const startLng = startSnapped.lng;
 
@@ -4068,6 +4286,7 @@ export default async function handler(req, res) {
       const isLive = Boolean(msg.location.live_period);
       const nowMs = Date.now();
       const nowIso = new Date(nowMs).toISOString();
+      const activeRoutePolylines = await fetchActiveEventRoutes(supabase);
 
       if (isEdited) {
         const { data: vgRow } = await supabase
@@ -4173,7 +4392,7 @@ export default async function handler(req, res) {
                   lat,
                   lng,
                   vgJustResumed ? null : prev2,
-                  { stuckSec: moveDtSec, forceRecover: vgJustResumed }
+                  { stuckSec: moveDtSec, forceRecover: vgJustResumed, routePolylines: activeRoutePolylines }
                 );
 
                 if (!aligned.rejected) {
@@ -4341,7 +4560,7 @@ export default async function handler(req, res) {
               lat,
               lng,
               runnerJustResumed ? null : prev2,
-              { stuckSec: moveDtSec, forceRecover: runnerJustResumed }
+              { stuckSec: moveDtSec, forceRecover: runnerJustResumed, routePolylines: activeRoutePolylines }
             );
 
             if (!aligned.rejected) {
@@ -4418,7 +4637,7 @@ export default async function handler(req, res) {
               Boolean(prevVg.is_live) ||
               Boolean(prevVg.is_paused));
 
-          const startSnapped = await snapPointToRoadOrSidewalk(lat, lng);
+          const startSnapped = await snapPointToRoadOrSidewalk(lat, lng, activeRoutePolylines);
           const startLat = startSnapped.lat;
           const startLng = startSnapped.lng;
 
@@ -4530,7 +4749,7 @@ export default async function handler(req, res) {
       await setSession(supabase, telegramId, "runner", "");
 
       // Koreksi titik start/resume ke jalur jalan terdekat
-      const startSnapped = await snapPointToRoadOrSidewalk(lat, lng);
+      const startSnapped = await snapPointToRoadOrSidewalk(lat, lng, activeRoutePolylines);
       const startLat = startSnapped.lat;
       const startLng = startSnapped.lng;
 

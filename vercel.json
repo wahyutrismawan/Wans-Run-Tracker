@@ -82,6 +82,14 @@
     {
       "source": "/api/vg-social-sync",
       "destination": "/api/app?route=vg-social-sync"
+    },
+    {
+      "source": "/api/runner-self",
+      "destination": "/api/app?route=runner-self"
+    },
+    {
+      "source": "/api/vg-live-ctrl",
+      "destination": "/api/app?route=vg-live-ctrl"
     }
   ]
 }

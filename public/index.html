@@ -2659,7 +2659,168 @@
       margin-top: 2px;
     }
 
+    /* ==================== NOTIFIKASI SUARA/GETAR + BANNER ALERT + KONTROL TRACKING WEB ==================== */
+    .live-alert-banner {
+      position: fixed;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2650;
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.96), rgba(15, 23, 42, 0.96));
+      border: 1.5px solid rgba(253, 164, 175, 0.78);
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 92vw;
+      box-shadow: 0 12px 30px rgba(225, 29, 72, 0.48);
+      cursor: pointer;
+      animation: alertPulsePop 0.3s ease;
+    }
 
+    .live-alert-banner.type-live {
+      background: linear-gradient(135deg, rgba(22, 163, 74, 0.96), rgba(15, 23, 42, 0.96));
+      border-color: rgba(134, 239, 172, 0.78);
+      box-shadow: 0 12px 30px rgba(22, 163, 74, 0.42);
+    }
+
+    .live-alert-banner.hidden {
+      display: none;
+    }
+
+    @keyframes alertPulsePop {
+      0% { transform: translate(-50%, -12px) scale(0.95); opacity: 0; }
+      100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+    }
+
+    .map-tool-fab.notif-on {
+      border-color: rgba(250, 204, 21, 0.65);
+      color: #fef08a;
+    }
+
+    .map-tool-fab.notif-off {
+      opacity: 0.62;
+      color: #94a3b8;
+    }
+
+    .notif-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+
+    .notif-radius-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .notif-radius-btn {
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .notif-radius-btn.active {
+      background: rgba(245, 158, 11, 0.28);
+      border-color: #f59e0b;
+      color: #fef08a;
+    }
+
+    /* Tombol Kontrol Tracking Langsung di Web (Runner & VG) */
+    .runner-fab-stack {
+      position: fixed;
+      left: 12px;
+      bottom: calc(82px + var(--safe-bottom));
+      z-index: 1045;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 7px;
+      transition: opacity 0.2s ease;
+    }
+
+    .runner-fab-stack.hidden {
+      display: none;
+    }
+
+    .ctrl-fab-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ctrl-fab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
+      white-space: nowrap;
+      transition: transform 0.14s ease, opacity 0.2s ease;
+    }
+
+    .ctrl-fab-btn:active {
+      transform: scale(0.95);
+    }
+
+    .ctrl-fab-btn.green {
+      background: linear-gradient(135deg, rgba(22, 163, 74, 0.94), rgba(21, 128, 61, 0.94));
+      border-color: rgba(134, 239, 172, 0.65);
+      color: #ffffff;
+    }
+
+    .ctrl-fab-btn.amber {
+      background: linear-gradient(135deg, rgba(217, 119, 6, 0.94), rgba(180, 83, 9, 0.94));
+      border-color: rgba(253, 224, 71, 0.65);
+      color: #fffbeb;
+    }
+
+    .ctrl-fab-btn.red {
+      background: linear-gradient(135deg, rgba(220, 38, 38, 0.94), rgba(185, 28, 28, 0.94));
+      border-color: rgba(252, 165, 165, 0.65);
+      color: #ffffff;
+    }
+
+    .ctrl-fab-btn.blue {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.94), rgba(14, 116, 144, 0.94));
+      border-color: rgba(125, 211, 252, 0.65);
+      color: #f0f9ff;
+    }
+
+    .vg-live-ctrl-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .vg-live-ctrl-bar.single {
+      grid-template-columns: 1fr;
+    }
   </style>
 </head>
 <body>
@@ -2723,7 +2884,7 @@
         </div>
         <div class="social-links-bar" id="landingSocialBar"></div>
         <div class="gate-foot-note">
-          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v12.4</span>
+          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v13.0</span>
         </div>
       </div>
 
@@ -2777,8 +2938,14 @@
   <!-- Toast Notifikasi -->
   <div class="toast hidden" id="toast"></div>
 
-  <!-- Tombol Cepat Khusus Videografer (Ramah 1 Tangan): Rute GPX/FIT, + Titik Stay, & Standby ON/OFF -->
+  <!-- Banner Notifikasi Interaktif (Pelari Dekat / Baru Live Location) -->
+  <div class="live-alert-banner hidden" id="liveAlertBanner">
+    <span id="liveAlertText">🚨 Pelari sudah dekat!</span>
+  </div>
+
+  <!-- Tombol Cepat Khusus Videografer (Ramah 1 Tangan): Live Control, Rute GPX/FIT, + Titik Stay, & Standby -->
   <div class="vg-fab-stack hidden" id="vgFabStack">
+    <div class="ctrl-fab-row" id="vgLiveFabRow"></div>
     <button class="vg-route-fab" id="btnQuickRoutes">
       <span>🗺️</span>
       <span>Rute GPX/FIT</span>
@@ -2790,6 +2957,15 @@
     <button class="vg-standby-fab" id="btnQuickStandby">
       <span id="quickStandbyLabel">⚡ Standby: OFF</span>
       <span class="switch-track"><span class="switch-thumb"></span></span>
+    </button>
+  </div>
+
+  <!-- Tombol Cepat Khusus Runners (Langsung dari Bot Telegram): Start/Pause/Lanjut/Stop + Edit Outfit & Foto -->
+  <div class="runner-fab-stack hidden" id="runnerFabStack">
+    <div class="ctrl-fab-row" id="runnerTrackFabRow"></div>
+    <button class="ctrl-fab-btn blue" id="btnQuickRunnerEdit" type="button">
+      <span>✏️</span>
+      <span>Outfit &amp; Foto</span>
     </button>
   </div>
 
@@ -2903,6 +3079,126 @@
     </div>
   </aside>
 
+  <!-- Form Bottom Sheet Edit Profil, Ciri-ciri & Foto Outfit Pelari (Mode Runners dari Bot Telegram) -->
+  <aside class="bottom-sheet hidden" id="editRunnerSheet">
+    <div class="sheet-handle-bar"></div>
+    <div class="sheet-header">
+      <div>
+        <div class="sheet-title">✏️ Edit Profil &amp; Outfit Pelari</div>
+        <div class="sheet-sub">Perubahan langsung sinkron ke peta &amp; videografer</div>
+      </div>
+      <button class="close-btn" id="btnCloseEditRunner" title="Tutup form">✕</button>
+    </div>
+    <div class="spot-form-body">
+      <div class="spot-field-row">
+        <div class="spot-field">
+          <label class="spot-label" for="inputRunnerBib">No BIB</label>
+          <input class="spot-input" id="inputRunnerBib" type="text" placeholder="mis. A2003" maxlength="20" />
+        </div>
+        <div class="spot-field">
+          <label class="spot-label" for="inputRunnerName">Nama Pelari</label>
+          <input class="spot-input" id="inputRunnerName" type="text" placeholder="Nama lengkap" maxlength="50" />
+        </div>
+      </div>
+
+      <div class="spot-field-row">
+        <div class="spot-field">
+          <label class="spot-label" for="inputRunnerGender">Gender</label>
+          <select class="spot-input" id="inputRunnerGender">
+            <option value="">- Pilih -</option>
+            <option value="Laki-laki">Laki-laki</option>
+            <option value="Perempuan">Perempuan</option>
+          </select>
+        </div>
+        <div class="spot-field">
+          <label class="spot-label" for="inputRunnerComm">Komunitas (Opsional)</label>
+          <input class="spot-input" id="inputRunnerComm" type="text" placeholder="mis. Monks Runners" maxlength="50" />
+        </div>
+      </div>
+
+      <div class="spot-field">
+        <label class="spot-label" for="inputRunnerCat">Kategori (Opsional)</label>
+        <input class="spot-input" id="inputRunnerCat" type="text" placeholder="mis. 10K / HM / FM" maxlength="30" />
+      </div>
+
+      <div class="spot-field">
+        <label class="spot-label" for="inputRunnerOutfit">Keterangan Ciri-ciri &amp; Outfit</label>
+        <textarea
+          class="spot-textarea"
+          id="inputRunnerOutfit"
+          placeholder="mis. Jersey navy, celana hitam, topi putih, sepatu hijau neon"
+          maxlength="300"
+        ></textarea>
+      </div>
+
+      <div class="spot-field">
+        <label class="spot-label" for="inputRunnerPhotoFile">Ganti Foto Outfit (Opsional)</label>
+        <div class="vg-photo-preview-row">
+          <img class="vg-photo-preview-thumb" id="runnerPhotoEditPreview" src="" alt="Preview" style="display:none;" />
+          <div style="flex:1;min-width:0;">
+            <input id="inputRunnerPhotoFile" type="file" accept="image/*" style="width:100%;font-size:12px;color:#cbd5e1;" />
+            <div id="runnerPhotoEditHint" style="font-size:10px;color:#94a3b8;margin-top:3px;">Biarkan kosong jika tidak ingin mengganti foto.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="spot-form-actions">
+        <button class="btn-secondary" id="btnCancelEditRunner" type="button">Batal</button>
+        <button class="btn-primary-vg" id="btnSubmitEditRunner" type="button">💾 Simpan Profil</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom Sheet Pengaturan Notifikasi Suara & Getar HP -->
+  <aside class="bottom-sheet hidden" id="notifSettingsSheet">
+    <div class="sheet-handle-bar"></div>
+    <div class="sheet-header">
+      <div>
+        <div class="sheet-title">🔔 Notifikasi Pelari (Suara &amp; Getar)</div>
+        <div class="sheet-sub">Peringatan saat pelari baru Live Location atau sudah dekat</div>
+      </div>
+      <button class="close-btn" id="btnCloseNotifSettings" title="Tutup">✕</button>
+    </div>
+    <div class="spot-form-body">
+      <div class="notif-toggle-row" id="rowNotifMaster">
+        <div>
+          <div style="font-size:13px;font-weight:800;">🔔 Aktifkan Notifikasi</div>
+          <div style="font-size:11px;color:#94a3b8;">Notif pelari baru live &amp; pelari mendekat</div>
+        </div>
+        <span id="badgeNotifMaster" class="status-pill status-live">ON</span>
+      </div>
+
+      <div class="notif-toggle-row" id="rowNotifSound">
+        <div>
+          <div style="font-size:13px;font-weight:700;">🔊 Suara Peringatan</div>
+          <div style="font-size:11px;color:#94a3b8;">Bunyi ping/lonceng otomatis di browser</div>
+        </div>
+        <span id="badgeNotifSound" class="status-pill status-live">ON</span>
+      </div>
+
+      <div class="notif-toggle-row" id="rowNotifVibrate">
+        <div>
+          <div style="font-size:13px;font-weight:700;">📳 Getaran HP</div>
+          <div style="font-size:11px;color:#94a3b8;">Getarkan ponsel saat pelari dekat / mulai live</div>
+        </div>
+        <span id="badgeNotifVibrate" class="status-pill status-live">ON</span>
+      </div>
+
+      <div class="spot-field">
+        <label class="spot-label">Jarak Peringatan "Pelari Sudah Dekat"</label>
+        <div class="notif-radius-pills" id="notifRadiusGroup">
+          <button type="button" class="notif-radius-btn" data-radius="150">150 m</button>
+          <button type="button" class="notif-radius-btn active" data-radius="300">300 m</button>
+          <button type="button" class="notif-radius-btn" data-radius="500">500 m</button>
+        </div>
+      </div>
+
+      <button class="btn-primary-vg" id="btnTestNotifAlert" type="button" style="width:100%;height:42px;background:linear-gradient(135deg,#0284c7,#0ea5e9);">
+        🔊 Tes Suara &amp; Getar Sekarang
+      </button>
+    </div>
+  </aside>
+
   <!-- Form Bottom Sheet Kelola & Upload Rute GPX / FIT (Mode Videografer) -->
   <aside class="bottom-sheet hidden" id="routesSheet">
     <div class="sheet-handle-bar"></div>
@@ -2943,8 +3239,12 @@
     <button type="button" id="btnPovExit" title="Keluar Mode POV" style="background:rgba(239,68,68,0.28);border:none;color:#fecaca;border-radius:999px;width:22px;height:22px;font-size:11px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">✕</button>
   </div>
 
-  <!-- Tombol Kontrol Peta Kanan Bawah (Ramah 1 Tangan): POV Pelari, Kompas, 3D, Zoom -->
+  <!-- Tombol Kontrol Peta Kanan Bawah (Ramah 1 Tangan): Notif, POV Pelari, Kompas, 3D, Zoom -->
   <div class="zoom-fab-stack" id="zoomStack">
+    <button class="map-tool-fab notif-on" id="btnNotifToggle" title="Notifikasi Suara & Getar (Pelari Dekat / Live Loc)" style="height:42px;">
+      <span id="notifBtnIcon" style="font-size:16px;line-height:1;">🔔</span>
+      <span class="map-tool-mini" id="notifBtnLabel">ON</span>
+    </button>
     <button class="map-tool-fab" id="btnPovFollow" title="Mode Follow POV Pelari (seperti Google Maps)">
       <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor">
         <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/>
@@ -3089,12 +3389,31 @@
     const urlToken = params.get("token") ? String(params.get("token")) : null;
     const urlOpen = (params.get("open") || "").toLowerCase();
     const urlBib = params.get("bib") ? String(params.get("bib")).trim() : "";
+    const urlRt = params.get("rt") ? String(params.get("rt")).trim() : "";
 
     // State Mode & Auth
     let VIEW_MODE = "landing"; // "landing" | "runner" | "vg"
     let VIEWER_UID = urlUid;
+    let RUNNER_TOKEN = urlRt || null;
+    let runnerHasSnapshot = false;
     let VG_TOKEN = null;
     let CURRENT_VG_ID = null;
+
+    if (VIEWER_UID && RUNNER_TOKEN) {
+      try {
+        sessionStorage.setItem("wans_runner_uid", VIEWER_UID);
+        sessionStorage.setItem("wans_runner_token", RUNNER_TOKEN);
+      } catch {}
+    } else if (!RUNNER_TOKEN) {
+      try {
+        const savedRUid = sessionStorage.getItem("wans_runner_uid");
+        const savedRTok = sessionStorage.getItem("wans_runner_token");
+        if (savedRUid && savedRTok && (!VIEWER_UID || VIEWER_UID === savedRUid)) {
+          VIEWER_UID = savedRUid;
+          RUNNER_TOKEN = savedRTok;
+        }
+      } catch {}
+    }
     let viewerProfile = null;
     let supabaseClient = null;
     let dataLoaded = false;
@@ -4073,15 +4392,15 @@
         lastPovBaseHeading = info.heading;
       }
       const targetBearing = normAngle360(lastPovBaseHeading + povBearingOffset);
-      const navTopPad = Math.round(window.innerHeight * 0.42);
 
+      // Titik poin tepat di tengah layar (tidak terlalu ke bawah)
       isPovProgrammatic = true;
       map.easeTo({
         center: [Number(info.coord[1]), Number(info.coord[0])],
         bearing: targetBearing,
         pitch: povUserPitch,
         zoom: Math.max(map.getZoom(), 17.5),
-        padding: { top: navTopPad, bottom: 85, left: 0, right: 0 },
+        padding: { top: 0, bottom: 0, left: 0, right: 0 },
         duration: animate ? 750 : 420
       });
       setTimeout(() => {
@@ -4840,6 +5159,14 @@
       VIEW_MODE = "runner";
       VG_TOKEN = null;
       CURRENT_VG_ID = null;
+      if (window.location.search.includes("rt=")) {
+        try {
+          const cleanParams = new URLSearchParams(window.location.search);
+          cleanParams.delete("rt");
+          const qs = cleanParams.toString();
+          window.history.replaceState({}, document.title, qs ? `/?${qs}` : "/");
+        } catch {}
+      }
       gateOverlayEl.classList.add("hidden");
       btnHomeOrLogout.textContent = "🏠 Menu";
       activeTab = "videographer";
@@ -4916,17 +5243,101 @@
       return videographersMap.get(String(CURRENT_VG_ID)) || null;
     }
 
+    let editRunnerOpen = false;
+    let notifSheetOpen = false;
+    let pendingRunnerPhotoDataUrl = null;
+
+    const runnerFabStackEl = document.getElementById("runnerFabStack");
+    const runnerTrackFabRowEl = document.getElementById("runnerTrackFabRow");
+    const vgLiveFabRowEl = document.getElementById("vgLiveFabRow");
+    const editRunnerSheetEl = document.getElementById("editRunnerSheet");
+    const notifSettingsSheetEl = document.getElementById("notifSettingsSheet");
+
+    function hasValidVgSnapshot(vg) {
+      const snap = vg?.last_run_snapshot;
+      if (!snap || typeof snap !== "object") return false;
+      const todayWib = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+      if (snap.run_date && snap.run_date !== todayWib) return false;
+      return Number(snap.total_distance_m || 0) > 0 || Number(snap.elapsed_sec || 0) >= 10;
+    }
+
+    function syncRunnerSelfFabs() {
+      if (!runnerFabStackEl || !runnerTrackFabRowEl) return;
+      const canSelfCtrl = VIEW_MODE === "runner" && Boolean(VIEWER_UID) && Boolean(RUNNER_TOKEN);
+      if (!canSelfCtrl) {
+        runnerFabStackEl.classList.add("hidden");
+        return;
+      }
+
+      runnerFabStackEl.classList.remove("hidden");
+      const myRunner = runnersMap.get(String(VIEWER_UID));
+      const isLive = Boolean(myRunner && myRunner.is_active && myRunner.lat != null && myRunner.lng != null);
+      const isPaused = Boolean(myRunner?.is_paused);
+
+      if (isLive && !isPaused) {
+        runnerTrackFabRowEl.innerHTML = `
+          <button class="ctrl-fab-btn amber" type="button" onclick="runnerSelfAction('pause', event)">⏸️ Pause</button>
+          <button class="ctrl-fab-btn red" type="button" onclick="runnerSelfAction('stop', event)">🛑 Stop</button>
+        `;
+      } else if (isLive && isPaused) {
+        runnerTrackFabRowEl.innerHTML = `
+          <button class="ctrl-fab-btn green" type="button" onclick="runnerSelfAction('resume', event)">▶️ Lanjut</button>
+          <button class="ctrl-fab-btn red" type="button" onclick="runnerSelfAction('stop', event)">🛑 Stop</button>
+        `;
+      } else if (runnerHasSnapshot) {
+        runnerTrackFabRowEl.innerHTML = `
+          <button class="ctrl-fab-btn green" type="button" onclick="runnerSelfAction('continue', event)">▶️ Lanjut Lari</button>
+          <button class="ctrl-fab-btn" type="button" onclick="runnerSelfAction('start', event)">🟢 Baru</button>
+        `;
+      } else {
+        runnerTrackFabRowEl.innerHTML = `
+          <button class="ctrl-fab-btn green" type="button" onclick="runnerSelfAction('start', event)">🟢 Mulai Tracking</button>
+        `;
+      }
+
+      const hideOverlayFabs = sheetOpen || addSpotOpen || editVgOpen || editRunnerOpen || notifSheetOpen || routesSheetOpen || pinPickerActive;
+      runnerFabStackEl.style.opacity = hideOverlayFabs ? "0" : "1";
+      runnerFabStackEl.style.pointerEvents = hideOverlayFabs ? "none" : "auto";
+    }
+
     function syncQuickStandbyButton() {
+      syncRunnerSelfFabs();
       if (VIEW_MODE !== "vg" || !VG_TOKEN) {
         vgFabStackEl.classList.add("hidden");
         return;
       }
       const myVg = getMyVideographerRow();
       const isOn = Boolean(myVg?.is_standby);
+      const isVgLive = Boolean(myVg?.is_live && myVg.lat != null && myVg.lng != null);
+      const isVgPaused = Boolean(myVg?.is_paused);
+
+      if (vgLiveFabRowEl) {
+        if (isVgLive && !isVgPaused) {
+          vgLiveFabRowEl.innerHTML = `
+            <button class="ctrl-fab-btn amber" type="button" onclick="vgLiveCtrlAction('pause', event)">⏸️ Pause</button>
+            <button class="ctrl-fab-btn red" type="button" onclick="vgLiveCtrlAction('stop', event)">🛑 Stop</button>
+          `;
+        } else if (isVgLive && isVgPaused) {
+          vgLiveFabRowEl.innerHTML = `
+            <button class="ctrl-fab-btn green" type="button" onclick="vgLiveCtrlAction('resume', event)">▶️ Lanjut</button>
+            <button class="ctrl-fab-btn red" type="button" onclick="vgLiveCtrlAction('stop', event)">🛑 Stop</button>
+          `;
+        } else if (hasValidVgSnapshot(myVg)) {
+          vgLiveFabRowEl.innerHTML = `
+            <button class="ctrl-fab-btn green" type="button" onclick="vgLiveCtrlAction('continue', event)">▶️ Lanjut Live</button>
+            <button class="ctrl-fab-btn" type="button" onclick="vgLiveCtrlAction('start', event)">📡 Baru</button>
+          `;
+        } else {
+          vgLiveFabRowEl.innerHTML = `
+            <button class="ctrl-fab-btn green" type="button" onclick="vgLiveCtrlAction('start', event)">📡 Mulai Live</button>
+          `;
+        }
+      }
+
       vgFabStackEl.classList.remove("hidden");
       btnQuickStandby.classList.toggle("on", isOn);
       quickStandbyLabel.textContent = isOn ? "⚡ Standby: ON" : "⚡ Standby: OFF";
-      const hideOverlayFabs = sheetOpen || addSpotOpen || editVgOpen || routesSheetOpen || pinPickerActive;
+      const hideOverlayFabs = sheetOpen || addSpotOpen || editVgOpen || editRunnerOpen || notifSheetOpen || routesSheetOpen || pinPickerActive;
       vgFabStackEl.style.opacity = hideOverlayFabs ? "0" : "1";
       vgFabStackEl.style.pointerEvents = hideOverlayFabs ? "none" : "auto";
     }
@@ -4958,12 +5369,14 @@
     function syncAddSpotOverlays() {
       addSpotSheetEl.classList.toggle("hidden", !addSpotOpen);
       editVgSheetEl.classList.toggle("hidden", !editVgOpen);
+      if (editRunnerSheetEl) editRunnerSheetEl.classList.toggle("hidden", !editRunnerOpen);
+      if (notifSettingsSheetEl) notifSettingsSheetEl.classList.toggle("hidden", !notifSheetOpen);
       routesSheetEl.classList.toggle("hidden", !routesSheetOpen);
       pinPickerCrosshairEl.classList.toggle("hidden", !pinPickerActive);
       pinPickerBarEl.classList.toggle("hidden", !pinPickerActive);
       bottomDockEl.style.display = pinPickerActive ? "none" : "";
 
-      const hideZoom = sheetOpen || addSpotOpen || editVgOpen || routesSheetOpen;
+      const hideZoom = sheetOpen || addSpotOpen || editVgOpen || editRunnerOpen || notifSheetOpen || routesSheetOpen;
       zoomStackEl.style.opacity = hideZoom ? "0" : "1";
       zoomStackEl.style.pointerEvents = hideZoom ? "none" : "auto";
       syncQuickStandbyButton();
@@ -5027,6 +5440,8 @@
       addSpotOpen = false;
       editingSpotId = null;
       editVgOpen = false;
+      editRunnerOpen = false;
+      notifSheetOpen = false;
       routesSheetOpen = false;
       pinPickerActive = false;
       syncAddSpotOverlays();
@@ -6589,8 +7004,41 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               }
             }
 
+            const vgLiveBtnsHtml = isOwnVg
+              ? isVgLive
+                ? `
+                  <div class="vg-live-ctrl-bar">
+                    <button class="ctrl-fab-btn ${vg.is_paused ? "green" : "amber"}" style="justify-content:center;width:100%;" onclick="vgLiveCtrlAction('${vg.is_paused ? "resume" : "pause"}', event)">
+                      ${vg.is_paused ? "▶️ Lanjutkan Live" : "⏸️ Pause Live"}
+                    </button>
+                    <button class="ctrl-fab-btn red" style="justify-content:center;width:100%;" onclick="vgLiveCtrlAction('stop', event)">
+                      🛑 Stop Live
+                    </button>
+                  </div>
+                `
+                : hasValidVgSnapshot(vg)
+                  ? `
+                    <div class="vg-live-ctrl-bar">
+                      <button class="ctrl-fab-btn green" style="justify-content:center;width:100%;" onclick="vgLiveCtrlAction('continue', event)">
+                        ▶️ Lanjutkan Live
+                      </button>
+                      <button class="ctrl-fab-btn blue" style="justify-content:center;width:100%;" onclick="vgLiveCtrlAction('start', event)">
+                        📡 Mulai Live Baru
+                      </button>
+                    </div>
+                  `
+                  : `
+                    <div class="vg-live-ctrl-bar single">
+                      <button class="ctrl-fab-btn green" style="justify-content:center;width:100%;" onclick="vgLiveCtrlAction('start', event)">
+                        📡 Mulai Live Tracking
+                      </button>
+                    </div>
+                  `
+              : "";
+
             const standbySwitchHtml = isOwnVg
               ? `
+                ${vgLiveBtnsHtml}
                 <button class="vg-standby-card-btn ${isStb ? "on" : ""}" onclick="toggleVgStandby(event)">
                   <span>⚡ Status Standby Kamu: <b>${isStb ? "ON" : "OFF"}</b></span>
                   <span>${isStb ? "Ketuk Matikan" : "Ketuk Aktifkan"}</span>
@@ -7072,6 +7520,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
 
       dataLoaded = true;
+      await syncRunnerSelfStatusFromServer();
+      for (const r of runnersMap.values()) {
+        checkRunnerLiveAndProximityAlerts(r, !initialLiveSeeded);
+      }
+      initialLiveSeeded = true;
       renderAllEventRoutes();
       renderAllVideographerMarkers();
       syncQuickStandbyButton();
@@ -7966,6 +8419,562 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     }
 
+    // ==================== MESIN NOTIFIKASI SUARA & GETARAN HP (PELARI DEKAT & BARU LIVE LOC) ====================
+    const NOTIF_STORAGE_KEY = "wans_notif_prefs_v13";
+    let notifPrefs = {
+      enabled: true,
+      sound: true,
+      vibrate: true,
+      radiusM: 300
+    };
+    try {
+      const savedNotif = JSON.parse(localStorage.getItem(NOTIF_STORAGE_KEY) || "null");
+      if (savedNotif && typeof savedNotif === "object") {
+        notifPrefs = { ...notifPrefs, ...savedNotif };
+      }
+    } catch {}
+
+    function saveNotifPrefs() {
+      try {
+        localStorage.setItem(NOTIF_STORAGE_KEY, JSON.stringify(notifPrefs));
+      } catch {}
+    }
+
+    let audioCtx = null;
+    function unlockWebAudio() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+      } catch {}
+    }
+    window.addEventListener("pointerdown", unlockWebAudio, { passive: true });
+    window.addEventListener("touchstart", unlockWebAudio, { passive: true });
+
+    function playSynthAlertSound(type = "near") {
+      if (!notifPrefs.enabled || !notifPrefs.sound) return;
+      try {
+        unlockWebAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const notes =
+          type === "live"
+            ? [
+                { freq: 587.33, start: 0, dur: 0.13 },
+                { freq: 880.0, start: 0.15, dur: 0.22 }
+              ]
+            : [
+                { freq: 880.0, start: 0, dur: 0.12 },
+                { freq: 1046.5, start: 0.14, dur: 0.12 },
+                { freq: 1318.5, start: 0.28, dur: 0.24 }
+              ];
+
+        for (const n of notes) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type === "live" ? "sine" : "triangle";
+          osc.frequency.setValueAtTime(n.freq, now + n.start);
+          gain.gain.setValueAtTime(0.001, now + n.start);
+          gain.gain.exponentialRampToValueAtTime(0.28, now + n.start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + n.start + n.dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + n.start);
+          osc.stop(now + n.start + n.dur + 0.02);
+        }
+      } catch {}
+    }
+
+    function triggerPhoneVibration(type = "near") {
+      if (!notifPrefs.enabled || !notifPrefs.vibrate) return;
+      try {
+        if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+          navigator.vibrate(type === "live" ? [180, 90, 180] : [250, 100, 250, 100, 320]);
+        }
+      } catch {}
+    }
+
+    const liveAlertBannerEl = document.getElementById("liveAlertBanner");
+    const liveAlertTextEl = document.getElementById("liveAlertText");
+    let liveAlertTimer = null;
+    let liveAlertTargetRunnerId = null;
+
+    function fireVisualAndHapticAlert(type, message, targetRunnerId = null) {
+      if (!notifPrefs.enabled) return;
+      playSynthAlertSound(type);
+      triggerPhoneVibration(type);
+
+      if (liveAlertBannerEl && liveAlertTextEl) {
+        liveAlertTargetRunnerId = targetRunnerId ? String(targetRunnerId) : null;
+        liveAlertTextEl.textContent = message;
+        liveAlertBannerEl.classList.toggle("type-live", type === "live");
+        liveAlertBannerEl.classList.remove("hidden");
+        clearTimeout(liveAlertTimer);
+        liveAlertTimer = setTimeout(() => {
+          liveAlertBannerEl.classList.add("hidden");
+        }, 7000);
+      }
+    }
+
+    if (liveAlertBannerEl) {
+      liveAlertBannerEl.addEventListener("click", () => {
+        liveAlertBannerEl.classList.add("hidden");
+        if (liveAlertTargetRunnerId) {
+          const r = runnersMap.get(liveAlertTargetRunnerId);
+          if (r && r.lat != null && r.lng != null) {
+            followingId = liveAlertTargetRunnerId;
+            flyToLatLng(r.lat, r.lng, Math.max(map.getZoom(), 16.5));
+            const m = markersMap.get(liveAlertTargetRunnerId);
+            if (m) openMarkerPopup(m);
+          }
+        }
+      });
+    }
+
+    const knownLiveRunnerIds = new Set();
+    let initialLiveSeeded = false;
+    const proximityAlertCooldownMap = new Map(); // key -> timestamp
+    const proximityArmedMap = new Map(); // key -> boolean (hysteresis)
+
+    function checkRunnerLiveAndProximityAlerts(runnerObj, isInitialLoad = false) {
+      if (!runnerObj || !isRunnerVisibleToViewer(runnerObj)) return;
+      const id = String(runnerObj.telegram_id);
+      const isLiveNow = Boolean(runnerObj.lat != null && runnerObj.lng != null);
+      if (!isLiveNow) return;
+
+      if (isInitialLoad || !initialLiveSeeded) {
+        knownLiveRunnerIds.add(id);
+        return;
+      }
+
+      const isSelf = VIEW_MODE === "runner" && VIEWER_UID && id === String(VIEWER_UID);
+      const bibTag = runnerObj.bib ? ` #${runnerObj.bib}` : "";
+      const runnerLabel = `${runnerObj.name || "Pelari"}${bibTag}`;
+
+      // 1. Notif Pelari Baru Membagikan Live Location
+      if (!knownLiveRunnerIds.has(id)) {
+        knownLiveRunnerIds.add(id);
+        if (!isSelf) {
+          fireVisualAndHapticAlert(
+            "live",
+            `📡 ${runnerLabel} baru membagikan Live Location!`,
+            id
+          );
+        }
+      }
+
+      // 2. Notif Pelari Sudah Dekat (berlaku untuk Videografer terhadap semua pelari belum bertemu,
+      //    dan untuk Pelari terhadap posisi/titik stay Videografer)
+      const status = getRunnerStatus(runnerObj);
+      if (status.isGrey || runnerObj.is_paused) return;
+
+      const radiusM = Math.max(100, Number(notifPrefs.radiusM || 300));
+      const nowMs = Date.now();
+      const targets = [];
+
+      if (VIEW_MODE === "vg") {
+        if (runnerObj.is_met) return; // Pelari yang sudah dicentang bertemu tidak perlu alarm dekat lagi
+        const myVg = getMyVideographerRow();
+        if (myVg?.is_live && myVg.lat != null && myVg.lng != null) {
+          targets.push({ key: `vg_live_${myVg.telegram_id}`, lat: myVg.lat, lng: myVg.lng, label: "Posisi Live Kamu" });
+        }
+        const mySpots = Array.from(vgSpotsMap.values()).filter(
+          (sp) => !CURRENT_VG_ID || String(sp.telegram_id) === String(CURRENT_VG_ID)
+        );
+        const spotsToCheck = mySpots.length > 0 ? mySpots : Array.from(vgSpotsMap.values());
+        for (const sp of spotsToCheck) {
+          targets.push({ key: `spot_${sp.id}`, lat: sp.lat, lng: sp.lng, label: sp.label || "Titik Stay" });
+        }
+      } else if (VIEW_MODE === "runner" && isSelf) {
+        for (const vg of videographersMap.values()) {
+          if (vg.is_live && vg.lat != null && vg.lng != null) {
+            targets.push({ key: `vg_live_${vg.telegram_id}`, lat: vg.lat, lng: vg.lng, label: `Videografer ${vg.name || ""}` });
+          }
+        }
+        for (const sp of vgSpotsMap.values()) {
+          targets.push({ key: `spot_${sp.id}`, lat: sp.lat, lng: sp.lng, label: `Titik ${sp.label || "Videografer"}` });
+        }
+      }
+
+      for (const t of targets) {
+        const distM = calcDistMeters(runnerObj.lat, runnerObj.lng, t.lat, t.lng);
+        const alertKey = `${id}:${t.key}`;
+        const lastAlertMs = proximityAlertCooldownMap.get(alertKey) || 0;
+        const isArmed = proximityArmedMap.get(alertKey) !== false;
+
+        if (distM > radiusM + 120) {
+          proximityArmedMap.set(alertKey, true);
+          continue;
+        }
+
+        if (distM <= radiusM && isArmed && nowMs - lastAlertMs >= 180000) {
+          proximityAlertCooldownMap.set(alertKey, nowMs);
+          proximityArmedMap.set(alertKey, false);
+          const distStr = `${Math.max(5, Math.round(distM))} m`;
+          const msg =
+            VIEW_MODE === "vg"
+              ? `🚨 ${runnerLabel} sudah dekat! (~${distStr} dari ${t.label})`
+              : `🎥 Videografer sudah dekat! (~${distStr} · ${t.label})`;
+          fireVisualAndHapticAlert("near", msg, id);
+          break;
+        }
+      }
+    }
+
+    function syncNotifSettingsUI() {
+      const btn = document.getElementById("btnNotifToggle");
+      const iconEl = document.getElementById("notifBtnIcon");
+      const lblEl = document.getElementById("notifBtnLabel");
+      if (btn && iconEl && lblEl) {
+        btn.classList.toggle("notif-on", Boolean(notifPrefs.enabled));
+        btn.classList.toggle("notif-off", !notifPrefs.enabled);
+        iconEl.textContent = notifPrefs.enabled ? "🔔" : "🔕";
+        lblEl.textContent = notifPrefs.enabled ? "ON" : "OFF";
+      }
+
+      const setPill = (elId, isOn) => {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        el.textContent = isOn ? "ON" : "OFF";
+        el.className = `status-pill ${isOn ? "status-live" : "status-offline"}`;
+      };
+      setPill("badgeNotifMaster", notifPrefs.enabled);
+      setPill("badgeNotifSound", notifPrefs.sound);
+      setPill("badgeNotifVibrate", notifPrefs.vibrate);
+
+      document.querySelectorAll("#notifRadiusGroup .notif-radius-btn").forEach((b) => {
+        b.classList.toggle("active", Number(b.getAttribute("data-radius")) === Number(notifPrefs.radiusM));
+      });
+    }
+
+    document.getElementById("btnNotifToggle").addEventListener("click", () => {
+      unlockWebAudio();
+      sheetOpen = false;
+      addSpotOpen = false;
+      editVgOpen = false;
+      editRunnerOpen = false;
+      routesSheetOpen = false;
+      pinPickerActive = false;
+      notifSheetOpen = !notifSheetOpen;
+      syncNotifSettingsUI();
+      syncSheetUI();
+      syncAddSpotOverlays();
+    });
+
+    document.getElementById("btnCloseNotifSettings").addEventListener("click", closeAddSpotAll);
+    document.getElementById("rowNotifMaster").addEventListener("click", () => {
+      notifPrefs.enabled = !notifPrefs.enabled;
+      saveNotifPrefs();
+      syncNotifSettingsUI();
+    });
+    document.getElementById("rowNotifSound").addEventListener("click", () => {
+      notifPrefs.sound = !notifPrefs.sound;
+      saveNotifPrefs();
+      syncNotifSettingsUI();
+    });
+    document.getElementById("rowNotifVibrate").addEventListener("click", () => {
+      notifPrefs.vibrate = !notifPrefs.vibrate;
+      saveNotifPrefs();
+      syncNotifSettingsUI();
+    });
+    document.getElementById("notifRadiusGroup").addEventListener("click", (e) => {
+      const b = e.target.closest(".notif-radius-btn");
+      if (!b) return;
+      notifPrefs.radiusM = Number(b.getAttribute("data-radius")) || 300;
+      saveNotifPrefs();
+      syncNotifSettingsUI();
+      showToast(`🔔 Radius notif pelari dekat diatur ke ${notifPrefs.radiusM} m`);
+    });
+    document.getElementById("btnTestNotifAlert").addEventListener("click", () => {
+      unlockWebAudio();
+      if (!notifPrefs.enabled) {
+        notifPrefs.enabled = true;
+        saveNotifPrefs();
+        syncNotifSettingsUI();
+      }
+      fireVisualAndHapticAlert("near", "🚨 Tes Notifikasi: Pelari sudah dekat (~120 m)!");
+    });
+    syncNotifSettingsUI();
+
+    // ==================== KONTROL TRACKING & EDIT PROFIL PELARI LANGSUNG DI WEB ====================
+    async function syncRunnerSelfStatusFromServer() {
+      if (VIEW_MODE !== "runner" || !VIEWER_UID || !RUNNER_TOKEN) return;
+      try {
+        const res = await fetch(
+          `/api/app?route=runner-self&uid=${encodeURIComponent(VIEWER_UID)}&rt=${encodeURIComponent(RUNNER_TOKEN)}`
+        );
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.ok) {
+          if (json.profile) viewerProfile = json.profile;
+          runnerHasSnapshot = Boolean(json.hasSnapshot);
+          if (json.activeRunner) {
+            runnersMap.set(String(json.activeRunner.telegram_id), json.activeRunner);
+          }
+          syncRunnerSelfFabs();
+        }
+      } catch {}
+    }
+
+    window.runnerSelfAction = async function (action, event = null) {
+      if (event) event.stopPropagation();
+      if (VIEW_MODE !== "runner" || !VIEWER_UID || !RUNNER_TOKEN) {
+        showToast("Buka Web Tracking langsung dari tombol Bot Telegram untuk kontrol tracking.", true);
+        return;
+      }
+
+      if (action === "stop" && !window.confirm("Hentikan live tracking sekarang & kirim Overlay PNG ke Telegram?")) {
+        return;
+      }
+
+      showToast(
+        action === "pause"
+          ? "⏸️ Mem-pause tracking..."
+          : action === "resume" || action === "continue"
+            ? "▶️ Melanjutkan tracking..."
+            : action === "stop"
+              ? "🛑 Menghentikan tracking & mengirim Overlay..."
+              : "🟢 Memulai tracking..."
+      );
+
+      try {
+        const res = await fetch("/api/app?route=runner-self", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            uid: Number(VIEWER_UID),
+            rt: RUNNER_TOKEN,
+            action
+          })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) {
+          if (json.needs_live_loc) {
+            showToast("⚠️ Live Location Telegram belum aktif — kirim Share My Live Location di Bot Telegram dulu.", true);
+            const botUrl = getRunnerBotUrl();
+            if (botUrl && window.confirm("Live Location di Telegram belum aktif. Buka Bot Telegram sekarang untuk Share My Live Location?")) {
+              window.open(botUrl, "_blank", "noopener");
+            }
+            return;
+          }
+          throw new Error(json.detail || json.error || `HTTP ${res.status}`);
+        }
+
+        if (action === "stop") {
+          removeRunnerCompletely(VIEWER_UID);
+          runnerHasSnapshot = true;
+          showToast(`🏁 Tracking selesai (${json.km || "0.00"} km · ${json.time || "00:00"})! Overlay dikirim ke Telegram.`);
+        } else if (json.activeRunner) {
+          const r = json.activeRunner;
+          runnersMap.set(String(r.telegram_id), r);
+          renderRunnerOnMap(r, true);
+          showToast(
+            action === "pause"
+              ? "⏸️ Tracking di-pause."
+              : action === "resume"
+                ? "▶️ Tracking dilanjutkan!"
+                : action === "continue"
+                  ? "▶️ Lari sebelumnya dilanjutkan!"
+                  : "🟢 Live Tracking langsung dimulai!"
+          );
+        }
+
+        syncDockLayout();
+        syncRunnerSelfFabs();
+        renderSheet();
+      } catch (err) {
+        showToast(`Gagal ${action} tracking: ${err.message}`, true);
+      }
+    };
+
+    const inputRunnerNameEl = document.getElementById("inputRunnerName");
+    const inputRunnerBibEl = document.getElementById("inputRunnerBib");
+    const inputRunnerGenderEl = document.getElementById("inputRunnerGender");
+    const inputRunnerCommEl = document.getElementById("inputRunnerComm");
+    const inputRunnerCatEl = document.getElementById("inputRunnerCat");
+    const inputRunnerOutfitEl = document.getElementById("inputRunnerOutfit");
+    const inputRunnerPhotoFileEl = document.getElementById("inputRunnerPhotoFile");
+    const runnerPhotoEditPreviewEl = document.getElementById("runnerPhotoEditPreview");
+    const runnerPhotoEditHintEl = document.getElementById("runnerPhotoEditHint");
+    const btnSubmitEditRunnerEl = document.getElementById("btnSubmitEditRunner");
+
+    window.openEditRunnerModal = function (event = null) {
+      if (event) event.stopPropagation();
+      if (VIEW_MODE !== "runner" || !VIEWER_UID || !RUNNER_TOKEN) {
+        showToast("Buka Web Tracking langsung dari Bot Telegram untuk edit profil.", true);
+        return;
+      }
+      const myR = runnersMap.get(String(VIEWER_UID));
+      const p = viewerProfile || myR || {};
+
+      inputRunnerNameEl.value = p.name || "";
+      inputRunnerBibEl.value = p.bib || "";
+      inputRunnerGenderEl.value = p.gender || "";
+      inputRunnerCommEl.value = p.community || "";
+      inputRunnerCatEl.value = p.category || "";
+      inputRunnerOutfitEl.value = p.outfit_desc || "";
+      inputRunnerPhotoFileEl.value = "";
+      pendingRunnerPhotoDataUrl = null;
+
+      if (p.outfit_photo_id) {
+        runnerPhotoEditPreviewEl.src = photoUrl(p.outfit_photo_id);
+        runnerPhotoEditPreviewEl.style.display = "block";
+        runnerPhotoEditHintEl.textContent = "Foto saat ini terpasang. Pilih file baru jika ingin mengganti.";
+      } else {
+        runnerPhotoEditPreviewEl.src = "";
+        runnerPhotoEditPreviewEl.style.display = "none";
+        runnerPhotoEditHintEl.textContent = "Opsional: unggah foto outfit agar videografer mudah mengenalimu.";
+      }
+
+      sheetOpen = false;
+      addSpotOpen = false;
+      editVgOpen = false;
+      notifSheetOpen = false;
+      routesSheetOpen = false;
+      pinPickerActive = false;
+      editRunnerOpen = true;
+      syncSheetUI();
+      syncAddSpotOverlays();
+    };
+
+    document.getElementById("btnQuickRunnerEdit").addEventListener("click", window.openEditRunnerModal);
+    document.getElementById("btnCloseEditRunner").addEventListener("click", closeAddSpotAll);
+    document.getElementById("btnCancelEditRunner").addEventListener("click", closeAddSpotAll);
+
+    inputRunnerPhotoFileEl.addEventListener("change", async () => {
+      const file = inputRunnerPhotoFileEl.files?.[0];
+      if (!file) {
+        pendingRunnerPhotoDataUrl = null;
+        return;
+      }
+      runnerPhotoEditHintEl.textContent = "Memproses foto...";
+      try {
+        pendingRunnerPhotoDataUrl = await compressImageToDataUrl(file, 960, 0.8);
+        runnerPhotoEditPreviewEl.src = pendingRunnerPhotoDataUrl;
+        runnerPhotoEditPreviewEl.style.display = "block";
+        runnerPhotoEditHintEl.textContent = "✅ Foto baru siap disimpan.";
+      } catch (err) {
+        pendingRunnerPhotoDataUrl = null;
+        runnerPhotoEditHintEl.textContent = err.message;
+        showToast(err.message, true);
+      }
+    });
+
+    btnSubmitEditRunnerEl.addEventListener("click", async () => {
+      if (VIEW_MODE !== "runner" || !VIEWER_UID || !RUNNER_TOKEN) return;
+      const nameVal = inputRunnerNameEl.value.trim();
+      if (!nameVal) {
+        showToast("Nama pelari tidak boleh kosong.", true);
+        return;
+      }
+
+      btnSubmitEditRunnerEl.disabled = true;
+      btnSubmitEditRunnerEl.textContent = "Menyimpan...";
+      try {
+        const payload = {
+          uid: Number(VIEWER_UID),
+          rt: RUNNER_TOKEN,
+          action: "update_profile",
+          name: nameVal,
+          bib: inputRunnerBibEl.value.trim(),
+          gender: inputRunnerGenderEl.value.trim(),
+          community: inputRunnerCommEl.value.trim(),
+          category: inputRunnerCatEl.value.trim(),
+          outfit_desc: inputRunnerOutfitEl.value.trim()
+        };
+        if (pendingRunnerPhotoDataUrl) {
+          payload.photo_data_url = pendingRunnerPhotoDataUrl;
+        }
+
+        const res = await fetch("/api/app?route=runner-self", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) {
+          throw new Error(json.detail || json.error || `HTTP ${res.status}`);
+        }
+
+        if (json.profile) viewerProfile = json.profile;
+        if (json.activeRunner) {
+          runnersMap.set(String(json.activeRunner.telegram_id), json.activeRunner);
+          renderRunnerOnMap(json.activeRunner, false);
+        }
+        closeAddSpotAll();
+        syncDockLayout();
+        updateTopHeader();
+        renderSheet();
+        showToast("✅ Profil, ciri-ciri & foto outfit kamu berhasil diperbarui!");
+      } catch (err) {
+        showToast(`Gagal menyimpan profil: ${err.message}`, true);
+      } finally {
+        btnSubmitEditRunnerEl.disabled = false;
+        btnSubmitEditRunnerEl.textContent = "💾 Simpan Profil";
+      }
+    });
+
+    // ==================== KONTROL LIVE TRACKING VIDEOGRAFER LANGSUNG DI WEB ====================
+    window.vgLiveCtrlAction = async function (action, event = null) {
+      if (event) event.stopPropagation();
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+
+      if (action === "stop" && !window.confirm("Hentikan Live Tracking Videografer & kirim Overlay PNG ke Telegram?")) {
+        return;
+      }
+
+      showToast(
+        action === "pause"
+          ? "⏸️ Mem-pause Live Videografer..."
+          : action === "resume" || action === "continue"
+            ? "▶️ Melanjutkan Live Videografer..."
+            : action === "stop"
+              ? "🛑 Menghentikan Live Videografer..."
+              : "📡 Memulai Live Videografer..."
+      );
+
+      try {
+        const res = await fetch("/api/app?route=vg-live-ctrl", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: VG_TOKEN, action })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) {
+          if (json.needs_live_loc) {
+            showToast("⚠️ Live Location Telegram kamu belum aktif — kirim Share My Live Location di Bot Telegram dulu.", true);
+            return;
+          }
+          throw new Error(json.detail || json.error || `HTTP ${res.status}`);
+        }
+
+        if (json.videographer) {
+          videographersMap.set(String(json.videographer.telegram_id), json.videographer);
+        }
+        if (action === "stop" && CURRENT_VG_ID) {
+          vgTracksMap.delete(String(CURRENT_VG_ID));
+        }
+
+        renderAllVideographerMarkers();
+        syncQuickStandbyButton();
+        renderSheet();
+        updateTopHeader();
+        showToast(
+          action === "stop"
+            ? `🏁 Live Tracking Videografer selesai (${json.km || "0.00"} km)! Overlay dikirim ke Telegram.`
+            : action === "pause"
+              ? "⏸️ Live Tracking Videografer di-pause."
+              : action === "resume"
+                ? "▶️ Live Tracking Videografer dilanjutkan!"
+                : "📡 Live Tracking Videografer aktif di peta!"
+        );
+      } catch (err) {
+        showToast(`Gagal ${action} live tracking: ${err.message}`, true);
+      }
+    };
+
     async function bootstrapEntryMode() {
       // 1) Akses langsung dari tombol Telegram Videografer (?mode=vg&token=...) -> TANPA LOGIN & lewati landing page
       if (urlMode === "vg" && urlToken) {
@@ -8041,7 +9050,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             { event: "*", schema: "public", table: "runners" },
             (payload) => {
               if (payload.eventType === "DELETE" && payload.old) {
-                removeRunnerCompletely(payload.old.telegram_id);
+                const delId = String(payload.old.telegram_id);
+                knownLiveRunnerIds.delete(delId);
+                removeRunnerCompletely(delId);
+                if (VIEWER_UID && delId === String(VIEWER_UID)) {
+                  runnerHasSnapshot = true;
+                }
+                syncQuickStandbyButton();
                 syncDockLayout();
                 renderSheet();
                 return;
@@ -8063,6 +9078,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               const moved = Boolean(!prev || prev.lat !== r.lat || prev.lng !== r.lng);
               runnersMap.set(id, r);
               renderRunnerOnMap(r, moved);
+              checkRunnerLiveAndProximityAlerts(r, false);
+              syncQuickStandbyButton();
               syncDockLayout();
               renderSheet();
             }
