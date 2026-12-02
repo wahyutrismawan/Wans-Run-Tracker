@@ -12,6 +12,11 @@ import {
   fetchActiveEventRoutes
 } from "../lib/live-auth.js";
 import {
+  notifyVideographersRunnerStartedLive,
+  checkAndNotifyRunnerNearVideographer,
+  checkAndNotifyVideographersRunnerNear
+} from "../lib/proximity-alert.js";
+import {
   extractGdriveId,
   normalizeBibCode,
   extractBibDigits,
@@ -379,7 +384,7 @@ export default async function handler(req, res) {
         supabaseKey,
         botUsername: botUsername || null,
         socialLinks,
-        version: "13.0"
+        version: "13.2"
       });
     }
 
@@ -776,12 +781,55 @@ export default async function handler(req, res) {
             (!snap.run_date || snap.run_date === getWibDateStr()) &&
             (Number(snap.total_distance_m || 0) > 0 || Number(snap.elapsed_sec || 0) >= 10)
         );
+        const notifPrefs =
+          snap?.notif_prefs && typeof snap.notif_prefs === "object"
+            ? {
+                enabled: snap.notif_prefs.enabled !== false,
+                radiusM: Math.max(100, Math.min(1000, Number(snap.notif_prefs.radiusM || 300)))
+              }
+            : null;
         return res.status(200).json({
           ok: true,
           profile: profile || null,
           activeRunner: activeRunner || null,
           hasReusableLive: Boolean(reusable),
-          hasSnapshot
+          hasSnapshot,
+          notifPrefs
+        });
+      }
+
+      if (action === "update_notif_prefs") {
+        const enabled = body?.enabled !== false;
+        const radiusM = Math.max(100, Math.min(1000, Math.round(Number(body?.radiusM || 300))));
+        const prevSnap =
+          profile?.last_run_snapshot && typeof profile.last_run_snapshot === "object"
+            ? profile.last_run_snapshot
+            : {};
+        const nextSnap = {
+          ...prevSnap,
+          notif_prefs: { enabled, radiusM }
+        };
+
+        await supabase.from("runner_profiles").upsert(
+          {
+            telegram_id: uid,
+            name: profile?.name || activeRunner?.name || "Runner",
+            bib: profile?.bib || activeRunner?.bib || "",
+            category: profile?.category || activeRunner?.category || "",
+            community: profile?.community || activeRunner?.community || "",
+            gender: profile?.gender || activeRunner?.gender || "",
+            outfit_desc: profile?.outfit_desc || activeRunner?.outfit_desc || "",
+            outfit_photo_id: profile?.outfit_photo_id || activeRunner?.outfit_photo_id || "",
+            profile_completed: true,
+            last_run_snapshot: nextSnap,
+            updated_at: nowIso
+          },
+          { onConflict: "telegram_id" }
+        );
+
+        return res.status(200).json({
+          ok: true,
+          notifPrefs: { enabled, radiusM }
         });
       }
 
@@ -1034,6 +1082,13 @@ export default async function handler(req, res) {
           { onConflict: "telegram_id" }
         );
 
+        const runnerForAlert = savedR || runnerPayload;
+        await Promise.all([
+          notifyVideographersRunnerStartedLive(supabase, runnerForAlert, baseUrl),
+          checkAndNotifyRunnerNearVideographer(supabase, runnerForAlert, startLat, startLng, baseUrl),
+          checkAndNotifyVideographersRunnerNear(supabase, runnerForAlert, startLat, startLng, baseUrl)
+        ]).catch((e) => console.error("runner-self start alerts error:", e?.message || e));
+
         return res.status(200).json({ ok: true, activeRunner: savedR, continued: Boolean(isContinue) });
       }
 
@@ -1070,6 +1125,7 @@ export default async function handler(req, res) {
             : Number(activeRunner?.avg_pace_sec || 0);
 
         if (hasLiveRun) {
+          const prevNotifPrefs = profile?.last_run_snapshot?.notif_prefs || null;
           const snapshot = {
             total_distance_m: totalDistM,
             elapsed_sec: activeSec,
@@ -1080,6 +1136,7 @@ export default async function handler(req, res) {
             session_msg_id: activeRunner.session_msg_id || null,
             live_expires_at: activeRunner.live_expires_at || null,
             last_live_at: activeRunner.updated_at || nowIso,
+            ...(prevNotifPrefs ? { notif_prefs: prevNotifPrefs } : {}),
             saved_at: nowIso,
             run_date: todayWib
           };
@@ -2018,6 +2075,32 @@ export default async function handler(req, res) {
         return res.status(404).json({ error: "Profil videografer tidak ditemukan." });
       }
 
+      if (action === "update_notif_prefs") {
+        const enabled = body?.enabled !== false;
+        const radiusM = Math.max(100, Math.min(1000, Math.round(Number(body?.radiusM || 300))));
+        const prevSnap =
+          vg.last_run_snapshot && typeof vg.last_run_snapshot === "object"
+            ? vg.last_run_snapshot
+            : {};
+        const nextSnap = {
+          ...prevSnap,
+          notif_prefs: { enabled, radiusM }
+        };
+
+        const { data: updated, error: uErr } = await supabase
+          .from("videographers")
+          .update({ last_run_snapshot: nextSnap, updated_at: nowIso })
+          .eq("telegram_id", vgId)
+          .select()
+          .maybeSingle();
+        if (uErr) return res.status(500).json({ error: "Gagal menyimpan pengaturan notifikasi.", detail: uErr.message });
+        return res.status(200).json({
+          ok: true,
+          videographer: updated,
+          notifPrefs: { enabled, radiusM }
+        });
+      }
+
       if (action === "pause") {
         if (!vg.is_live) return res.status(400).json({ error: "Live Tracking videografer belum aktif." });
         const { data: updated, error: uErr } = await supabase
@@ -2180,6 +2263,7 @@ export default async function handler(req, res) {
           distKmNum >= 0.05 && activeSec > 0 ? activeSec / distKmNum : Number(vg.avg_pace_sec || 0);
 
         let snapshot = vg.last_run_snapshot || null;
+        const prevVgNotifPrefs = vg?.last_run_snapshot?.notif_prefs || null;
         if (hadLive) {
           snapshot = {
             total_distance_m: totalDistM,
@@ -2191,6 +2275,7 @@ export default async function handler(req, res) {
             session_msg_id: vg.live_msg_id || null,
             live_expires_at: vg.live_expires_at || null,
             last_live_at: vg.live_updated_at || nowIso,
+            ...(prevVgNotifPrefs ? { notif_prefs: prevVgNotifPrefs } : {}),
             saved_at: nowIso,
             run_date: getWibDateStr()
           };

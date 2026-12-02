@@ -11,6 +11,12 @@ import {
   findReusableLiveLocationForUser,
   fetchActiveEventRoutes
 } from "../lib/live-auth.js";
+import {
+  checkAndNotifyRunnerNearVideographer,
+  checkAndNotifyRunnersNearLiveVg,
+  notifyVideographersRunnerStartedLive,
+  checkAndNotifyVideographersRunnerNear
+} from "../lib/proximity-alert.js";
 
 function haversineMeters(lat1, lon1, lat2, lon2) {
   const R = 6371000;
@@ -1429,6 +1435,8 @@ async function handleStopRunnerTracking(supabase, telegramId, chatId, callbackQu
     try {
       const pts = runnerTrackPts;
 
+      const prevProfForSnap = await getRunnerProfile(supabase, telegramId);
+      const prevNotifPrefs = prevProfForSnap?.last_run_snapshot?.notif_prefs || null;
       const snapshot = {
         total_distance_m: totalDistM,
         elapsed_sec: activeSec,
@@ -1439,6 +1447,7 @@ async function handleStopRunnerTracking(supabase, telegramId, chatId, callbackQu
         session_msg_id: existing.session_msg_id || null,
         live_expires_at: existing.live_expires_at || null,
         last_live_at: existing.updated_at || nowIso,
+        ...(prevNotifPrefs ? { notif_prefs: prevNotifPrefs } : {}),
         saved_at: nowIso,
         run_date: todayWib
       };
@@ -1601,6 +1610,7 @@ async function handleStopVideographerLive(supabase, telegramId, chatId, defaultN
       : Number(prevVg?.avg_pace_sec || 0);
 
   let snapshot = prevVg?.last_run_snapshot || null;
+  const prevVgNotifPrefs = prevVg?.last_run_snapshot?.notif_prefs || null;
   if (hadLive) {
     const pts = vgTrackPts;
 
@@ -1614,6 +1624,7 @@ async function handleStopVideographerLive(supabase, telegramId, chatId, defaultN
       session_msg_id: prevVg.live_msg_id || null,
       live_expires_at: prevVg.live_expires_at || null,
       last_live_at: prevVg.live_updated_at || nowIso,
+      ...(prevVgNotifPrefs ? { notif_prefs: prevVgNotifPrefs } : {}),
       saved_at: nowIso,
       run_date: getWibDateStr()
     };
@@ -1796,7 +1807,7 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     return res.status(200).json({
       status: "OK",
-      message: "Webhook Telegram Wans Run Tracker v13.0 aktif."
+      message: "Webhook Telegram Wans Run Tracker v13.2 aktif."
     });
   }
 
@@ -1948,6 +1959,65 @@ export default async function handler(req, res) {
             inline_keyboard: [
               [{ text: "🔍 Search by BIB (Web)", url: searchBibNoUrl }],
               ...buildTelegramSocialRows(socialLinksNo),
+              [{ text: "🏠 Menu Utama", callback_data: "menu_runner" }]
+            ]
+          }
+        );
+        return res.status(200).json({ ok: true });
+      }
+
+      if (data === "runner_notif_off" || data === "runner_notif_on") {
+        const nextEnabled = data === "runner_notif_on";
+        const nowIso = new Date().toISOString();
+        const [profile, activeRunner] = await Promise.all([
+          getRunnerProfile(supabase, telegramId),
+          getActiveRunner(supabase, telegramId)
+        ]);
+        const prevSnap =
+          profile?.last_run_snapshot && typeof profile.last_run_snapshot === "object"
+            ? profile.last_run_snapshot
+            : {};
+        const prevRadius = Number(prevSnap?.notif_prefs?.radiusM || 300);
+        const nextSnap = {
+          ...prevSnap,
+          notif_prefs: { enabled: nextEnabled, radiusM: prevRadius }
+        };
+
+        await supabase.from("runner_profiles").upsert(
+          {
+            telegram_id: telegramId,
+            name: profile?.name || activeRunner?.name || defaultName,
+            bib: profile?.bib || activeRunner?.bib || "",
+            category: profile?.category || activeRunner?.category || "",
+            community: profile?.community || activeRunner?.community || "",
+            gender: profile?.gender || activeRunner?.gender || "",
+            outfit_desc: profile?.outfit_desc || activeRunner?.outfit_desc || "",
+            outfit_photo_id: profile?.outfit_photo_id || activeRunner?.outfit_photo_id || "",
+            profile_completed: true,
+            last_run_snapshot: nextSnap,
+            updated_at: nowIso
+          },
+          { onConflict: "telegram_id" }
+        );
+
+        await answerCallback(
+          cb.id,
+          nextEnabled
+            ? "🔔 Notif dekat videografer diaktifkan!"
+            : "🔕 Notif dekat videografer dimatikan."
+        );
+        await sendMessage(
+          chatId,
+          nextEnabled
+            ? `🔔 <b>Notifikasi Dekat Videografer Diaktifkan!</b>\nBot akan memberi tahu kamu otomatis saat mendekati videografer dalam radius <b>${prevRadius} m</b>.`
+            : "🔕 <b>Notifikasi Dekat Videografer Dimatikan.</b>\nKamu bisa mengaktifkannya kembali kapan saja lewat tombol di bawah atau dari menu 🔔 di Web Tracking.",
+          {
+            inline_keyboard: [
+              [
+                nextEnabled
+                  ? { text: "🔕 Matikan Notif Dekat", callback_data: "runner_notif_off" }
+                  : { text: "🔔 Aktifkan Notif Dekat Lagi", callback_data: "runner_notif_on" }
+              ],
               [{ text: "🏠 Menu Utama", callback_data: "menu_runner" }]
             ]
           }
@@ -2242,6 +2312,9 @@ export default async function handler(req, res) {
           await setSession(supabase, telegramId, "runner", "just_resumed");
           await answerCallback(cb.id, "🟢 Tracking langsung dimulai ulang!");
 
+          if (freshRunner) {
+            await notifyVideographersRunnerStartedLive(supabase, freshRunner, baseUrl).catch(() => {});
+          }
           await sendMessage(
             chatId,
             [
@@ -2786,6 +2859,9 @@ export default async function handler(req, res) {
 
           await setSession(supabase, telegramId, "runner", "just_resumed");
           await answerCallback(cb.id, "🟢 Live Tracking langsung aktif!");
+          if (autoStarted) {
+            await notifyVideographersRunnerStartedLive(supabase, autoStarted, baseUrl).catch(() => {});
+          }
           await sendMessage(
             chatId,
             [
@@ -2830,6 +2906,84 @@ export default async function handler(req, res) {
       }
 
       // --- Callback khusus Videografer ---
+      if (data === "vg_notif_off" || data === "vg_notif_on") {
+        const nextEnabled = data === "vg_notif_on";
+        const nowIso = new Date().toISOString();
+        const { data: vgRow } = await upsertVideographer(supabase, telegramId, defaultName, {});
+        const prevSnap =
+          vgRow?.last_run_snapshot && typeof vgRow.last_run_snapshot === "object"
+            ? vgRow.last_run_snapshot
+            : {};
+        const prevRadius = Number(prevSnap?.notif_prefs?.radiusM || 300);
+        const nextSnap = {
+          ...prevSnap,
+          notif_prefs: { enabled: nextEnabled, radiusM: prevRadius }
+        };
+
+        await supabase
+          .from("videographers")
+          .update({ last_run_snapshot: nextSnap, updated_at: nowIso })
+          .eq("telegram_id", telegramId);
+
+        await answerCallback(
+          cb.id,
+          nextEnabled
+            ? "🔔 Notif Telegram Videografer diaktifkan!"
+            : "🔕 Notif Telegram Videografer dimatikan."
+        );
+        await sendMessage(
+          chatId,
+          nextEnabled
+            ? `🔔 <b>Notifikasi Bot Telegram Videografer Aktif!</b>\nBot akan mengirim pesan teks saat pelari baru Live Location atau mendekat dalam radius <b>${prevRadius} m</b>.`
+            : "🔕 <b>Notifikasi Bot Telegram Videografer Dimatikan.</b>\nKamu bisa mengaktifkannya kembali kapan saja lewat tombol di bawah atau dari ikon 🔔 di Web Videografer.",
+          {
+            inline_keyboard: [
+              [
+                nextEnabled
+                  ? { text: "🔕 Matikan Notif Telegram", callback_data: "vg_notif_off" }
+                  : { text: "🔔 Aktifkan Notif Telegram Lagi", callback_data: "vg_notif_on" }
+              ],
+              [{ text: "🎥 Menu Videografer", callback_data: "menu_videografer" }]
+            ]
+          }
+        );
+        return res.status(200).json({ ok: true });
+      }
+
+      if (data.startsWith("vg_mark_met_")) {
+        const targetRunnerId = Number(data.replace("vg_mark_met_", ""));
+        if (!targetRunnerId || !Number.isFinite(targetRunnerId)) {
+          await answerCallback(cb.id, "ID pelari tidak valid.");
+          return res.status(200).json({ ok: true });
+        }
+
+        const nowIso = new Date().toISOString();
+        const todayWib = getWibDateStr();
+        const { data: updatedRunner } = await supabase
+          .from("runners")
+          .update({ is_met: true, met_at: nowIso })
+          .eq("telegram_id", targetRunnerId)
+          .select("telegram_id, name, bib")
+          .maybeSingle();
+
+        await supabase
+          .from("daily_logs")
+          .update({ vg_marked_met: true, updated_at: nowIso })
+          .eq("run_date", todayWib)
+          .eq("telegram_id", targetRunnerId);
+
+        const rLabel = updatedRunner
+          ? `${updatedRunner.name || "Pelari"}${updatedRunner.bib ? ` (#${updatedRunner.bib})` : ""}`
+          : `Pelari #${targetRunnerId}`;
+
+        await answerCallback(cb.id, `✓ ${rLabel} ditandai sudah bertemu!`);
+        await sendMessage(
+          chatId,
+          `✅ <b>${escapeHtml(rLabel)}</b> ditandai <b>Sudah Bertemu</b> (notifikasi dekat untuk pelari ini dihentikan).`
+        );
+        return res.status(200).json({ ok: true });
+      }
+
       if (data === "vg_standby_menu") {
         await answerCallback(cb.id);
         await setSession(supabase, telegramId, "videographer", "");
@@ -4446,6 +4600,16 @@ export default async function handler(req, res) {
             .from("videographers")
             .update(vgUpdatePayload)
             .eq("telegram_id", telegramId);
+
+          if (nextLat != null && nextLng != null) {
+            await checkAndNotifyRunnersNearLiveVg(
+              supabase,
+              { ...vgLive, lat: nextLat, lng: nextLng },
+              nextLat,
+              nextLng,
+              baseUrl
+            ).catch((e) => console.error("checkAndNotifyRunnersNearLiveVg error:", e?.message || e));
+          }
           return res.status(200).json({ ok: true });
         }
 
@@ -4614,6 +4778,20 @@ export default async function handler(req, res) {
           .from("runners")
           .update(runnerUpdatePayload)
           .eq("telegram_id", telegramId);
+
+        if (nextLat != null && nextLng != null) {
+          const updatedRunnerObj = {
+            ...existingRunner,
+            lat: nextLat,
+            lng: nextLng,
+            is_active: true,
+            is_paused: false
+          };
+          await Promise.all([
+            checkAndNotifyRunnerNearVideographer(supabase, updatedRunnerObj, nextLat, nextLng, baseUrl),
+            checkAndNotifyVideographersRunnerNear(supabase, updatedRunnerObj, nextLat, nextLng, baseUrl)
+          ]).catch((e) => console.error("runner edited proximity alerts error:", e?.message || e));
+        }
 
         return res.status(200).json({ ok: true });
       }
@@ -4878,6 +5056,24 @@ export default async function handler(req, res) {
           ].join("\n"),
           getRunnerMenu(profile || { name: runnerName, profile_completed: true }, savedRunner || true, baseUrl, telegramId)
         );
+
+        const startedRunnerObj = savedRunner || {
+          telegram_id: telegramId,
+          name: runnerName,
+          bib: profile?.bib || "",
+          category: profile?.category || "",
+          community: profile?.community || "",
+          gender: profile?.gender || "",
+          outfit_desc: profile?.outfit_desc || "",
+          is_active: true,
+          is_paused: false,
+          is_met: false
+        };
+        await Promise.all([
+          notifyVideographersRunnerStartedLive(supabase, startedRunnerObj, baseUrl),
+          checkAndNotifyRunnerNearVideographer(supabase, startedRunnerObj, startLat, startLng, baseUrl),
+          checkAndNotifyVideographersRunnerNear(supabase, startedRunnerObj, startLat, startLng, baseUrl)
+        ]).catch((e) => console.error("runner start alerts error:", e?.message || e));
       } else {
         await sendMessage(
           chatId,

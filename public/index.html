@@ -2688,6 +2688,26 @@
       box-shadow: 0 12px 30px rgba(22, 163, 74, 0.42);
     }
 
+    .live-alert-banner.type-vg-near {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.97), rgba(180, 83, 9, 0.96));
+      border-color: rgba(253, 224, 71, 0.85);
+      box-shadow: 0 12px 32px rgba(245, 158, 11, 0.48);
+    }
+
+    .notif-tg-note {
+      font-size: 11px;
+      color: #bae6fd;
+      background: rgba(14, 116, 144, 0.22);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 10px;
+      padding: 8px 10px;
+      line-height: 1.45;
+    }
+
+    .notif-tg-note.hidden {
+      display: none;
+    }
+
     .live-alert-banner.hidden {
       display: none;
     }
@@ -2884,7 +2904,7 @@
         </div>
         <div class="social-links-bar" id="landingSocialBar"></div>
         <div class="gate-foot-note">
-          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v13.0</span>
+          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v13.2</span>
         </div>
       </div>
 
@@ -3154,8 +3174,8 @@
     <div class="sheet-handle-bar"></div>
     <div class="sheet-header">
       <div>
-        <div class="sheet-title">🔔 Notifikasi Pelari (Suara &amp; Getar)</div>
-        <div class="sheet-sub">Peringatan saat pelari baru Live Location atau sudah dekat</div>
+        <div class="sheet-title" id="notifSheetTitle">🔔 Notifikasi (Suara &amp; Getar)</div>
+        <div class="sheet-sub" id="notifSheetSub">Peringatan saat sudah dekat dengan videografer</div>
       </div>
       <button class="close-btn" id="btnCloseNotifSettings" title="Tutup">✕</button>
     </div>
@@ -3163,15 +3183,15 @@
       <div class="notif-toggle-row" id="rowNotifMaster">
         <div>
           <div style="font-size:13px;font-weight:800;">🔔 Aktifkan Notifikasi</div>
-          <div style="font-size:11px;color:#94a3b8;">Notif pelari baru live &amp; pelari mendekat</div>
+          <div id="notifMasterDesc" style="font-size:11px;color:#94a3b8;">Notif pelari baru live &amp; pelari mendekat</div>
         </div>
         <span id="badgeNotifMaster" class="status-pill status-live">ON</span>
       </div>
 
       <div class="notif-toggle-row" id="rowNotifSound">
         <div>
-          <div style="font-size:13px;font-weight:700;">🔊 Suara Peringatan</div>
-          <div style="font-size:11px;color:#94a3b8;">Bunyi ping/lonceng otomatis di browser</div>
+          <div style="font-size:13px;font-weight:700;">🔊 Suara Alarm</div>
+          <div id="notifSoundDesc" style="font-size:11px;color:#94a3b8;">Bunyi ping/lonceng otomatis di browser</div>
         </div>
         <span id="badgeNotifSound" class="status-pill status-live">ON</span>
       </div>
@@ -3179,13 +3199,21 @@
       <div class="notif-toggle-row" id="rowNotifVibrate">
         <div>
           <div style="font-size:13px;font-weight:700;">📳 Getaran HP</div>
-          <div style="font-size:11px;color:#94a3b8;">Getarkan ponsel saat pelari dekat / mulai live</div>
+          <div id="notifVibrateDesc" style="font-size:11px;color:#94a3b8;">Getarkan ponsel saat sudah dekat</div>
         </div>
         <span id="badgeNotifVibrate" class="status-pill status-live">ON</span>
       </div>
 
+      <div class="notif-toggle-row hidden" id="rowNotifBrowserGps">
+        <div>
+          <div style="font-size:13px;font-weight:700;">🧭 GPS HP (Tanpa Live Telegram)</div>
+          <div style="font-size:11px;color:#94a3b8;">Aktifkan bila tidak sedang Live Loc di Telegram</div>
+        </div>
+        <span id="badgeNotifBrowserGps" class="status-pill status-offline">OFF</span>
+      </div>
+
       <div class="spot-field">
-        <label class="spot-label">Jarak Peringatan "Pelari Sudah Dekat"</label>
+        <label class="spot-label" id="notifRadiusLabel">Jarak Peringatan "Sudah Dekat"</label>
         <div class="notif-radius-pills" id="notifRadiusGroup">
           <button type="button" class="notif-radius-btn" data-radius="150">150 m</button>
           <button type="button" class="notif-radius-btn active" data-radius="300">300 m</button>
@@ -3193,8 +3221,12 @@
         </div>
       </div>
 
+      <div class="notif-tg-note" id="notifTgNote">
+        📲 <b>Terhubung ke Bot Telegram:</b> Notifikasi teks otomatis juga dikirim ke Bot Telegram (ringan, tanpa foto/media) meskipun layar HP terkunci.
+      </div>
+
       <button class="btn-primary-vg" id="btnTestNotifAlert" type="button" style="width:100%;height:42px;background:linear-gradient(135deg,#0284c7,#0ea5e9);">
-        🔊 Tes Suara &amp; Getar Sekarang
+        🔊 Tes Alarm Suara &amp; Getar
       </button>
     </div>
   </aside>
@@ -5191,6 +5223,12 @@
 
       if (vgObj && vgObj.telegram_id) {
         videographersMap.set(String(vgObj.telegram_id), vgObj);
+        const vgNotif = vgObj.last_run_snapshot?.notif_prefs;
+        if (vgNotif && typeof vgNotif === "object" && typeof notifPrefs === "object") {
+          notifPrefs.enabled = vgNotif.enabled !== false;
+          if (vgNotif.radiusM) notifPrefs.radiusM = Number(vgNotif.radiusM);
+          if (typeof saveNotifPrefs === "function") saveNotifPrefs(false);
+        }
       }
 
       gateOverlayEl.classList.add("hidden");
@@ -5228,6 +5266,7 @@
       }
       renderAllVideographerMarkers();
       syncQuickStandbyButton();
+      if (typeof syncNotifSettingsUI === "function") syncNotifSettingsUI();
       syncSheetUI();
       updateTopHeader();
       if (dataLoaded) {
@@ -8419,7 +8458,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     }
 
-    // ==================== MESIN NOTIFIKASI SUARA & GETARAN HP (PELARI DEKAT & BARU LIVE LOC) ====================
+    // ==================== MESIN NOTIFIKASI & ALARM SUARA/GETAR (MODE RUNNERS & MODE VIDEOGRAFER) ====================
     const NOTIF_STORAGE_KEY = "wans_notif_prefs_v13";
     let notifPrefs = {
       enabled: true,
@@ -8434,10 +8473,40 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     } catch {}
 
-    function saveNotifPrefs() {
+    let runnerBrowserGpsWatchId = null;
+    let runnerBrowserGeoPos = null;
+
+    function saveNotifPrefs(pushToServer = true) {
       try {
         localStorage.setItem(NOTIF_STORAGE_KEY, JSON.stringify(notifPrefs));
       } catch {}
+      if (!pushToServer) return;
+
+      // Sinkronkan preferensi ON/OFF & jarak alarm ke Bot Telegram (Mode Runners & Mode Videografer)
+      if (VIEW_MODE === "runner" && VIEWER_UID && RUNNER_TOKEN) {
+        fetch("/api/app?route=runner-self", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            uid: Number(VIEWER_UID),
+            rt: RUNNER_TOKEN,
+            action: "update_notif_prefs",
+            enabled: Boolean(notifPrefs.enabled),
+            radiusM: Number(notifPrefs.radiusM || 300)
+          })
+        }).catch(() => {});
+      } else if (VIEW_MODE === "vg" && VG_TOKEN) {
+        fetch("/api/app?route=vg-live-ctrl", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token: VG_TOKEN,
+            action: "update_notif_prefs",
+            enabled: Boolean(notifPrefs.enabled),
+            radiusM: Number(notifPrefs.radiusM || 300)
+          })
+        }).catch(() => {});
+      }
     }
 
     let audioCtx = null;
@@ -8460,25 +8529,40 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         unlockWebAudio();
         if (!audioCtx) return;
         const now = audioCtx.currentTime;
-        const notes =
-          type === "live"
-            ? [
-                { freq: 587.33, start: 0, dur: 0.13 },
-                { freq: 880.0, start: 0.15, dur: 0.22 }
-              ]
-            : [
-                { freq: 880.0, start: 0, dur: 0.12 },
-                { freq: 1046.5, start: 0.14, dur: 0.12 },
-                { freq: 1318.5, start: 0.28, dur: 0.24 }
-              ];
+        let notes;
+        let waveType = "triangle";
+
+        if (type === "vg_near") {
+          // Alarm khusus Mode Runners saat sudah dekat Videografer (4 nada naik ceria & lantang, siap pose!)
+          waveType = "triangle";
+          notes = [
+            { freq: 783.99, start: 0.0, dur: 0.12 },
+            { freq: 1046.5, start: 0.13, dur: 0.12 },
+            { freq: 1318.5, start: 0.26, dur: 0.14 },
+            { freq: 1567.98, start: 0.42, dur: 0.28 }
+          ];
+        } else if (type === "live") {
+          waveType = "sine";
+          notes = [
+            { freq: 587.33, start: 0, dur: 0.13 },
+            { freq: 880.0, start: 0.15, dur: 0.22 }
+          ];
+        } else {
+          waveType = "triangle";
+          notes = [
+            { freq: 880.0, start: 0, dur: 0.12 },
+            { freq: 1046.5, start: 0.14, dur: 0.12 },
+            { freq: 1318.5, start: 0.28, dur: 0.24 }
+          ];
+        }
 
         for (const n of notes) {
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
-          osc.type = type === "live" ? "sine" : "triangle";
+          osc.type = waveType;
           osc.frequency.setValueAtTime(n.freq, now + n.start);
           gain.gain.setValueAtTime(0.001, now + n.start);
-          gain.gain.exponentialRampToValueAtTime(0.28, now + n.start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(type === "vg_near" ? 0.34 : 0.28, now + n.start + 0.02);
           gain.gain.exponentialRampToValueAtTime(0.001, now + n.start + n.dur);
           osc.connect(gain);
           gain.connect(audioCtx.destination);
@@ -8492,7 +8576,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (!notifPrefs.enabled || !notifPrefs.vibrate) return;
       try {
         if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
-          navigator.vibrate(type === "live" ? [180, 90, 180] : [250, 100, 250, 100, 320]);
+          const pattern =
+            type === "vg_near"
+              ? [280, 90, 280, 90, 420]
+              : type === "live"
+                ? [180, 90, 180]
+                : [250, 100, 250, 100, 320];
+          navigator.vibrate(pattern);
         }
       } catch {}
     }
@@ -8500,34 +8590,47 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     const liveAlertBannerEl = document.getElementById("liveAlertBanner");
     const liveAlertTextEl = document.getElementById("liveAlertText");
     let liveAlertTimer = null;
-    let liveAlertTargetRunnerId = null;
+    let liveAlertTarget = null; // { kind: "runner" | "vg_live" | "vg_spot", id, lat, lng }
 
-    function fireVisualAndHapticAlert(type, message, targetRunnerId = null) {
+    function fireVisualAndHapticAlert(type, message, targetObj = null) {
       if (!notifPrefs.enabled) return;
       playSynthAlertSound(type);
       triggerPhoneVibration(type);
 
       if (liveAlertBannerEl && liveAlertTextEl) {
-        liveAlertTargetRunnerId = targetRunnerId ? String(targetRunnerId) : null;
+        liveAlertTarget = targetObj || null;
         liveAlertTextEl.textContent = message;
         liveAlertBannerEl.classList.toggle("type-live", type === "live");
+        liveAlertBannerEl.classList.toggle("type-vg-near", type === "vg_near");
         liveAlertBannerEl.classList.remove("hidden");
         clearTimeout(liveAlertTimer);
         liveAlertTimer = setTimeout(() => {
           liveAlertBannerEl.classList.add("hidden");
-        }, 7000);
+        }, 8000);
       }
     }
 
     if (liveAlertBannerEl) {
       liveAlertBannerEl.addEventListener("click", () => {
         liveAlertBannerEl.classList.add("hidden");
-        if (liveAlertTargetRunnerId) {
-          const r = runnersMap.get(liveAlertTargetRunnerId);
+        if (!liveAlertTarget) return;
+
+        if (liveAlertTarget.kind === "vg_live") {
+          const vg = videographersMap.get(String(liveAlertTarget.id));
+          if (vg && vg.lat != null && vg.lng != null) {
+            window.focusVgLive(vg.lat, vg.lng, String(liveAlertTarget.id));
+          }
+        } else if (liveAlertTarget.kind === "vg_spot") {
+          const sp = vgSpotsMap.get(String(liveAlertTarget.id));
+          if (sp && sp.lat != null && sp.lng != null) {
+            window.focusSpot(sp.lat, sp.lng, String(liveAlertTarget.id));
+          }
+        } else if (liveAlertTarget.kind === "runner") {
+          const r = runnersMap.get(String(liveAlertTarget.id));
           if (r && r.lat != null && r.lng != null) {
-            followingId = liveAlertTargetRunnerId;
+            followingId = String(liveAlertTarget.id);
             flyToLatLng(r.lat, r.lng, Math.max(map.getZoom(), 16.5));
-            const m = markersMap.get(liveAlertTargetRunnerId);
+            const m = markersMap.get(String(liveAlertTarget.id));
             if (m) openMarkerPopup(m);
           }
         }
@@ -8538,6 +8641,97 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let initialLiveSeeded = false;
     const proximityAlertCooldownMap = new Map(); // key -> timestamp
     const proximityArmedMap = new Map(); // key -> boolean (hysteresis)
+
+    function checkSelfRunnerNearVideographer() {
+      if (VIEW_MODE !== "runner" || !notifPrefs.enabled) return;
+
+      let myLat = null;
+      let myLng = null;
+      let selfKey = "self";
+
+      if (VIEWER_UID) {
+        const myR = runnersMap.get(String(VIEWER_UID));
+        if (myR && myR.is_active && !myR.is_paused && myR.lat != null && myR.lng != null) {
+          const st = getRunnerStatus(myR);
+          if (!st.isGrey) {
+            myLat = Number(myR.lat);
+            myLng = Number(myR.lng);
+            selfKey = String(VIEWER_UID);
+          }
+        }
+      }
+
+      // Fallback GPS Browser jika pelari mengaktifkan GPS Browser saat tidak live via Telegram
+      if ((myLat == null || myLng == null) && runnerBrowserGeoPos) {
+        myLat = runnerBrowserGeoPos.lat;
+        myLng = runnerBrowserGeoPos.lng;
+        selfKey = "browser_gps";
+      }
+
+      if (myLat == null || myLng == null) return;
+
+      const radiusM = Math.max(100, Number(notifPrefs.radiusM || 300));
+      const nowMs = Date.now();
+      const vgTargets = [];
+
+      for (const vg of videographersMap.values()) {
+        if (vg.is_live && vg.lat != null && vg.lng != null) {
+          vgTargets.push({
+            key: `vg_live_${vg.telegram_id}`,
+            kind: "vg_live",
+            id: String(vg.telegram_id),
+            lat: Number(vg.lat),
+            lng: Number(vg.lng),
+            label: `Live · ${vg.name || "Videografer"}`
+          });
+        }
+      }
+
+      for (const sp of vgSpotsMap.values()) {
+        if (sp?.lat == null || sp?.lng == null) continue;
+        const vg = videographersMap.get(String(sp.telegram_id));
+        // Abaikan titik spot yang videografernya sudah Standby OFF > 10 menit
+        if (vg && getVgActivityState(vg).hiddenFromRunner) continue;
+        vgTargets.push({
+          key: `spot_${sp.id}`,
+          kind: "vg_spot",
+          id: String(sp.id),
+          lat: Number(sp.lat),
+          lng: Number(sp.lng),
+          label: sp.label || "Titik Stay Videografer"
+        });
+      }
+
+      let closestMatch = null;
+      for (const t of vgTargets) {
+        const distM = calcDistMeters(myLat, myLng, t.lat, t.lng);
+        const alertKey = `${selfKey}:${t.key}`;
+        const lastAlertMs = proximityAlertCooldownMap.get(alertKey) || 0;
+        const isArmed = proximityArmedMap.get(alertKey) !== false;
+
+        if (distM > radiusM + 120) {
+          proximityArmedMap.set(alertKey, true);
+          continue;
+        }
+
+        if (distM <= radiusM && isArmed && nowMs - lastAlertMs >= 180000) {
+          if (!closestMatch || distM < closestMatch.distM) {
+            closestMatch = { target: t, distM, alertKey };
+          }
+        }
+      }
+
+      if (closestMatch) {
+        proximityAlertCooldownMap.set(closestMatch.alertKey, nowMs);
+        proximityArmedMap.set(closestMatch.alertKey, false);
+        const distStr = `${Math.max(5, Math.round(closestMatch.distM))} m`;
+        fireVisualAndHapticAlert(
+          "vg_near",
+          `🎥 Videografer sudah dekat! (~${distStr} · ${closestMatch.target.label}) — Siap pose!`,
+          { kind: closestMatch.target.kind, id: closestMatch.target.id }
+        );
+      }
+    }
 
     function checkRunnerLiveAndProximityAlerts(runnerObj, isInitialLoad = false) {
       if (!runnerObj || !isRunnerVisibleToViewer(runnerObj)) return;
@@ -8550,53 +8744,48 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         return;
       }
 
-      const isSelf = VIEW_MODE === "runner" && VIEWER_UID && id === String(VIEWER_UID);
+      // Di Mode Runners: fokuskan notifikasi & alarm HANYA saat kamu sendiri sudah dekat Videografer!
+      if (VIEW_MODE === "runner") {
+        knownLiveRunnerIds.add(id);
+        if (VIEWER_UID && id === String(VIEWER_UID)) {
+          checkSelfRunnerNearVideographer();
+        }
+        return;
+      }
+
+      if (VIEW_MODE !== "vg") return;
+
       const bibTag = runnerObj.bib ? ` #${runnerObj.bib}` : "";
       const runnerLabel = `${runnerObj.name || "Pelari"}${bibTag}`;
 
-      // 1. Notif Pelari Baru Membagikan Live Location
+      // 1. Notif Mode Videografer: Pelari Baru Membagikan Live Location
       if (!knownLiveRunnerIds.has(id)) {
         knownLiveRunnerIds.add(id);
-        if (!isSelf) {
-          fireVisualAndHapticAlert(
-            "live",
-            `📡 ${runnerLabel} baru membagikan Live Location!`,
-            id
-          );
-        }
+        fireVisualAndHapticAlert(
+          "live",
+          `📡 ${runnerLabel} baru membagikan Live Location!`,
+          { kind: "runner", id }
+        );
       }
 
-      // 2. Notif Pelari Sudah Dekat (berlaku untuk Videografer terhadap semua pelari belum bertemu,
-      //    dan untuk Pelari terhadap posisi/titik stay Videografer)
+      // 2. Notif Mode Videografer: Pelari Belum Bertemu Sudah Dekat
       const status = getRunnerStatus(runnerObj);
-      if (status.isGrey || runnerObj.is_paused) return;
+      if (status.isGrey || runnerObj.is_paused || runnerObj.is_met) return;
 
       const radiusM = Math.max(100, Number(notifPrefs.radiusM || 300));
       const nowMs = Date.now();
       const targets = [];
 
-      if (VIEW_MODE === "vg") {
-        if (runnerObj.is_met) return; // Pelari yang sudah dicentang bertemu tidak perlu alarm dekat lagi
-        const myVg = getMyVideographerRow();
-        if (myVg?.is_live && myVg.lat != null && myVg.lng != null) {
-          targets.push({ key: `vg_live_${myVg.telegram_id}`, lat: myVg.lat, lng: myVg.lng, label: "Posisi Live Kamu" });
-        }
-        const mySpots = Array.from(vgSpotsMap.values()).filter(
-          (sp) => !CURRENT_VG_ID || String(sp.telegram_id) === String(CURRENT_VG_ID)
-        );
-        const spotsToCheck = mySpots.length > 0 ? mySpots : Array.from(vgSpotsMap.values());
-        for (const sp of spotsToCheck) {
-          targets.push({ key: `spot_${sp.id}`, lat: sp.lat, lng: sp.lng, label: sp.label || "Titik Stay" });
-        }
-      } else if (VIEW_MODE === "runner" && isSelf) {
-        for (const vg of videographersMap.values()) {
-          if (vg.is_live && vg.lat != null && vg.lng != null) {
-            targets.push({ key: `vg_live_${vg.telegram_id}`, lat: vg.lat, lng: vg.lng, label: `Videografer ${vg.name || ""}` });
-          }
-        }
-        for (const sp of vgSpotsMap.values()) {
-          targets.push({ key: `spot_${sp.id}`, lat: sp.lat, lng: sp.lng, label: `Titik ${sp.label || "Videografer"}` });
-        }
+      const myVg = getMyVideographerRow();
+      if (myVg?.is_live && myVg.lat != null && myVg.lng != null) {
+        targets.push({ key: `vg_live_${myVg.telegram_id}`, lat: myVg.lat, lng: myVg.lng, label: "Posisi Live Kamu" });
+      }
+      const mySpots = Array.from(vgSpotsMap.values()).filter(
+        (sp) => !CURRENT_VG_ID || String(sp.telegram_id) === String(CURRENT_VG_ID)
+      );
+      const spotsToCheck = mySpots.length > 0 ? mySpots : Array.from(vgSpotsMap.values());
+      for (const sp of spotsToCheck) {
+        targets.push({ key: `spot_${sp.id}`, lat: sp.lat, lng: sp.lng, label: sp.label || "Titik Stay" });
       }
 
       for (const t of targets) {
@@ -8614,25 +8803,117 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           proximityAlertCooldownMap.set(alertKey, nowMs);
           proximityArmedMap.set(alertKey, false);
           const distStr = `${Math.max(5, Math.round(distM))} m`;
-          const msg =
-            VIEW_MODE === "vg"
-              ? `🚨 ${runnerLabel} sudah dekat! (~${distStr} dari ${t.label})`
-              : `🎥 Videografer sudah dekat! (~${distStr} · ${t.label})`;
-          fireVisualAndHapticAlert("near", msg, id);
+          fireVisualAndHapticAlert(
+            "near",
+            `🚨 ${runnerLabel} sudah dekat! (~${distStr} dari ${t.label})`,
+            { kind: "runner", id }
+          );
           break;
         }
       }
     }
 
+    function stopRunnerBrowserGps() {
+      if (runnerBrowserGpsWatchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(runnerBrowserGpsWatchId);
+      }
+      runnerBrowserGpsWatchId = null;
+      runnerBrowserGeoPos = null;
+      syncNotifSettingsUI();
+    }
+
+    function toggleRunnerBrowserGps() {
+      if (runnerBrowserGpsWatchId !== null) {
+        stopRunnerBrowserGps();
+        showToast("🧭 Pantauan GPS Browser dimatikan.");
+        return;
+      }
+      if (!navigator.geolocation) {
+        showToast("Browser tidak mendukung GPS. Gunakan Live Location dari Bot Telegram.", true);
+        return;
+      }
+      runnerBrowserGpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          runnerBrowserGeoPos = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude
+          };
+          checkSelfRunnerNearVideographer();
+        },
+        () => {
+          stopRunnerBrowserGps();
+          showToast("Izin GPS Browser ditolak. Aktifkan Live Location di Bot Telegram untuk alarm otomatis.", true);
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+      );
+      syncNotifSettingsUI();
+      showToast("🧭 GPS Browser aktif — alarm akan berbunyi saat kamu dekat Videografer!");
+    }
+
     function syncNotifSettingsUI() {
+      const isRunnerMode = VIEW_MODE !== "vg";
       const btn = document.getElementById("btnNotifToggle");
       const iconEl = document.getElementById("notifBtnIcon");
       const lblEl = document.getElementById("notifBtnLabel");
       if (btn && iconEl && lblEl) {
         btn.classList.toggle("notif-on", Boolean(notifPrefs.enabled));
         btn.classList.toggle("notif-off", !notifPrefs.enabled);
+        btn.title = isRunnerMode
+          ? "Alarm Suara & Getar saat Dekat Videografer"
+          : "Notifikasi Suara & Getar (Pelari Dekat / Live Loc)";
         iconEl.textContent = notifPrefs.enabled ? "🔔" : "🔕";
         lblEl.textContent = notifPrefs.enabled ? "ON" : "OFF";
+      }
+
+      const titleEl = document.getElementById("notifSheetTitle");
+      const subEl = document.getElementById("notifSheetSub");
+      const masterDescEl = document.getElementById("notifMasterDesc");
+      const soundDescEl = document.getElementById("notifSoundDesc");
+      const vibDescEl = document.getElementById("notifVibrateDesc");
+      const radLblEl = document.getElementById("notifRadiusLabel");
+      const tgNoteEl = document.getElementById("notifTgNote");
+      const gpsRowEl = document.getElementById("rowNotifBrowserGps");
+
+      if (titleEl) {
+        titleEl.textContent = isRunnerMode
+          ? "🔔 Alarm Dekat Videografer"
+          : "🔔 Notifikasi Pelari (Suara & Getar)";
+      }
+      if (subEl) {
+        subEl.textContent = isRunnerMode
+          ? "Suara, getar HP & notifikasi Bot Telegram saat dekat Videografer"
+          : "Peringatan saat pelari baru Live Location atau sudah dekat";
+      }
+      if (masterDescEl) {
+        masterDescEl.textContent = isRunnerMode
+          ? "Alarm otomatis saat mendekati posisi / titik stay Videografer"
+          : "Notif pelari baru live & pelari mendekat";
+      }
+      if (soundDescEl) {
+        soundDescEl.textContent = isRunnerMode
+          ? "Bunyi alarm siap-pose otomatis di browser"
+          : "Bunyi ping/lonceng otomatis di browser";
+      }
+      if (vibDescEl) {
+        vibDescEl.textContent = isRunnerMode
+          ? "Getarkan HP saat kamu sudah dekat dengan Videografer"
+          : "Getarkan ponsel saat pelari dekat / mulai live";
+      }
+      if (radLblEl) {
+        radLblEl.textContent = isRunnerMode
+          ? 'Jarak Alarm "Sudah Dekat Videografer"'
+          : 'Jarak Peringatan "Pelari Sudah Dekat"';
+      }
+      if (tgNoteEl) {
+        tgNoteEl.classList.remove("hidden");
+        tgNoteEl.innerHTML = isRunnerMode
+          ? "📲 <b>Terhubung ke Bot Telegram:</b> Selama Live Location aktif, notifikasi teks <b>Videografer Sudah Dekat</b> otomatis masuk ke Bot Telegram meski layar HP terkunci."
+          : "📲 <b>Terhubung ke Bot Telegram:</b> Notifikasi teks <b>Pelari Baru Live</b> &amp; <b>Pelari Sudah Dekat</b> (dengan tombol ✓ Tandai Bertemu) juga otomatis masuk ke Bot Telegram.";
+      }
+      if (gpsRowEl) {
+        const myR = VIEWER_UID ? runnersMap.get(String(VIEWER_UID)) : null;
+        const hasTgLive = Boolean(myR && myR.is_active && myR.lat != null && myR.lng != null);
+        gpsRowEl.classList.toggle("hidden", !isRunnerMode || hasTgLive);
       }
 
       const setPill = (elId, isOn) => {
@@ -8644,6 +8925,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       setPill("badgeNotifMaster", notifPrefs.enabled);
       setPill("badgeNotifSound", notifPrefs.sound);
       setPill("badgeNotifVibrate", notifPrefs.vibrate);
+      setPill("badgeNotifBrowserGps", runnerBrowserGpsWatchId !== null);
 
       document.querySelectorAll("#notifRadiusGroup .notif-radius-btn").forEach((b) => {
         b.classList.toggle("active", Number(b.getAttribute("data-radius")) === Number(notifPrefs.radiusM));
@@ -8667,35 +8949,41 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     document.getElementById("btnCloseNotifSettings").addEventListener("click", closeAddSpotAll);
     document.getElementById("rowNotifMaster").addEventListener("click", () => {
       notifPrefs.enabled = !notifPrefs.enabled;
-      saveNotifPrefs();
+      saveNotifPrefs(true);
       syncNotifSettingsUI();
     });
     document.getElementById("rowNotifSound").addEventListener("click", () => {
       notifPrefs.sound = !notifPrefs.sound;
-      saveNotifPrefs();
+      saveNotifPrefs(false);
       syncNotifSettingsUI();
     });
     document.getElementById("rowNotifVibrate").addEventListener("click", () => {
       notifPrefs.vibrate = !notifPrefs.vibrate;
-      saveNotifPrefs();
+      saveNotifPrefs(false);
       syncNotifSettingsUI();
     });
+    document.getElementById("rowNotifBrowserGps").addEventListener("click", toggleRunnerBrowserGps);
     document.getElementById("notifRadiusGroup").addEventListener("click", (e) => {
       const b = e.target.closest(".notif-radius-btn");
       if (!b) return;
       notifPrefs.radiusM = Number(b.getAttribute("data-radius")) || 300;
-      saveNotifPrefs();
+      saveNotifPrefs(true);
       syncNotifSettingsUI();
-      showToast(`🔔 Radius notif pelari dekat diatur ke ${notifPrefs.radiusM} m`);
+      const targetWord = VIEW_MODE === "vg" ? "pelari dekat" : "dekat videografer";
+      showToast(`🔔 Jarak alarm ${targetWord} diatur ke ${notifPrefs.radiusM} m`);
     });
     document.getElementById("btnTestNotifAlert").addEventListener("click", () => {
       unlockWebAudio();
       if (!notifPrefs.enabled) {
         notifPrefs.enabled = true;
-        saveNotifPrefs();
+        saveNotifPrefs(true);
         syncNotifSettingsUI();
       }
-      fireVisualAndHapticAlert("near", "🚨 Tes Notifikasi: Pelari sudah dekat (~120 m)!");
+      if (VIEW_MODE === "vg") {
+        fireVisualAndHapticAlert("near", "🚨 Tes Notifikasi: Pelari sudah dekat (~120 m)!");
+      } else {
+        fireVisualAndHapticAlert("vg_near", "🎥 Tes Alarm: Videografer sudah dekat (~120 m)! Siap pose!");
+      }
     });
     syncNotifSettingsUI();
 
@@ -8710,9 +8998,15 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (res.ok && json.ok) {
           if (json.profile) viewerProfile = json.profile;
           runnerHasSnapshot = Boolean(json.hasSnapshot);
+          if (json.notifPrefs && typeof json.notifPrefs === "object") {
+            notifPrefs.enabled = json.notifPrefs.enabled !== false;
+            if (json.notifPrefs.radiusM) notifPrefs.radiusM = Number(json.notifPrefs.radiusM);
+            saveNotifPrefs(false);
+          }
           if (json.activeRunner) {
             runnersMap.set(String(json.activeRunner.telegram_id), json.activeRunner);
           }
+          syncNotifSettingsUI();
           syncRunnerSelfFabs();
         }
       } catch {}
@@ -9118,6 +9412,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 videographersMap.set(vgId, vgNew);
               }
               renderAllVideographerMarkers();
+              checkSelfRunnerNearVideographer();
               syncQuickStandbyButton();
               renderSheet();
               updateTopHeader();
@@ -9133,6 +9428,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 vgSpotsMap.set(String(payload.new.id), payload.new);
               }
               renderAllVideographerMarkers();
+              checkSelfRunnerNearVideographer();
               renderSheet();
             }
           )
@@ -9191,6 +9487,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             renderSheet();
           }
           renderAllVideographerMarkers();
+          checkSelfRunnerNearVideographer();
           updateTopHeader();
         }, 5000);
 
