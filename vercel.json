@@ -90,6 +90,14 @@
     {
       "source": "/api/vg-live-ctrl",
       "destination": "/api/app?route=vg-live-ctrl"
+    },
+    {
+      "source": "/api/runner-auth",
+      "destination": "/api/app?route=runner-auth"
+    },
+    {
+      "source": "/api/browser-gps",
+      "destination": "/api/app?route=browser-gps"
     }
   ]
 }

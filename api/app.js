@@ -4,9 +4,14 @@ import { isValidLatLng, resolveCoordsAndLabel } from "../lib/gmaps.js";
 import { parseActivityFile } from "../lib/activity-parser.js";
 import { getSocialLinks, saveSocialLinks, buildTelegramSocialRows } from "../lib/social-settings.js";
 import { calcActiveElapsedSec, formatSecondsHMS, sendOverlayPngToTelegram } from "../lib/overlay-gen.js";
-import { snapPointToRoadOrSidewalk } from "../lib/road-snap.js";
+import { snapPointToRoadOrSidewalk, alignSegmentToRoad, haversineMeters } from "../lib/road-snap.js";
 import {
+  isGuestRunnerId,
+  generateGuestRunnerId,
+  makeRunnerToken,
   verifyRunnerToken,
+  preserveRunnerSnapMeta,
+  findRunnerProfileByPin,
   hasReusableLiveLocation,
   findReusableLiveLocationForUser,
   fetchActiveEventRoutes
@@ -230,7 +235,7 @@ async function notifyVideographersTelegram(supabase, report) {
 
 async function notifyRunnerCommunityRemoved(telegramId, oldCommunity) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
-  if (!token || !telegramId) return;
+  if (!token || !telegramId || isGuestRunnerId(telegramId)) return;
   try {
     await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: "POST",
@@ -256,6 +261,16 @@ function getAppBaseUrlFromReq(req) {
   return "https://wans-run-tracker.vercel.app";
 }
 
+function sanitizeGuestPhotoDataUrl(raw) {
+  if (typeof raw !== "string") return "";
+  const s = raw.trim();
+  if (!/^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(s)) return "";
+  if (s.length > 220000) {
+    throw new Error("Ukuran foto sementara terlalu besar (kompresi gagal). Coba pilih foto lain.");
+  }
+  return s;
+}
+
 function formatPaceStr(secPerKm) {
   if (!secPerKm || !Number.isFinite(secPerKm) || secPerKm <= 0 || secPerKm > 3600) {
     return "--:-- /km";
@@ -268,7 +283,7 @@ function formatPaceStr(secPerKm) {
 
 async function sendTgHtmlMessage(chatId, text, replyMarkup = null) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
-  if (!token || !chatId) return false;
+  if (!token || !chatId || isGuestRunnerId(chatId)) return false;
   try {
     const payload = {
       chat_id: chatId,
@@ -308,7 +323,7 @@ async function touchLastTrackPoint(supabase, tableName, telegramId, nowIso) {
 
 async function notifyRunnerDeletedByVg(telegramId, runnerRow, snapshot) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
-  if (!token || !telegramId) return;
+  if (!token || !telegramId || isGuestRunnerId(telegramId)) return;
 
   const hasRunData = Boolean(
     snapshot && (Number(snapshot.total_distance_m || 0) > 0 || Number(snapshot.elapsed_sec || 0) > 0)
@@ -384,7 +399,7 @@ export default async function handler(req, res) {
         supabaseKey,
         botUsername: botUsername || null,
         socialLinks,
-        version: "13.2"
+        version: "14.0"
       });
     }
 
@@ -748,8 +763,664 @@ export default async function handler(req, res) {
     }
 
     // =========================================================================
+    // 5D-1. RUNNER AUTH (Login PIN 6 Digit Telegram / Verifikasi Token / Inisialisasi Tamu Tanpa PIN)
+    // =========================================================================
+    if (route === "runner-auth") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+      const body = parseJsonBody(req);
+      const action = String(body?.action || "pin_login").toLowerCase();
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+
+      if (action === "pin_login") {
+        const pin = typeof body?.pin === "string" ? body.pin.trim() : "";
+        if (!/^\d{6}$/.test(pin)) {
+          return res.status(400).json({ error: "PIN pelari harus terdiri dari 6 digit angka." });
+        }
+
+        const profile = await findRunnerProfileByPin(supabase, pin);
+        if (!profile || !profile.telegram_id) {
+          return res.status(401).json({
+            error: "PIN salah atau belum diatur. Atur PIN 6 digit dulu lewat menu '🔐 Atur PIN Web' di Bot Telegram."
+          });
+        }
+
+        const uid = Number(profile.telegram_id);
+        const token = makeRunnerToken(uid);
+        const { data: activeRunner } = await supabase
+          .from("runners")
+          .select("*")
+          .eq("telegram_id", uid)
+          .maybeSingle();
+
+        const snap = profile?.last_run_snapshot || null;
+        const hasSnapshot = Boolean(
+          snap &&
+            (!snap.run_date || snap.run_date === getWibDateStr()) &&
+            (Number(snap.total_distance_m || 0) > 0 || Number(snap.elapsed_sec || 0) >= 10)
+        );
+        const notifPrefs =
+          snap?.notif_prefs && typeof snap.notif_prefs === "object"
+            ? {
+                enabled: snap.notif_prefs.enabled !== false,
+                radiusM: Math.max(100, Math.min(1000, Number(snap.notif_prefs.radiusM || 300)))
+              }
+            : null;
+
+        return res.status(200).json({
+          ok: true,
+          uid,
+          token,
+          is_guest: false,
+          profile,
+          activeRunner: activeRunner || null,
+          hasSnapshot,
+          notifPrefs
+        });
+      }
+
+      if (action === "token_login") {
+        const uid = Number(body?.uid);
+        const rt = typeof body?.rt === "string" ? body.rt.trim() : "";
+        if (!uid || !Number.isFinite(uid) || !verifyRunnerToken(uid, rt)) {
+          return res.status(401).json({ error: "Sesi pelari tidak valid atau sudah berakhir." });
+        }
+
+        const isGuest = isGuestRunnerId(uid);
+        const { data: activeRunner } = await supabase
+          .from("runners")
+          .select("*")
+          .eq("telegram_id", uid)
+          .maybeSingle();
+
+        if (isGuest) {
+          const guestProf = activeRunner
+            ? {
+                telegram_id: uid,
+                name: activeRunner.name || "Pelari Tamu",
+                bib: activeRunner.bib || "",
+                category: activeRunner.category || "",
+                community: activeRunner.community || "",
+                gender: activeRunner.gender || "",
+                outfit_desc: activeRunner.outfit_desc || "",
+                outfit_photo_id: activeRunner.outfit_photo_id || ""
+              }
+            : null;
+          return res.status(200).json({
+            ok: true,
+            uid,
+            token: rt,
+            is_guest: true,
+            profile: guestProf,
+            activeRunner: activeRunner || null,
+            hasSnapshot: false
+          });
+        }
+
+        const { data: profile } = await supabase
+          .from("runner_profiles")
+          .select("*")
+          .eq("telegram_id", uid)
+          .maybeSingle();
+
+        const snap = profile?.last_run_snapshot || null;
+        const hasSnapshot = Boolean(
+          snap &&
+            (!snap.run_date || snap.run_date === getWibDateStr()) &&
+            (Number(snap.total_distance_m || 0) > 0 || Number(snap.elapsed_sec || 0) >= 10)
+        );
+        const notifPrefs =
+          snap?.notif_prefs && typeof snap.notif_prefs === "object"
+            ? {
+                enabled: snap.notif_prefs.enabled !== false,
+                radiusM: Math.max(100, Math.min(1000, Number(snap.notif_prefs.radiusM || 300)))
+              }
+            : null;
+
+        return res.status(200).json({
+          ok: true,
+          uid,
+          token: rt,
+          is_guest: false,
+          profile: profile || null,
+          activeRunner: activeRunner || null,
+          hasSnapshot,
+          notifPrefs
+        });
+      }
+
+      if (action === "guest_init") {
+        // Login Tanpa PIN: inisialisasi sesi pelari sementara (uid negatif, tidak disimpan permanen di runner_profiles)
+        let uid = Number(body?.uid);
+        let rt = typeof body?.rt === "string" ? body.rt.trim() : "";
+
+        if (!isGuestRunnerId(uid) || !verifyRunnerToken(uid, rt)) {
+          uid = generateGuestRunnerId();
+          rt = makeRunnerToken(uid);
+        }
+
+        const name = typeof body?.name === "string" && body.name.trim() ? body.name.trim().slice(0, 50) : "";
+        const bib = typeof body?.bib === "string" ? body.bib.replace(/^#/, "").trim().slice(0, 20) : "";
+        const category = typeof body?.category === "string" ? body.category.trim().slice(0, 30) : "";
+        const community = typeof body?.community === "string" ? body.community.trim().slice(0, 50) : "";
+        const gender = typeof body?.gender === "string" ? body.gender.trim().slice(0, 20) : "";
+        const outfitDesc = typeof body?.outfit_desc === "string" ? body.outfit_desc.trim().slice(0, 300) : "";
+
+        let photoVal = typeof body?.existing_photo === "string" ? body.existing_photo.trim() : "";
+        if (typeof body?.photo_data_url === "string" && body.photo_data_url.startsWith("data:image/")) {
+          photoVal = sanitizeGuestPhotoDataUrl(body.photo_data_url);
+        } else if (photoVal && photoVal.startsWith("data:image/")) {
+          photoVal = sanitizeGuestPhotoDataUrl(photoVal);
+        }
+
+        const guestProfile = {
+          telegram_id: uid,
+          name: name || "",
+          bib,
+          category,
+          community,
+          gender,
+          outfit_desc: outfitDesc,
+          outfit_photo_id: photoVal,
+          is_guest: true
+        };
+
+        // Jika tamu sudah sedang aktif di tabel runners, sinkronkan profil terbarunya juga
+        const { data: activeRunner } = await supabase
+          .from("runners")
+          .select("*")
+          .eq("telegram_id", uid)
+          .maybeSingle();
+
+        let updatedRunner = activeRunner || null;
+        if (activeRunner && name) {
+          const { data: upd } = await supabase
+            .from("runners")
+            .update({
+              name,
+              bib,
+              category,
+              community,
+              gender,
+              outfit_desc: outfitDesc,
+              outfit_photo_id: photoVal,
+              updated_at: nowIso
+            })
+            .eq("telegram_id", uid)
+            .select()
+            .maybeSingle();
+          updatedRunner = upd || activeRunner;
+        }
+
+        return res.status(200).json({
+          ok: true,
+          uid,
+          token: rt,
+          is_guest: true,
+          profile: guestProfile,
+          activeRunner: updatedRunner
+        });
+      }
+
+      return res.status(400).json({ error: `Aksi runner-auth '${action}' tidak dikenal.` });
+    }
+
+    // =========================================================================
+    // 5D-2. BROWSER GPS LIVE PUSH KE SERVER (Runner PIN, Runner Tanpa PIN, & Videografer)
+    //       Menggunakan algoritma GPX-Guided + OSRM Foot Road-Snap yang sama dengan Telegram!
+    // =========================================================================
+    if (route === "browser-gps") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+      const body = parseJsonBody(req);
+      const role = String(body?.role || "runner").toLowerCase();
+      const action = String(body?.action || "ping").toLowerCase(); // "start" | "continue" | "ping"
+      const lat = Number(body?.lat);
+      const lng = Number(body?.lng);
+      const accuracy = body?.accuracy != null ? Number(body.accuracy) : null;
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      const baseUrl = getAppBaseUrlFromReq(req);
+
+      if (!isValidLatLng(lat, lng)) {
+        return res.status(400).json({ error: "Koordinat GPS browser tidak valid." });
+      }
+
+      // Tolak ping melenceng ekstrem (akurasi > 160m saat bergerak)
+      if (action === "ping" && Number.isFinite(accuracy) && accuracy > 160) {
+        return res.status(200).json({ ok: true, skipped: true, reason: "low_accuracy" });
+      }
+
+      const routePolylines = await fetchActiveEventRoutes(supabase);
+
+      // -------------------- A. BROWSER GPS UNTUK VIDEOGRAPHER --------------------
+      if (role === "vg") {
+        const token = typeof body?.token === "string" ? body.token.trim() : "";
+        const auth = await verifyVgToken(supabase, token);
+        if (!auth) {
+          return res.status(401).json({ error: "Sesi login videografer tidak valid." });
+        }
+        const vgUid = Number(auth.telegram_id);
+        const { data: vg } = await supabase
+          .from("videographers")
+          .select("*")
+          .eq("telegram_id", vgUid)
+          .maybeSingle();
+        if (!vg) return res.status(404).json({ error: "Profil videografer tidak ditemukan." });
+
+        if (action === "start" || action === "continue" || !vg.is_live || vg.lat == null || vg.lng == null) {
+          const snap = vg.last_run_snapshot || null;
+          const isContinue =
+            action === "continue" &&
+            snap &&
+            (Number(snap.total_distance_m || 0) > 0 || Number(snap.elapsed_sec || 0) > 0);
+
+          const startSnapped = await snapPointToRoadOrSidewalk(lat, lng, routePolylines);
+          const startLat = startSnapped.lat;
+          const startLng = startSnapped.lng;
+
+          const patch = isContinue
+            ? {
+                lat: startLat,
+                lng: startLng,
+                total_distance_m: Math.max(0, Number(snap.total_distance_m || 0)),
+                avg_pace_sec: Number(snap.avg_pace_sec || 0),
+                started_at: new Date(nowMs - Math.max(0, Number(snap.elapsed_sec || 0)) * 1000).toISOString(),
+                is_paused: false,
+                paused_at: null,
+                total_paused_sec: 0,
+                is_live: true,
+                live_updated_at: nowIso,
+                updated_at: nowIso
+              }
+            : {
+                lat: startLat,
+                lng: startLng,
+                total_distance_m: 0,
+                avg_pace_sec: 0,
+                started_at: nowIso,
+                is_paused: false,
+                paused_at: null,
+                total_paused_sec: 0,
+                is_live: true,
+                live_updated_at: nowIso,
+                updated_at: nowIso
+              };
+
+          const { data: updated, error: uErr } = await supabase
+            .from("videographers")
+            .update(patch)
+            .eq("telegram_id", vgUid)
+            .select()
+            .maybeSingle();
+          if (uErr) return res.status(500).json({ error: "Gagal memulai live GPS videografer.", detail: uErr.message });
+
+          await supabase.from("vg_track_points").delete().eq("telegram_id", vgUid);
+          if (isContinue && Array.isArray(snap.track_points) && snap.track_points.length > 0) {
+            const rows = snap.track_points.slice(-400).map((pt) => ({
+              telegram_id: vgUid,
+              lat: Number(pt[0]),
+              lng: Number(pt[1]),
+              recorded_at: nowIso
+            }));
+            rows.push({ telegram_id: vgUid, lat: startLat, lng: startLng, recorded_at: nowIso });
+            await supabase.from("vg_track_points").insert(rows);
+          } else {
+            await supabase.from("vg_track_points").insert({
+              telegram_id: vgUid,
+              lat: startLat,
+              lng: startLng,
+              recorded_at: nowIso
+            });
+          }
+
+          await checkAndNotifyRunnersNearLiveVg(supabase, updated || vg, startLat, startLng, baseUrl).catch(() => {});
+          return res.status(200).json({ ok: true, videographer: updated, started: true });
+        }
+
+        // VG Ping update
+        if (vg.is_paused) {
+          return res.status(200).json({ ok: true, paused: true, videographer: vg });
+        }
+
+        const { data: recentPts } = await supabase
+          .from("vg_track_points")
+          .select("lat, lng, recorded_at")
+          .eq("telegram_id", vgUid)
+          .order("id", { ascending: false })
+          .limit(3);
+
+        const prev2 =
+          Array.isArray(recentPts) && recentPts.length >= 2
+            ? { lat: recentPts[1].lat, lng: recentPts[1].lng }
+            : null;
+        const lastMoveMs =
+          Array.isArray(recentPts) && recentPts[0]?.recorded_at
+            ? new Date(recentPts[0].recorded_at).getTime()
+            : vg.live_updated_at
+              ? new Date(vg.live_updated_at).getTime()
+              : nowMs;
+        const moveDtSec = Math.max(1, (nowMs - lastMoveMs) / 1000);
+
+        let totalDistM = Number(vg.total_distance_m || 0);
+        let totalPausedSec = Number(vg.total_paused_sec || 0);
+        let nextLat = vg.lat;
+        let nextLng = vg.lng;
+
+        const rawDistM = haversineMeters(vg.lat, vg.lng, lat, lng);
+        const speedMps = rawDistM / Math.max(1, moveDtSec);
+        if (rawDistM >= 6 && speedMps <= 16 && rawDistM <= 2500) {
+          const aligned = await alignSegmentToRoad(vg.lat, vg.lng, lat, lng, prev2, {
+            stuckSec: moveDtSec,
+            forceRecover: false,
+            routePolylines
+          });
+          if (!aligned.rejected) {
+            const segDistM = Number.isFinite(aligned.distanceM) ? aligned.distanceM : rawDistM;
+            if (segDistM >= 6) {
+              if (moveDtSec > 25 && segDistM / moveDtSec < 0.55) {
+                const estMoveSec = Math.min(moveDtSec, Math.max(4, segDistM / 2.2));
+                totalPausedSec += Math.max(0, moveDtSec - estMoveSec);
+              }
+              totalDistM += segDistM;
+              nextLat = aligned.finalLat;
+              nextLng = aligned.finalLng;
+              const rowsToInsert = aligned.points.map((pt) => ({
+                telegram_id: vgUid,
+                lat: pt.lat,
+                lng: pt.lng,
+                recorded_at: nowIso
+              }));
+              if (rowsToInsert.length > 0) {
+                await supabase.from("vg_track_points").insert(rowsToInsert);
+              }
+            }
+          }
+        }
+
+        const activeElapsedSec = Math.max(
+          1,
+          calcActiveElapsedSec({ ...vg, total_paused_sec: totalPausedSec }, nowMs)
+        );
+        const avgPaceSec = totalDistM >= 50 ? activeElapsedSec / (totalDistM / 1000) : 0;
+
+        const { data: updatedVg } = await supabase
+          .from("videographers")
+          .update({
+            lat: nextLat,
+            lng: nextLng,
+            total_distance_m: totalDistM,
+            total_paused_sec: totalPausedSec,
+            avg_pace_sec: avgPaceSec,
+            is_live: true,
+            live_updated_at: nowIso,
+            updated_at: nowIso
+          })
+          .eq("telegram_id", vgUid)
+          .select()
+          .maybeSingle();
+
+        await checkAndNotifyRunnersNearLiveVg(supabase, updatedVg || vg, nextLat, nextLng, baseUrl).catch(() => {});
+        return res.status(200).json({ ok: true, videographer: updatedVg || vg });
+      }
+
+      // -------------------- B. BROWSER GPS UNTUK RUNNER (PIN TELEGRAM & TAMU TANPA PIN) --------------------
+      const uid = Number(body?.uid);
+      const rt = typeof body?.rt === "string" ? body.rt.trim() : "";
+      if (!uid || !Number.isFinite(uid) || !verifyRunnerToken(uid, rt)) {
+        return res.status(401).json({ error: "Sesi pelari tidak terverifikasi. Masuk ulang terlebih dahulu." });
+      }
+
+      const isGuest = isGuestRunnerId(uid);
+      const [{ data: existingRunner }, { data: savedProf }] = await Promise.all([
+        supabase.from("runners").select("*").eq("telegram_id", uid).maybeSingle(),
+        isGuest
+          ? Promise.resolve({ data: null })
+          : supabase.from("runner_profiles").select("*").eq("telegram_id", uid).maybeSingle()
+      ]);
+
+      const incomingProf = body?.profile && typeof body.profile === "object" ? body.profile : {};
+      const resolvedName =
+        (typeof incomingProf.name === "string" && incomingProf.name.trim().slice(0, 50)) ||
+        savedProf?.name ||
+        existingRunner?.name ||
+        (isGuest ? "Pelari Tamu" : "Runner");
+      const resolvedBib =
+        typeof incomingProf.bib === "string"
+          ? incomingProf.bib.replace(/^#/, "").trim().slice(0, 20)
+          : savedProf?.bib ?? existingRunner?.bib ?? "";
+      const resolvedCat =
+        typeof incomingProf.category === "string"
+          ? incomingProf.category.trim().slice(0, 30)
+          : savedProf?.category ?? existingRunner?.category ?? "";
+      const resolvedComm =
+        typeof incomingProf.community === "string"
+          ? incomingProf.community.trim().slice(0, 50)
+          : savedProf?.community ?? existingRunner?.community ?? "";
+      const resolvedGender =
+        typeof incomingProf.gender === "string"
+          ? incomingProf.gender.trim().slice(0, 20)
+          : savedProf?.gender ?? existingRunner?.gender ?? "";
+      const resolvedOutfit =
+        typeof incomingProf.outfit_desc === "string"
+          ? incomingProf.outfit_desc.trim().slice(0, 300)
+          : savedProf?.outfit_desc ?? existingRunner?.outfit_desc ?? "";
+
+      let resolvedPhoto = savedProf?.outfit_photo_id || existingRunner?.outfit_photo_id || "";
+      if (isGuest && typeof incomingProf.outfit_photo_id === "string" && incomingProf.outfit_photo_id.startsWith("data:image/")) {
+        resolvedPhoto = sanitizeGuestPhotoDataUrl(incomingProf.outfit_photo_id);
+      }
+
+      if (action === "start" || action === "continue" || !existingRunner || existingRunner.lat == null || existingRunner.lng == null) {
+        const snap = !isGuest ? savedProf?.last_run_snapshot || null : null;
+        const isContinue =
+          action === "continue" &&
+          snap &&
+          (Number(snap.total_distance_m || 0) > 0 || Number(snap.elapsed_sec || 0) > 0);
+
+        const startSnapped = await snapPointToRoadOrSidewalk(lat, lng, routePolylines);
+        const startLat = startSnapped.lat;
+        const startLng = startSnapped.lng;
+
+        const runnerPayload = isContinue
+          ? {
+              telegram_id: uid,
+              name: resolvedName,
+              bib: resolvedBib,
+              category: resolvedCat,
+              community: resolvedComm,
+              gender: resolvedGender,
+              outfit_desc: resolvedOutfit,
+              outfit_photo_id: resolvedPhoto,
+              lat: startLat,
+              lng: startLng,
+              total_distance_m: Math.max(0, Number(snap.total_distance_m || 0)),
+              avg_pace_sec: Number(snap.avg_pace_sec || 0),
+              started_at: new Date(nowMs - Math.max(0, Number(snap.elapsed_sec || 0)) * 1000).toISOString(),
+              is_paused: false,
+              paused_at: null,
+              total_paused_sec: 0,
+              is_active: true,
+              updated_at: nowIso
+            }
+          : {
+              telegram_id: uid,
+              name: resolvedName,
+              bib: resolvedBib,
+              category: resolvedCat,
+              community: resolvedComm,
+              gender: resolvedGender,
+              outfit_desc: resolvedOutfit,
+              outfit_photo_id: resolvedPhoto,
+              is_met: false,
+              met_at: null,
+              lat: startLat,
+              lng: startLng,
+              total_distance_m: 0,
+              avg_pace_sec: 0,
+              started_at: nowIso,
+              is_paused: false,
+              paused_at: null,
+              total_paused_sec: 0,
+              is_active: true,
+              updated_at: nowIso
+            };
+
+        const { data: savedR, error: upErr } = await supabase
+          .from("runners")
+          .upsert(runnerPayload, { onConflict: "telegram_id" })
+          .select()
+          .maybeSingle();
+        if (upErr) {
+          return res.status(500).json({ error: "Gagal memulai live GPS browser.", detail: upErr.message });
+        }
+
+        await supabase.from("track_points").delete().eq("telegram_id", uid);
+        if (isContinue && Array.isArray(snap.track_points) && snap.track_points.length > 0) {
+          const restoreRows = snap.track_points.slice(-400).map((pt) => ({
+            telegram_id: uid,
+            lat: Number(pt[0]),
+            lng: Number(pt[1]),
+            recorded_at: nowIso
+          }));
+          restoreRows.push({ telegram_id: uid, lat: startLat, lng: startLng, recorded_at: nowIso });
+          await supabase.from("track_points").insert(restoreRows);
+        } else {
+          await supabase.from("track_points").insert({
+            telegram_id: uid,
+            lat: startLat,
+            lng: startLng,
+            recorded_at: nowIso
+          });
+        }
+
+        if (!isGuest) {
+          await supabase.from("daily_logs").upsert(
+            {
+              run_date: getWibDateStr(),
+              telegram_id: uid,
+              chat_id: uid,
+              name: resolvedName,
+              bib: resolvedBib,
+              community: resolvedComm,
+              has_tracked: true,
+              updated_at: nowIso
+            },
+            { onConflict: "run_date,telegram_id" }
+          );
+        }
+
+        const runnerForAlert = savedR || runnerPayload;
+        await Promise.all([
+          notifyVideographersRunnerStartedLive(supabase, runnerForAlert, baseUrl),
+          !isGuest ? checkAndNotifyRunnerNearVideographer(supabase, runnerForAlert, startLat, startLng, baseUrl) : Promise.resolve(false),
+          checkAndNotifyVideographersRunnerNear(supabase, runnerForAlert, startLat, startLng, baseUrl)
+        ]).catch((e) => console.error("browser-gps start alerts error:", e?.message || e));
+
+        return res.status(200).json({ ok: true, activeRunner: savedR || runnerPayload, started: true });
+      }
+
+      // Runner Ping Update
+      if (existingRunner.is_paused) {
+        return res.status(200).json({ ok: true, paused: true, activeRunner: existingRunner });
+      }
+
+      const { data: recentPts } = await supabase
+        .from("track_points")
+        .select("lat, lng, recorded_at")
+        .eq("telegram_id", uid)
+        .order("id", { ascending: false })
+        .limit(3);
+
+      const prev2 =
+        Array.isArray(recentPts) && recentPts.length >= 2
+          ? { lat: recentPts[1].lat, lng: recentPts[1].lng }
+          : null;
+      const lastMoveMs =
+        Array.isArray(recentPts) && recentPts[0]?.recorded_at
+          ? new Date(recentPts[0].recorded_at).getTime()
+          : existingRunner.updated_at
+            ? new Date(existingRunner.updated_at).getTime()
+            : nowMs;
+      const moveDtSec = Math.max(1, (nowMs - lastMoveMs) / 1000);
+
+      let totalDistM = Number(existingRunner.total_distance_m || 0);
+      let totalPausedSec = Number(existingRunner.total_paused_sec || 0);
+      let nextLat = existingRunner.lat;
+      let nextLng = existingRunner.lng;
+
+      const rawDistM = haversineMeters(existingRunner.lat, existingRunner.lng, lat, lng);
+      const speedMps = rawDistM / Math.max(1, moveDtSec);
+      const forceRecover = moveDtSec >= 24;
+
+      if (rawDistM >= 6 && speedMps <= 12 && rawDistM <= 2500) {
+        const aligned = await alignSegmentToRoad(existingRunner.lat, existingRunner.lng, lat, lng, prev2, {
+          stuckSec: moveDtSec,
+          forceRecover,
+          routePolylines
+        });
+
+        if (!aligned.rejected) {
+          const segDistM = Number.isFinite(aligned.distanceM) ? aligned.distanceM : rawDistM;
+          if (segDistM >= 6) {
+            if (moveDtSec > 25 && segDistM / moveDtSec < 0.55) {
+              const estMoveSec = Math.min(moveDtSec, Math.max(4, segDistM / 2.2));
+              totalPausedSec += Math.max(0, moveDtSec - estMoveSec);
+            }
+            totalDistM += segDistM;
+            nextLat = aligned.finalLat;
+            nextLng = aligned.finalLng;
+            const rowsToInsert = aligned.points.map((pt) => ({
+              telegram_id: uid,
+              lat: pt.lat,
+              lng: pt.lng,
+              recorded_at: nowIso
+            }));
+            if (rowsToInsert.length > 0) {
+              await supabase.from("track_points").insert(rowsToInsert);
+            }
+          }
+        }
+      }
+
+      const activeElapsedSec = Math.max(
+        1,
+        calcActiveElapsedSec({ ...existingRunner, total_paused_sec: totalPausedSec }, nowMs)
+      );
+      const avgPaceSec = totalDistM >= 50 ? activeElapsedSec / (totalDistM / 1000) : 0;
+
+      const { data: updatedRunner } = await supabase
+        .from("runners")
+        .update({
+          lat: nextLat,
+          lng: nextLng,
+          total_distance_m: totalDistM,
+          total_paused_sec: totalPausedSec,
+          avg_pace_sec: avgPaceSec,
+          is_active: true,
+          updated_at: nowIso
+        })
+        .eq("telegram_id", uid)
+        .select()
+        .maybeSingle();
+
+      const runnerForNear = updatedRunner || {
+        ...existingRunner,
+        lat: nextLat,
+        lng: nextLng,
+        is_active: true,
+        is_paused: false
+      };
+      await Promise.all([
+        !isGuest ? checkAndNotifyRunnerNearVideographer(supabase, runnerForNear, nextLat, nextLng, baseUrl) : Promise.resolve(false),
+        checkAndNotifyVideographersRunnerNear(supabase, runnerForNear, nextLat, nextLng, baseUrl)
+      ]).catch(() => {});
+
+      return res.status(200).json({ ok: true, activeRunner: runnerForNear });
+    }
+
+    // =========================================================================
     // 5D. RUNNER SELF-CONTROL (Start/Stop/Pause/Resume/Continue + Edit Profil & Foto dari Web)
-    //     Diakses langsung saat Pelari membuka web dari Bot Telegram (?mode=runner&uid=...&rt=...)
+    //     Mendukung Pelari Telegram (via Bot/PIN) DAN Pelari Sementara (Tanpa PIN)
     // =========================================================================
     if (route === "runner-self") {
       const body = req.method === "GET" ? {} : parseJsonBody(req);
@@ -768,12 +1439,39 @@ export default async function handler(req, res) {
       const nowIso = new Date(nowMs).toISOString();
       const baseUrl = getAppBaseUrlFromReq(req);
 
+      const isGuest = isGuestRunnerId(uid);
       const [{ data: profile }, { data: activeRunner }] = await Promise.all([
-        supabase.from("runner_profiles").select("*").eq("telegram_id", uid).maybeSingle(),
+        isGuest
+          ? Promise.resolve({ data: null })
+          : supabase.from("runner_profiles").select("*").eq("telegram_id", uid).maybeSingle(),
         supabase.from("runners").select("*").eq("telegram_id", uid).maybeSingle()
       ]);
 
       if (action === "status") {
+        if (isGuest) {
+          return res.status(200).json({
+            ok: true,
+            is_guest: true,
+            profile: activeRunner
+              ? {
+                  telegram_id: uid,
+                  name: activeRunner.name || "",
+                  bib: activeRunner.bib || "",
+                  category: activeRunner.category || "",
+                  community: activeRunner.community || "",
+                  gender: activeRunner.gender || "",
+                  outfit_desc: activeRunner.outfit_desc || "",
+                  outfit_photo_id: activeRunner.outfit_photo_id || ""
+                }
+              : null,
+            activeRunner: activeRunner || null,
+            hasReusableLive: false,
+            hasSnapshot: false,
+            hasWebPin: false,
+            notifPrefs: null
+          });
+        }
+
         const reusable = await findReusableLiveLocationForUser(supabase, uid, nowMs);
         const snap = profile?.last_run_snapshot || null;
         const hasSnapshot = Boolean(
@@ -790,15 +1488,20 @@ export default async function handler(req, res) {
             : null;
         return res.status(200).json({
           ok: true,
+          is_guest: false,
           profile: profile || null,
           activeRunner: activeRunner || null,
           hasReusableLive: Boolean(reusable),
           hasSnapshot,
+          hasWebPin: Boolean(snap?.web_pin && /^\d{6}$/.test(String(snap.web_pin))),
           notifPrefs
         });
       }
 
       if (action === "update_notif_prefs") {
+        if (isGuest) {
+          return res.status(200).json({ ok: true, is_guest: true });
+        }
         const enabled = body?.enabled !== false;
         const radiusM = Math.max(100, Math.min(1000, Math.round(Number(body?.radiusM || 300))));
         const prevSnap =
@@ -859,7 +1562,58 @@ export default async function handler(req, res) {
             ? body.outfit_desc.trim().slice(0, 300)
             : profile?.outfit_desc || "";
 
-        let nextPhotoId = profile?.outfit_photo_id || activeRunner?.outfit_photo_id || "";
+        let nextPhotoId =
+          (typeof body?.existing_photo === "string" && body.existing_photo.trim()) ||
+          profile?.outfit_photo_id ||
+          activeRunner?.outfit_photo_id ||
+          "";
+
+        if (isGuest) {
+          if (typeof body?.photo_data_url === "string" && body.photo_data_url.startsWith("data:image/")) {
+            nextPhotoId = sanitizeGuestPhotoDataUrl(body.photo_data_url);
+          } else if (nextPhotoId.startsWith("data:image/")) {
+            nextPhotoId = sanitizeGuestPhotoDataUrl(nextPhotoId);
+          }
+
+          const guestProf = {
+            telegram_id: uid,
+            name: nextName,
+            bib: nextBib,
+            category: nextCategory,
+            community: nextCommunity,
+            gender: nextGender,
+            outfit_desc: nextOutfit,
+            outfit_photo_id: nextPhotoId,
+            is_guest: true
+          };
+
+          let updatedRunner = activeRunner || null;
+          if (activeRunner) {
+            const { data: updR } = await supabase
+              .from("runners")
+              .update({
+                name: nextName,
+                bib: nextBib,
+                category: nextCategory,
+                community: nextCommunity,
+                gender: nextGender,
+                outfit_desc: nextOutfit,
+                outfit_photo_id: nextPhotoId
+              })
+              .eq("telegram_id", uid)
+              .select()
+              .maybeSingle();
+            updatedRunner = updR || activeRunner;
+          }
+
+          return res.status(200).json({
+            ok: true,
+            is_guest: true,
+            profile: guestProf,
+            activeRunner: updatedRunner
+          });
+        }
+
         if (typeof body?.photo_data_url === "string" && body.photo_data_url.startsWith("data:image/")) {
           const uploadedId = await uploadPhotoViaTelegram(
             uid,
@@ -867,6 +1621,25 @@ export default async function handler(req, res) {
             "📸 Foto outfit pelari diperbarui langsung dari website."
           );
           if (uploadedId) nextPhotoId = uploadedId;
+        }
+
+        // Opsional: atur / ubah PIN Web 6 digit langsung dari modal Edit Profil (khusus Pelari Telegram)
+        let nextSnapObj =
+          profile?.last_run_snapshot && typeof profile.last_run_snapshot === "object"
+            ? { ...profile.last_run_snapshot }
+            : null;
+        let pinUpdated = false;
+        if (typeof body?.web_pin === "string" && body.web_pin.trim() !== "") {
+          const cleanPin = body.web_pin.replace(/\s+/g, "");
+          if (!/^\d{6}$/.test(cleanPin)) {
+            return res.status(400).json({ error: "PIN Web harus tepat 6 digit angka (contoh: 270603)." });
+          }
+          const conflict = await findRunnerProfileByPin(supabase, cleanPin, uid);
+          if (conflict) {
+            return res.status(409).json({ error: "PIN 6 digit tersebut sudah dipakai pelari lain. Pilih kombinasi angka lain." });
+          }
+          nextSnapObj = { ...(nextSnapObj || {}), web_pin: cleanPin };
+          pinUpdated = true;
         }
 
         const profileRow = {
@@ -879,6 +1652,7 @@ export default async function handler(req, res) {
           outfit_desc: nextOutfit,
           outfit_photo_id: nextPhotoId,
           profile_completed: true,
+          ...(nextSnapObj ? { last_run_snapshot: nextSnapObj } : {}),
           updated_at: nowIso
         };
 
@@ -913,7 +1687,8 @@ export default async function handler(req, res) {
         return res.status(200).json({
           ok: true,
           profile: savedProf || profileRow,
-          activeRunner: updatedRunner
+          activeRunner: updatedRunner,
+          pinUpdated
         });
       }
 
@@ -955,10 +1730,12 @@ export default async function handler(req, res) {
         if (uErr) return res.status(500).json({ error: "Gagal melanjutkan tracking.", detail: uErr.message });
 
         await touchLastTrackPoint(supabase, "track_points", uid, nowIso);
-        await supabase.from("user_sessions").upsert(
-          { telegram_id: uid, role: "runner", bot_state: "just_resumed", updated_at: nowIso },
-          { onConflict: "telegram_id" }
-        );
+        if (!isGuest) {
+          await supabase.from("user_sessions").upsert(
+            { telegram_id: uid, role: "runner", bot_state: "just_resumed", updated_at: nowIso },
+            { onConflict: "telegram_id" }
+          );
+        }
         return res.status(200).json({ ok: true, activeRunner: updated });
       }
 
@@ -1124,9 +1901,28 @@ export default async function handler(req, res) {
             ? activeSec / distKmNum
             : Number(activeRunner?.avg_pace_sec || 0);
 
+        await supabase.from("track_points").delete().eq("telegram_id", uid);
+        await supabase.from("runners").delete().eq("telegram_id", uid);
+
+        const kmStr = distKmNum.toFixed(2);
+        const timeStr = formatSecondsHMS(activeSec);
+        const paceStr = formatPaceStr(finalPaceSec);
+
+        if (isGuest) {
+          return res.status(200).json({
+            ok: true,
+            stopped: true,
+            is_guest: true,
+            km: kmStr,
+            time: timeStr,
+            pace: paceStr
+          });
+        }
+
         if (hasLiveRun) {
-          const prevNotifPrefs = profile?.last_run_snapshot?.notif_prefs || null;
+          const preservedMeta = preserveRunnerSnapMeta(profile?.last_run_snapshot);
           const snapshot = {
+            ...preservedMeta,
             total_distance_m: totalDistM,
             elapsed_sec: activeSec,
             avg_pace_sec: finalPaceSec,
@@ -1136,7 +1932,6 @@ export default async function handler(req, res) {
             session_msg_id: activeRunner.session_msg_id || null,
             live_expires_at: activeRunner.live_expires_at || null,
             last_live_at: activeRunner.updated_at || nowIso,
-            ...(prevNotifPrefs ? { notif_prefs: prevNotifPrefs } : {}),
             saved_at: nowIso,
             run_date: todayWib
           };
@@ -1174,9 +1969,6 @@ export default async function handler(req, res) {
           );
         }
 
-        await supabase.from("track_points").delete().eq("telegram_id", uid);
-        await supabase.from("runners").delete().eq("telegram_id", uid);
-
         const bibParam = (activeRunner?.bib || profile?.bib)
           ? `&bib=${encodeURIComponent(activeRunner?.bib || profile?.bib)}`
           : "";
@@ -1199,10 +1991,6 @@ export default async function handler(req, res) {
           { text: "❌ Tidak", callback_data: "confirm_met_no" }
         ]);
         kb.push(...buildTelegramSocialRows(socialLinks));
-
-        const kmStr = distKmNum.toFixed(2);
-        const timeStr = formatSecondsHMS(activeSec);
-        const paceStr = formatPaceStr(finalPaceSec);
 
         await sendTgHtmlMessage(
           uid,
@@ -1235,6 +2023,7 @@ export default async function handler(req, res) {
         return res.status(200).json({
           ok: true,
           stopped: true,
+          is_guest: false,
           km: kmStr,
           time: timeStr,
           pace: paceStr
@@ -1428,7 +2217,7 @@ export default async function handler(req, res) {
       ]);
 
       let savedSnapshot = null;
-      if (runnerRow && runnerRow.lat != null && runnerRow.lng != null) {
+      if (!isGuestRunnerId(telegramId) && runnerRow && runnerRow.lat != null && runnerRow.lng != null) {
         let effEndMs = nowMs;
         if (!runnerRow.is_paused && Array.isArray(pts) && pts.length > 0) {
           const lastPtMs = pts[pts.length - 1]?.recorded_at
@@ -1446,7 +2235,15 @@ export default async function handler(req, res) {
             ? activeSec / (totalDistM / 1000)
             : Number(runnerRow.avg_pace_sec || 0);
 
+        const { data: prevProfDel } = await supabase
+          .from("runner_profiles")
+          .select("last_run_snapshot")
+          .eq("telegram_id", telegramId)
+          .maybeSingle();
+        const preservedMeta = preserveRunnerSnapMeta(prevProfDel?.last_run_snapshot);
+
         savedSnapshot = {
+          ...preservedMeta,
           total_distance_m: totalDistM,
           elapsed_sec: activeSec,
           avg_pace_sec: avgPaceSec,

@@ -7,6 +7,8 @@ import { parseActivityFile } from "../lib/activity-parser.js";
 import { getSocialLinks, buildTelegramSocialRows } from "../lib/social-settings.js";
 import {
   makeRunnerToken,
+  preserveRunnerSnapMeta,
+  findRunnerProfileByPin,
   hasReusableLiveLocation,
   findReusableLiveLocationForUser,
   fetchActiveEventRoutes
@@ -743,6 +745,14 @@ function getRunnerMenu(profile, activeRunnerOrBool, baseUrl, telegramId) {
       }
     ]);
 
+    const hasWebPin = Boolean(profile?.last_run_snapshot?.web_pin && /^\d{6}$/.test(String(profile.last_run_snapshot.web_pin)));
+    keyboard.push([
+      {
+        text: hasWebPin ? "🔐 Ubah PIN Login Web (Sudah Aktif)" : "🔐 Atur PIN Login Web (6 Digit)",
+        callback_data: "runner_set_pin"
+      }
+    ]);
+
     if (isRunnerProfileReady(profile)) {
       keyboard.push([
         {
@@ -761,6 +771,7 @@ function getRunnerProfileSubmenu() {
     inline_keyboard: [
       [{ text: "✏️ Isi Nama, No BIB & Kategori", callback_data: "runner_set_name_bib" }],
       [{ text: "🤝 Pilih / Isi Komunitas", callback_data: "runner_set_community" }],
+      [{ text: "🔐 Atur / Ubah PIN Login Web (6 Digit)", callback_data: "runner_set_pin" }],
       [{ text: "⬅️ Kembali ke Menu Pelari", callback_data: "menu_runner" }]
     ]
   };
@@ -1146,6 +1157,8 @@ async function sendRunnerWelcome(supabase, chatId, telegramId, baseUrl) {
     if (p.gender) profileLines.push(`• <b>Gender:</b> ${escapeHtml(p.gender)}`);
     if (p.outfit_desc) profileLines.push(`• <b>Outfit:</b> ${escapeHtml(p.outfit_desc)}`);
     if (p.outfit_photo_id) profileLines.push(`• <b>Foto Outfit:</b> ✅ Sudah terunggah`);
+    const webPinSet = Boolean(profile?.last_run_snapshot?.web_pin && /^\d{6}$/.test(String(profile.last_run_snapshot.web_pin)));
+    profileLines.push(`• <b>PIN Login Web:</b> ${webPinSet ? "✅ Sudah diatur (6 digit)" : "Belum diatur"}`);
   }
 
   const readyHint =
@@ -1436,8 +1449,9 @@ async function handleStopRunnerTracking(supabase, telegramId, chatId, callbackQu
       const pts = runnerTrackPts;
 
       const prevProfForSnap = await getRunnerProfile(supabase, telegramId);
-      const prevNotifPrefs = prevProfForSnap?.last_run_snapshot?.notif_prefs || null;
+      const preservedMeta = preserveRunnerSnapMeta(prevProfForSnap?.last_run_snapshot);
       const snapshot = {
+        ...preservedMeta,
         total_distance_m: totalDistM,
         elapsed_sec: activeSec,
         avg_pace_sec: finalPaceSec,
@@ -1447,7 +1461,6 @@ async function handleStopRunnerTracking(supabase, telegramId, chatId, callbackQu
         session_msg_id: existing.session_msg_id || null,
         live_expires_at: existing.live_expires_at || null,
         last_live_at: existing.updated_at || nowIso,
-        ...(prevNotifPrefs ? { notif_prefs: prevNotifPrefs } : {}),
         saved_at: nowIso,
         run_date: todayWib
       };
@@ -1807,7 +1820,7 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     return res.status(200).json({
       status: "OK",
-      message: "Webhook Telegram Wans Run Tracker v13.2 aktif."
+      message: "Webhook Telegram Wans Run Tracker v14.0 aktif."
     });
   }
 
@@ -2674,6 +2687,24 @@ export default async function handler(req, res) {
       }
 
       // --- Submenu Profil Pelari ---
+      if (data === "runner_set_pin") {
+        await answerCallback(cb.id);
+        await setSession(supabase, telegramId, "runner", "awaiting_runner_pin");
+        await sendMessage(
+          chatId,
+          [
+            "<b>🔐 Atur PIN Login Web Pelari (6 Digit)</b>",
+            "",
+            "PIN ini digunakan untuk <b>Login Pelari</b> langsung saat kamu membuka website tanpa lewat Bot Telegram (mirip Mode Videografer).",
+            "Setelah login pakai PIN, profil, foto outfit, kontrol tracking, dan GPS Browser/Telegram langsung sinkron!",
+            "",
+            "Ketik <b>6 digit angka PIN</b> kamu sekarang (contoh: <code>270603</code>):"
+          ].join("\n"),
+          { inline_keyboard: [[{ text: "❌ Batal", callback_data: "menu_runner" }]] }
+        );
+        return res.status(200).json({ ok: true });
+      }
+
       if (data === "runner_profile_menu") {
         await answerCallback(cb.id);
         await setSession(supabase, telegramId, "runner", "");
@@ -4196,6 +4227,60 @@ export default async function handler(req, res) {
       }
 
       // --- Role Pelari ---
+      if (currentState === "awaiting_runner_pin") {
+        const pin = text.replace(/\s+/g, "");
+        if (!/^\d{6}$/.test(pin)) {
+          await sendMessage(
+            chatId,
+            "⚠️ PIN harus tepat <b>6 digit angka</b> tanpa huruf atau simbol (contoh: <code>270603</code>). Silakan ketik ulang:",
+            { inline_keyboard: [[{ text: "❌ Batal", callback_data: "menu_runner" }]] }
+          );
+          return res.status(200).json({ ok: true });
+        }
+
+        const conflict = await findRunnerProfileByPin(supabase, pin, telegramId);
+        if (conflict) {
+          await sendMessage(
+            chatId,
+            "⚠️ PIN 6 digit tersebut sudah dipakai pelari lain. Silakan pilih kombinasi <b>6 digit angka lain</b>:",
+            { inline_keyboard: [[{ text: "❌ Batal", callback_data: "menu_runner" }]] }
+          );
+          return res.status(200).json({ ok: true });
+        }
+
+        const nowIso = new Date().toISOString();
+        const existingProf = await getRunnerProfile(supabase, telegramId);
+        const prevSnap =
+          existingProf?.last_run_snapshot && typeof existingProf.last_run_snapshot === "object"
+            ? existingProf.last_run_snapshot
+            : {};
+        const nextSnap = { ...prevSnap, web_pin: pin };
+
+        const { profile, activeRunner, error } = await upsertRunnerProfile(supabase, telegramId, defaultName, {
+          last_run_snapshot: nextSnap,
+          updated_at: nowIso
+        });
+        if (error) {
+          await notifyDbError(chatId, "menyimpan PIN login web pelari", error);
+          return res.status(200).json({ ok: true });
+        }
+
+        await setSession(supabase, telegramId, "runner", "");
+        await sendMessage(
+          chatId,
+          [
+            "✅ <b>PIN Login Web Pelari Berhasil Disimpan!</b>",
+            "",
+            `• <b>PIN 6 Digit Kamu:</b> <code>${escapeHtml(pin)}</code>`,
+            `• <b>Link Web Langsung:</b> ${escapeHtml(baseUrl)}`,
+            "",
+            "Sekarang kamu bisa buka website langsung → ketuk <b>🏃 Runners</b> → pilih <b>🔐 Login Pakai PIN</b> untuk masuk tanpa buka Telegram!"
+          ].join("\n"),
+          getRunnerMenu(profile, activeRunner, baseUrl, telegramId)
+        );
+        return res.status(200).json({ ok: true });
+      }
+
       if (currentState === "awaiting_profile") {
         const parsed = parseProfileInput(text);
         if (!parsed || !parsed.name) {

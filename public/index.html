@@ -209,8 +209,50 @@
       line-height: 1.4;
     }
 
-    /* PIN Login Panel */
-    .pin-view.hidden, .choice-view.hidden {
+    /* PIN Login, Runner Sub-Menu & Guest Setup Panels */
+    .pin-view.hidden,
+    .choice-view.hidden,
+    .runner-choice-view.hidden,
+    .guest-setup-view.hidden {
+      display: none;
+    }
+
+    .gate-box {
+      max-height: 92dvh;
+      overflow-y: auto;
+    }
+
+    .pin-slot.filled.runner-pin-mode {
+      border-color: var(--accent);
+      background: rgba(14, 165, 233, 0.22);
+    }
+
+    .btn-primary-vg.runner-pin-btn {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+    }
+
+    .gate-card-btn.guest-opt {
+      border-color: rgba(34, 197, 94, 0.45);
+      background: linear-gradient(135deg, rgba(20, 83, 45, 0.28), rgba(30, 41, 59, 0.92));
+    }
+
+    .guest-opt .gate-icon {
+      background: rgba(34, 197, 94, 0.2);
+    }
+
+    .gate-pill.blue {
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+    }
+
+    .guest-form-scroll {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 10px;
+    }
+
+    .spot-field.hidden {
       display: none;
     }
 
@@ -3080,7 +3122,7 @@
         <div class="gate-sub">Live tracking pelari & posisi videografer <b>@wans_visual</b></div>
       </div>
 
-      <!-- Pilihan 2 Menu Utama -->
+      <!-- 3 Menu Utama Landing Page + Tombol Daftar Bot Telegram -->
       <div class="choice-view" id="gateChoiceView">
         <div class="gate-menu-list">
           <button class="gate-card-btn runner-opt" id="btnChooseRunner">
@@ -3088,10 +3130,10 @@
             <div>
               <div class="gate-card-title">
                 <span>Runners</span>
-                <span class="gate-pill free">Tanpa Login</span>
+                <span class="gate-pill blue">PIN / Tanpa PIN</span>
               </div>
               <div class="gate-card-desc">
-                Lihat posisi live videografer, titik stay, ciri outfit, dan status standby secara realtime.
+                Login pakai PIN Telegram atau masuk Tanpa PIN (GPS Browser) &amp; lihat posisi live videografer.
               </div>
             </div>
           </button>
@@ -3129,13 +3171,124 @@
         </div>
         <div class="social-links-bar" id="landingSocialBar"></div>
         <div class="gate-foot-note">
-          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v13.5</span>
+          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v14.0</span>
         </div>
       </div>
 
-      <!-- Form Login Videografer -->
+      <!-- Sub-Menu Runners (2 Pilihan: Login Pakai PIN Telegram atau Login Tanpa PIN Sementara) -->
+      <div class="runner-choice-view hidden" id="gateRunnerChoiceView">
+        <div style="text-align:center;font-size:14.5px;font-weight:800;margin-bottom:12px;">🏃 Pilih Mode Masuk Runners</div>
+        <div class="gate-menu-list">
+          <button class="gate-card-btn runner-opt" id="btnRunnerLoginPin">
+            <div class="gate-icon">🔐</div>
+            <div>
+              <div class="gate-card-title">
+                <span>Login Pakai PIN</span>
+                <span class="gate-pill blue">Terdaftar Tele</span>
+              </div>
+              <div class="gate-card-desc">
+                Masuk pakai PIN 6 digit yang diatur di Bot Telegram. Profil, foto, GPS Telegram &amp; GPS Browser langsung sinkron.
+              </div>
+            </div>
+          </button>
+
+          <button class="gate-card-btn guest-opt" id="btnRunnerLoginGuest">
+            <div class="gate-icon">⚡</div>
+            <div>
+              <div class="gate-card-title">
+                <span>Login Tanpa PIN</span>
+                <span class="gate-pill free">GPS Browser</span>
+              </div>
+              <div class="gate-card-desc">
+                Informasi sementara tanpa Telegram. Isi identitas &amp; ciri outfit lalu kirim GPS Browser langsung ke peta.
+              </div>
+            </div>
+          </button>
+
+          <a class="gate-bot-btn hidden" id="btnRunnerRegisterBotSub" href="#" target="_blank" rel="noopener">
+            <span>🤖</span>
+            <span>Belum punya PIN? Daftar / Atur PIN di Bot Telegram ↗</span>
+          </a>
+        </div>
+        <button class="btn-secondary" id="btnRunnerChoiceBack" type="button" style="width:100%;margin-top:12px;">← Kembali ke Menu Utama</button>
+      </div>
+
+      <!-- Form Inisialisasi Identitas & Ciri Outfit Sementara (Login Tanpa PIN · GPS Browser) -->
+      <div class="guest-setup-view hidden" id="gateGuestSetupView">
+        <div style="text-align:center;font-size:14px;font-weight:800;">⚡ Profil Sementara Pelari (GPS Browser)</div>
+        <div style="text-align:center;font-size:11.5px;color:#94a3b8;margin-top:3px;line-height:1.4;">
+          Isi identitas &amp; contoh outfit agar videografer mengenalimu di rute. Data bersifat sementara dan otomatis hilang saat tracking berhenti.
+        </div>
+
+        <div class="guest-form-scroll">
+          <div class="spot-field-row">
+            <div class="spot-field">
+              <label class="spot-label" for="inputGuestBib">No BIB (Opsional)</label>
+              <input class="spot-input" id="inputGuestBib" type="text" placeholder="mis. A1234" maxlength="20" />
+            </div>
+            <div class="spot-field">
+              <label class="spot-label" for="inputGuestName">Nama Pelari *</label>
+              <input class="spot-input" id="inputGuestName" type="text" placeholder="Nama panggilan" maxlength="50" />
+            </div>
+          </div>
+
+          <div class="spot-field-row">
+            <div class="spot-field">
+              <label class="spot-label" for="inputGuestGender">Gender</label>
+              <select class="spot-input" id="inputGuestGender">
+                <option value="">- Pilih -</option>
+                <option value="Laki-laki">Laki-laki</option>
+                <option value="Perempuan">Perempuan</option>
+              </select>
+            </div>
+            <div class="spot-field">
+              <label class="spot-label" for="inputGuestComm">Komunitas (Opsional)</label>
+              <input class="spot-input" id="inputGuestComm" type="text" placeholder="mis. Monks Runners" maxlength="50" />
+            </div>
+          </div>
+
+          <div class="spot-field">
+            <label class="spot-label" for="inputGuestCat">Kategori (Opsional)</label>
+            <input class="spot-input" id="inputGuestCat" type="text" placeholder="mis. 5K / 10K / HM" maxlength="30" />
+          </div>
+
+          <div class="spot-field">
+            <label class="spot-label" for="inputGuestOutfit">Ciri-ciri &amp; Outfit</label>
+            <textarea
+              class="spot-textarea"
+              id="inputGuestOutfit"
+              style="min-height:58px;"
+              placeholder="mis. Jersey hitam, topi putih, sepatu hijau neon"
+              maxlength="300"
+            ></textarea>
+          </div>
+
+          <div class="spot-field">
+            <label class="spot-label" for="inputGuestPhotoFile">Contoh Foto Outfit (Opsional)</label>
+            <div class="vg-photo-preview-row">
+              <img class="vg-photo-preview-thumb" id="guestPhotoPreview" src="" alt="Preview" style="display:none;" />
+              <div style="flex:1;min-width:0;">
+                <input id="inputGuestPhotoFile" type="file" accept="image/*" style="width:100%;font-size:12px;color:#cbd5e1;" />
+                <div id="guestPhotoHint" style="font-size:10px;color:#94a3b8;margin-top:3px;">Foto sementara langsung tampil ke videografer saat live.</div>
+              </div>
+            </div>
+          </div>
+
+          <button class="btn-primary-vg runner-pin-btn" id="btnGuestSubmitAndEnter" type="button" style="width:100%;margin-top:2px;">
+            🚀 Simpan &amp; Masuk Peta (GPS Browser)
+          </button>
+
+          <div class="spot-form-actions" style="margin-top:0;">
+            <button class="btn-secondary" id="btnGuestBack" type="button">← Kembali</button>
+            <button class="btn-secondary" id="btnGuestSkipToMap" type="button" style="color:#bae6fd;border-color:rgba(56,189,248,0.4);">👀 Lihat Peta Dulu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form Login PIN 6 Digit (Dipakai Bersama untuk Mode Runners PIN & Mode Videografer) -->
       <div class="pin-view hidden" id="gatePinView">
-        <div style="text-align:center;font-size:14px;font-weight:700;">🔐 Login Videografer</div>
+        <div id="pinViewTitle" style="text-align:center;font-size:14px;font-weight:700;">🔐 Login Videografer</div>
+        <div id="pinViewSub" style="text-align:center;font-size:11px;color:#94a3b8;margin-top:3px;">Masukkan 6 digit angka PIN kamu</div>
         <div class="pin-dots" id="pinSlots">
           <div class="pin-slot"></div>
           <div class="pin-slot"></div>
@@ -3387,6 +3540,20 @@
         </div>
       </div>
 
+      <div class="spot-field" id="runnerWebPinField">
+        <label class="spot-label" for="inputRunnerWebPin">🔐 Atur / Ubah PIN Login Web (6 Digit, Opsional)</label>
+        <input
+          class="spot-input"
+          id="inputRunnerWebPin"
+          type="text"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          placeholder="6 angka (mis. 270603) — kosongkan jika tidak diubah"
+          maxlength="6"
+        />
+        <div id="runnerWebPinHint" style="font-size:10px;color:#94a3b8;">Untuk login langsung di website tanpa buka Telegram.</div>
+      </div>
+
       <div class="spot-form-actions">
         <button class="btn-secondary" id="btnCancelEditRunner" type="button">Batal</button>
         <button class="btn-primary-vg" id="btnSubmitEditRunner" type="button">💾 Simpan Profil</button>
@@ -3466,7 +3633,7 @@
             <span id="badgeGpsOptBrowser" class="status-pill status-offline">OFF</span>
           </div>
           <div class="gps-mode-card-title">GPS Browser</div>
-          <div class="gps-mode-card-desc">GPS langsung dari HP di web (lokal di layarmu, tanpa Telegram).</div>
+          <div class="gps-mode-card-desc">Kirim posisi GPS HP langsung ke server &amp; peta (tanpa Telegram).</div>
         </button>
 
         <button type="button" class="gps-mode-card" id="btnSelectGpsTelegram">
@@ -3691,7 +3858,9 @@
     let VIEW_MODE = "landing"; // "landing" | "runner" | "vg"
     let VIEWER_UID = urlUid;
     let RUNNER_TOKEN = urlRt || null;
+    let IS_GUEST_RUNNER = Boolean(VIEWER_UID && Number(VIEWER_UID) < 0);
     let runnerHasSnapshot = false;
+    let runnerHasWebPin = false;
     let VG_TOKEN = null;
     let CURRENT_VG_ID = null;
 
@@ -3699,14 +3868,17 @@
       try {
         sessionStorage.setItem("wans_runner_uid", VIEWER_UID);
         sessionStorage.setItem("wans_runner_token", RUNNER_TOKEN);
+        sessionStorage.setItem("wans_runner_guest", IS_GUEST_RUNNER ? "1" : "0");
       } catch {}
     } else if (!RUNNER_TOKEN) {
       try {
         const savedRUid = sessionStorage.getItem("wans_runner_uid");
         const savedRTok = sessionStorage.getItem("wans_runner_token");
+        const savedIsGuest = sessionStorage.getItem("wans_runner_guest") === "1";
         if (savedRUid && savedRTok && (!VIEWER_UID || VIEWER_UID === savedRUid)) {
           VIEWER_UID = savedRUid;
           RUNNER_TOKEN = savedRTok;
+          IS_GUEST_RUNNER = savedIsGuest || Number(savedRUid) < 0;
         }
       } catch {}
     }
@@ -3721,15 +3893,17 @@
     }
 
     function syncRunnerRegisterButton() {
-      const btn = document.getElementById("btnRunnerRegisterBot");
-      if (!btn) return;
       const url = getRunnerBotUrl();
-      if (url) {
-        btn.href = url;
-        btn.classList.remove("hidden");
-      } else {
-        btn.classList.add("hidden");
-      }
+      ["btnRunnerRegisterBot", "btnRunnerRegisterBotSub"].forEach((elId) => {
+        const btn = document.getElementById(elId);
+        if (!btn) return;
+        if (url) {
+          btn.href = url;
+          btn.classList.remove("hidden");
+        } else {
+          btn.classList.add("hidden");
+        }
+      });
     }
 
     // Spektrum warna kontras tinggi (16 spektrum utama berbeda + generator Golden Angle tak terbatas)
@@ -3853,7 +4027,10 @@
     }
 
     function photoUrl(fileId) {
-      return `/api/photo?file_id=${encodeURIComponent(fileId)}`;
+      if (!fileId) return "";
+      const s = String(fileId).trim();
+      if (/^(data:image\/|https?:\/\/)/i.test(s)) return s;
+      return `/api/photo?file_id=${encodeURIComponent(s)}`;
     }
 
     const MAX_INACTIVE_SEC = 3600; // 1 jam -> pelari otomatis terhapus
@@ -5299,7 +5476,11 @@
 
     const gateOverlayEl = document.getElementById("gateOverlay");
     const gateChoiceViewEl = document.getElementById("gateChoiceView");
+    const gateRunnerChoiceViewEl = document.getElementById("gateRunnerChoiceView");
+    const gateGuestSetupViewEl = document.getElementById("gateGuestSetupView");
     const gatePinViewEl = document.getElementById("gatePinView");
+    const pinViewTitleEl = document.getElementById("pinViewTitle");
+    const pinViewSubEl = document.getElementById("pinViewSub");
     const pinErrorEl = document.getElementById("pinError");
     const pinSubmitBtn = document.getElementById("btnPinSubmit");
     const pinSlots = Array.from(document.querySelectorAll("#pinSlots .pin-slot"));
@@ -5354,14 +5535,25 @@
     let pickedSpotLat = null;
     let pickedSpotLng = null;
 
-    // ==================== PIN KEYPAD LOGIC ====================
+    // ==================== PIN KEYPAD & RUNNER SUB-MENU / GUEST SETUP LOGIC ====================
     let enteredPin = "";
+    let pinLoginMode = "vg"; // "vg" | "runner"
+    let pendingGuestSetupPhotoUrl = null;
+    let autoStartBrowserLiveAfterEdit = false;
+
+    function hideAllGateViews() {
+      gateChoiceViewEl.classList.add("hidden");
+      if (gateRunnerChoiceViewEl) gateRunnerChoiceViewEl.classList.add("hidden");
+      if (gateGuestSetupViewEl) gateGuestSetupViewEl.classList.add("hidden");
+      gatePinViewEl.classList.add("hidden");
+    }
 
     function renderPinSlots() {
       pinSlots.forEach((slot, idx) => {
         const ch = enteredPin[idx];
         slot.textContent = ch ? "•" : "";
         slot.classList.toggle("filled", Boolean(ch));
+        slot.classList.toggle("runner-pin-mode", pinLoginMode === "runner");
       });
       pinSubmitBtn.disabled = enteredPin.length !== 6;
     }
@@ -5370,30 +5562,240 @@
       enteredPin = "";
       pinErrorEl.textContent = "";
       renderPinSlots();
+      hideAllGateViews();
       gateChoiceViewEl.classList.remove("hidden");
-      gatePinViewEl.classList.add("hidden");
       gateOverlayEl.classList.remove("hidden");
     }
 
-    function openPinLogin(msg = "") {
+    function openRunnerSubChoice() {
+      enteredPin = "";
+      pinErrorEl.textContent = "";
+      hideAllGateViews();
+      if (gateRunnerChoiceViewEl) gateRunnerChoiceViewEl.classList.remove("hidden");
+      gateOverlayEl.classList.remove("hidden");
+    }
+
+    function openGuestSetupView() {
+      hideAllGateViews();
+      pendingGuestSetupPhotoUrl = null;
+
+      // Isi dari profil sementara di sesi ini jika sudah pernah diisi
+      let savedGuestProf = null;
+      try {
+        savedGuestProf = JSON.parse(sessionStorage.getItem("wans_guest_profile") || "null");
+      } catch {}
+      const p = (IS_GUEST_RUNNER && viewerProfile) ? viewerProfile : savedGuestProf || {};
+
+      document.getElementById("inputGuestName").value = p.name || "";
+      document.getElementById("inputGuestBib").value = p.bib || "";
+      document.getElementById("inputGuestGender").value = p.gender || "";
+      document.getElementById("inputGuestComm").value = p.community || "";
+      document.getElementById("inputGuestCat").value = p.category || "";
+      document.getElementById("inputGuestOutfit").value = p.outfit_desc || "";
+      document.getElementById("inputGuestPhotoFile").value = "";
+
+      const prevImg = document.getElementById("guestPhotoPreview");
+      const hintEl = document.getElementById("guestPhotoHint");
+      if (p.outfit_photo_id) {
+        prevImg.src = photoUrl(p.outfit_photo_id);
+        prevImg.style.display = "block";
+        hintEl.textContent = "Foto sementara siap dipakai. Pilih file baru untuk mengganti.";
+      } else {
+        prevImg.src = "";
+        prevImg.style.display = "none";
+        hintEl.textContent = "Foto sementara langsung tampil ke videografer saat live.";
+      }
+
+      if (gateGuestSetupViewEl) gateGuestSetupViewEl.classList.remove("hidden");
+      gateOverlayEl.classList.remove("hidden");
+    }
+
+    function openPinLogin(msg = "", mode = "vg") {
+      pinLoginMode = mode === "runner" ? "runner" : "vg";
       enteredPin = "";
       pinErrorEl.textContent = msg;
+
+      if (pinViewTitleEl) {
+        pinViewTitleEl.textContent =
+          pinLoginMode === "runner"
+            ? "🔐 Login Pelari (PIN Telegram)"
+            : "🔐 Login Videografer";
+      }
+      if (pinViewSubEl) {
+        pinViewSubEl.textContent =
+          pinLoginMode === "runner"
+            ? "Masukkan PIN 6 digit yang kamu atur di Bot Telegram"
+            : "Masukkan PIN 6 digit Videografer";
+      }
+      pinSubmitBtn.textContent =
+        pinLoginMode === "runner" ? "Masuk Pelari" : "Masuk Videografer";
+      pinSubmitBtn.classList.toggle("runner-pin-btn", pinLoginMode === "runner");
+
       renderPinSlots();
-      gateChoiceViewEl.classList.add("hidden");
+      hideAllGateViews();
       gatePinViewEl.classList.remove("hidden");
       gateOverlayEl.classList.remove("hidden");
     }
 
+    // Klik kartu Runners di Landing Page -> tampilkan 2 menu (Login Pakai PIN & Login Tanpa PIN)
     document.getElementById("btnChooseRunner").addEventListener("click", () => {
-      enterRunnerMode(false);
+      openRunnerSubChoice();
+    });
+
+    document.getElementById("btnRunnerChoiceBack").addEventListener("click", () => {
+      openLandingChoice();
+    });
+
+    document.getElementById("btnRunnerLoginPin").addEventListener("click", () => {
+      openPinLogin("", "runner");
+    });
+
+    document.getElementById("btnRunnerLoginGuest").addEventListener("click", () => {
+      openGuestSetupView();
+    });
+
+    document.getElementById("btnGuestBack").addEventListener("click", () => {
+      openRunnerSubChoice();
+    });
+
+    document.getElementById("inputGuestPhotoFile").addEventListener("change", async () => {
+      const file = document.getElementById("inputGuestPhotoFile").files?.[0];
+      const prevImg = document.getElementById("guestPhotoPreview");
+      const hintEl = document.getElementById("guestPhotoHint");
+      if (!file) {
+        pendingGuestSetupPhotoUrl = null;
+        return;
+      }
+      hintEl.textContent = "Mengompres foto sementara...";
+      try {
+        pendingGuestSetupPhotoUrl = await compressImageToDataUrl(file, 360, 0.68);
+        prevImg.src = pendingGuestSetupPhotoUrl;
+        prevImg.style.display = "block";
+        hintEl.textContent = "✅ Foto sementara siap disimpan.";
+      } catch (err) {
+        pendingGuestSetupPhotoUrl = null;
+        hintEl.textContent = err.message;
+        showToast(err.message, true);
+      }
+    });
+
+    async function initGuestSessionAndEnter(profileFields = null) {
+      const submitBtn = document.getElementById("btnGuestSubmitAndEnter");
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Menyiapkan sesi...";
+      }
+      try {
+        let savedGuestProf = null;
+        try {
+          savedGuestProf = JSON.parse(sessionStorage.getItem("wans_guest_profile") || "null");
+        } catch {}
+
+        const payload = {
+          action: "guest_init",
+          uid: IS_GUEST_RUNNER && VIEWER_UID ? Number(VIEWER_UID) : undefined,
+          rt: IS_GUEST_RUNNER && RUNNER_TOKEN ? RUNNER_TOKEN : undefined
+        };
+
+        if (profileFields) {
+          payload.name = profileFields.name || "";
+          payload.bib = profileFields.bib || "";
+          payload.gender = profileFields.gender || "";
+          payload.community = profileFields.community || "";
+          payload.category = profileFields.category || "";
+          payload.outfit_desc = profileFields.outfit_desc || "";
+          if (profileFields.photo_data_url) {
+            payload.photo_data_url = profileFields.photo_data_url;
+          } else if (savedGuestProf?.outfit_photo_id) {
+            payload.existing_photo = savedGuestProf.outfit_photo_id;
+          }
+        } else if (savedGuestProf) {
+          payload.name = savedGuestProf.name || "";
+          payload.bib = savedGuestProf.bib || "";
+          payload.gender = savedGuestProf.gender || "";
+          payload.community = savedGuestProf.community || "";
+          payload.category = savedGuestProf.category || "";
+          payload.outfit_desc = savedGuestProf.outfit_desc || "";
+          if (savedGuestProf.outfit_photo_id) payload.existing_photo = savedGuestProf.outfit_photo_id;
+        }
+
+        const res = await fetch("/api/app?route=runner-auth", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) {
+          throw new Error(json.error || "Gagal membuat sesi sementara.");
+        }
+
+        VIEWER_UID = String(json.uid);
+        RUNNER_TOKEN = json.token;
+        IS_GUEST_RUNNER = true;
+        runnerHasSnapshot = false;
+        runnerHasWebPin = false;
+        viewerProfile = json.profile || null;
+        gpsSourceMode = "browser";
+        saveGpsSourceMode();
+
+        try {
+          sessionStorage.setItem("wans_runner_uid", VIEWER_UID);
+          sessionStorage.setItem("wans_runner_token", RUNNER_TOKEN);
+          sessionStorage.setItem("wans_runner_guest", "1");
+          if (viewerProfile) {
+            sessionStorage.setItem("wans_guest_profile", JSON.stringify(viewerProfile));
+          }
+        } catch {}
+
+        enterRunnerMode(false);
+        syncBrowserGpsButtonUI();
+        syncRunnerSelfFabs();
+        if (viewerProfile?.name) {
+          showToast(`✅ Halo ${viewerProfile.name}! Ketuk "🟢 Mulai Live GPS" untuk mulai kirim posisimu.`);
+        } else {
+          showToast("⚡ Masuk Tanpa PIN (GPS Browser) — ketuk ✏️ Outfit & Foto jika ingin live tracking.");
+        }
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "🚀 Simpan & Masuk Peta (GPS Browser)";
+        }
+      }
+    }
+
+    document.getElementById("btnGuestSubmitAndEnter").addEventListener("click", () => {
+      const nameVal = document.getElementById("inputGuestName").value.trim();
+      if (!nameVal) {
+        showToast("Isi Nama Pelari dulu (atau klik 'Lihat Peta Dulu' jika hanya ingin melihat posisi videografer).", true);
+        return;
+      }
+      initGuestSessionAndEnter({
+        name: nameVal,
+        bib: document.getElementById("inputGuestBib").value.trim(),
+        gender: document.getElementById("inputGuestGender").value.trim(),
+        community: document.getElementById("inputGuestComm").value.trim(),
+        category: document.getElementById("inputGuestCat").value.trim(),
+        outfit_desc: document.getElementById("inputGuestOutfit").value.trim(),
+        photo_data_url: pendingGuestSetupPhotoUrl
+      });
+    });
+
+    document.getElementById("btnGuestSkipToMap").addEventListener("click", () => {
+      initGuestSessionAndEnter(null);
     });
 
     document.getElementById("btnChooseVg").addEventListener("click", () => {
-      openPinLogin();
+      openPinLogin("", "vg");
     });
 
     document.getElementById("btnPinBack").addEventListener("click", () => {
-      openLandingChoice();
+      if (pinLoginMode === "runner") {
+        openRunnerSubChoice();
+      } else {
+        openLandingChoice();
+      }
     });
 
     document.getElementById("pinKeypad").addEventListener("click", (e) => {
@@ -5442,12 +5844,19 @@
       pinSubmitBtn.textContent = "Memeriksa PIN...";
       pinErrorEl.textContent = "";
 
+      const isRunnerPin = pinLoginMode === "runner";
+
       try {
-        const res = await fetch("/api/app?route=vg-auth", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pin: enteredPin })
-        });
+        const res = await fetch(
+          isRunnerPin ? "/api/app?route=runner-auth" : "/api/app?route=vg-auth",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(
+              isRunnerPin ? { action: "pin_login", pin: enteredPin } : { pin: enteredPin }
+            )
+          }
+        );
         const json = await res.json().catch(() => ({}));
 
         if (!res.ok || !json.ok) {
@@ -5457,12 +5866,42 @@
           return;
         }
 
-        enterVideographerMode(json.token, json.videographer);
-        showToast(`✅ Selamat datang, ${json.videographer?.name || "Videografer"}!`);
+        if (isRunnerPin) {
+          VIEWER_UID = String(json.uid);
+          RUNNER_TOKEN = json.token;
+          IS_GUEST_RUNNER = false;
+          viewerProfile = json.profile || null;
+          runnerHasSnapshot = Boolean(json.hasSnapshot);
+          runnerHasWebPin = true;
+
+          if (json.notifPrefs && typeof json.notifPrefs === "object") {
+            notifPrefs.enabled = json.notifPrefs.enabled !== false;
+            if (json.notifPrefs.radiusM) notifPrefs.radiusM = Number(json.notifPrefs.radiusM);
+            saveNotifPrefs(false);
+          }
+          if (json.activeRunner) {
+            runnersMap.set(String(json.activeRunner.telegram_id), json.activeRunner);
+          }
+
+          try {
+            sessionStorage.setItem("wans_runner_uid", VIEWER_UID);
+            sessionStorage.setItem("wans_runner_token", RUNNER_TOKEN);
+            sessionStorage.setItem("wans_runner_guest", "0");
+          } catch {}
+
+          enterRunnerMode(false);
+          syncNotifSettingsUI();
+          syncBrowserGpsButtonUI();
+          syncRunnerSelfFabs();
+          showToast(`✅ Selamat datang kembali, ${viewerProfile?.name || "Runner"}!`);
+        } else {
+          enterVideographerMode(json.token, json.videographer);
+          showToast(`✅ Selamat datang, ${json.videographer?.name || "Videografer"}!`);
+        }
       } catch (err) {
         pinErrorEl.textContent = "Gagal menghubungi server. Coba lagi.";
       } finally {
-        pinSubmitBtn.textContent = "Masuk Videografer";
+        pinSubmitBtn.textContent = isRunnerPin ? "Masuk Pelari" : "Masuk Videografer";
         pinSubmitBtn.disabled = enteredPin.length !== 6;
       }
     }
@@ -5493,6 +5932,10 @@
       VIEW_MODE = "runner";
       VG_TOKEN = null;
       CURRENT_VG_ID = null;
+      if (IS_GUEST_RUNNER) {
+        gpsSourceMode = "browser";
+        saveGpsSourceMode();
+      }
       if (window.location.search.includes("rt=")) {
         try {
           const cleanParams = new URLSearchParams(window.location.search);
@@ -5502,7 +5945,7 @@
         } catch {}
       }
       gateOverlayEl.classList.add("hidden");
-      btnHomeOrLogout.textContent = "🏠 Menu";
+      btnHomeOrLogout.textContent = RUNNER_TOKEN ? "🚪 Menu" : "🏠 Menu";
       activeTab = "videographer";
       sheetOpen = Boolean(autoOpenVgSheet);
       refreshAllVisualsAfterModeChange();
@@ -5620,6 +6063,7 @@
       const isLive = Boolean(myRunner && myRunner.is_active && myRunner.lat != null && myRunner.lng != null);
       const isPaused = Boolean(myRunner?.is_paused);
 
+      const useBrowser = IS_GUEST_RUNNER || gpsSourceMode === "browser";
       if (isLive && !isPaused) {
         runnerTrackFabRowEl.innerHTML = `
           <button class="ctrl-fab-btn amber" type="button" onclick="runnerSelfAction('pause', event)">⏸️ Pause</button>
@@ -5630,14 +6074,14 @@
           <button class="ctrl-fab-btn green" type="button" onclick="runnerSelfAction('resume', event)">▶️ Lanjut</button>
           <button class="ctrl-fab-btn red" type="button" onclick="runnerSelfAction('stop', event)">🛑 Stop</button>
         `;
-      } else if (runnerHasSnapshot) {
+      } else if (runnerHasSnapshot && !IS_GUEST_RUNNER) {
         runnerTrackFabRowEl.innerHTML = `
           <button class="ctrl-fab-btn green" type="button" onclick="runnerSelfAction('continue', event)">▶️ Lanjut Lari</button>
           <button class="ctrl-fab-btn" type="button" onclick="runnerSelfAction('start', event)">🟢 Baru</button>
         `;
       } else {
         runnerTrackFabRowEl.innerHTML = `
-          <button class="ctrl-fab-btn green" type="button" onclick="runnerSelfAction('start', event)">🟢 Mulai Tracking</button>
+          <button class="ctrl-fab-btn green" type="button" onclick="runnerSelfAction('start', event)">${useBrowser ? "📍 Mulai Live GPS" : "🟢 Mulai Tracking"}</button>
         `;
       }
 
@@ -7614,6 +8058,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                     </div>
                     <div class="tag-row">
                       ${r.bib ? `<span class="meta-tag bib">#${escapeHtml(r.bib)}</span>` : ""}
+                      ${Number(r.telegram_id) < 0 ? `<span class="meta-tag" style="background:rgba(14,165,233,0.22);color:#7dd3fc;">🌐 Tamu GPS Web</span>` : ""}
                       ${r.community ? `<span class="meta-tag comm">🤝 ${escapeHtml(r.community)}</span>` : ""}
                       ${r.category ? `<span class="meta-tag">${escapeHtml(r.category)}</span>` : ""}
                       ${r.gender ? `<span class="meta-tag">${escapeHtml(r.gender)}</span>` : ""}
@@ -7740,7 +8185,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     document.getElementById("btnFitAll").addEventListener("click", fitAllPoints);
 
     async function refreshViewerProfile() {
-      if (VIEW_MODE !== "runner" || !VIEWER_UID) return;
+      if (VIEW_MODE !== "runner" || !VIEWER_UID || IS_GUEST_RUNNER) return;
       try {
         const res = await fetch(`/api/app?route=viewer&uid=${encodeURIComponent(VIEWER_UID)}`);
         const json = await res.json();
@@ -8877,6 +9322,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let browserGpsMarker = null;
     let browserGpsTrackPts = [];
     let browserGpsFallbackTimer = null;
+    let browserGpsLiveSending = false;
+    let browserGpsPendingAction = null; // "start" | "continue" | null
+    let browserGpsLastSentMs = 0;
+    let browserGpsLastSentCoord = null;
+    let browserGpsSendInFlight = false;
 
     function saveNotifPrefs(pushToServer = true) {
       try {
@@ -9258,8 +9708,20 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     }
 
+    function isMyServerLiveActive() {
+      if (VIEW_MODE === "vg" && CURRENT_VG_ID) {
+        const myVg = videographersMap.get(String(CURRENT_VG_ID));
+        return Boolean(myVg && myVg.is_live && myVg.lat != null && myVg.lng != null);
+      }
+      if (VIEW_MODE === "runner" && VIEWER_UID) {
+        const myR = runnersMap.get(String(VIEWER_UID));
+        return Boolean(myR && myR.is_active && myR.lat != null && myR.lng != null);
+      }
+      return false;
+    }
+
     function renderBrowserGpsMarker() {
-      if (!runnerBrowserGeoPos || browserGpsState === "off") {
+      if (!runnerBrowserGeoPos || browserGpsState === "off" || (browserGpsLiveSending && isMyServerLiveActive())) {
         removeBrowserGpsMarker();
         return;
       }
@@ -9468,7 +9930,27 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
 
       if (gpsSourceMode === "browser") {
-        if (browserGpsState === "active" && runnerBrowserGeoPos) {
+        const canPushServer =
+          (VIEW_MODE === "runner" && Boolean(VIEWER_UID) && Boolean(RUNNER_TOKEN)) ||
+          (VIEW_MODE === "vg" && Boolean(VG_TOKEN));
+        const serverLiveNow = isMyServerLiveActive();
+        const myLiveTargetId = VIEW_MODE === "vg" ? String(CURRENT_VG_ID || "") : String(VIEWER_UID || "");
+
+        if (browserGpsLiveSending && serverLiveNow) {
+          const accTxt =
+            runnerBrowserGeoPos && Number.isFinite(runnerBrowserGeoPos.accuracy)
+              ? `±${Math.round(runnerBrowserGeoPos.accuracy)} m`
+              : "aktif";
+          statusTitle.textContent = "🌐 LIVE GPS Browser — Terkirim ke Server";
+          statusDesc.innerHTML = `Posisi GPS HP kamu sedang <b>live ke server</b> (akurasi <b>${accTxt}</b>) dan otomatis tersnap mengikuti rute.<br/><span style="color:#86efac;">✅ Videografer &amp; teman satu komunitas bisa melihat posisimu secara realtime.</span>`;
+          actionsEl.innerHTML = `
+            <div class="gps-actions-row">
+              <button type="button" class="gps-action-btn primary-blue" onclick="focusMyActiveGps(event)">🎯 Fokus Posisi</button>
+              <button type="button" class="gps-action-btn" onclick="activatePovForRunner('${myLiveTargetId}', event)">🧭 Mode POV</button>
+            </div>
+            <button type="button" class="gps-action-btn danger-soft" onclick="closeAddSpotAll(); ${VIEW_MODE === "vg" ? "vgLiveCtrlAction('stop', event)" : "runnerSelfAction('stop', event)"}">🛑 Stop &amp; Hapus Live GPS</button>
+          `;
+        } else if (browserGpsState === "active" && runnerBrowserGeoPos) {
           const accTxt = Number.isFinite(runnerBrowserGeoPos.accuracy)
             ? `±${Math.round(runnerBrowserGeoPos.accuracy)} m`
             : "-";
@@ -9476,9 +9958,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           const nearLine = nearest
             ? `<br/>🎥 <b>Videografer terdekat:</b> ${escapeHtml(nearest.label)} (<b>${formatShortDist(nearest.distM)}</b>)`
             : "";
-          statusTitle.textContent = "🌐 Mode Aktif: GPS Browser HP";
-          statusDesc.innerHTML = `Titik biru posisimu sedang aktif di peta (akurasi <b>${accTxt}</b>).${nearLine}<br/><span style="color:#94a3b8;">🔒 Privasi: Lokasi hanya muncul di layarmu, tidak dikirim ke server/videografer.</span>`;
+          statusTitle.textContent = "🌐 GPS Browser Aktif (Belum Live ke Server)";
+          statusDesc.innerHTML = `Titik biru posisimu terdeteksi (akurasi <b>${accTxt}</b>).${nearLine}<br/>Ketuk tombol hijau di bawah jika ingin mulai <b>mengirim posisi live ke server</b> agar tampil ke videografer.`;
           actionsEl.innerHTML = `
+            ${
+              canPushServer
+                ? `<button type="button" class="gps-action-btn primary-green" onclick="closeAddSpotAll(); ${VIEW_MODE === "vg" ? "vgLiveCtrlAction('start', event)" : "runnerSelfAction('start', event)"}">📡 Kirim Live GPS ke Server</button>`
+                : ""
+            }
             <div class="gps-actions-row">
               <button type="button" class="gps-action-btn primary-blue" onclick="focusMyActiveGps(event)">🎯 Fokus Posisi</button>
               <button type="button" class="gps-action-btn" onclick="activatePovForRunner('browser_gps', event)">🧭 Mode POV</button>
@@ -9493,9 +9980,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           `;
         } else {
           statusTitle.textContent = "🌐 Mode Dipilih: GPS Browser HP (Belum Menyala)";
-          statusDesc.innerHTML = "Tekan tombol di bawah untuk memunculkan titik biru posisimu di peta &amp; mengaktifkan alarm saat mendekati Videografer tanpa perlu Telegram.";
+          statusDesc.innerHTML = "Nyalakan GPS HP untuk melihat posisimu di peta atau langsung <b>kirim Live Tracking ke server</b> tanpa Telegram.";
           actionsEl.innerHTML = `
-            <button type="button" class="gps-action-btn primary-blue" onclick="selectGpsSourceMode('browser', true, event)">📍 Aktifkan GPS Browser Sekarang</button>
+            ${
+              canPushServer
+                ? `<button type="button" class="gps-action-btn primary-green" onclick="closeAddSpotAll(); ${VIEW_MODE === "vg" ? "vgLiveCtrlAction('start', event)" : "runnerSelfAction('start', event)"}">📡 Mulai Live GPS ke Server</button>`
+                : ""
+            }
+            <button type="button" class="gps-action-btn primary-blue" onclick="selectGpsSourceMode('browser', true, event)">📍 Cek Posisi Lokal Dulu</button>
           `;
         }
       } else {
@@ -9515,6 +10007,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           statusDesc.innerHTML = "Aktifkan <b>Share My Live Location</b> di Bot Telegram agar posisi live kamu terlihat pelari, atau tekan mulai di bawah jika Live Location Telegram kamu masih aktif.";
           actionsEl.innerHTML = `
             <button type="button" class="gps-action-btn primary-green" onclick="closeAddSpotAll(); vgLiveCtrlAction('start', event)">📡 Mulai Live Tracking Telegram</button>
+          `;
+        } else if (VIEW_MODE === "runner" && IS_GUEST_RUNNER) {
+          statusTitle.textContent = "✈️ GPS Telegram Khusus Pelari Terdaftar";
+          statusDesc.innerHTML = "Saat ini kamu masuk lewat <b>Login Tanpa PIN (Sementara)</b> yang menggunakan <b>GPS Browser</b>.<br/>Daftar &amp; atur PIN 6 digit di Bot Telegram bila ingin memakai GPS Telegram + Overlay PNG otomatis.";
+          actionsEl.innerHTML = `
+            <button type="button" class="gps-action-btn primary-blue" onclick="closeAddSpotAll(); openPinLogin('', 'runner')">🔐 Login Pakai PIN Telegram</button>
+            ${botUrl ? `<a class="gps-action-btn primary-green" href="${botUrl}" target="_blank" rel="noopener">🤖 Daftar di Bot Telegram ↗</a>` : ""}
           `;
         } else if (VIEW_MODE === "runner" && VIEWER_UID && RUNNER_TOKEN) {
           statusTitle.textContent = "✈️ Mode Dipilih: GPS Telegram (Belum Live)";
@@ -9538,7 +10037,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
     window.focusMyActiveGps = function (event = null) {
       if (event) event.stopPropagation();
-      if (gpsSourceMode === "browser" && runnerBrowserGeoPos) {
+      if (gpsSourceMode === "browser" && !isMyServerLiveActive() && runnerBrowserGeoPos) {
         closeAddSpotAll();
         flyToLatLng(runnerBrowserGeoPos.lat, runnerBrowserGeoPos.lng, Math.max(map.getZoom(), 16.5));
         if (browserGpsMarker) openMarkerPopup(browserGpsMarker);
@@ -9584,6 +10083,129 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       syncBrowserGpsButtonUI();
     };
 
+    async function pushBrowserGpsToServer(lat, lng, accuracy = null, forceAction = null) {
+      if (browserGpsSendInFlight) return false;
+      const isVg = VIEW_MODE === "vg" && Boolean(VG_TOKEN);
+      const isRunner = VIEW_MODE === "runner" && Boolean(VIEWER_UID) && Boolean(RUNNER_TOKEN);
+      if (!isVg && !isRunner) return false;
+
+      const action = forceAction || browserGpsPendingAction || "ping";
+      const nowMs = Date.now();
+
+      if (action === "ping") {
+        if (!browserGpsLiveSending) return false;
+        const dtMs = nowMs - browserGpsLastSentMs;
+        const movedM = browserGpsLastSentCoord
+          ? calcDistMeters(browserGpsLastSentCoord[0], browserGpsLastSentCoord[1], lat, lng)
+          : 999;
+        if (dtMs < 4000 && movedM < 18) return false;
+        if (dtMs < 2200) return false;
+      }
+
+      browserGpsSendInFlight = true;
+      try {
+        const payload = isVg
+          ? {
+              role: "vg",
+              token: VG_TOKEN,
+              action,
+              lat,
+              lng,
+              accuracy
+            }
+          : {
+              role: "runner",
+              uid: Number(VIEWER_UID),
+              rt: RUNNER_TOKEN,
+              action,
+              lat,
+              lng,
+              accuracy,
+              profile: IS_GUEST_RUNNER && viewerProfile ? viewerProfile : undefined
+            };
+
+        const res = await fetch("/api/app?route=browser-gps", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) {
+          if (action === "start" || action === "continue") {
+            browserGpsLiveSending = false;
+            browserGpsPendingAction = null;
+            showToast(`Gagal kirim GPS ke server: ${json.error || `HTTP ${res.status}`}`, true);
+          }
+          return false;
+        }
+
+        browserGpsLastSentMs = nowMs;
+        browserGpsLastSentCoord = [lat, lng];
+        if (action === "start" || action === "continue") {
+          browserGpsPendingAction = null;
+          browserGpsLiveSending = true;
+        }
+
+        if (isVg && json.videographer) {
+          videographersMap.set(String(json.videographer.telegram_id), json.videographer);
+          renderAllVideographerMarkers();
+          renderBrowserGpsMarker();
+          syncBrowserGpsButtonUI();
+          syncQuickStandbyButton();
+          renderSheet();
+          if (action === "start" || action === "continue") {
+            showToast("📡 Live GPS Browser Videografer aktif & terkirim ke server!");
+          }
+        } else if (isRunner && json.activeRunner) {
+          const r = json.activeRunner;
+          runnersMap.set(String(r.telegram_id), r);
+          renderRunnerOnMap(r, action === "start" || action === "continue");
+          renderBrowserGpsMarker();
+          syncBrowserGpsButtonUI();
+          syncDockLayout();
+          syncRunnerSelfFabs();
+          renderSheet();
+          if (action === "start" || action === "continue") {
+            flyToLatLng(r.lat, r.lng, Math.max(map.getZoom(), 16.5));
+            showToast("📡 Live GPS Browser aktif! Posisimu sekarang tampil realtime di server.");
+          }
+        }
+        return true;
+      } catch (err) {
+        if (action === "start" || action === "continue") {
+          browserGpsLiveSending = false;
+          browserGpsPendingAction = null;
+          showToast(`Gagal mengirim GPS ke server: ${err.message}`, true);
+        }
+        return false;
+      } finally {
+        browserGpsSendInFlight = false;
+      }
+    }
+
+    function beginBrowserGpsLiveToServer(action = "start") {
+      gpsSourceMode = "browser";
+      saveGpsSourceMode();
+      browserGpsLiveSending = true;
+      browserGpsPendingAction = action;
+      browserGpsLastSentMs = 0;
+
+      if (runnerBrowserGeoPos && Date.now() - (runnerBrowserGeoPos.updatedAt || 0) < 25000) {
+        pushBrowserGpsToServer(
+          runnerBrowserGeoPos.lat,
+          runnerBrowserGeoPos.lng,
+          runnerBrowserGeoPos.accuracy,
+          action
+        );
+        if (browserGpsState === "off") {
+          startRunnerBrowserGps();
+        }
+      } else {
+        startRunnerBrowserGps();
+      }
+      syncBrowserGpsButtonUI();
+    }
+
     window.stopRunnerBrowserGps = function (showNotice = false, event = null) {
       if (event) event.stopPropagation();
       if (runnerBrowserGpsWatchId !== null && navigator.geolocation) {
@@ -9594,6 +10216,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       runnerBrowserGpsWatchId = null;
       runnerBrowserGeoPos = null;
       browserGpsState = "off";
+      browserGpsLiveSending = false;
+      browserGpsPendingAction = null;
+      browserGpsLastSentMs = 0;
+      browserGpsLastSentCoord = null;
       browserGpsHasCentered = false;
       browserGpsTrackPts = [];
       removeBrowserGpsMarker();
@@ -9644,6 +10270,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       syncBrowserGpsButtonUI();
       syncNotifSettingsUI();
       checkSelfRunnerNearVideographer();
+
+      if (browserGpsLiveSending || browserGpsPendingAction) {
+        pushBrowserGpsToServer(lat, lng, Number.isFinite(acc) ? acc : null, browserGpsPendingAction);
+      }
 
       if (!browserGpsHasCentered) {
         browserGpsHasCentered = true;
@@ -9885,6 +10515,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     // ==================== KONTROL TRACKING & EDIT PROFIL PELARI LANGSUNG DI WEB ====================
     async function syncRunnerSelfStatusFromServer() {
       if (VIEW_MODE !== "runner" || !VIEWER_UID || !RUNNER_TOKEN) return;
+      if (IS_GUEST_RUNNER && !viewerProfile) {
+        try {
+          const savedG = JSON.parse(sessionStorage.getItem("wans_guest_profile") || "null");
+          if (savedG) viewerProfile = savedG;
+        } catch {}
+      }
       try {
         const res = await fetch(
           `/api/app?route=runner-self&uid=${encodeURIComponent(VIEWER_UID)}&rt=${encodeURIComponent(RUNNER_TOKEN)}`
@@ -9893,6 +10529,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (res.ok && json.ok) {
           if (json.profile) viewerProfile = json.profile;
           runnerHasSnapshot = Boolean(json.hasSnapshot);
+          runnerHasWebPin = Boolean(json.hasWebPin);
           if (json.notifPrefs && typeof json.notifPrefs === "object") {
             notifPrefs.enabled = json.notifPrefs.enabled !== false;
             if (json.notifPrefs.radiusM) notifPrefs.radiusM = Number(json.notifPrefs.radiusM);
@@ -9902,6 +10539,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             runnersMap.set(String(json.activeRunner.telegram_id), json.activeRunner);
           }
           syncNotifSettingsUI();
+          syncBrowserGpsButtonUI();
           syncRunnerSelfFabs();
         }
       } catch {}
@@ -9910,12 +10548,31 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     window.runnerSelfAction = async function (action, event = null) {
       if (event) event.stopPropagation();
       if (VIEW_MODE !== "runner" || !VIEWER_UID || !RUNNER_TOKEN) {
-        showToast("Buka Web Tracking langsung dari tombol Bot Telegram untuk kontrol tracking.", true);
+        showToast("Masuk Mode Runners (PIN atau Tanpa PIN) terlebih dahulu.", true);
         return;
       }
 
-      if (action === "stop" && !window.confirm("Hentikan live tracking sekarang & kirim Overlay PNG ke Telegram?")) {
+      const useBrowserGps = IS_GUEST_RUNNER || gpsSourceMode === "browser";
+
+      // Jika tamu belum mengisi nama/identitas saat ingin mulai Live GPS -> buka form isi identitas dulu!
+      if ((action === "start" || action === "continue") && IS_GUEST_RUNNER && !viewerProfile?.name) {
+        autoStartBrowserLiveAfterEdit = true;
+        window.openEditRunnerModal();
+        showToast("✏️ Isi Nama & ciri outfit sementara dulu, lalu Live GPS langsung aktif!");
         return;
+      }
+
+      // Mode GPS Browser: Start / Continue langsung pakai GPS HP dan kirim ke server (/api/app?route=browser-gps)!
+      if ((action === "start" || action === "continue") && useBrowserGps) {
+        beginBrowserGpsLiveToServer(action);
+        return;
+      }
+
+      if (action === "stop") {
+        const confirmMsg = IS_GUEST_RUNNER
+          ? "Hentikan Live GPS sementara? Data posisimu akan langsung dihapus dari peta."
+          : "Hentikan live tracking sekarang & kirim Overlay PNG ke Telegram?";
+        if (!window.confirm(confirmMsg)) return;
       }
 
       showToast(
@@ -9924,7 +10581,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           : action === "resume" || action === "continue"
             ? "▶️ Melanjutkan tracking..."
             : action === "stop"
-              ? "🛑 Menghentikan tracking & mengirim Overlay..."
+              ? IS_GUEST_RUNNER
+                ? "🛑 Menghentikan Live GPS sementara..."
+                : "🛑 Menghentikan tracking & mengirim Overlay..."
               : "🟢 Memulai tracking..."
       );
 
@@ -9941,35 +10600,60 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const json = await res.json().catch(() => ({}));
         if (!res.ok || !json.ok) {
           if (json.needs_live_loc) {
-            showToast("⚠️ Live Location Telegram belum aktif — kirim Share My Live Location di Bot Telegram dulu.", true);
-            const botUrl = getRunnerBotUrl();
-            if (botUrl && window.confirm("Live Location di Telegram belum aktif. Buka Bot Telegram sekarang untuk Share My Live Location?")) {
-              window.open(botUrl, "_blank", "noopener");
+            if (window.confirm("Live Location di Telegram belum aktif.\n\nTekan OK untuk langsung tracking pakai GPS Browser HP sekarang (atau Cancel untuk buka Bot Telegram).")) {
+              beginBrowserGpsLiveToServer(action);
+              return;
             }
+            const botUrl = getRunnerBotUrl();
+            if (botUrl) window.open(botUrl, "_blank", "noopener");
             return;
           }
           throw new Error(json.detail || json.error || `HTTP ${res.status}`);
         }
 
         if (action === "stop") {
+          browserGpsLiveSending = false;
+          browserGpsPendingAction = null;
+          if (IS_GUEST_RUNNER) {
+            window.stopRunnerBrowserGps(false);
+          }
           removeRunnerCompletely(VIEWER_UID);
-          runnerHasSnapshot = true;
-          showToast(`🏁 Tracking selesai (${json.km || "0.00"} km · ${json.time || "00:00"})! Overlay dikirim ke Telegram.`);
+          runnerHasSnapshot = !IS_GUEST_RUNNER;
+          showToast(
+            IS_GUEST_RUNNER
+              ? `🏁 Tracking sementara selesai (${json.km || "0.00"} km · ${json.time || "00:00"})! Data lokasi dihapus.`
+              : `🏁 Tracking selesai (${json.km || "0.00"} km · ${json.time || "00:00"})! Overlay dikirim ke Telegram.`
+          );
+        } else if (action === "pause") {
+          browserGpsLiveSending = false;
+          if (json.activeRunner) {
+            runnersMap.set(String(json.activeRunner.telegram_id), json.activeRunner);
+            renderRunnerOnMap(json.activeRunner, false);
+          }
+          showToast("⏸️ Tracking di-pause.");
+        } else if (action === "resume") {
+          if (useBrowserGps) {
+            browserGpsLiveSending = true;
+            if (browserGpsState === "off") startRunnerBrowserGps();
+          }
+          if (json.activeRunner) {
+            runnersMap.set(String(json.activeRunner.telegram_id), json.activeRunner);
+            renderRunnerOnMap(json.activeRunner, true);
+          }
+          showToast("▶️ Tracking dilanjutkan!");
         } else if (json.activeRunner) {
           const r = json.activeRunner;
           runnersMap.set(String(r.telegram_id), r);
           renderRunnerOnMap(r, true);
           showToast(
-            action === "pause"
-              ? "⏸️ Tracking di-pause."
-              : action === "resume"
-                ? "▶️ Tracking dilanjutkan!"
-                : action === "continue"
-                  ? "▶️ Lari sebelumnya dilanjutkan!"
-                  : "🟢 Live Tracking langsung dimulai!"
+            action === "continue"
+              ? "▶️ Lari sebelumnya dilanjutkan!"
+              : "🟢 Live Tracking langsung dimulai!"
           );
         }
 
+        renderBrowserGpsMarker();
+        syncBrowserGpsButtonUI();
         syncDockLayout();
         syncRunnerSelfFabs();
         renderSheet();
@@ -9989,10 +10673,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     const runnerPhotoEditHintEl = document.getElementById("runnerPhotoEditHint");
     const btnSubmitEditRunnerEl = document.getElementById("btnSubmitEditRunner");
 
+    const runnerWebPinFieldEl = document.getElementById("runnerWebPinField");
+    const inputRunnerWebPinEl = document.getElementById("inputRunnerWebPin");
+    const runnerWebPinHintEl = document.getElementById("runnerWebPinHint");
+
     window.openEditRunnerModal = function (event = null) {
       if (event) event.stopPropagation();
       if (VIEW_MODE !== "runner" || !VIEWER_UID || !RUNNER_TOKEN) {
-        showToast("Buka Web Tracking langsung dari Bot Telegram untuk edit profil.", true);
+        showToast("Masuk Mode Runners terlebih dahulu untuk edit profil.", true);
         return;
       }
       const myR = runnersMap.get(String(VIEWER_UID));
@@ -10006,6 +10694,16 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       inputRunnerOutfitEl.value = p.outfit_desc || "";
       inputRunnerPhotoFileEl.value = "";
       pendingRunnerPhotoDataUrl = null;
+
+      if (runnerWebPinFieldEl && inputRunnerWebPinEl) {
+        runnerWebPinFieldEl.classList.toggle("hidden", IS_GUEST_RUNNER);
+        inputRunnerWebPinEl.value = "";
+        if (runnerWebPinHintEl) {
+          runnerWebPinHintEl.textContent = runnerHasWebPin
+            ? "✅ PIN Web 6 digit sudah aktif. Isi 6 angka baru jika ingin menggantinya."
+            : "Belum punya PIN Web? Isi 6 angka agar nanti bisa login langsung tanpa Telegram.";
+        }
+      }
 
       if (p.outfit_photo_id) {
         runnerPhotoEditPreviewEl.src = photoUrl(p.outfit_photo_id);
@@ -10029,9 +10727,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       syncAddSpotOverlays();
     };
 
-    document.getElementById("btnQuickRunnerEdit").addEventListener("click", window.openEditRunnerModal);
-    document.getElementById("btnCloseEditRunner").addEventListener("click", closeAddSpotAll);
-    document.getElementById("btnCancelEditRunner").addEventListener("click", closeAddSpotAll);
+    document.getElementById("btnQuickRunnerEdit").addEventListener("click", (e) => {
+      autoStartBrowserLiveAfterEdit = false;
+      window.openEditRunnerModal(e);
+    });
+    document.getElementById("btnCloseEditRunner").addEventListener("click", () => {
+      autoStartBrowserLiveAfterEdit = false;
+      closeAddSpotAll();
+    });
+    document.getElementById("btnCancelEditRunner").addEventListener("click", () => {
+      autoStartBrowserLiveAfterEdit = false;
+      closeAddSpotAll();
+    });
 
     inputRunnerPhotoFileEl.addEventListener("change", async () => {
       const file = inputRunnerPhotoFileEl.files?.[0];
@@ -10041,7 +10748,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
       runnerPhotoEditHintEl.textContent = "Memproses foto...";
       try {
-        pendingRunnerPhotoDataUrl = await compressImageToDataUrl(file, 960, 0.8);
+        const maxDim = IS_GUEST_RUNNER ? 360 : 960;
+        const qual = IS_GUEST_RUNNER ? 0.68 : 0.8;
+        pendingRunnerPhotoDataUrl = await compressImageToDataUrl(file, maxDim, qual);
         runnerPhotoEditPreviewEl.src = pendingRunnerPhotoDataUrl;
         runnerPhotoEditPreviewEl.style.display = "block";
         runnerPhotoEditHintEl.textContent = "✅ Foto baru siap disimpan.";
@@ -10060,6 +10769,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         return;
       }
 
+      const webPinVal = !IS_GUEST_RUNNER && inputRunnerWebPinEl ? inputRunnerWebPinEl.value.trim() : "";
+      if (webPinVal && !/^\d{6}$/.test(webPinVal)) {
+        showToast("PIN Web harus tepat 6 digit angka (contoh: 270603).", true);
+        return;
+      }
+
       btnSubmitEditRunnerEl.disabled = true;
       btnSubmitEditRunnerEl.textContent = "Menyimpan...";
       try {
@@ -10072,10 +10787,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           gender: inputRunnerGenderEl.value.trim(),
           community: inputRunnerCommEl.value.trim(),
           category: inputRunnerCatEl.value.trim(),
-          outfit_desc: inputRunnerOutfitEl.value.trim()
+          outfit_desc: inputRunnerOutfitEl.value.trim(),
+          existing_photo: viewerProfile?.outfit_photo_id || ""
         };
         if (pendingRunnerPhotoDataUrl) {
           payload.photo_data_url = pendingRunnerPhotoDataUrl;
+        }
+        if (webPinVal) {
+          payload.web_pin = webPinVal;
         }
 
         const res = await fetch("/api/app?route=runner-self", {
@@ -10088,16 +10807,37 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           throw new Error(json.detail || json.error || `HTTP ${res.status}`);
         }
 
-        if (json.profile) viewerProfile = json.profile;
+        if (json.profile) {
+          viewerProfile = json.profile;
+          if (IS_GUEST_RUNNER) {
+            try {
+              sessionStorage.setItem("wans_guest_profile", JSON.stringify(viewerProfile));
+            } catch {}
+          }
+        }
+        if (json.pinUpdated) {
+          runnerHasWebPin = true;
+        }
         if (json.activeRunner) {
           runnersMap.set(String(json.activeRunner.telegram_id), json.activeRunner);
           renderRunnerOnMap(json.activeRunner, false);
         }
+
+        const shouldAutoStart = autoStartBrowserLiveAfterEdit;
+        autoStartBrowserLiveAfterEdit = false;
         closeAddSpotAll();
         syncDockLayout();
         updateTopHeader();
         renderSheet();
-        showToast("✅ Profil, ciri-ciri & foto outfit kamu berhasil diperbarui!");
+        showToast(
+          json.pinUpdated
+            ? "✅ Profil & PIN Login Web 6 digit berhasil disimpan!"
+            : "✅ Profil, ciri-ciri & foto outfit berhasil diperbarui!"
+        );
+
+        if (shouldAutoStart) {
+          beginBrowserGpsLiveToServer("start");
+        }
       } catch (err) {
         showToast(`Gagal menyimpan profil: ${err.message}`, true);
       } finally {
@@ -10110,6 +10850,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     window.vgLiveCtrlAction = async function (action, event = null) {
       if (event) event.stopPropagation();
       if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+
+      if ((action === "start" || action === "continue") && gpsSourceMode === "browser") {
+        beginBrowserGpsLiveToServer(action);
+        return;
+      }
 
       if (action === "stop" && !window.confirm("Hentikan Live Tracking Videografer & kirim Overlay PNG ke Telegram?")) {
         return;
@@ -10134,7 +10879,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const json = await res.json().catch(() => ({}));
         if (!res.ok || !json.ok) {
           if (json.needs_live_loc) {
-            showToast("⚠️ Live Location Telegram kamu belum aktif — kirim Share My Live Location di Bot Telegram dulu.", true);
+            if (window.confirm("Live Location Telegram belum aktif.\n\nTekan OK untuk langsung Live Tracking menggunakan GPS Browser HP sekarang!")) {
+              beginBrowserGpsLiveToServer(action);
+              return;
+            }
+            showToast("⚠️ Kirim Share My Live Location di Bot Telegram dulu jika ingin pakai GPS Telegram.", true);
             return;
           }
           throw new Error(json.detail || json.error || `HTTP ${res.status}`);
@@ -10144,7 +10893,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           videographersMap.set(String(json.videographer.telegram_id), json.videographer);
         }
         if (action === "stop" && CURRENT_VG_ID) {
+          browserGpsLiveSending = false;
+          browserGpsPendingAction = null;
           vgTracksMap.delete(String(CURRENT_VG_ID));
+        } else if (action === "pause") {
+          browserGpsLiveSending = false;
+        } else if (action === "resume" && gpsSourceMode === "browser") {
+          browserGpsLiveSending = true;
+          if (browserGpsState === "off") startRunnerBrowserGps();
         }
 
         renderAllVideographerMarkers();
