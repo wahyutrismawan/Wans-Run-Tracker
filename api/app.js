@@ -10,6 +10,7 @@ import {
   generateGuestRunnerId,
   makeRunnerToken,
   verifyRunnerToken,
+  parseSnapshotObj,
   preserveRunnerSnapMeta,
   findRunnerProfileByPin,
   hasReusableLiveLocation,
@@ -399,7 +400,7 @@ export default async function handler(req, res) {
         supabaseKey,
         botUsername: botUsername || null,
         socialLinks,
-        version: "14.0"
+        version: "14.1"
       });
     }
 
@@ -1624,10 +1625,9 @@ export default async function handler(req, res) {
         }
 
         // Opsional: atur / ubah PIN Web 6 digit langsung dari modal Edit Profil (khusus Pelari Telegram)
-        let nextSnapObj =
-          profile?.last_run_snapshot && typeof profile.last_run_snapshot === "object"
-            ? { ...profile.last_run_snapshot }
-            : null;
+        let nextSnapObj = profile?.last_run_snapshot
+          ? { ...parseSnapshotObj(profile.last_run_snapshot) }
+          : null;
         let pinUpdated = false;
         if (typeof body?.web_pin === "string" && body.web_pin.trim() !== "") {
           const cleanPin = body.web_pin.replace(/\s+/g, "");

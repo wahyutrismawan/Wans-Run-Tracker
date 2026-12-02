@@ -7,6 +7,7 @@ import { parseActivityFile } from "../lib/activity-parser.js";
 import { getSocialLinks, buildTelegramSocialRows } from "../lib/social-settings.js";
 import {
   makeRunnerToken,
+  parseSnapshotObj,
   preserveRunnerSnapMeta,
   findRunnerProfileByPin,
   hasReusableLiveLocation,
@@ -965,6 +966,13 @@ async function upsertRunnerProfile(supabase, telegramId, defaultName, patch = {}
   const existingProfile = await getRunnerProfile(supabase, telegramId);
   const nowIso = new Date().toISOString();
 
+  const nextSnapshot =
+    patch.last_run_snapshot !== undefined
+      ? patch.last_run_snapshot
+      : existingProfile?.last_run_snapshot !== undefined
+        ? existingProfile.last_run_snapshot
+        : undefined;
+
   const fullRow = {
     telegram_id: telegramId,
     name: patch.name !== undefined ? patch.name : existingProfile?.name || defaultName,
@@ -975,6 +983,7 @@ async function upsertRunnerProfile(supabase, telegramId, defaultName, patch = {}
     outfit_desc: patch.outfit_desc !== undefined ? patch.outfit_desc : existingProfile?.outfit_desc || "",
     outfit_photo_id:
       patch.outfit_photo_id !== undefined ? patch.outfit_photo_id : existingProfile?.outfit_photo_id || "",
+    ...(nextSnapshot !== undefined ? { last_run_snapshot: nextSnapshot } : {}),
     profile_completed: true,
     updated_at: nowIso
   };
@@ -1820,7 +1829,7 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     return res.status(200).json({
       status: "OK",
-      message: "Webhook Telegram Wans Run Tracker v14.0 aktif."
+      message: "Webhook Telegram Wans Run Tracker v14.1 aktif."
     });
   }
 
@@ -4250,19 +4259,32 @@ export default async function handler(req, res) {
 
         const nowIso = new Date().toISOString();
         const existingProf = await getRunnerProfile(supabase, telegramId);
-        const prevSnap =
-          existingProf?.last_run_snapshot && typeof existingProf.last_run_snapshot === "object"
-            ? existingProf.last_run_snapshot
-            : {};
+        const prevSnap = parseSnapshotObj(existingProf?.last_run_snapshot);
         const nextSnap = { ...prevSnap, web_pin: pin };
 
-        const { profile, activeRunner, error } = await upsertRunnerProfile(supabase, telegramId, defaultName, {
+        let { profile, activeRunner, error } = await upsertRunnerProfile(supabase, telegramId, defaultName, {
           last_run_snapshot: nextSnap,
           updated_at: nowIso
         });
         if (error) {
           await notifyDbError(chatId, "menyimpan PIN login web pelari", error);
           return res.status(200).json({ ok: true });
+        }
+
+        // Verifikasi ganda agar PIN 100% tersimpan di kolom last_run_snapshot Supabase
+        const savedSnap = parseSnapshotObj(profile?.last_run_snapshot);
+        if (String(savedSnap.web_pin || "") !== pin) {
+          const { data: forcedProf, error: forceErr } = await supabase
+            .from("runner_profiles")
+            .update({ last_run_snapshot: nextSnap, updated_at: nowIso })
+            .eq("telegram_id", telegramId)
+            .select()
+            .maybeSingle();
+          if (forceErr) {
+            await notifyDbError(chatId, "sinkronisasi PIN login web pelari", forceErr);
+            return res.status(200).json({ ok: true });
+          }
+          if (forcedProf) profile = forcedProf;
         }
 
         await setSession(supabase, telegramId, "runner", "");
