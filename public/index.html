@@ -3260,7 +3260,7 @@
         </div>
         <div class="social-links-bar" id="landingSocialBar"></div>
         <div class="gate-foot-note">
-          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v14.4</span>
+          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v14.5</span>
         </div>
       </div>
 
@@ -5126,7 +5126,7 @@
 
     // Interaksi Sentuh Mode POV:
     // - 1 jari: geser orientasi 360° & kemiringan (pitch) mengelilingi pelari
-    // - 2 jari: zoom in/out + geser (pan) peta bebas + rotasi (selaras dengan mode peta normal!)
+    // - 2 jari: cubit luar/dalam untuk zoom in/out + geser (pan) peta bebas secara bersamaan!
     const mapCanvasEl = map.getCanvas();
     let povDragPointerId = null;
     let povLastX = 0;
@@ -5134,7 +5134,12 @@
     let povActiveTouches = 0;
     let twoFingerMidX = 0;
     let twoFingerMidY = 0;
+    let twoFingerPinchDist = 0;
     let twoFingerPanAccum = 0;
+
+    function getTouchPairDist(t1, t2) {
+      return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+    }
 
     mapCanvasEl.addEventListener(
       "touchstart",
@@ -5152,6 +5157,7 @@
           povTwoFingerActive = true;
           twoFingerMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
           twoFingerMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+          twoFingerPinchDist = getTouchPairDist(e.touches[0], e.touches[1]);
           twoFingerPanAccum = 0;
         } else {
           povOrbitActive = false;
@@ -5182,20 +5188,34 @@
           return;
         }
 
-        // 2 jari -> geser (pan) mengikuti titik tengah kedua jari (bersamaan dengan zoom & rotasi bawaan MapLibre)
+        // 2 jari -> cubit luar/dalam (zoom in/out) + geser (pan) mengikuti titik tengah jari
         if (e.touches.length === 2) {
           const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
           const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+          const currDist = getTouchPairDist(e.touches[0], e.touches[1]);
 
           if (!povTwoFingerActive) {
             povTwoFingerActive = true;
             povOrbitActive = false;
             twoFingerMidX = midX;
             twoFingerMidY = midY;
+            twoFingerPinchDist = currDist;
             twoFingerPanAccum = 0;
             return;
           }
 
+          // 1) Zoom in/out dari rasio jarak cubitan 2 jari
+          if (twoFingerPinchDist > 8 && currDist > 8) {
+            const scaleRatio = currDist / twoFingerPinchDist;
+            if (Math.abs(scaleRatio - 1) > 0.004) {
+              const zoomDelta = Math.log2(scaleRatio);
+              const nextZoom = Math.max(3, Math.min(19, map.getZoom() + zoomDelta));
+              map.setZoom(nextZoom);
+            }
+          }
+          twoFingerPinchDist = currDist;
+
+          // 2) Geser (pan) mengikuti perpindahan titik tengah kedua jari
           const panDx = midX - twoFingerMidX;
           const panDy = midY - twoFingerMidY;
           twoFingerMidX = midX;
@@ -8690,6 +8710,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let lastBibResults = null;
     let bibSearching = false;
     let vgShowDailyForm = false;
+    let vgEditingDailyId = null;
     let vgShowManualClipForm = false;
 
     function formatIndoDate(dateStr) {
@@ -9061,15 +9082,46 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     };
 
+    function parseDailyNoteToTitleAndLoc(rawNote) {
+      const s = String(rawNote || "").trim();
+      if (!s) return { title: "", loc: "" };
+      const parts = s.split(/\s*[·|]\s*/);
+      if (parts.length >= 2) {
+        return { title: parts[0].trim(), loc: parts.slice(1).join(" · ").trim() };
+      }
+      return { title: s, loc: "" };
+    }
+
     window.toggleVgDailyForm = function () {
       vgShowDailyForm = !vgShowDailyForm;
+      if (!vgShowDailyForm) vgEditingDailyId = null;
       renderGalleryBody();
+    };
+
+    window.openEditVgDailyLink = function (linkId) {
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+      const item = galleryDailyLinks.find((d) => String(d.id) === String(linkId));
+      if (!item) return;
+      vgEditingDailyId = String(item.id);
+      vgShowDailyForm = true;
+      renderGalleryBody();
+
+      const parsed = parseDailyNoteToTitleAndLoc(item.note);
+      const urlEl = document.getElementById("inputDailyUrl");
+      const titleEl = document.getElementById("inputDailyTitle");
+      const locEl = document.getElementById("inputDailyLoc");
+      const dateEl = document.getElementById("inputDailyDate");
+      if (urlEl) urlEl.value = item.url || "";
+      if (titleEl) titleEl.value = parsed.title;
+      if (locEl) locEl.value = parsed.loc;
+      if (dateEl && item.run_date) dateEl.value = String(item.run_date).slice(0, 10);
     };
 
     window.submitVgDailyLink = async function () {
       if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
       const urlVal = document.getElementById("inputDailyUrl")?.value.trim() || "";
-      const noteVal = document.getElementById("inputDailyNote")?.value.trim() || "";
+      const titleVal = document.getElementById("inputDailyTitle")?.value.trim() || "";
+      const locVal = document.getElementById("inputDailyLoc")?.value.trim() || "";
       const dateVal = document.getElementById("inputDailyDate")?.value.trim() || "";
 
       if (!/^https?:\/\/\S+/i.test(urlVal)) {
@@ -9077,16 +9129,27 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         return;
       }
 
+      const combinedNote = [titleVal, locVal].filter(Boolean).join(" · ");
+      const isEdit = Boolean(vgEditingDailyId);
+
       try {
         const res = await fetch("/api/app?route=vg-daily-links", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "create", token: VG_TOKEN, url: urlVal, note: noteVal, run_date: dateVal })
+          body: JSON.stringify({
+            action: isEdit ? "update" : "create",
+            link_id: isEdit ? Number(vgEditingDailyId) : undefined,
+            token: VG_TOKEN,
+            url: urlVal,
+            note: combinedNote,
+            run_date: dateVal
+          })
         });
         const json = await res.json().catch(() => ({}));
         if (!res.ok || !json.ok) throw new Error(json.detail || json.error || "Gagal menyimpan link.");
         vgShowDailyForm = false;
-        showToast("✅ Link Google Foto Daily berhasil ditambahkan!");
+        vgEditingDailyId = null;
+        showToast(isEdit ? "✅ Album Daily berhasil diperbarui!" : "✅ Link Google Foto Daily berhasil ditambahkan!");
         await loadGalleryData();
       } catch (err) {
         showToast(err.message, true);
@@ -9205,7 +9268,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           ? `
             <div class="vg-admin-panel">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                <span style="font-size:12px;font-weight:800;color:#fda4af;">🎥 Panel Videografer (Daily)</span>
+                <span style="font-size:12px;font-weight:800;color:#fda4af;">🎥 ${vgEditingDailyId ? "Edit Album Daily" : "Panel Videografer (Daily)"}</span>
                 <button class="vg-mini-btn accent" onclick="toggleVgDailyForm()">
                   ${vgShowDailyForm ? "✕ Tutup" : "+ Tambah Google Foto"}
                 </button>
@@ -9219,15 +9282,21 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                     </div>
                     <div class="spot-field-row">
                       <div class="spot-field">
-                        <label class="spot-label">Tanggal</label>
-                        <input class="spot-input" id="inputDailyDate" type="date" value="${todayIso}" />
+                        <label class="spot-label">Nama / Judul Album</label>
+                        <input class="spot-input" id="inputDailyTitle" type="text" placeholder="mis. Sesi Lari Pagi" />
                       </div>
                       <div class="spot-field">
-                        <label class="spot-label">Keterangan / Lokasi</label>
-                        <input class="spot-input" id="inputDailyNote" type="text" placeholder="mis. CFD Sudirman Pagi" />
+                        <label class="spot-label">Lokasi</label>
+                        <input class="spot-input" id="inputDailyLoc" type="text" placeholder="mis. CFD Sudirman" />
                       </div>
                     </div>
-                    <button class="btn-primary-vg" style="width:100%;height:40px;font-size:13px;" onclick="submitVgDailyLink()">💾 Simpan ke Daftar Daily</button>
+                    <div class="spot-field">
+                      <label class="spot-label">Tanggal</label>
+                      <input class="spot-input" id="inputDailyDate" type="date" value="${todayIso}" />
+                    </div>
+                    <button class="btn-primary-vg" style="width:100%;height:40px;font-size:13px;" onclick="submitVgDailyLink()">
+                      ${vgEditingDailyId ? "💾 Simpan Perubahan Album" : "💾 Simpan ke Daftar Daily"}
+                    </button>
                   `
                   : ""
               }
@@ -9254,6 +9323,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
         const listHtml = galleryDailyLinks
           .map((item) => {
+            const editBtn = isVg
+              ? `<button class="spot-edit-btn" title="Edit link, nama & lokasi" onclick="openEditVgDailyLink('${item.id}')">✏️</button>`
+              : "";
             const delBtn = isVg
               ? `<button class="spot-del-btn" title="Hapus link" onclick="deleteVgDailyLink('${item.id}')">🗑️</button>`
               : "";
@@ -9263,6 +9335,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   <span class="daily-date-pill">📅 ${escapeHtml(formatIndoDate(item.run_date))}</span>
                   <div style="display:flex;align-items:center;gap:6px;">
                     <span style="font-size:11px;color:#94a3b8;">🎥 ${escapeHtml(item.vg_name || "@wans_visual")}</span>
+                    ${editBtn}
                     ${delBtn}
                   </div>
                 </div>
@@ -9588,6 +9661,109 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let browserGpsLastSentMs = 0;
     let browserGpsLastSentCoord = null;
     let browserGpsSendInFlight = false;
+    let browserScreenWakeLock = null;
+    let browserKeepAliveAudioOsc = null;
+    let browserKeepAliveAudioGain = null;
+    let browserBgHeartbeatTimer = null;
+
+    async function enableBrowserBackgroundKeepAlive() {
+      // 1. Screen Wake Lock API (mencegah layar & GNSS tertidur pada browser mobile yang mendukung)
+      try {
+        if ("wakeLock" in navigator && !browserScreenWakeLock) {
+          browserScreenWakeLock = await navigator.wakeLock.request("screen");
+          browserScreenWakeLock.addEventListener("release", () => {
+            browserScreenWakeLock = null;
+          });
+        }
+      } catch {}
+
+      // 2. Silent WebAudio Keep-Alive (mencegah Chrome Android / Safari iOS membekukan JS & GPS saat pindah tab/layar mati)
+      try {
+        unlockWebAudio();
+        if (audioCtx && !browserKeepAliveAudioOsc) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(24, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          browserKeepAliveAudioOsc = osc;
+          browserKeepAliveAudioGain = gain;
+        }
+      } catch {}
+
+      // 3. Heartbeat setiap 5 detik untuk menarik posisi terbaru bila watchPosition sempat tertahan OS
+      if (!browserBgHeartbeatTimer) {
+        browserBgHeartbeatTimer = setInterval(() => {
+          if (browserGpsState === "off" || !navigator.geolocation) return;
+          if (audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+          }
+          const lastAgeMs = runnerBrowserGeoPos ? Date.now() - (runnerBrowserGeoPos.updatedAt || 0) : 999999;
+          if (lastAgeMs >= 4500) {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => {
+                if (browserGpsState !== "off") handleBrowserGpsPosition(pos);
+              },
+              () => {},
+              { enableHighAccuracy: true, maximumAge: 3000, timeout: 8000 }
+            );
+          }
+        }, 5000);
+      }
+    }
+
+    function disableBrowserBackgroundKeepAlive() {
+      if (browserBgHeartbeatTimer) {
+        clearInterval(browserBgHeartbeatTimer);
+        browserBgHeartbeatTimer = null;
+      }
+      if (browserScreenWakeLock) {
+        browserScreenWakeLock.release().catch(() => {});
+        browserScreenWakeLock = null;
+      }
+      if (browserKeepAliveAudioOsc) {
+        try {
+          browserKeepAliveAudioOsc.stop();
+          browserKeepAliveAudioOsc.disconnect();
+        } catch {}
+        browserKeepAliveAudioOsc = null;
+        browserKeepAliveAudioGain = null;
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (browserGpsState === "off") return;
+      if (document.visibilityState === "visible") {
+        enableBrowserBackgroundKeepAlive();
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              if (browserGpsState !== "off") handleBrowserGpsPosition(pos);
+            },
+            () => {},
+            { enableHighAccuracy: true, maximumAge: 2000, timeout: 8000 }
+          );
+        }
+      }
+    });
+
+    window.requestBrowserBackgroundGpsSetup = async function (event = null) {
+      if (event) event.stopPropagation();
+      unlockWebAudio();
+      await enableBrowserBackgroundKeepAlive();
+      if (browserGpsState === "off") {
+        startRunnerBrowserGps();
+      }
+      const wakeOk = Boolean(browserScreenWakeLock);
+      const audioOk = Boolean(browserKeepAliveAudioOsc);
+      showToast(
+        `🛡️ Mode Latar Belakang aktif (WakeLock: ${wakeOk ? "ON" : "Auto"}, Audio Keep-Alive: ${audioOk ? "ON" : "Standby"}). Pastikan izin Lokasi browser = "Sepanjang waktu" & Baterai = "Tidak dibatasi".`
+      );
+      renderGpsModeSheetUI();
+    };
 
     function saveNotifPrefs(pushToServer = true) {
       try {
@@ -10254,9 +10430,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               : browserGpsState === "active"
                 ? "aktif"
                 : "menunggu sinyal HP";
+          const bgGuardOn = Boolean(browserScreenWakeLock || browserKeepAliveAudioOsc);
           statusTitle.textContent = "🌐 Mode Aktif: LIVE GPS Browser (Eksklusif)";
-          statusDesc.innerHTML = `Posisi GPS HP kamu sedang <b>live ke server</b> (akurasi <b>${accTxt}</b>). Live Location Telegram otomatis dinonaktifkan agar tidak duplikat titik.<br/><span style="color:#86efac;">✅ Hanya GPS Browser yang mengirim posisi ke peta.</span>`;
+          statusDesc.innerHTML = `Posisi GPS HP kamu sedang <b>live ke server</b> (akurasi <b>${accTxt}</b>). Live Location Telegram otomatis dinonaktifkan.<br/><span style="color:#86efac;">🛡️ Latar Belakang Web: <b>${bgGuardOn ? "Aktif (WakeLock + Audio Keep-Alive)" : "Standby"}</b></span><br/><span style="color:#94a3b8;font-size:10.5px;">💡 Agar tetap jalan saat HP di-lock: izinkan Lokasi browser <b>"Sepanjang waktu"</b> &amp; atur Baterai browser ke <b>"Tidak dibatasi"</b>.</span>`;
           actionsEl.innerHTML = `
+            <button type="button" class="gps-action-btn" onclick="requestBrowserBackgroundGpsSetup(event)">🛡️ Aktifkan Izin Latar Belakang &amp; Anti-Sleep</button>
             ${
               browserGpsState === "off"
                 ? `<button type="button" class="gps-action-btn primary-blue" onclick="beginBrowserGpsLiveToServer('ping')">▶️ Sambungkan Ulang GPS HP</button>`
@@ -10311,6 +10489,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 : ""
             }
             <button type="button" class="gps-action-btn primary-blue" onclick="selectGpsSourceMode('browser', true, event)">📍 Cek Posisi Lokal Dulu</button>
+            <button type="button" class="gps-action-btn" onclick="requestBrowserBackgroundGpsSetup(event)">🛡️ Aktifkan Latar Belakang &amp; Anti-Sleep</button>
           `;
         }
       } else {
@@ -10613,6 +10792,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (runnerBrowserGpsWatchId !== null && navigator.geolocation) {
         navigator.geolocation.clearWatch(runnerBrowserGpsWatchId);
       }
+      disableBrowserBackgroundKeepAlive();
       clearTimeout(browserGpsFallbackTimer);
       browserGpsFallbackTimer = null;
       runnerBrowserGpsWatchId = null;
@@ -10737,6 +10917,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
 
       unlockWebAudio();
+      enableBrowserBackgroundKeepAlive();
       browserGpsState = "searching";
       browserGpsHasCentered = false;
       browserGpsTrackPts = [];
