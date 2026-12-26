@@ -3415,13 +3415,15 @@
       flex-shrink: 0;
     }
 
+    .gallery-header .desktop-only-btn,
     .desktop-only-btn {
-      display: none;
+      display: none !important;
     }
 
     @media (min-width: 960px) {
+      .gallery-header .desktop-only-btn,
       .desktop-only-btn {
-        display: inline-flex;
+        display: inline-flex !important;
       }
     }
 
@@ -3801,11 +3803,30 @@
       letter-spacing: 0.02em;
     }
 
-    .gd-gps-pill {
+    .gd-thumb-top-bar {
       position: absolute;
-      left: 7px;
-      top: 7px;
-      background: rgba(9, 13, 22, 0.78);
+      top: 6px;
+      left: 6px;
+      right: 6px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      pointer-events: none;
+    }
+
+    .gd-thumb-top-left {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      flex-wrap: nowrap;
+      overflow: hidden;
+    }
+
+    .gd-gps-pill {
+      background: rgba(9, 13, 22, 0.8);
       border: 1px solid rgba(255, 255, 255, 0.14);
       color: #cbd5e1;
       font-size: 9.5px;
@@ -3815,6 +3836,8 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .gd-gps-dot {
@@ -3824,11 +3847,47 @@
       background: #38bdf8;
     }
 
+    .gd-acc-pill {
+      background: rgba(6, 78, 59, 0.86);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #a7f3d0;
+      font-size: 9.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .gd-acc-pill.mid {
+      background: rgba(120, 53, 15, 0.86);
+      border-color: rgba(251, 191, 36, 0.48);
+      color: #fde68a;
+    }
+
+    .gd-del-thumb-btn {
+      pointer-events: auto;
+      background: rgba(9, 13, 22, 0.84);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #fca5a5;
+      border-radius: 6px;
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
     .gd-card-info {
-      padding: 9px 10px 10px;
+      padding: 8px 9px 9px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
       flex: 1;
       min-width: 0;
     }
@@ -3848,20 +3907,32 @@
       letter-spacing: -0.01em;
     }
 
-    .gd-meta-badges {
+    .gd-meta-line {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       gap: 5px;
-      font-size: 10.5px;
-      color: #94a3b8;
-    }
-
-    .gd-meta-plain {
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       font-size: 10.5px;
       color: #94a3b8;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
+      line-height: 1.3;
+    }
+
+    .gd-meta-line-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .gd-meta-bib {
+      color: #7dd3fc;
+      font-weight: 700;
+      flex-shrink: 0;
     }
 
     .gd-cart-btn {
@@ -3889,21 +3960,27 @@
       color: #86efac;
     }
 
-    /* Clean Daily Month + Dropdown Calendar Filter (Only Upload Dates Clickable) */
-    .daily-month-cal-row {
+    /* Clean Daily 3-Filter Bar: Tahun (Dropdown) · Bulan (Dropdown) · Tanggal (Kalender Popover) */
+    .daily-filter-row {
       position: relative;
       display: grid;
-      grid-template-columns: 1fr auto;
+      grid-template-columns: 0.9fr 1.15fr auto;
       gap: 6px;
       align-items: stretch;
+    }
+
+    .daily-filter-row select {
+      min-width: 0;
+      padding: 8px 8px;
+      font-size: 11.5px;
     }
 
     .daily-cal-trigger {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      padding: 0 11px;
+      gap: 5px;
+      padding: 0 10px;
       min-height: 36px;
       border-radius: 11px;
       border: 1.5px solid rgba(148, 163, 184, 0.28);
@@ -3927,21 +4004,12 @@
       color: #e0f2fe;
     }
 
-    .daily-cal-trigger-count {
-      font-size: 10px;
-      font-weight: 800;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.2);
-      color: #7dd3fc;
-    }
-
     .daily-cal-popover {
       position: absolute;
       right: 0;
       top: calc(100% + 6px);
       z-index: 80;
-      width: min(320px, 100%);
+      width: min(328px, 100%);
       background: #101726;
       border: 1px solid rgba(148, 163, 184, 0.3);
       border-radius: 14px;
@@ -3960,17 +4028,115 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
+      gap: 6px;
     }
 
-    .daily-cal-title {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: #e2e8f0;
+    .daily-cal-nav-group {
       display: flex;
       align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .daily-cal-nav-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: #172135;
+      color: #e2e8f0;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .daily-cal-nav-btn:hover {
+      background: #21304b;
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+
+    .daily-cal-month-lbl {
+      font-size: 12px;
+      font-weight: 800;
+      color: #f8fafc;
+      padding: 0 2px;
+      white-space: nowrap;
+    }
+
+    .daily-cal-year-btn {
+      background: #172135;
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      color: #7dd3fc;
+      border-radius: 7px;
+      padding: 2px 7px;
+      height: 24px;
+      font-size: 11.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .daily-cal-year-btn:hover,
+    .daily-cal-year-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.6);
+      color: #e0f2fe;
+    }
+
+    .daily-cal-year-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 6px;
+      padding: 2px 0;
+    }
+
+    .daily-cal-year-item {
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: #151e30;
+      color: #94a3b8;
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .daily-cal-year-item.has-data {
+      color: #f1f5f9;
+      border-color: rgba(56, 189, 248, 0.36);
+      background: #1a2740;
+    }
+
+    .daily-cal-year-item.has-data::after {
+      content: "";
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #38bdf8;
+      position: absolute;
+      bottom: 4px;
+    }
+
+    .daily-cal-year-item.selected {
+      background: #0284c7;
+      border-color: #7dd3fc;
+      color: #ffffff;
+    }
+
+    .daily-cal-year-item.selected::after {
+      background: #ffffff;
     }
 
     .daily-cal-reset {
@@ -4408,7 +4574,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.8</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.9</span>
             </div>
           </div>
         </div>
@@ -10097,8 +10263,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           galleryEvents = Array.isArray(json.events) ? json.events : [];
           galleryDailyEvents = Array.isArray(json.dailyEvents) ? json.dailyEvents : [];
           applyInitialUrlEventSelection();
-          if (urlMonth && !selectedDailyMonth && /^\d{4}-\d{2}$/.test(urlMonth)) {
-            selectedDailyMonth = urlMonth;
+          if (urlMonth && !selectedDailyYear && !selectedDailyMonthNum && /^\d{4}-\d{2}$/.test(urlMonth)) {
+            selectedDailyYear = urlMonth.slice(0, 4);
+            selectedDailyMonthNum = urlMonth.slice(5, 7);
+            dailyCalViewYear = Number(selectedDailyYear);
+            dailyCalViewMonth = Number(selectedDailyMonthNum);
           }
           if (json.socialLinks) {
             SOCIAL_LINKS = { ...SOCIAL_LINKS, ...json.socialLinks };
@@ -10137,7 +10306,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (galleryTab === "event" && lastBibQuery && !lastBibResults) {
           window.runBibSearch();
         } else if (galleryTab === "daily" && (dailySearchMode === "drive" || dailySearchMode === "track")) {
-          ensureCatalogVideosLoaded("daily", selectedDailyEventId, selectedDailyMonth, false);
+          ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
         }
       });
     };
@@ -10167,7 +10336,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       tabGalleryDailyEl.classList.add("active");
       tabGalleryEventEl.classList.remove("active");
       if (dailySearchMode === "drive" || dailySearchMode === "track") {
-        ensureCatalogVideosLoaded("daily", selectedDailyEventId, selectedDailyMonth, false);
+        ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
       }
       renderGalleryBody();
     });
@@ -10196,10 +10365,25 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     } catch {}
 
     let eventSearchMode = "bib"; // "bib" | "track" | "drive"
-    let dailySearchMode = "drive"; // "drive" | "track" | "bib" | "albums"
-    let selectedDailyMonth = ""; // "" (semua bulan) atau "YYYY-MM"
+    let dailySearchMode = "drive"; // "drive" | "track"
+    let selectedDailyYear = ""; // "" (semua tahun) atau "YYYY"
+    let selectedDailyMonthNum = ""; // "" (semua bulan) atau "01".."12"
     let selectedDailyDate = ""; // "" (semua hari) atau "YYYY-MM-DD"
     let dailyCalendarOpen = false;
+    let dailyCalViewYear = null;
+    let dailyCalViewMonth = null; // 1..12
+    let dailyCalYearPickerOpen = false;
+
+    const INDO_MONTH_NAMES = [
+      "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+      "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+    ];
+
+    function getSelectedDailyYm() {
+      return selectedDailyYear && selectedDailyMonthNum
+        ? `${selectedDailyYear}-${selectedDailyMonthNum}`
+        : "";
+    }
     let selectedDailyEventId = "";
     let bibSpotFilter = "";
     let bibTimeFrom = "";
@@ -10844,7 +11028,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     window.switchDailySearchMode = async function (mode) {
       dailyCalendarOpen = false;
       dailySearchMode = mode === "track" ? "track" : "drive";
-      await ensureCatalogVideosLoaded("daily", selectedDailyEventId, selectedDailyMonth, false);
+      await ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
       if (dailySearchMode === "track" && parsedRunnerTrack) {
         recomputeTrackMatches();
       }
@@ -10873,11 +11057,173 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       return "";
     }
 
+    function collectAllDailyActiveDateInfo() {
+      const allDates = new Set();
+      const allYears = new Set();
+      const addDate = (ymd) => {
+        const s = String(ymd || "").slice(0, 10);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+          allDates.add(s);
+          allYears.add(s.slice(0, 4));
+        }
+      };
+
+      for (const de of galleryDailyEvents) {
+        if (Number(de.clip_count || 0) > 0) addDate(de.event_date);
+      }
+      for (const dl of galleryDailyLinks) {
+        addDate(dl.run_date);
+      }
+      for (const [k, cat] of eventVideosCache.entries()) {
+        if (!String(k).startsWith("daily:")) continue;
+        for (const v of cat?.videos || []) {
+          addDate(getClipWibDateStr(v));
+          addDate(v.event_date);
+        }
+      }
+      return { allDates, allYears };
+    }
+
+    function ensureDailyCalViewInitialized() {
+      if (Number.isFinite(dailyCalViewYear) && Number.isFinite(dailyCalViewMonth)) return;
+      const todayIso = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+      if (selectedDailyDate && /^\d{4}-\d{2}-\d{2}$/.test(selectedDailyDate)) {
+        dailyCalViewYear = Number(selectedDailyDate.slice(0, 4));
+        dailyCalViewMonth = Number(selectedDailyDate.slice(5, 7));
+        return;
+      }
+      if (selectedDailyYear && selectedDailyMonthNum) {
+        dailyCalViewYear = Number(selectedDailyYear);
+        dailyCalViewMonth = Number(selectedDailyMonthNum);
+        return;
+      }
+      const { allDates } = collectAllDailyActiveDateInfo();
+      const sortedDates = Array.from(allDates).sort((a, b) => b.localeCompare(a));
+      const refYmd = sortedDates[0] || todayIso;
+      dailyCalViewYear = selectedDailyYear ? Number(selectedDailyYear) : Number(refYmd.slice(0, 4));
+      dailyCalViewMonth = selectedDailyMonthNum ? Number(selectedDailyMonthNum) : Number(refYmd.slice(5, 7));
+    }
+
+    function buildDailyCalPopoverInnerHtml() {
+      ensureDailyCalViewInitialized();
+      const year = dailyCalViewYear;
+      const monthNum = dailyCalViewMonth; // 1..12
+      const monthIdx = monthNum - 1;
+      const ymStr = `${year}-${String(monthNum).padStart(2, "0")}`;
+      const { allDates, allYears } = collectAllDailyActiveDateInfo();
+
+      const headerHtml = `
+        <div class="daily-cal-head">
+          <div class="daily-cal-nav-group">
+            <button type="button" class="daily-cal-nav-btn" title="Bulan sebelumnya" onclick="stepDailyCalendarMonth(-1, event)">‹</button>
+            <span class="daily-cal-month-lbl">${escapeHtml(INDO_MONTH_NAMES[monthIdx])}</span>
+            <button type="button" class="daily-cal-year-btn ${dailyCalYearPickerOpen ? "active" : ""}" title="Klik untuk ganti tahun" onclick="toggleDailyCalYearPicker(event)">
+              <span>${year}</span>
+              <span style="font-size:9px;">▾</span>
+            </button>
+            <button type="button" class="daily-cal-nav-btn" title="Bulan berikutnya" onclick="stepDailyCalendarMonth(1, event)">›</button>
+          </div>
+          <button type="button" class="daily-cal-reset ${!selectedDailyDate ? "active" : ""}" onclick="selectDailyCalendarDate('')">
+            ${selectedDailyDate ? "✕ Semua" : "Semua Hari"}
+          </button>
+        </div>
+      `;
+
+      if (dailyCalYearPickerOpen) {
+        const nowY = new Date(Date.now() + 7 * 3600000).getUTCFullYear();
+        const yearCandidates = new Set([year, nowY, nowY - 1, nowY - 2, nowY + 1]);
+        for (const yStr of allYears) yearCandidates.add(Number(yStr));
+        const minY = Math.min(...yearCandidates);
+        const maxY = Math.max(...yearCandidates);
+        const yearsList = [];
+        for (let y = maxY; y >= minY; y -= 1) yearsList.push(y);
+        while (yearsList.length < 6) yearsList.push(yearsList[yearsList.length - 1] - 1);
+
+        const yrBtns = yearsList
+          .map((y) => {
+            const hasD = allYears.has(String(y));
+            const isSel = y === year;
+            return `<button type="button" class="daily-cal-year-item ${hasD ? "has-data" : ""} ${isSel ? "selected" : ""}" onclick="pickDailyCalViewYear(${y}, event)">${y}</button>`;
+          })
+          .join("");
+
+        return `${headerHtml}<div class="daily-cal-year-grid">${yrBtns}</div>`;
+      }
+
+      const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+      const firstDow = (new Date(year, monthIdx, 1).getDay() + 6) % 7;
+      const cells = [];
+      for (const dLbl of ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"]) {
+        cells.push(`<div class="daily-cal-dow">${dLbl}</div>`);
+      }
+      for (let i = 0; i < firstDow; i += 1) {
+        cells.push(`<div class="daily-cal-empty"></div>`);
+      }
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        const ymd = `${ymStr}-${String(day).padStart(2, "0")}`;
+        const hasData = allDates.has(ymd);
+        const isSel = selectedDailyDate === ymd;
+        if (hasData) {
+          cells.push(
+            `<button type="button" class="daily-cal-day has-data ${isSel ? "selected" : ""}" title="${escapeHtml(formatIndoDate(ymd))}" onclick="selectDailyCalendarDate('${ymd}')">${day}</button>`
+          );
+        } else {
+          cells.push(`<button type="button" class="daily-cal-day" disabled tabindex="-1">${day}</button>`);
+        }
+      }
+      return `${headerHtml}<div class="daily-cal-grid">${cells.join("")}</div>`;
+    }
+
+    function refreshDailyCalPopoverOnly() {
+      const pop = document.getElementById("dailyCalPopover");
+      if (pop) {
+        pop.innerHTML = buildDailyCalPopoverInnerHtml();
+      }
+    }
+
+    window.stepDailyCalendarMonth = function (delta, event = null) {
+      if (event) event.stopPropagation();
+      ensureDailyCalViewInitialized();
+      dailyCalYearPickerOpen = false;
+      let m = dailyCalViewMonth + Number(delta || 0);
+      let y = dailyCalViewYear;
+      while (m < 1) { m += 12; y -= 1; }
+      while (m > 12) { m -= 12; y += 1; }
+      dailyCalViewYear = y;
+      dailyCalViewMonth = m;
+      refreshDailyCalPopoverOnly();
+    };
+
+    window.toggleDailyCalYearPicker = function (event = null) {
+      if (event) event.stopPropagation();
+      dailyCalYearPickerOpen = !dailyCalYearPickerOpen;
+      refreshDailyCalPopoverOnly();
+    };
+
+    window.pickDailyCalViewYear = function (yr, event = null) {
+      if (event) event.stopPropagation();
+      dailyCalViewYear = Number(yr);
+      dailyCalYearPickerOpen = false;
+      refreshDailyCalPopoverOnly();
+    };
+
     window.toggleDailyCalendarPopover = function (event = null) {
       if (event) event.stopPropagation();
       dailyCalendarOpen = !dailyCalendarOpen;
+      if (dailyCalendarOpen) {
+        dailyCalYearPickerOpen = false;
+        if (selectedDailyDate) {
+          dailyCalViewYear = Number(selectedDailyDate.slice(0, 4));
+          dailyCalViewMonth = Number(selectedDailyDate.slice(5, 7));
+        } else if (selectedDailyYear || selectedDailyMonthNum) {
+          ensureDailyCalViewInitialized();
+          if (selectedDailyYear) dailyCalViewYear = Number(selectedDailyYear);
+          if (selectedDailyMonthNum) dailyCalViewMonth = Number(selectedDailyMonthNum);
+        }
+      }
       const pop = document.getElementById("dailyCalPopover");
       if (pop) {
+        if (dailyCalendarOpen) pop.innerHTML = buildDailyCalPopoverInnerHtml();
         pop.classList.toggle("hidden", !dailyCalendarOpen);
         return;
       }
@@ -10887,13 +11233,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     window.closeDailyCalendarPopover = function () {
       if (!dailyCalendarOpen) return;
       dailyCalendarOpen = false;
+      dailyCalYearPickerOpen = false;
       const pop = document.getElementById("dailyCalPopover");
       if (pop) pop.classList.add("hidden");
     };
 
     document.addEventListener("click", (e) => {
       if (!dailyCalendarOpen) return;
-      if (e.target.closest(".daily-month-cal-row")) return;
+      if (e.target.closest(".daily-filter-row")) return;
       window.closeDailyCalendarPopover();
     });
 
@@ -10903,17 +11250,35 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     });
 
-    window.selectDailyCalendarDate = function (ymd) {
+    window.selectDailyCalendarDate = async function (ymd) {
       const target = String(ymd || "").trim();
       if (!target || selectedDailyDate === target) {
         selectedDailyDate = "";
       } else {
         selectedDailyDate = target;
-        if (!selectedDailyMonth) {
-          selectedDailyMonth = target.slice(0, 7);
-        }
+        selectedDailyYear = target.slice(0, 4);
+        selectedDailyMonthNum = target.slice(5, 7);
+        dailyCalViewYear = Number(selectedDailyYear);
+        dailyCalViewMonth = Number(selectedDailyMonthNum);
       }
       dailyCalendarOpen = false;
+      dailyCalYearPickerOpen = false;
+      await ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
+      if (dailySearchMode === "track" && parsedRunnerTrack) {
+        recomputeTrackMatches();
+      }
+      renderGalleryBody();
+    };
+
+    window.resetAllDailyFilters = async function () {
+      selectedDailyYear = "";
+      selectedDailyMonthNum = "";
+      selectedDailyDate = "";
+      selectedDailyEventId = "";
+      dailyGdFolderFilter = "";
+      dailyCalendarOpen = false;
+      dailyCalYearPickerOpen = false;
+      await ensureCatalogVideosLoaded("daily", "", "", false);
       if (dailySearchMode === "track" && parsedRunnerTrack) {
         recomputeTrackMatches();
       }
@@ -10969,6 +11334,22 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     };
 
+    function filterDailyVideosByDateSelections(vids) {
+      if (!selectedDailyYear && !selectedDailyMonthNum && !selectedDailyDate) return vids;
+      return (vids || []).filter((v) => {
+        const d1 = getClipWibDateStr(v);
+        const d2 = String(v.event_date || "").slice(0, 10);
+        const cands = [d1, d2].filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(s));
+        if (cands.length === 0) return false;
+        if (selectedDailyDate) return cands.includes(selectedDailyDate);
+        return cands.some((d) => {
+          if (selectedDailyYear && !d.startsWith(`${selectedDailyYear}-`)) return false;
+          if (selectedDailyMonthNum && d.slice(5, 7) !== selectedDailyMonthNum) return false;
+          return true;
+        });
+      });
+    }
+
     function recomputeTrackMatches() {
       if (!parsedRunnerTrack || !window.WansTrackParser) {
         trackMatchedVideos = [];
@@ -10976,12 +11357,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
       const isDailyTab = galleryTab === "daily";
       const cacheKey = isDailyTab
-        ? getCatalogCacheKey("daily", selectedDailyEventId, selectedDailyMonth)
+        ? getCatalogCacheKey("daily", selectedDailyEventId, getSelectedDailyYm())
         : getCatalogCacheKey("event", selectedBibEventId, "");
       const catalog = eventVideosCache.get(cacheKey);
       let vids = catalog?.videos || [];
-      if (isDailyTab && selectedDailyDate) {
-        vids = vids.filter((v) => getClipWibDateStr(v) === selectedDailyDate || String(v.event_date || "").slice(0, 10) === selectedDailyDate);
+      if (isDailyTab) {
+        vids = filterDailyVideosByDateSelections(vids);
       }
 
       // Pencocokan otomatis di balik layar: utamakan kecocokan lokasi + jendela waktu adaptif terhadap radius,
@@ -11011,7 +11392,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       try {
         parsedRunnerTrack = await window.WansTrackParser.parseTrackFile(file);
         if (galleryTab === "daily") {
-          await ensureCatalogVideosLoaded("daily", selectedDailyEventId, selectedDailyMonth, false);
+          await ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
         } else {
           await ensureCatalogVideosLoaded("event", selectedBibEventId, "", false);
         }
@@ -11147,10 +11528,15 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         await loadGalleryData();
         if (syncedEventId) {
           if (isDailySync) {
-            selectedDailyMonth = eventMonth || selectedDailyMonth;
-            selectedDailyDate = eventDate || "";
+            if (eventDate && /^\d{4}-\d{2}-\d{2}$/.test(eventDate)) {
+              selectedDailyYear = eventDate.slice(0, 4);
+              selectedDailyMonthNum = eventDate.slice(5, 7);
+              selectedDailyDate = eventDate;
+              dailyCalViewYear = Number(selectedDailyYear);
+              dailyCalViewMonth = Number(selectedDailyMonthNum);
+            }
             selectedDailyEventId = "";
-            await ensureCatalogVideosLoaded("daily", "", selectedDailyMonth, true);
+            await ensureCatalogVideosLoaded("daily", "", getSelectedDailyYm(), true);
           } else {
             selectedBibEventId = String(syncedEventId);
             await ensureCatalogVideosLoaded("event", selectedBibEventId, "", true);
@@ -11441,7 +11827,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         </div>
       `;
 
-      // Helper render 1 kartu video super ringan (thumbnail 480px, decoding="async", data-clip-id untuk surgical cart toggle)
+      // Helper render 1 kartu video simpel & clean:
+      // - Top thumbnail: GPS sejajar dengan akurasi GPX (mis. 94% · 12m)
+      // - Di atas tombol + Pesanan: cukup 1 baris ringkas berisi tanggal (+ jam / BIB / spot)
       const buildSingleVideoCardHtml = (clip, idx, hideBib = false) => {
         const rawThumb =
           clip.thumbnail_url ||
@@ -11453,40 +11841,56 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const hasGps = clip.lat != null && clip.lon != null;
         const bibsLabel = hideBib ? "" : clip.all_bibs || clip.bib_code || "";
         const delClipBtn = isVg
-          ? `<button class="runner-del-btn" style="position:absolute;right:6px;top:6px;z-index:4;background:rgba(15,23,42,0.86);" title="Hapus klip" onclick="event.stopPropagation(); deleteVgBibClip('${clip.event_id}', '${escapeHtml(clip.gdrive_file_id)}')">🗑️</button>`
+          ? `<button type="button" class="gd-del-thumb-btn" title="Hapus klip" onclick="event.stopPropagation(); deleteVgBibClip('${clip.event_id}', '${escapeHtml(clip.gdrive_file_id)}')">🗑️</button>`
           : "";
 
-        const matchBadges =
+        // Akurasi GPX ditaruh di atas thumbnail sejajar dengan GPS
+        const accPillHtml =
           clip.match_score != null
-            ? `
-              <span class="match-score-pill ${clip.match_score < 60 ? "mid" : ""}">🎯 ${clip.match_score}%</span>
-              <span class="meta-tag">📏 ${clip.match_dist_m} m</span>
-              <span class="meta-tag comm">KM ${clip.match_est_km}</span>
-            `
+            ? `<span class="gd-acc-pill ${clip.match_score < 60 ? "mid" : ""}">${clip.match_score}% · ${Math.round(Number(clip.match_dist_m || 0))}m</span>`
             : "";
 
         const cleanCardTitle = cleanVideoTitleForOrder(displayName, bibsLabel);
-        const subMetaParts = [];
-        if (clip.captured_time) subMetaParts.push(clip.captured_time);
-        if (clip.spot_name) subMetaParts.push(clip.spot_name);
+
+        // Info tanggal + jam (selalu tampil di mode GPX maupun album biasa) dalam 1 baris rapi
+        const clipDateStr = getClipWibDateStr(clip);
+        const dateLabel = clipDateStr ? formatIndoDate(clipDateStr) : "";
+        const timeShort = clip.captured_time
+          ? String(clip.captured_time).replace(/^(\d{2}:\d{2}):\d{2}$/, "$1")
+          : "";
+
+        const oneLineParts = [];
+        if (dateLabel) oneLineParts.push(dateLabel);
+        if (timeShort) oneLineParts.push(timeShort);
+        if (clip.spot_name) oneLineParts.push(clip.spot_name);
+        const oneLineMetaText = oneLineParts.join(" · ");
 
         return `
           <div class="gd-card ${inCart ? "in-cart" : ""}" data-clip-id="${escapeHtml(clip.gdrive_file_id)}">
             <div class="gd-thumb-wrap" onclick="openVideoPlayerFromIndex(${idx})">
               <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(cleanCardTitle)}" loading="lazy" decoding="async" ${idx >= 6 ? 'fetchpriority="low"' : ""} onerror="this.style.display='none'" />
-              ${hasGps ? `<span class="gd-gps-pill"><span class="gd-gps-dot"></span>GPS</span>` : ""}
+              ${
+                hasGps || accPillHtml || delClipBtn
+                  ? `
+                    <div class="gd-thumb-top-bar">
+                      <div class="gd-thumb-top-left">
+                        ${hasGps ? `<span class="gd-gps-pill"><span class="gd-gps-dot"></span>GPS</span>` : ""}
+                        ${accPillHtml}
+                      </div>
+                      ${delClipBtn}
+                    </div>
+                  `
+                  : ""
+              }
               ${durLabel ? `<span class="gd-dur-pill">${escapeHtml(durLabel)}</span>` : ""}
-              ${delClipBtn}
             </div>
             <div class="gd-card-info">
               <div class="gd-card-title" title="${escapeHtml(displayName)}" onclick="openVideoPlayerFromIndex(${idx})">
                 ${escapeHtml(cleanCardTitle)}
               </div>
-              <div class="gd-meta-badges">
-                ${matchBadges}
-                ${clip.match_type === "file" ? `<span class="meta-tag met-badge">Kode Video</span>` : ""}
-                ${bibsLabel ? `<span class="meta-tag bib">#${escapeHtml(bibsLabel)}</span>` : ""}
-                ${subMetaParts.length > 0 ? `<span class="gd-meta-plain">${escapeHtml(subMetaParts.join(" · "))}</span>` : ""}
+              <div class="gd-meta-line" title="${escapeHtml([bibsLabel ? `#${bibsLabel}` : "", oneLineMetaText].filter(Boolean).join(" · "))}">
+                ${bibsLabel ? `<span class="gd-meta-bib">#${escapeHtml(bibsLabel)}</span>` : ""}
+                <span class="gd-meta-line-text">${escapeHtml(oneLineMetaText || "-")}</span>
               </div>
               <button type="button" class="gd-cart-btn ${inCart ? "added" : ""}" onclick="toggleVideoInCartById('${escapeHtml(clip.gdrive_file_id)}', event)">
                 ${inCart ? "✓ Dipilih" : "+ Pesanan"}
@@ -11535,31 +11939,47 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         `;
       };
 
-      // ==================== SUB-MENU 1: KETEMU DI DAILY (BULANAN: GALERI DRIVE · TRACK GPS · KODE/BIB · ALBUM FOTO) ====================
+      // ==================== SUB-MENU 1: KETEMU DI DAILY (3 FILTER: TAHUN · BULAN · KALENDER) ====================
       if (galleryTab === "daily") {
-        // Kumpulkan semua bulan unik dari dailyEvents & dailyLinks
-        const monthSet = new Set();
+        // Kumpulkan tahun & bulan yang tersedia dari seluruh data Daily
+        const yearSet = new Set();
+        const monthNumsForSelectedYear = new Set();
+        const { allDates: allActiveDailyDates } = collectAllDailyActiveDateInfo();
+
+        const registerYm = (ym) => {
+          const s = String(ym || "").slice(0, 7);
+          if (!/^\d{4}-\d{2}$/.test(s)) return;
+          const y = s.slice(0, 4);
+          const m = s.slice(5, 7);
+          yearSet.add(y);
+          if (!selectedDailyYear || selectedDailyYear === y) {
+            monthNumsForSelectedYear.add(m);
+          }
+        };
+
         for (const de of galleryDailyEvents) {
-          if (de.event_month) monthSet.add(de.event_month);
-          else if (de.event_date) monthSet.add(String(de.event_date).slice(0, 7));
+          registerYm(de.event_month || de.event_date);
         }
         for (const dl of galleryDailyLinks) {
-          if (dl.run_month) monthSet.add(dl.run_month);
-          else if (dl.run_date) monthSet.add(String(dl.run_date).slice(0, 7));
+          registerYm(dl.run_month || dl.run_date);
         }
-        const availableMonths = Array.from(monthSet).filter(Boolean).sort((a, b) => b.localeCompare(a));
-
-        const monthClipCounts = new Map();
-        for (const de of galleryDailyEvents) {
-          const ym = de.event_month || String(de.event_date || "").slice(0, 7);
-          if (!ym) continue;
-          monthClipCounts.set(ym, (monthClipCounts.get(ym) || 0) + Number(de.clip_count || 0));
+        for (const dStr of allActiveDailyDates) {
+          registerYm(dStr);
         }
+        if (selectedDailyYear) yearSet.add(selectedDailyYear);
+        if (selectedDailyMonthNum) monthNumsForSelectedYear.add(selectedDailyMonthNum);
 
-        const monthOptionsHtml = availableMonths
-          .map((ym) => {
-            const c = monthClipCounts.get(ym) || 0;
-            return `<option value="${escapeHtml(ym)}" ${selectedDailyMonth === ym ? "selected" : ""}>📅 ${escapeHtml(formatIndoMonth(ym))}${c > 0 ? ` (${c} video)` : ""}</option>`;
+        const availableYears = Array.from(yearSet).sort((a, b) => b.localeCompare(a));
+        const availableMonthNums = Array.from(monthNumsForSelectedYear).sort((a, b) => b.localeCompare(a));
+
+        const yearOptionsHtml = availableYears
+          .map((y) => `<option value="${escapeHtml(y)}" ${selectedDailyYear === y ? "selected" : ""}>${escapeHtml(y)}</option>`)
+          .join("");
+
+        const monthOptionsHtml = availableMonthNums
+          .map((mm) => {
+            const mName = INDO_MONTH_NAMES[Math.max(0, Math.min(11, Number(mm) - 1))];
+            return `<option value="${escapeHtml(mm)}" ${selectedDailyMonthNum === mm ? "selected" : ""}>${escapeHtml(mName)}</option>`;
           })
           .join("");
 
@@ -11694,111 +12114,61 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           `
           : "";
 
-        // Kumpulkan tanggal aktif (YYYY-MM-DD) yang benar-benar punya upload video / album foto
-        const dailyCacheKey = getCatalogCacheKey("daily", selectedDailyEventId, selectedDailyMonth);
+        const dailyCacheKey = getCatalogCacheKey("daily", selectedDailyEventId, getSelectedDailyYm());
         const dailyCatalogObj = eventVideosCache.get(dailyCacheKey) || { videos: [], spots: [], folders: [], gps_count: 0 };
-        const calMonthYm = selectedDailyMonth || availableMonths[0] || currMonthIso;
-        const activeDatesInMonth = new Set();
 
-        for (const de of galleryDailyEvents) {
-          const dStr = String(de.event_date || "").slice(0, 10);
-          if (dStr.startsWith(calMonthYm) && Number(de.clip_count || 0) > 0) {
-            activeDatesInMonth.add(dStr);
-          }
-        }
-        for (const v of dailyCatalogObj.videos || []) {
-          const vd = getClipWibDateStr(v);
-          if (vd && vd.startsWith(calMonthYm)) activeDatesInMonth.add(vd);
-          const ed = String(v.event_date || "").slice(0, 10);
-          if (ed && ed.startsWith(calMonthYm)) activeDatesInMonth.add(ed);
-        }
-        for (const dl of galleryDailyLinks) {
-          const rd = String(dl.run_date || "").slice(0, 10);
-          if (rd && rd.startsWith(calMonthYm)) activeDatesInMonth.add(rd);
-        }
-
-        const buildDailyCalendarHtml = () => {
-          const mMatch = String(calMonthYm || "").match(/^(\d{4})-(\d{2})$/);
-          if (!mMatch) return "";
-          const year = Number(mMatch[1]);
-          const monthIdx = Number(mMatch[2]) - 1;
-          const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
-          // Offset Senin = 0 .. Minggu = 6
-          const firstDow = (new Date(year, monthIdx, 1).getDay() + 6) % 7;
-
-          const cells = [];
-          for (const dLbl of ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"]) {
-            cells.push(`<div class="daily-cal-dow">${dLbl}</div>`);
-          }
-          for (let i = 0; i < firstDow; i += 1) {
-            cells.push(`<div class="daily-cal-empty"></div>`);
-          }
-          for (let day = 1; day <= daysInMonth; day += 1) {
-            const ymd = `${year}-${String(monthIdx + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-            const hasData = activeDatesInMonth.has(ymd);
-            const isSel = selectedDailyDate === ymd;
-            if (hasData) {
-              cells.push(
-                `<button type="button" class="daily-cal-day has-data ${isSel ? "selected" : ""}" title="Lihat dokumentasi ${escapeHtml(formatIndoDate(ymd))}" onclick="selectDailyCalendarDate('${ymd}')">${day}</button>`
-              );
-            } else {
-              cells.push(`<button type="button" class="daily-cal-day" disabled tabindex="-1">${day}</button>`);
-            }
-          }
-
-          const activeCount = activeDatesInMonth.size;
+        const buildDailyFilterRowHtml = () => {
           const triggerLabel = selectedDailyDate
             ? formatIndoDate(selectedDailyDate)
-            : "Kalender";
+            : "Tanggal";
 
           return `
-            <div class="daily-month-cal-row">
-              <select class="spot-input" id="selectDailyMonth" style="padding:8px 10px;font-size:12px;">
-                <option value="">📅 Semua Bulan (${availableMonths.length} bulan)</option>
+            <div class="daily-filter-row">
+              <select class="spot-input" id="selectDailyYear" title="Filter Tahun">
+                <option value="">Semua Tahun</option>
+                ${yearOptionsHtml}
+              </select>
+              <select class="spot-input" id="selectDailyMonthNum" title="Filter Bulan">
+                <option value="">Semua Bulan</option>
                 ${monthOptionsHtml}
               </select>
               <button
                 type="button"
                 class="daily-cal-trigger ${selectedDailyDate ? "has-selected" : ""}"
                 onclick="toggleDailyCalendarPopover(event)"
-                title="Pilih tanggal upload"
+                title="Pilih tanggal di kalender"
               >
                 <span>📅</span>
                 <span>${escapeHtml(triggerLabel)}</span>
-                ${!selectedDailyDate && activeCount > 0 ? `<span class="daily-cal-trigger-count">${activeCount}</span>` : ""}
                 <span style="font-size:9px;opacity:0.7;">▾</span>
               </button>
 
               <div class="daily-cal-popover ${dailyCalendarOpen ? "" : "hidden"}" id="dailyCalPopover" onclick="event.stopPropagation()">
-                <div class="daily-cal-head">
-                  <div class="daily-cal-title">
-                    <span>${escapeHtml(formatIndoMonth(calMonthYm))}</span>
-                    <span style="font-size:10px;color:#94a3b8;font-weight:600;">(${activeCount} hari)</span>
-                  </div>
-                  <button type="button" class="daily-cal-reset ${!selectedDailyDate ? "active" : ""}" onclick="selectDailyCalendarDate('')">
-                    ${selectedDailyDate ? "✕ Semua Hari" : "Semua Hari"}
-                  </button>
-                </div>
-                <div class="daily-cal-grid">${cells.join("")}</div>
+                ${buildDailyCalPopoverInnerHtml()}
               </div>
             </div>
           `;
         };
 
-        const dailyMonthAndCalRowHtml = buildDailyCalendarHtml();
+        const dailyMonthAndCalRowHtml = buildDailyFilterRowHtml();
         let dailyBodyHtml = "";
 
-        // -------- DAILY MODE 1: ALBUM BULANAN (GABUNGAN GOOGLE FOTO + GALERI VIDEO DRIVE + KALENDER HARI) --------
+        // -------- DAILY MODE 1: ALBUM BULANAN (GABUNGAN GOOGLE FOTO + GALERI VIDEO DRIVE + 3 FILTER TANGGAL) --------
         if (dailySearchMode !== "track") {
           const catalog = dailyCatalogObj;
           const folderList = Array.from(new Set([...(catalog.folders || []), ...(catalog.spots || [])])).filter(Boolean);
 
-          // 1) Album Google Foto sesuai bulan & tanggal kalender terpilih
-          let filteredLinks = selectedDailyMonth
-            ? galleryDailyLinks.filter((d) => String(d.run_month || d.run_date || "").startsWith(selectedDailyMonth))
-            : galleryDailyLinks;
+          // 1) Album Google Foto sesuai Tahun, Bulan, & Tanggal terpilih
+          let filteredLinks = galleryDailyLinks.slice();
           if (selectedDailyDate) {
             filteredLinks = filteredLinks.filter((d) => String(d.run_date || "").slice(0, 10) === selectedDailyDate);
+          } else {
+            if (selectedDailyYear) {
+              filteredLinks = filteredLinks.filter((d) => String(d.run_date || d.run_month || "").startsWith(`${selectedDailyYear}-`));
+            }
+            if (selectedDailyMonthNum) {
+              filteredLinks = filteredLinks.filter((d) => String(d.run_date || d.run_month || "").slice(5, 7) === selectedDailyMonthNum);
+            }
           }
 
           const gphotoSectionHtml =
@@ -11843,13 +12213,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               `
               : "";
 
-          // 2) Galeri Video Google Drive Bulanan (filter tanggal kalender + spot + kode video)
-          let vids = (catalog.videos || []).slice();
-          if (selectedDailyDate) {
-            vids = vids.filter(
-              (v) => getClipWibDateStr(v) === selectedDailyDate || String(v.event_date || "").slice(0, 10) === selectedDailyDate
-            );
-          }
+          // 2) Galeri Video Google Drive (filter tahun + bulan + tanggal + spot + kode video)
+          let vids = filterDailyVideosByDateSelections((catalog.videos || []).slice());
           if (dailyGdFolderFilter) {
             vids = vids.filter(
               (v) =>
@@ -11880,12 +12245,17 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           const toolbarHtml = `
             <div class="gd-toolbar">
               <div class="gd-breadcrumb">
-                <button type="button" class="gd-crumb-btn ${!selectedDailyMonth && !selectedDailyDate && !dailyGdFolderFilter ? "current" : ""}" onclick="selectedDailyMonth=''; selectedDailyDate=''; selectedDailyEventId=''; dailyGdFolderFilter=''; ensureCatalogVideosLoaded('daily', '', '', false)">
-                  Album Bulanan
+                <button type="button" class="gd-crumb-btn ${!selectedDailyYear && !selectedDailyMonthNum && !selectedDailyDate && !dailyGdFolderFilter ? "current" : ""}" onclick="resetAllDailyFilters()">
+                  Semua Album
                 </button>
                 ${
-                  selectedDailyMonth
-                    ? `<span>›</span><button type="button" class="gd-crumb-btn ${!selectedDailyDate && !dailyGdFolderFilter ? "current" : ""}" onclick="selectedDailyDate=''; setDailyDriveGalleryFilter('folder', '')">${escapeHtml(formatIndoMonth(selectedDailyMonth))}</button>`
+                  selectedDailyYear
+                    ? `<span>›</span><button type="button" class="gd-crumb-btn ${!selectedDailyMonthNum && !selectedDailyDate && !dailyGdFolderFilter ? "current" : ""}" onclick="selectedDailyMonthNum=''; selectedDailyDate=''; dailyGdFolderFilter=''; ensureCatalogVideosLoaded('daily', '', '', false)">${escapeHtml(selectedDailyYear)}</button>`
+                    : ""
+                }
+                ${
+                  selectedDailyMonthNum
+                    ? `<span>›</span><button type="button" class="gd-crumb-btn ${!selectedDailyDate && !dailyGdFolderFilter ? "current" : ""}" onclick="selectedDailyDate=''; setDailyDriveGalleryFilter('folder', '')">${escapeHtml(INDO_MONTH_NAMES[Math.max(0, Math.min(11, Number(selectedDailyMonthNum) - 1))])}</button>`
                     : ""
                 }
                 ${
@@ -11965,10 +12335,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
         // -------- DAILY MODE 2: SEARCH GPX (BULANAN) --------
         else {
-          const cacheKey = getCatalogCacheKey("daily", selectedDailyEventId, selectedDailyMonth);
-          const catalog = eventVideosCache.get(cacheKey);
-          const gpsCount = catalog?.gps_count || 0;
-          const totalVids = catalog?.videos?.length || 0;
+          const filteredCatalogVids = filterDailyVideosByDateSelections(dailyCatalogObj?.videos || []);
+          const gpsCount = filteredCatalogVids.filter((v) => v.lat != null && v.lon != null).length;
+          const totalVids = filteredCatalogVids.length;
 
           const trackCardHtml = `
             <div class="track-upload-box">
@@ -12054,16 +12423,39 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
         galleryBodyEl.innerHTML = `${dailyModeSwitcherHtml}${dailyBodyHtml}${buildGallerySocialSectionHtml()}${vgDailyAdminBlock}`;
 
-        // Bind listeners tab Daily
-        const monthSel = document.getElementById("selectDailyMonth");
-        if (monthSel) {
-          monthSel.addEventListener("change", async () => {
-            selectedDailyMonth = monthSel.value;
+        // Bind listeners tab Daily (Tahun & Bulan)
+        const yearSel = document.getElementById("selectDailyYear");
+        if (yearSel) {
+          yearSel.addEventListener("change", async () => {
+            selectedDailyYear = yearSel.value;
             selectedDailyDate = "";
             dailyCalendarOpen = false;
+            dailyCalYearPickerOpen = false;
             selectedDailyEventId = "";
             dailyGdFolderFilter = "";
-            await ensureCatalogVideosLoaded("daily", "", selectedDailyMonth, false);
+            if (selectedDailyYear) {
+              dailyCalViewYear = Number(selectedDailyYear);
+            }
+            await ensureCatalogVideosLoaded("daily", "", getSelectedDailyYm(), false);
+            if (dailySearchMode === "track" && parsedRunnerTrack) {
+              recomputeTrackMatches();
+            }
+            renderGalleryBody();
+          });
+        }
+        const monthSel = document.getElementById("selectDailyMonthNum");
+        if (monthSel) {
+          monthSel.addEventListener("change", async () => {
+            selectedDailyMonthNum = monthSel.value;
+            selectedDailyDate = "";
+            dailyCalendarOpen = false;
+            dailyCalYearPickerOpen = false;
+            selectedDailyEventId = "";
+            dailyGdFolderFilter = "";
+            if (selectedDailyMonthNum) {
+              dailyCalViewMonth = Number(selectedDailyMonthNum);
+            }
+            await ensureCatalogVideosLoaded("daily", "", getSelectedDailyYm(), false);
             if (dailySearchMode === "track" && parsedRunnerTrack) {
               recomputeTrackMatches();
             }
