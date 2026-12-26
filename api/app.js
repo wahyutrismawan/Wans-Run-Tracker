@@ -409,7 +409,7 @@ export default async function handler(req, res) {
         supabaseKey,
         botUsername: botUsername || null,
         socialLinks,
-        version: "15.7"
+        version: "15.11"
       });
     }
 
@@ -3251,124 +3251,269 @@ export default async function handler(req, res) {
       if (action === "update_event") {
         const eventId = Number(body?.event_id);
         if (!eventId || !Number.isFinite(eventId)) {
-          return res.status(400).json({ error: "ID event tidak valid." });
-        }
-        const gphotoUrl = String(body?.gphoto_url || "").trim().slice(0, 300);
-        if (gphotoUrl && !/^https?:\/\/\S+/i.test(gphotoUrl)) {
-          return res.status(400).json({ error: "Link Google Foto harus diawali https:// (atau kosongkan untuk menghapus)." });
+          return res.status(400).json({ error: "ID album/event tidak valid." });
         }
 
         const patch = {
-          gphoto_url: gphotoUrl,
           updated_at: new Date().toISOString()
         };
+
+        if (body?.gphoto_url !== undefined) {
+          const gphotoUrl = String(body.gphoto_url || "").trim().slice(0, 300);
+          if (gphotoUrl && !/^https?:\/\/\S+/i.test(gphotoUrl)) {
+            return res.status(400).json({ error: "Link Google Foto harus diawali https:// (atau kosongkan untuk menghapus)." });
+          }
+          patch.gphoto_url = gphotoUrl;
+        }
+
         if (typeof body?.event_name === "string" && body.event_name.trim()) {
           patch.event_name = body.event_name.trim().slice(0, 80);
         }
-        if (/^\d{4}-\d{2}-\d{2}$/.test(String(body?.event_date || ""))) {
-          patch.event_date = String(body.event_date);
+
+        if (/^\d{4}-\d{2}-\d{2}$/.test(String(body?.event_date || "").trim())) {
+          const cleanDate = String(body.event_date).trim();
+          patch.event_date = cleanDate;
+          patch.event_month = cleanDate.slice(0, 7);
         }
 
-        const { data: updatedEv, error: updErr } = await supabase
+        if (body?.gdrive_folder_url !== undefined || body?.gdrive_folder_id !== undefined) {
+          const rawFolder = String(body?.gdrive_folder_url ?? body?.gdrive_folder_id ?? "").trim();
+          if (!rawFolder) {
+            patch.gdrive_folder_id = "";
+            patch.gdrive_folder_url = "";
+          } else {
+            const fId = extractGdriveId(rawFolder);
+            if (!fId) {
+              return res.status(400).json({ error: "Link atau ID Folder Google Drive tidak valid." });
+            }
+            patch.gdrive_folder_id = fId;
+            patch.gdrive_folder_url = `https://drive.google.com/drive/folders/${fId}`;
+          }
+        }
+
+        if (body?.category === "daily" || body?.category === "event") {
+          patch.category = body.category;
+        }
+
+        let { data: updatedEv, error: updErr } = await supabase
           .from("bib_events")
           .update(patch)
           .eq("id", eventId)
           .select()
           .maybeSingle();
 
+        if (isMissingColumnError(updErr)) {
+          delete patch.event_month;
+          delete patch.category;
+          const fb = await supabase
+            .from("bib_events")
+            .update(patch)
+            .eq("id", eventId)
+            .select()
+            .maybeSingle();
+          updatedEv = fb.data;
+          updErr = fb.error;
+        }
+
         if (updErr) {
           return res.status(500).json({
-            error: "Gagal menyimpan link Google Foto event. Pastikan SQL update v11.1 sudah dijalankan di Supabase.",
+            error: "Gagal menyimpan perubahan album/event.",
             detail: updErr.message
           });
         }
         return res.status(200).json({ ok: true, event: updatedEv });
       }
 
-      // Manual add 1 Google Drive clip from Website Videografer
+      // Manual add 1 Google Drive video clip (mendukung Daily tanpa BIB & Event, + auto baca header MP4 128 KB)
+      const targetEventId = body?.event_id ? Number(body.event_id) : null;
+      const categoryInput = String(body?.category || "event").trim().toLowerCase() === "daily" ? "daily" : "event";
       const eventName = String(body?.event_name || "").trim().slice(0, 80);
-      const eventDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.event_date || ""))
-        ? String(body.event_date)
+      const eventDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.event_date || "").trim())
+        ? String(body.event_date).trim()
         : getWibDateStr();
+      const eventMonth = eventDate.slice(0, 7);
       const gdriveInput = String(body?.gdrive_url || body?.gdrive_file_id || "").trim();
       const gdriveFileId = extractGdriveId(gdriveInput);
-      const fileName = String(body?.file_name || "").trim().slice(0, 120);
+      const manualFileName = String(body?.file_name || "").trim().slice(0, 140);
+      const manualSpot = String(body?.spot_name || "").trim().slice(0, 100);
+      const manualCapturedTime = String(body?.captured_time || "").trim().slice(0, 16);
       const manualBibs = parseManualBibList(body?.bibs || "");
-      const bibs = manualBibs.length > 0 ? manualBibs : extractBibsFromFilename(fileName);
 
-      if (!eventName) return res.status(400).json({ error: "Nama Event wajib diisi." });
       if (!gdriveFileId) {
         return res.status(400).json({ error: "Link Google Drive atau File ID tidak valid." });
       }
-      if (bibs.length === 0) {
-        return res.status(400).json({ error: "Masukkan minimal 1 nomor BIB (misal: A1234 atau 1042)." });
+
+      // 1. Cari album/event berdasarkan event_id dulu, lalu (event_name + event_date), atau buat baru
+      let eventRow = null;
+      if (targetEventId && Number.isFinite(targetEventId)) {
+        const { data: byId } = await supabase
+          .from("bib_events")
+          .select("*")
+          .eq("id", targetEventId)
+          .maybeSingle();
+        if (byId) eventRow = byId;
       }
 
-      // Cari atau buat event
-      let eventRow = null;
-      const { data: existingEv } = await supabase
-        .from("bib_events")
-        .select("*")
-        .ilike("event_name", eventName)
-        .eq("event_date", eventDate)
-        .limit(1)
-        .maybeSingle();
+      if (!eventRow) {
+        if (!eventName) {
+          return res.status(400).json({ error: "Pilih album/event yang ada atau isi Nama Album terlebih dahulu." });
+        }
+        const { data: existingEv } = await supabase
+          .from("bib_events")
+          .select("*")
+          .ilike("event_name", eventName)
+          .eq("event_date", eventDate)
+          .limit(1)
+          .maybeSingle();
 
-      const gphotoUrlManual = String(body?.gphoto_url || "").trim().slice(0, 300);
-      if (existingEv) {
-        eventRow = existingEv;
-        if (gphotoUrlManual && /^https?:\/\/\S+/i.test(gphotoUrlManual)) {
-          const { data: updEv } = await supabase
+        const gphotoUrlManual = String(body?.gphoto_url || "").trim().slice(0, 300);
+        if (existingEv) {
+          eventRow = existingEv;
+          if (gphotoUrlManual && /^https?:\/\/\S+/i.test(gphotoUrlManual)) {
+            const { data: updEv } = await supabase
+              .from("bib_events")
+              .update({ gphoto_url: gphotoUrlManual, updated_at: new Date().toISOString() })
+              .eq("id", existingEv.id)
+              .select()
+              .maybeSingle();
+            if (updEv) eventRow = updEv;
+          }
+        } else {
+          const insertEvObj = {
+            telegram_id: vgId,
+            event_name: eventName,
+            event_date: eventDate,
+            category: categoryInput,
+            event_month: eventMonth,
+            is_active: true,
+            updated_at: new Date().toISOString()
+          };
+          if (gphotoUrlManual && /^https?:\/\/\S+/i.test(gphotoUrlManual)) {
+            insertEvObj.gphoto_url = gphotoUrlManual;
+          }
+          let { data: createdEv, error: evErr } = await supabase
             .from("bib_events")
-            .update({ gphoto_url: gphotoUrlManual, updated_at: new Date().toISOString() })
-            .eq("id", existingEv.id)
+            .insert(insertEvObj)
             .select()
             .maybeSingle();
-          if (updEv) eventRow = updEv;
+          if (isMissingColumnError(evErr)) {
+            delete insertEvObj.category;
+            delete insertEvObj.event_month;
+            if (categoryInput === "daily" && !/^(\[daily\]|daily\b)/i.test(insertEvObj.event_name)) {
+              insertEvObj.event_name = `Daily ${insertEvObj.event_name}`.slice(0, 80);
+            }
+            const fb = await supabase.from("bib_events").insert(insertEvObj).select().maybeSingle();
+            createdEv = fb.data;
+            evErr = fb.error;
+          }
+          if (evErr) return res.status(500).json({ error: "Gagal membuat album/event.", detail: evErr.message });
+          eventRow = createdEv;
         }
-      } else {
-        const insertEvObj = {
-          telegram_id: vgId,
-          event_name: eventName,
-          event_date: eventDate,
-          is_active: true
-        };
-        if (gphotoUrlManual && /^https?:\/\/\S+/i.test(gphotoUrlManual)) {
-          insertEvObj.gphoto_url = gphotoUrlManual;
-        }
-        const { data: createdEv, error: evErr } = await supabase
-          .from("bib_events")
-          .insert(insertEvObj)
-          .select()
-          .maybeSingle();
-        if (evErr) return res.status(500).json({ error: "Gagal membuat event.", detail: evErr.message });
-        eventRow = createdEv;
       }
 
-      const finalFileName = fileName || `${bibs.join("_")}.mp4`;
-      const allBibsStr = bibs.join(", ");
-      const capturedTime = String(body?.captured_time || "").trim() || extractTimeFromFilename(finalFileName);
+      // 2. Opsional: coba baca metadata Drive + 128 KB MP4 header secara otomatis (graceful fallback ke input manual)
+      let driveFileObj = {
+        id: gdriveFileId,
+        name: manualFileName || `${gdriveFileId.slice(0, 12)}.mp4`,
+        size: 0,
+        modifiedTime: null,
+        createdTime: null,
+        driveDurationSec: null,
+        folderPath: manualSpot
+      };
+      let mp4Meta = null;
+      let autoReadSuccess = false;
 
-      const rowsToUpsert = bibs.map((code) => ({
-        event_id: eventRow.id,
-        bib_code: code,
-        bib_digits: extractBibDigits(code),
-        all_bibs: allBibsStr,
-        file_name: finalFileName,
-        gdrive_file_id: gdriveFileId,
-        captured_time: capturedTime
+      if (body?.auto_read_meta !== false) {
+        try {
+          const auth = await resolveDriveAuth();
+          const metaUrl = new URL(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(gdriveFileId)}`);
+          metaUrl.searchParams.set("fields", "id,name,mimeType,size,modifiedTime,createdTime,videoMediaMetadata(durationMillis)");
+          metaUrl.searchParams.set("supportsAllDrives", "true");
+          const headers = {};
+          if (auth.mode === "service_account" && auth.accessToken) {
+            headers.Authorization = `Bearer ${auth.accessToken}`;
+          } else if (auth.apiKey) {
+            metaUrl.searchParams.set("key", auth.apiKey);
+          }
+
+          const metaRes = await fetch(metaUrl.toString(), { headers });
+          if (metaRes.ok) {
+            const fJson = await metaRes.json().catch(() => null);
+            if (fJson?.id) {
+              driveFileObj = {
+                id: gdriveFileId,
+                name: manualFileName || String(fJson.name || "").trim() || driveFileObj.name,
+                size: Number(fJson.size) || 0,
+                modifiedTime: fJson.modifiedTime || null,
+                createdTime: fJson.createdTime || null,
+                driveDurationSec: fJson.videoMediaMetadata?.durationMillis
+                  ? Math.round((Number(fJson.videoMediaMetadata.durationMillis) / 1000) * 100) / 100
+                  : null,
+                folderPath: manualSpot
+              };
+            }
+          }
+
+          mp4Meta = await fetchAndParseDriveMp4Header(driveFileObj, auth);
+          if (mp4Meta && (mp4Meta.has_moov || mp4Meta.lat != null || mp4Meta.orig || mp4Meta.bibs?.length > 0)) {
+            autoReadSuccess = true;
+          }
+        } catch {
+          // Abaikan error auto-scan: tetap lanjut menyimpan pakai input manual
+        }
+      }
+
+      // Gabungkan hasil auto-scan + override manual dari form
+      const mergedMp4Meta = {
+        ...(mp4Meta || {}),
+        orig: manualFileName || mp4Meta?.orig || driveFileObj.name,
+        spot: manualSpot || mp4Meta?.spot || "",
+        bibs: Array.from(new Set([...(mp4Meta?.bibs || []), ...manualBibs]))
+      };
+
+      const built = buildIndexedVideoRows(eventRow.id, driveFileObj, mergedMp4Meta);
+      const rowsToUpsert = built.rows.map((r) => ({
+        ...r,
+        captured_time: manualCapturedTime || r.captured_time || ""
       }));
 
-      const { error: upErr } = await supabase
+      // Hapus baris lama untuk file_id ini di event ini sebelum upsert agar tidak tersisa baris kosong/BIB lama
+      await supabase
+        .from("bib_videos")
+        .delete()
+        .eq("event_id", eventRow.id)
+        .eq("gdrive_file_id", gdriveFileId);
+
+      let { error: upErr } = await supabase
         .from("bib_videos")
         .upsert(rowsToUpsert, { onConflict: "event_id,bib_code,gdrive_file_id" });
 
-      if (upErr) return res.status(500).json({ error: "Gagal menyimpan klip BIB.", detail: upErr.message });
+      if (isMissingColumnError(upErr)) {
+        const legacyRows = rowsToUpsert.map((r) => ({
+          event_id: r.event_id,
+          bib_code: r.bib_code,
+          bib_digits: r.bib_digits,
+          all_bibs: r.all_bibs,
+          file_name: r.file_name,
+          gdrive_file_id: r.gdrive_file_id,
+          captured_time: r.captured_time
+        }));
+        const fbUp = await supabase
+          .from("bib_videos")
+          .upsert(legacyRows, { onConflict: "event_id,bib_code,gdrive_file_id" });
+        upErr = fbUp.error;
+      }
+
+      if (upErr) return res.status(500).json({ error: "Gagal menyimpan video manual.", detail: upErr.message });
 
       return res.status(200).json({
         ok: true,
         event: eventRow,
-        indexed_bibs: bibs,
+        file_name: driveFileObj.name,
+        indexed_bibs: built.mergedBibs,
+        has_gps: built.hasGps,
+        auto_read_meta: autoReadSuccess,
         gdrive_file_id: gdriveFileId
       });
     }
