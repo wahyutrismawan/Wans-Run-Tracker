@@ -2233,13 +2233,13 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      padding: 9px 8px;
+      gap: 6px;
+      padding: 10px 10px;
       border-radius: 10px;
-      background: linear-gradient(135deg, #e11d48, #c026d3);
+      background: #be185d;
       color: #fff;
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 700;
       text-decoration: none;
       white-space: nowrap;
     }
@@ -2815,13 +2815,13 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      padding: 9px 10px;
+      gap: 6px;
+      padding: 10px 10px;
       border-radius: 10px;
-      background: linear-gradient(135deg, #16a34a, #15803d);
+      background: #15803d;
       color: #fff;
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 700;
       text-decoration: none;
     }
 
@@ -3789,33 +3789,46 @@
 
     .gd-dur-pill {
       position: absolute;
-      right: 6px;
-      bottom: 6px;
-      background: rgba(2, 6, 23, 0.85);
+      right: 7px;
+      bottom: 7px;
+      background: rgba(9, 13, 22, 0.84);
       color: #f8fafc;
       font-size: 10px;
-      font-weight: 800;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
       padding: 2px 6px;
-      border-radius: 6px;
+      border-radius: 5px;
+      letter-spacing: 0.02em;
     }
 
     .gd-gps-pill {
       position: absolute;
-      left: 6px;
-      top: 6px;
-      background: rgba(14, 116, 144, 0.9);
-      color: #e0f2fe;
+      left: 7px;
+      top: 7px;
+      background: rgba(9, 13, 22, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #cbd5e1;
       font-size: 9.5px;
-      font-weight: 800;
+      font-weight: 700;
       padding: 2px 6px;
-      border-radius: 6px;
+      border-radius: 5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .gd-gps-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #38bdf8;
     }
 
     .gd-card-info {
-      padding: 8px 9px;
+      padding: 9px 10px 10px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
       flex: 1;
       min-width: 0;
     }
@@ -3825,38 +3838,217 @@
     }
 
     .gd-card-title {
-      font-size: 11.5px;
-      font-weight: 800;
-      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 700;
+      color: #f1f5f9;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       cursor: pointer;
+      letter-spacing: -0.01em;
     }
 
     .gd-meta-badges {
       display: flex;
       flex-wrap: wrap;
-      gap: 4px;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      color: #94a3b8;
+    }
+
+    .gd-meta-plain {
+      font-size: 10.5px;
+      color: #94a3b8;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
     }
 
     .gd-cart-btn {
       width: 100%;
-      padding: 6px 8px;
+      padding: 7px 9px;
       border-radius: 8px;
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      background: rgba(14, 116, 144, 0.24);
-      color: #bae6fd;
-      font-size: 10.5px;
-      font-weight: 800;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: #1b263b;
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 700;
       cursor: pointer;
       margin-top: auto;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .gd-cart-btn:hover {
+      background: #23324d;
+      border-color: rgba(148, 163, 184, 0.38);
     }
 
     .gd-cart-btn.added {
-      background: rgba(22, 163, 74, 0.28);
-      border-color: rgba(74, 222, 128, 0.65);
+      background: rgba(22, 163, 74, 0.22);
+      border-color: rgba(74, 222, 128, 0.55);
       color: #86efac;
+    }
+
+    /* Clean Interactive Daily Calendar Filter (Only Upload Dates Clickable) */
+    .daily-cal-box {
+      background: #101726;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 12px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .daily-cal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .daily-cal-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .daily-cal-reset {
+      background: #1a2438;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      color: #cbd5e1;
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .daily-cal-reset.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #e0f2fe;
+    }
+
+    .daily-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+      max-width: 340px;
+    }
+
+    .daily-cal-dow {
+      text-align: center;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #64748b;
+      padding-bottom: 2px;
+      text-transform: uppercase;
+    }
+
+    .daily-cal-day {
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #475569;
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: default;
+      opacity: 0.42;
+    }
+
+    .daily-cal-day.has-data {
+      background: #1a2740;
+      border-color: rgba(56, 189, 248, 0.4);
+      color: #f1f5f9;
+      font-weight: 800;
+      cursor: pointer;
+      opacity: 1;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .daily-cal-day.has-data:hover {
+      background: #233658;
+      border-color: #38bdf8;
+    }
+
+    .daily-cal-day.has-data::after {
+      content: "";
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #38bdf8;
+      position: absolute;
+      bottom: 3px;
+    }
+
+    .daily-cal-day.selected {
+      background: #0284c7;
+      border-color: #7dd3fc;
+      color: #ffffff;
+      opacity: 1;
+    }
+
+    .daily-cal-day.selected::after {
+      background: #ffffff;
+    }
+
+    .daily-cal-empty {
+      height: 30px;
+    }
+
+    /* Clean Cinema / Google Drive Video Player Polish */
+    .vp-nav-pill {
+      display: inline-flex;
+      align-items: center;
+      background: #161f31;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 9px;
+      overflow: hidden;
+      height: 32px;
+    }
+
+    .vp-nav-pill button {
+      background: transparent;
+      border: none;
+      color: #e2e8f0;
+      padding: 0 9px;
+      height: 100%;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .vp-nav-pill button:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .vp-nav-pill button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .vp-nav-pill span {
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+      padding: 0 4px;
+      font-variant-numeric: tabular-nums;
+      min-width: 34px;
+      text-align: center;
     }
 
     /* Floating Mini Cart Bar inside Gallery Modal */
@@ -3885,9 +4077,9 @@
     }
 
     .vp-header-bar {
-      padding: 8px 10px;
-      background: rgba(15, 23, 42, 0.98);
-      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      background: #0d1320;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -3908,8 +4100,9 @@
       width: 32px;
       height: 32px;
       border-radius: 8px;
-      background: rgba(239, 68, 68, 0.22);
-      border: 1px solid rgba(248, 113, 113, 0.45);
+      background: #172033;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #e2e8f0;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -4105,7 +4298,7 @@
 
             <div class="gate-highlights">
               <div class="gate-highlight-item"><span>•</span><span>Pantau posisi live &amp; titik stay videografer</span></div>
-              <div class="gate-highlight-item"><span>•</span><span>Cari video via No BIB, Kode FotoYu, atau Search GPX</span></div>
+              <div class="gate-highlight-item"><span>•</span><span>Cari video via No BIB, Kode Video, atau Search GPX</span></div>
               <div class="gate-highlight-item"><span>•</span><span>File GPX diproses di perangkat, tidak disimpan di server</span></div>
             </div>
           </div>
@@ -4132,7 +4325,7 @@
                   <span class="gate-pill gold">Galeri &amp; GPX</span>
                 </div>
                 <div class="gate-card-desc">
-                  Cari preview video via No BIB, Kode File FotoYu, &amp; Search GPX.
+                  Cari preview video via No BIB, Kode Video, &amp; Search GPX.
                 </div>
               </div>
             </button>
@@ -4159,7 +4352,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.6</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.7</span>
             </div>
           </div>
         </div>
@@ -4795,12 +4988,9 @@
   <div class="gallery-overlay hidden" id="galleryOverlay">
     <div class="gallery-modal">
       <div class="gallery-header">
-        <div>
-          <div class="sheet-title">📸 Merasa Ketemu Videografer?</div>
-          <div class="sheet-sub">Cek hasil dokumentasi <b>@wans_visual</b> (Daily Bulanan &amp; Event)</div>
-        </div>
+        <div class="sheet-title">📸 Merasa Ketemu Videografer?</div>
         <div class="gallery-header-actions">
-          <button class="vp-icon-btn desktop-only-btn" id="btnToggleGalleryFullscreen" title="Ubah ukuran jendela galeri di desktop">🗗 Ringkas</button>
+          <button class="vp-icon-btn desktop-only-btn" id="btnToggleGalleryFullscreen" title="Ubah ukuran jendela galeri di desktop">Ringkas</button>
           <button class="close-btn" id="btnCloseGallery" title="Tutup">✕</button>
         </div>
       </div>
@@ -4833,42 +5023,46 @@
     </div>
   </div>
 
-  <!-- MODAL VIDEO PLAYER BERGAYA GOOGLE DRIVE (PREV/NEXT, METADATA DRAWER, COPY LINK, + PESANAN) -->
+  <!-- MODAL VIDEO PLAYER CLEAN BERGAYA GOOGLE DRIVE -->
   <div class="video-player-overlay hidden" id="videoPlayerOverlay">
     <div class="video-player-shell">
       <div class="vp-header-bar">
         <div class="vp-file-meta">
-          <div class="vp-file-icon">🎬</div>
+          <div class="vp-file-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+          </div>
           <div style="min-width:0;flex:1;">
-            <div id="vpTitle" style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Preview Video</div>
-            <div id="vpSub" style="font-size:10.5px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">-</div>
+            <div id="vpTitle" style="font-size:13px;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Preview Video</div>
+            <div id="vpSub" style="font-size:11px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">-</div>
           </div>
         </div>
         <div class="vp-toolbar-actions">
-          <button class="vp-icon-btn" id="btnVpPrev" title="Video sebelumnya (←)">‹ Prev</button>
-          <span id="vpCounter" style="font-size:11px;font-weight:800;color:#cbd5e1;padding:0 3px;">1/1</span>
-          <button class="vp-icon-btn" id="btnVpNext" title="Video berikutnya (→)">Next ›</button>
-          <button class="vp-icon-btn" id="btnVpInfo" title="Info Metadata Video">ℹ️ Info</button>
-          <button class="vp-icon-btn" id="btnVpCopyLink" title="Salin Link Google Drive">🔗 Salin</button>
-          <button class="vp-icon-btn" id="btnVpToggleCart" title="Tambah / Hapus dari Keranjang Pesanan">🛒 + Pesanan</button>
-          <button class="close-btn" id="btnCloseVideoPlayer" title="Tutup Video (Esc)">✕</button>
+          <div class="vp-nav-pill">
+            <button type="button" id="btnVpPrev" title="Video sebelumnya (←)">‹</button>
+            <span id="vpCounter">1/1</span>
+            <button type="button" id="btnVpNext" title="Video berikutnya (→)">›</button>
+          </div>
+          <button type="button" class="vp-icon-btn" id="btnVpInfo" title="Detail Metadata Video">Info</button>
+          <button type="button" class="vp-icon-btn" id="btnVpCopyLink" title="Salin Link Google Drive">Salin Link</button>
+          <button type="button" class="vp-icon-btn" id="btnVpToggleCart" title="Tambah / Hapus dari Keranjang Pesanan">+ Pesanan</button>
+          <button type="button" class="close-btn" id="btnCloseVideoPlayer" title="Tutup Video (Esc)">✕</button>
         </div>
       </div>
 
       <div class="vp-main-split">
         <div class="video-player-stage" id="vpStage">
           <div class="video-player-loading">
-            <span>⏳ Memuat preview video Google Drive...</span>
-            <span style="font-size:11px;color:#64748b;">Jika terasa lambat, ketuk "Drive" di bawah</span>
+            <span>Memuat preview video...</span>
+            <span style="font-size:11px;color:#64748b;">Jika terasa lambat, ketuk "Buka di Drive" di bawah</span>
           </div>
         </div>
         <aside class="vp-meta-drawer hidden" id="vpMetaDrawer"></aside>
       </div>
 
       <div class="video-player-bottom" id="vpBottomBar">
-        <a class="btn-drive-open" id="vpOpenDrive" href="#" target="_blank" rel="noopener">↗ Google Drive</a>
-        <a class="btn-ig-dm" id="vpDmIg" href="#" target="_blank" rel="noopener">📷 DM IG</a>
-        <a class="btn-wa-order" id="vpOrderWa" href="#" target="_blank" rel="noopener">💬 Order WA</a>
+        <a class="btn-drive-open" id="vpOpenDrive" href="#" target="_blank" rel="noopener">Buka di Drive ↗</a>
+        <a class="btn-ig-dm" id="vpDmIg" href="#" target="_blank" rel="noopener">DM Instagram</a>
+        <a class="btn-wa-order" id="vpOrderWa" href="#" target="_blank" rel="noopener">Order WhatsApp</a>
       </div>
     </div>
   </div>
@@ -9925,7 +10119,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     if (btnToggleGalleryFs) {
       btnToggleGalleryFs.addEventListener("click", () => {
         const isCompact = galleryOverlayEl.classList.toggle("compact-desktop");
-        btnToggleGalleryFs.textContent = isCompact ? "⛶ Layar Penuh" : "🗗 Ringkas";
+        btnToggleGalleryFs.textContent = isCompact ? "Layar Penuh" : "Ringkas";
       });
     }
 
@@ -9947,6 +10141,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let eventSearchMode = "bib"; // "bib" | "track" | "drive"
     let dailySearchMode = "drive"; // "drive" | "track" | "bib" | "albums"
     let selectedDailyMonth = ""; // "" (semua bulan) atau "YYYY-MM"
+    let selectedDailyDate = ""; // "" (semua hari) atau "YYYY-MM-DD"
     let selectedDailyEventId = "";
     let bibSpotFilter = "";
     let bibTimeFrom = "";
@@ -10093,7 +10288,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (!found) return;
         videoCart.push({
           gdrive_file_id: found.gdrive_file_id,
-          event_name: found.event_name || "Event Lari",
+          event_name: found.event_name || "",
+          event_date: found.event_date || "",
           orig_name: found.orig_name || "",
           file_name: found.file_name || "",
           all_bibs: found.all_bibs || found.bib_code || "",
@@ -10124,7 +10320,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const btn = card.querySelector(".gd-cart-btn");
         if (btn) {
           btn.classList.toggle("added", added);
-          btn.textContent = added ? "✓ Di Keranjang" : "🛒 + Pesanan";
+          btn.textContent = added ? "✓ Dipilih" : "+ Pesanan";
         }
       });
     }
@@ -10146,17 +10342,22 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       showToast("🗑️ Keranjang pesanan dikosongkan.");
     };
 
+    function cleanVideoTitleForOrder(rawName, fallbackBib = "") {
+      const base = String(rawName || "").replace(/\.[a-z0-9]{2,5}$/i, "").trim();
+      return base || formatShortClipCode(rawName, fallbackBib) || String(fallbackBib || "").trim();
+    }
+
     function buildCartOrderMessage() {
-      const lines = ["Halo kak @wans_visual, saya mau pesan video dokumentasi lari berikut:"];
+      const lines = ["Halo kak @wans_visual, saya mau pesan video berikut:"];
       videoCart.forEach((c, idx) => {
-        const displayName = c.orig_name || formatShortClipCode(c.file_name, c.all_bibs) || c.file_name;
+        const displayName = cleanVideoTitleForOrder(c.orig_name || c.file_name, c.all_bibs);
         const metaParts = [];
-        if (c.all_bibs) metaParts.push(`BIB: ${c.all_bibs}`);
-        if (c.spot_name) metaParts.push(`Spot: ${c.spot_name}`);
-        if (c.captured_time) metaParts.push(`Jam: ${c.captured_time}`);
-        if (c.event_name) metaParts.push(`Event: ${c.event_name}`);
+        if (c.all_bibs) metaParts.push(`BIB ${c.all_bibs}`);
+        if (c.spot_name) metaParts.push(c.spot_name);
+        if (c.captured_time) metaParts.push(c.captured_time);
+        if (c.event_name) metaParts.push(c.event_name);
         lines.push(
-          `${idx + 1}. *${displayName}*${metaParts.length ? ` (${metaParts.join(" | ")})` : ""}\n   ID: ${c.gdrive_file_id}`
+          `${idx + 1}. *${displayName}*${metaParts.length ? ` (${metaParts.join(" · ")})` : ""}`
         );
       });
       lines.push(`\nTotal: ${videoCart.length} video. Terima kasih!`);
@@ -10262,7 +10463,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (!clip || !btnVpToggleCartEl) return;
       const added = isClipInCart(clip.gdrive_file_id);
       btnVpToggleCartEl.classList.toggle("cart-added", added);
-      btnVpToggleCartEl.textContent = added ? "✓ Di Keranjang" : "🛒 + Pesanan";
+      btnVpToggleCartEl.textContent = added ? "✓ Dipilih" : "+ Pesanan";
     }
 
     function renderVideoPlayerCurrent() {
@@ -10277,16 +10478,22 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const openUrl =
         clip.open_url || `https://drive.google.com/file/d/${encodeURIComponent(clip.gdrive_file_id)}/view`;
 
-      currentPreviewCopyText = evLabel
-        ? `${displayName}${clip.all_bibs ? ` (BIB ${clip.all_bibs})` : ""} - ${evLabel} [ID: ${clip.gdrive_file_id}]`
-        : `${displayName} [ID: ${clip.gdrive_file_id}]`;
+      const cleanTitle = cleanVideoTitleForOrder(displayName, clip.bib_code || clip.all_bibs);
+      const copyMeta = [];
+      if (galleryTab !== "daily" && (clip.all_bibs || clip.bib_code)) copyMeta.push(`BIB ${clip.all_bibs || clip.bib_code}`);
+      if (clip.spot_name) copyMeta.push(clip.spot_name);
+      if (clip.captured_time) copyMeta.push(clip.captured_time);
+      if (evLabel) copyMeta.push(evLabel);
+      currentPreviewCopyText = copyMeta.length
+        ? `${cleanTitle} (${copyMeta.join(" · ")})`
+        : cleanTitle;
 
-      vpTitleEl.textContent = displayName;
+      vpTitleEl.textContent = cleanTitle;
       const subParts = [];
       if (evLabel) subParts.push(evLabel);
-      if (clip.spot_name) subParts.push(`📍 ${clip.spot_name}`);
-      if (clip.all_bibs || clip.bib_code) subParts.push(`#${clip.all_bibs || clip.bib_code}`);
-      if (clip.captured_time) subParts.push(`🕒 ${clip.captured_time}`);
+      if (clip.spot_name) subParts.push(clip.spot_name);
+      if (galleryTab !== "daily" && (clip.all_bibs || clip.bib_code)) subParts.push(`#${clip.all_bibs || clip.bib_code}`);
+      if (clip.captured_time) subParts.push(clip.captured_time);
       vpSubEl.textContent = subParts.join(" · ") || clip.file_name || "";
 
       vpCounterEl.textContent = `${vpCurrentIndex + 1}/${vpPlaylist.length}`;
@@ -10341,7 +10548,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           : "";
 
       vpMetaDrawerEl.innerHTML = `
-        <div style="font-size:13px;font-weight:800;color:#bae6fd;margin-bottom:2px;">ℹ️ Detail Metadata Video</div>
+        <div style="font-size:12.5px;font-weight:700;color:#e2e8f0;margin-bottom:4px;letter-spacing:0.01em;">Detail Metadata</div>
         ${trackMatchBlock}
         <div class="vp-meta-row">
           <span class="vp-meta-k">Nama File Asli (orig)</span>
@@ -10383,8 +10590,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       vpStageEl.innerHTML = `
         <div class="video-player-loading">
-          <span>⏳ Memuat preview video Google Drive...</span>
-          <span style="font-size:11px;color:#64748b;">Jika terasa lambat, ketuk "Google Drive" di bawah</span>
+          <span>Memuat preview video...</span>
+          <span style="font-size:11px;color:#64748b;">Jika terasa lambat, ketuk "Buka di Drive" di bawah</span>
         </div>
         <iframe
           class="video-player-iframe"
@@ -10593,6 +10800,36 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       renderGalleryBody();
     };
 
+    function getClipWibDateStr(clip) {
+      if (clip?.recorded_at) {
+        const d = new Date(clip.recorded_at);
+        if (Number.isFinite(d.getTime())) {
+          const wib = new Date(d.getTime() + 7 * 3600 * 1000);
+          return wib.toISOString().slice(0, 10);
+        }
+      }
+      if (/^\d{4}-\d{2}-\d{2}/.test(String(clip?.event_date || ""))) {
+        return String(clip.event_date).slice(0, 10);
+      }
+      return "";
+    }
+
+    window.selectDailyCalendarDate = function (ymd) {
+      const target = String(ymd || "").trim();
+      if (!target || selectedDailyDate === target) {
+        selectedDailyDate = "";
+      } else {
+        selectedDailyDate = target;
+        if (!selectedDailyMonth) {
+          selectedDailyMonth = target.slice(0, 7);
+        }
+      }
+      if (dailySearchMode === "track" && parsedRunnerTrack) {
+        recomputeTrackMatches();
+      }
+      renderGalleryBody();
+    };
+
     window.toggleVgDailySyncForm = function () {
       vgShowDailySyncForm = !vgShowDailySyncForm;
       renderGalleryBody();
@@ -10613,7 +10850,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       lastBibQuery = q;
 
       if (!q) {
-        showToast("Masukkan nomor BIB atau kode file FotoYu (mis. A1234 atau C0365).", true);
+        showToast("Masukkan nomor BIB atau kode video (mis. A1234 atau C0365).", true);
         return;
       }
 
@@ -10652,7 +10889,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         ? getCatalogCacheKey("daily", selectedDailyEventId, selectedDailyMonth)
         : getCatalogCacheKey("event", selectedBibEventId, "");
       const catalog = eventVideosCache.get(cacheKey);
-      const vids = catalog?.videos || [];
+      let vids = catalog?.videos || [];
+      if (isDailyTab && selectedDailyDate) {
+        vids = vids.filter((v) => getClipWibDateStr(v) === selectedDailyDate || String(v.event_date || "").slice(0, 10) === selectedDailyDate);
+      }
 
       // Pencocokan otomatis di balik layar: utamakan kecocokan lokasi + jendela waktu adaptif terhadap radius,
       // lalu fallback otomatis ke lokasi murni jika jam kamera belum tersinkronisasi agar hasil tetap muncul saat slider digeser.
@@ -10731,20 +10971,17 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         preset?.gdrive_folder_url ||
         document.getElementById(isDailySync ? "inputDailySyncFolderUrl" : "inputSyncFolderUrl")?.value.trim() ||
         "";
+      const eventDate =
+        preset?.event_date ||
+        document.getElementById(isDailySync ? "inputDailySyncDate" : "inputSyncEventDate")?.value.trim() ||
+        "";
       const eventMonth =
         preset?.event_month ||
-        (isDailySync ? document.getElementById("inputDailySyncMonth")?.value.trim() || "" : "");
+        (eventDate && /^\d{4}-\d{2}/.test(eventDate) ? eventDate.slice(0, 7) : "");
       const eventName =
         preset?.event_name ||
         document.getElementById(isDailySync ? "inputDailySyncName" : "inputSyncEventName")?.value.trim() ||
         "";
-      const eventDate =
-        preset?.event_date ||
-        (isDailySync
-          ? eventMonth
-            ? `${eventMonth}-01`
-            : ""
-          : document.getElementById("inputSyncEventDate")?.value.trim() || "");
       const gphotoUrl =
         preset?.gphoto_url ||
         document.getElementById(isDailySync ? "inputDailySyncGphotoUrl" : "inputSyncGphotoUrl")?.value.trim() ||
@@ -10821,6 +11058,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (syncedEventId) {
           if (isDailySync) {
             selectedDailyMonth = eventMonth || selectedDailyMonth;
+            selectedDailyDate = eventDate || "";
             selectedDailyEventId = "";
             await ensureCatalogVideosLoaded("daily", "", selectedDailyMonth, true);
           } else {
@@ -11137,27 +11375,31 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             `
             : "";
 
+        const cleanCardTitle = cleanVideoTitleForOrder(displayName, bibsLabel);
+        const subMetaParts = [];
+        if (clip.captured_time) subMetaParts.push(clip.captured_time);
+        if (clip.spot_name) subMetaParts.push(clip.spot_name);
+
         return `
           <div class="gd-card ${inCart ? "in-cart" : ""}" data-clip-id="${escapeHtml(clip.gdrive_file_id)}">
             <div class="gd-thumb-wrap" onclick="openVideoPlayerFromIndex(${idx})">
-              <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(displayName)}" loading="lazy" decoding="async" ${idx >= 6 ? 'fetchpriority="low"' : ""} onerror="this.style.display='none'" />
-              ${hasGps ? `<span class="gd-gps-pill">📍 GPS</span>` : ""}
+              <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(cleanCardTitle)}" loading="lazy" decoding="async" ${idx >= 6 ? 'fetchpriority="low"' : ""} onerror="this.style.display='none'" />
+              ${hasGps ? `<span class="gd-gps-pill"><span class="gd-gps-dot"></span>GPS</span>` : ""}
               ${durLabel ? `<span class="gd-dur-pill">${escapeHtml(durLabel)}</span>` : ""}
               ${delClipBtn}
             </div>
             <div class="gd-card-info">
               <div class="gd-card-title" title="${escapeHtml(displayName)}" onclick="openVideoPlayerFromIndex(${idx})">
-                ${escapeHtml(displayName)}
+                ${escapeHtml(cleanCardTitle)}
               </div>
               <div class="gd-meta-badges">
                 ${matchBadges}
-                ${clip.match_type === "file" ? `<span class="meta-tag met-badge">Kode File</span>` : ""}
+                ${clip.match_type === "file" ? `<span class="meta-tag met-badge">Kode Video</span>` : ""}
                 ${bibsLabel ? `<span class="meta-tag bib">#${escapeHtml(bibsLabel)}</span>` : ""}
-                ${clip.spot_name ? `<span class="meta-tag">📍 ${escapeHtml(clip.spot_name)}</span>` : ""}
-                ${clip.captured_time ? `<span class="meta-tag">🕒 ${escapeHtml(clip.captured_time)}</span>` : ""}
+                ${subMetaParts.length > 0 ? `<span class="gd-meta-plain">${escapeHtml(subMetaParts.join(" · "))}</span>` : ""}
               </div>
               <button type="button" class="gd-cart-btn ${inCart ? "added" : ""}" onclick="toggleVideoInCartById('${escapeHtml(clip.gdrive_file_id)}', event)">
-                ${inCart ? "✓ Di Keranjang" : "🛒 + Pesanan"}
+                ${inCart ? "✓ Dipilih" : "+ Pesanan"}
               </button>
             </div>
           </div>
@@ -11246,9 +11488,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const vgDailyAdminBlock = isVg
           ? `
             <div class="vg-admin-panel">
-              <div style="font-size:12px;font-weight:800;color:#fda4af;">🎥 Admin Daily Bulanan (Sync Video Drive 128 KB &amp; Album Google Foto)</div>
+              <div style="font-size:12px;font-weight:800;color:#fda4af;">🎥 Admin Daily (Sync Video Drive per Tanggal &amp; Album Google Foto)</div>
               <div class="vg-admin-row">
-                <button class="vg-mini-btn accent" onclick="toggleVgDailySyncForm()">${vgShowDailySyncForm ? "✕ Tutup Sync" : "⚡ Sync Daily Bulanan"}</button>
+                <button class="vg-mini-btn accent" onclick="toggleVgDailySyncForm()">${vgShowDailySyncForm ? "✕ Tutup Sync" : "⚡ Sync Daily per Hari"}</button>
                 <button class="vg-mini-btn" onclick="toggleVgDailyForm()">${vgShowDailyForm ? "✕ Tutup Foto" : "+ Album Google Foto"}</button>
               </div>
               ${
@@ -11265,17 +11507,17 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 vgShowDailySyncForm
                   ? `
                     <div class="spot-field">
-                      <label class="spot-label">Link / ID Folder Google Drive Daily Bulan Ini *</label>
+                      <label class="spot-label">Link / ID Folder Google Drive Daily *</label>
                       <input class="spot-input" id="inputDailySyncFolderUrl" type="text" placeholder="https://drive.google.com/drive/folders/..." />
                     </div>
                     <div class="spot-field-row">
                       <div class="spot-field">
-                        <label class="spot-label">Bulan *</label>
-                        <input class="spot-input" id="inputDailySyncMonth" type="month" value="${selectedDailyMonth || currMonthIso}" />
+                        <label class="spot-label">Tanggal Upload / Lari *</label>
+                        <input class="spot-input" id="inputDailySyncDate" type="date" value="${selectedDailyDate || todayIso}" />
                       </div>
                       <div class="spot-field">
-                        <label class="spot-label">Nama Folder / Keterangan (Opsional)</label>
-                        <input class="spot-input" id="inputDailySyncName" type="text" placeholder="mis. Daily CFD Sudirman" />
+                        <label class="spot-label">Nama Folder / Lokasi (Opsional)</label>
+                        <input class="spot-input" id="inputDailySyncName" type="text" placeholder="mis. CFD Sudirman" />
                       </div>
                     </div>
                     <div class="spot-field">
@@ -11284,10 +11526,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                     </div>
                     <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:#cbd5e1;cursor:pointer;">
                       <input type="checkbox" id="chkDailySyncForceRescan" />
-                      <span>Paksa scan ulang semua file bulan ini</span>
+                      <span>Paksa scan ulang semua file di folder ini</span>
                     </label>
                     <button class="btn-primary-vg" style="width:100%;height:41px;font-size:12.5px;background:linear-gradient(135deg,#0284c7,#10b981);" ${vgSyncRunning ? "disabled" : ""} onclick="runOneClickGdriveSync()">
-                      ${vgSyncRunning ? "⏳ Sedang Sync 128 KB..." : "⚡ Mulai 1-Klik Sync Daily Bulanan (128 KB)"}
+                      ${vgSyncRunning ? "⏳ Sedang Sync 128 KB..." : "⚡ Mulai 1-Klik Sync Daily (128 KB)"}
                     </button>
                   `
                   : ""
@@ -11337,14 +11579,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                               <div style="min-width:0;flex:1;">
                                 <div style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
                                   <span>☀️ ${escapeHtml(ev.event_name)}</span>
-                                  <span class="meta-tag bib">${escapeHtml(formatIndoMonth(ym))}</span>
+                                  <span class="meta-tag bib">${escapeHtml(ev.event_date ? formatIndoDate(ev.event_date) : formatIndoMonth(ym))}</span>
                                 </div>
                                 <div style="font-size:10px;color:#94a3b8;">${ev.clip_count} video ter-index</div>
                               </div>
                               <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
                                 ${
                                   hasFolder
-                                    ? `<button class="event-gphoto-btn" style="background:rgba(16,185,129,0.22);border-color:rgba(52,211,153,0.5);color:#6ee7b7;" onclick="runOneClickGdriveSync({ category: 'daily', event_id: ${ev.id}, event_month: '${escapeHtml(ym)}', event_name: '${sEvName}', gdrive_folder_url: '${sFolder}' })">🔄 Sync</button>`
+                                    ? `<button class="event-gphoto-btn" style="background:rgba(16,185,129,0.22);border-color:rgba(52,211,153,0.5);color:#6ee7b7;" onclick="runOneClickGdriveSync({ category: 'daily', event_id: ${ev.id}, event_date: '${escapeHtml(ev.event_date || "")}', event_month: '${escapeHtml(ym)}', event_name: '${sEvName}', gdrive_folder_url: '${sFolder}' })">🔄 Sync</button>`
                                     : ""
                                 }
                                 <button class="event-gphoto-btn" onclick="editVgEventGphoto('${ev.id}', '${sEvName}', '${sGphoto}')">${hasGphoto ? "✏️ GFoto" : "📸 +GFoto"}</button>
@@ -11362,18 +11604,90 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           `
           : "";
 
+        // Kumpulkan tanggal aktif (YYYY-MM-DD) yang benar-benar punya upload video / album foto
+        const dailyCacheKey = getCatalogCacheKey("daily", selectedDailyEventId, selectedDailyMonth);
+        const dailyCatalogObj = eventVideosCache.get(dailyCacheKey) || { videos: [], spots: [], folders: [], gps_count: 0 };
+        const calMonthYm = selectedDailyMonth || availableMonths[0] || currMonthIso;
+        const activeDatesInMonth = new Set();
+
+        for (const de of galleryDailyEvents) {
+          const dStr = String(de.event_date || "").slice(0, 10);
+          if (dStr.startsWith(calMonthYm) && Number(de.clip_count || 0) > 0) {
+            activeDatesInMonth.add(dStr);
+          }
+        }
+        for (const v of dailyCatalogObj.videos || []) {
+          const vd = getClipWibDateStr(v);
+          if (vd && vd.startsWith(calMonthYm)) activeDatesInMonth.add(vd);
+          const ed = String(v.event_date || "").slice(0, 10);
+          if (ed && ed.startsWith(calMonthYm)) activeDatesInMonth.add(ed);
+        }
+        for (const dl of galleryDailyLinks) {
+          const rd = String(dl.run_date || "").slice(0, 10);
+          if (rd && rd.startsWith(calMonthYm)) activeDatesInMonth.add(rd);
+        }
+
+        const buildDailyCalendarHtml = () => {
+          const mMatch = String(calMonthYm || "").match(/^(\d{4})-(\d{2})$/);
+          if (!mMatch) return "";
+          const year = Number(mMatch[1]);
+          const monthIdx = Number(mMatch[2]) - 1;
+          const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+          // Offset Senin = 0 .. Minggu = 6
+          const firstDow = (new Date(year, monthIdx, 1).getDay() + 6) % 7;
+
+          const cells = [];
+          for (const dLbl of ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"]) {
+            cells.push(`<div class="daily-cal-dow">${dLbl}</div>`);
+          }
+          for (let i = 0; i < firstDow; i += 1) {
+            cells.push(`<div class="daily-cal-empty"></div>`);
+          }
+          for (let day = 1; day <= daysInMonth; day += 1) {
+            const ymd = `${year}-${String(monthIdx + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+            const hasData = activeDatesInMonth.has(ymd);
+            const isSel = selectedDailyDate === ymd;
+            if (hasData) {
+              cells.push(
+                `<button type="button" class="daily-cal-day has-data ${isSel ? "selected" : ""}" title="Lihat dokumentasi ${escapeHtml(formatIndoDate(ymd))}" onclick="selectDailyCalendarDate('${ymd}')">${day}</button>`
+              );
+            } else {
+              cells.push(`<button type="button" class="daily-cal-day" disabled tabindex="-1">${day}</button>`);
+            }
+          }
+
+          const activeCount = activeDatesInMonth.size;
+          return `
+            <div class="daily-cal-box">
+              <div class="daily-cal-head">
+                <div class="daily-cal-title">
+                  <span>Kalender ${escapeHtml(formatIndoMonth(calMonthYm))}</span>
+                  <span style="font-size:10px;color:#94a3b8;font-weight:600;">(${activeCount} hari tersedia)</span>
+                </div>
+                <button type="button" class="daily-cal-reset ${!selectedDailyDate ? "active" : ""}" onclick="selectDailyCalendarDate('')">
+                  ${selectedDailyDate ? `✕ ${escapeHtml(formatIndoDate(selectedDailyDate))}` : "Semua Hari"}
+                </button>
+              </div>
+              <div class="daily-cal-grid">${cells.join("")}</div>
+            </div>
+          `;
+        };
+
+        const dailyCalendarHtml = buildDailyCalendarHtml();
         let dailyBodyHtml = "";
 
-        // -------- DAILY MODE 1: ALBUM BULANAN (GABUNGAN GOOGLE FOTO + GALERI VIDEO DRIVE + CARI KODE/SPOT) --------
+        // -------- DAILY MODE 1: ALBUM BULANAN (GABUNGAN GOOGLE FOTO + GALERI VIDEO DRIVE + KALENDER HARI) --------
         if (dailySearchMode !== "track") {
-          const cacheKey = getCatalogCacheKey("daily", selectedDailyEventId, selectedDailyMonth);
-          const catalog = eventVideosCache.get(cacheKey) || { videos: [], spots: [], folders: [], gps_count: 0 };
+          const catalog = dailyCatalogObj;
           const folderList = Array.from(new Set([...(catalog.folders || []), ...(catalog.spots || [])])).filter(Boolean);
 
-          // 1) Album Google Foto sesuai bulan terpilih
-          const filteredLinks = selectedDailyMonth
+          // 1) Album Google Foto sesuai bulan & tanggal kalender terpilih
+          let filteredLinks = selectedDailyMonth
             ? galleryDailyLinks.filter((d) => String(d.run_month || d.run_date || "").startsWith(selectedDailyMonth))
             : galleryDailyLinks;
+          if (selectedDailyDate) {
+            filteredLinks = filteredLinks.filter((d) => String(d.run_date || "").slice(0, 10) === selectedDailyDate);
+          }
 
           const gphotoSectionHtml =
             filteredLinks.length > 0
@@ -11417,8 +11731,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               `
               : "";
 
-          // 2) Galeri Video Google Drive Bulanan (cari lewat Kode File FotoYu, Nama File, Spot, atau Jam — tanpa BIB)
+          // 2) Galeri Video Google Drive Bulanan (filter tanggal kalender + spot + kode video)
           let vids = (catalog.videos || []).slice();
+          if (selectedDailyDate) {
+            vids = vids.filter(
+              (v) => getClipWibDateStr(v) === selectedDailyDate || String(v.event_date || "").slice(0, 10) === selectedDailyDate
+            );
+          }
           if (dailyGdFolderFilter) {
             vids = vids.filter(
               (v) =>
@@ -11449,17 +11768,22 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           const toolbarHtml = `
             <div class="gd-toolbar">
               <div class="gd-breadcrumb">
-                <button type="button" class="gd-crumb-btn ${!selectedDailyMonth && !dailyGdFolderFilter ? "current" : ""}" onclick="selectedDailyMonth=''; selectedDailyEventId=''; dailyGdFolderFilter=''; ensureCatalogVideosLoaded('daily', '', '', false)">
-                  ☀️ Album Bulanan
+                <button type="button" class="gd-crumb-btn ${!selectedDailyMonth && !selectedDailyDate && !dailyGdFolderFilter ? "current" : ""}" onclick="selectedDailyMonth=''; selectedDailyDate=''; selectedDailyEventId=''; dailyGdFolderFilter=''; ensureCatalogVideosLoaded('daily', '', '', false)">
+                  Album Bulanan
                 </button>
                 ${
                   selectedDailyMonth
-                    ? `<span>›</span><button type="button" class="gd-crumb-btn ${!dailyGdFolderFilter ? "current" : ""}" onclick="setDailyDriveGalleryFilter('folder', '')">📅 ${escapeHtml(formatIndoMonth(selectedDailyMonth))}</button>`
+                    ? `<span>›</span><button type="button" class="gd-crumb-btn ${!selectedDailyDate && !dailyGdFolderFilter ? "current" : ""}" onclick="selectedDailyDate=''; setDailyDriveGalleryFilter('folder', '')">${escapeHtml(formatIndoMonth(selectedDailyMonth))}</button>`
+                    : ""
+                }
+                ${
+                  selectedDailyDate
+                    ? `<span>›</span><button type="button" class="gd-crumb-btn ${!dailyGdFolderFilter ? "current" : ""}" onclick="setDailyDriveGalleryFilter('folder', '')">${escapeHtml(formatIndoDate(selectedDailyDate))}</button>`
                     : ""
                 }
                 ${
                   dailyGdFolderFilter
-                    ? `<span>›</span><span class="gd-crumb-btn current">📂 ${escapeHtml(dailyGdFolderFilter)}</span>`
+                    ? `<span>›</span><span class="gd-crumb-btn current">${escapeHtml(dailyGdFolderFilter)}</span>`
                     : ""
                 }
               </div>
@@ -11468,6 +11792,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 <option value="">📅 Semua Bulan (${availableMonths.length} bulan tersedia)</option>
                 ${monthOptionsHtml}
               </select>
+              ${dailyCalendarHtml}
 
               ${
                 folderList.length > 0
@@ -11491,7 +11816,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   id="inputDailyGdSearch"
                   type="text"
                   value="${escapeHtml(dailyGdSearchQuery)}"
-                  placeholder="Cari kode file FotoYu / nama / spot..."
+                  placeholder="Cari kode video / nama / spot..."
                   style="padding:8px 10px;font-size:12px;"
                 />
                 <select class="spot-input" style="padding:8px 6px;font-size:11.5px;width:auto;" onchange="setDailyDriveGalleryFilter('sort', this.value)">
@@ -11552,6 +11877,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 <option value="">📅 Semua Bulan (${availableMonths.length} bulan)</option>
                 ${monthOptionsHtml}
               </select>
+              ${dailyCalendarHtml}
               <input
                 class="spot-input"
                 id="inputTrackSearchFile"
@@ -11629,6 +11955,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (monthSel) {
           monthSel.addEventListener("change", async () => {
             selectedDailyMonth = monthSel.value;
+            selectedDailyDate = "";
             selectedDailyEventId = "";
             dailyGdFolderFilter = "";
             await ensureCatalogVideosLoaded("daily", "", selectedDailyMonth, false);
@@ -11845,10 +12172,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const searchCardHtml = `
           <div class="bib-search-card">
             <div style="font-size:13px;font-weight:800;color:#fef08a;">
-              🔍 Cari Video by BIB atau Kode File
+              🔍 Cari Video by BIB atau Kode Video
             </div>
             <div style="font-size:11px;color:#cbd5e1;line-height:1.4;">
-              Masukkan <b>No BIB</b> (mis. <b>A1234</b>) atau <b>Kode File dari FotoYu</b> (mis. <b>C0365</b>) untuk cek preview full-nya. Bisa pisah koma untuk cari beberapa sekaligus.
+              Masukkan <b>No BIB</b> (mis. <b>A1234</b>) atau <b>Kode Video</b> (mis. <b>C0365</b>). Bisa pisah koma untuk cari beberapa sekaligus.
             </div>
             <select class="spot-input" id="selectBibEvent" style="padding:8px 10px;font-size:12px;">
               <option value="">🏁 Semua Event (${galleryEvents.length} event tersedia)</option>
@@ -11865,7 +12192,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 id="inputBibSearch"
                 type="text"
                 value="${escapeHtml(lastBibQuery)}"
-                placeholder="NO BIB / KODE FILE (mis. A1234, C0365)"
+                placeholder="NO BIB / KODE VIDEO (mis. A1234, C0365)"
                 autocomplete="off"
               />
               <button class="bib-search-btn" id="btnDoBibSearch" ${bibSearching ? "disabled" : ""} onclick="runBibSearch()">
@@ -11886,7 +12213,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               <div class="empty-state" style="background:var(--card);border:1px solid var(--border);border-radius:14px;">
                 Belum ditemukan klip untuk <b>"${escapeHtml(lastBibResults.query)}"</b>.<br/><br/>
                 <span style="font-size:11.5px;">
-                  • Coba masukkan <b>angkanya saja</b> atau <b>kode klip dari FotoYu</b> (mis. <code>C0365</code>)<br/>
+                  • Coba masukkan <b>angkanya saja</b> atau <b>kode video</b> (mis. <code>C0365</code>)<br/>
                   • Atau coba tab <b>📍 Search GPX</b> atau <b>📁 Galeri Drive</b>!
                 </span>
               </div>

@@ -409,7 +409,7 @@ export default async function handler(req, res) {
         supabaseKey,
         botUsername: botUsername || null,
         socialLinks,
-        version: "15.6"
+        version: "15.7"
       });
     }
 
@@ -729,7 +729,7 @@ export default async function handler(req, res) {
         }
       }
 
-      dailyEvents.sort((a, b) => String(b.event_month || b.event_date || "").localeCompare(String(a.event_month || a.event_date || "")) || b.id - a.id);
+      dailyEvents.sort((a, b) => String(b.event_date || b.event_month || "").localeCompare(String(a.event_date || a.event_month || "")) || b.id - a.id);
 
       const socialLinks = await getSocialLinks(supabase);
       return res.status(200).json({
@@ -3540,17 +3540,18 @@ export default async function handler(req, res) {
 
       const eventIdInput = body?.event_id ? Number(body.event_id) : null;
       const categoryInput = String(body?.category || "event").trim().toLowerCase() === "daily" ? "daily" : "event";
+      const hasExplicitDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.event_date || "").trim());
       const rawMonthInput = String(body?.event_month || "").trim();
-      const eventMonthInput = /^\d{4}-\d{2}$/.test(rawMonthInput)
-        ? rawMonthInput
-        : /^\d{4}-\d{2}-\d{2}$/.test(String(body?.event_date || ""))
-          ? String(body.event_date).slice(0, 7)
-          : getWibDateStr().slice(0, 7);
-      const eventDateInput = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.event_date || ""))
-        ? String(body.event_date)
-        : categoryInput === "daily"
-          ? `${eventMonthInput}-01`
+      const eventDateInput = hasExplicitDate
+        ? String(body.event_date).trim()
+        : /^\d{4}-\d{2}$/.test(rawMonthInput)
+          ? `${rawMonthInput}-01`
           : getWibDateStr();
+      const eventMonthInput = hasExplicitDate
+        ? eventDateInput.slice(0, 7)
+        : /^\d{4}-\d{2}$/.test(rawMonthInput)
+          ? rawMonthInput
+          : eventDateInput.slice(0, 7);
       const eventNameInput = String(body?.event_name || "").trim().slice(0, 80);
       const folderIdInput = extractGdriveId(body?.gdrive_folder_id || body?.gdrive_folder_url || "");
       const gphotoUrlInput = String(body?.gphoto_url || "").trim().slice(0, 300);
@@ -3596,9 +3597,17 @@ export default async function handler(req, res) {
         if (byName) eventRow = byName;
       }
 
+      const formatShortIndoDate = (ymd) => {
+        const m = String(ymd || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) return ymd || "";
+        const mon = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+        return `${Number(m[3])} ${mon[Math.max(0, Math.min(11, Number(m[2]) - 1))]} ${m[1]}`;
+      };
       const defaultTitle =
         categoryInput === "daily"
-          ? `Daily ${formatIndoMonthLabel(eventMonthInput)}`
+          ? hasExplicitDate
+            ? `Daily ${formatShortIndoDate(eventDateInput)}`
+            : `Daily ${formatIndoMonthLabel(eventMonthInput)}`
           : `Event ${eventDateInput}`;
       const finalEventName = eventNameInput || eventRow?.event_name || defaultTitle;
       const folderUrl = `https://drive.google.com/drive/folders/${folderId}`;
