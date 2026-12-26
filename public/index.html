@@ -2933,17 +2933,93 @@
     }
 
     .gallery-social-box {
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 10px 12px;
+      background: #121a2b;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 13px;
+      padding: 10px 11px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
     }
 
-    .gallery-social-box .social-links-bar {
-      margin-top: 2px;
+    .gallery-social-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .gallery-social-row .social-links-bar {
+      margin-top: 0;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .social-edit-icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: #1a2438;
+      color: #cbd5e1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .social-edit-icon-btn:hover,
+    .social-edit-icon-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #e0f2fe;
+    }
+
+    .social-editor-form {
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      padding-top: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .vg-admin-header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .vg-admin-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .event-share-btn {
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #bae6fd;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .event-share-btn:hover {
+      background: rgba(56, 189, 248, 0.26);
+    }
+
+    .event-share-btn:active {
+      transform: scale(0.95);
     }
 
     /* ==================== NOTIFIKASI SUARA/GETAR + BANNER ALERT + KONTROL TRACKING WEB ==================== */
@@ -4574,7 +4650,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.9</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.10</span>
             </div>
           </div>
         </div>
@@ -5337,6 +5413,7 @@
     const urlEventId = params.get("event_id") ? String(params.get("event_id")).trim() : "";
     const urlEventName = params.get("event") ? String(params.get("event")).trim() : "";
     const urlMonth = params.get("month") ? String(params.get("month")).trim() : "";
+    const urlDate = params.get("date") ? String(params.get("date")).trim() : "";
     let urlEventApplied = false;
     const urlRt = params.get("rt") ? String(params.get("rt")).trim() : "";
 
@@ -10070,15 +10147,145 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       el.classList.toggle("hidden", !htmlBtns);
     }
 
-    function buildGallerySocialSectionHtml() {
+    let vgEditingSocialLinks = false;
+    let vgSavingSocialLinks = false;
+    let vgAdminCollapsed = false;
+
+    window.toggleVgAdminCollapsed = function () {
+      vgAdminCollapsed = !vgAdminCollapsed;
+      renderGalleryBody();
+    };
+
+    window.toggleVgSocialEditForm = function (event = null) {
+      if (event) event.stopPropagation();
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
+      vgEditingSocialLinks = !vgEditingSocialLinks;
+      renderGalleryBody();
+    };
+
+    window.submitVgSocialLinks = async function (event = null) {
+      if (event) event.stopPropagation();
+      if (VIEW_MODE !== "vg" || !VG_TOKEN || vgSavingSocialLinks) return;
+
+      const wa_number = document.getElementById("inputSocialWaNumber")?.value.trim() || "";
+      const wa_label = document.getElementById("inputSocialWaLabel")?.value.trim() || "CP WhatsApp";
+      const wa_general_text = document.getElementById("inputSocialWaGeneral")?.value.trim() || "";
+      const wa_order_template = document.getElementById("inputSocialWaOrder")?.value.trim() || "";
+      const ig_url = document.getElementById("inputSocialIgUrl")?.value.trim() || "";
+      const ig_label = document.getElementById("inputSocialIgLabel")?.value.trim() || "Instagram";
+      const fotoyu_url = document.getElementById("inputSocialFyUrl")?.value.trim() || "";
+      const fotoyu_label = document.getElementById("inputSocialFyLabel")?.value.trim() || "FotoYu";
+
+      vgSavingSocialLinks = true;
+      renderGalleryBody();
+
+      try {
+        const res = await fetch("/api/app?route=vg-social-sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token: VG_TOKEN,
+            social_links: {
+              wa_number,
+              wa_label,
+              wa_general_text,
+              wa_order_template,
+              ig_url,
+              ig_label,
+              fotoyu_url,
+              fotoyu_label
+            }
+          })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) {
+          throw new Error(json.detail || json.error || `HTTP ${res.status}`);
+        }
+        if (json.social_links) {
+          SOCIAL_LINKS = { ...SOCIAL_LINKS, ...json.social_links };
+          renderLandingSocialBar();
+        }
+        vgEditingSocialLinks = false;
+        showToast("✅ Tautan WA / IG / FotoYu berhasil diperbarui!");
+      } catch (err) {
+        showToast(`Gagal menyimpan tautan: ${err.message}`, true);
+      } finally {
+        vgSavingSocialLinks = false;
+        renderGalleryBody();
+      }
+    };
+
+    function buildGallerySocialSectionHtml(allowVgEdit = false) {
+      const isVg = Boolean(allowVgEdit && VIEW_MODE === "vg" && VG_TOKEN);
       const htmlBtns = buildSocialLinksButtonsHtml();
-      if (!htmlBtns) return "";
+      if (!htmlBtns && !isVg) return "";
+
+      const editPencilSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+
+      const editBtnHtml = isVg
+        ? `<button type="button" class="social-edit-icon-btn ${vgEditingSocialLinks ? "active" : ""}" title="Edit tautan WA / IG / FotoYu" onclick="toggleVgSocialEditForm(event)">${vgEditingSocialLinks ? "✕" : editPencilSvg}</button>`
+        : "";
+
+      const editFormHtml =
+        isVg && vgEditingSocialLinks
+          ? `
+            <div class="social-editor-form">
+              <div style="font-size:11.5px;font-weight:800;color:#bae6fd;">Edit Tautan WhatsApp, Instagram &amp; FotoYu</div>
+              <div class="spot-field-row">
+                <div class="spot-field">
+                  <label class="spot-label">No WhatsApp (628...)</label>
+                  <input class="spot-input" id="inputSocialWaNumber" type="text" value="${escapeHtml(SOCIAL_LINKS.wa_number || "")}" placeholder="6285159121533" style="padding:8px 9px;font-size:12px;" />
+                </div>
+                <div class="spot-field">
+                  <label class="spot-label">Label WA</label>
+                  <input class="spot-input" id="inputSocialWaLabel" type="text" value="${escapeHtml(SOCIAL_LINKS.wa_label || "CP WhatsApp")}" placeholder="CP WhatsApp" style="padding:8px 9px;font-size:12px;" />
+                </div>
+              </div>
+              <div class="spot-field-row">
+                <div class="spot-field">
+                  <label class="spot-label">Link Instagram</label>
+                  <input class="spot-input" id="inputSocialIgUrl" type="url" value="${escapeHtml(SOCIAL_LINKS.ig_url || "")}" placeholder="https://instagram.com/wans_visual" style="padding:8px 9px;font-size:12px;" />
+                </div>
+                <div class="spot-field">
+                  <label class="spot-label">Label IG</label>
+                  <input class="spot-input" id="inputSocialIgLabel" type="text" value="${escapeHtml(SOCIAL_LINKS.ig_label || "Instagram")}" placeholder="Instagram" style="padding:8px 9px;font-size:12px;" />
+                </div>
+              </div>
+              <div class="spot-field-row">
+                <div class="spot-field">
+                  <label class="spot-label">Link FotoYu</label>
+                  <input class="spot-input" id="inputSocialFyUrl" type="url" value="${escapeHtml(SOCIAL_LINKS.fotoyu_url || "")}" placeholder="https://www.fotoyu.com/wans_visual" style="padding:8px 9px;font-size:12px;" />
+                </div>
+                <div class="spot-field">
+                  <label class="spot-label">Label FotoYu</label>
+                  <input class="spot-input" id="inputSocialFyLabel" type="text" value="${escapeHtml(SOCIAL_LINKS.fotoyu_label || "FotoYu")}" placeholder="FotoYu" style="padding:8px 9px;font-size:12px;" />
+                </div>
+              </div>
+              <div class="spot-field">
+                <label class="spot-label">Pesan WA Umum (Opsional)</label>
+                <input class="spot-input" id="inputSocialWaGeneral" type="text" value="${escapeHtml(SOCIAL_LINKS.wa_general_text || "")}" placeholder="Halo kak @wans_visual..." style="padding:8px 9px;font-size:12px;" />
+              </div>
+              <div class="spot-field">
+                <label class="spot-label">Template Order WA (Gunakan {CODE} &amp; {EVENT})</label>
+                <input class="spot-input" id="inputSocialWaOrder" type="text" value="${escapeHtml(SOCIAL_LINKS.wa_order_template || "")}" placeholder="Halo kak mau order foto/video dengan kode : *{CODE}* - {EVENT}" style="padding:8px 9px;font-size:12px;" />
+              </div>
+              <div style="display:flex;gap:7px;">
+                <button type="button" class="btn-secondary" style="height:36px;padding:0 14px;font-size:12px;" onclick="toggleVgSocialEditForm(event)">Batal</button>
+                <button type="button" class="btn-primary-vg" style="flex:1;height:36px;font-size:12px;background:linear-gradient(135deg,#0284c7,#10b981);" ${vgSavingSocialLinks ? "disabled" : ""} onclick="submitVgSocialLinks(event)">
+                  ${vgSavingSocialLinks ? "Menyimpan..." : "💾 Simpan Tautan"}
+                </button>
+              </div>
+            </div>
+          `
+          : "";
+
       return `
         <div class="gallery-social-box">
-          <div style="font-size:11px;font-weight:700;color:#94a3b8;text-align:center;">
-            Hubungi atau kunjungi dokumentasi resmi kami:
+          <div class="gallery-social-row">
+            <div class="social-links-bar">${htmlBtns || '<span style="font-size:11.5px;color:#94a3b8;">Belum ada tautan sosial aktif</span>'}</div>
+            ${editBtnHtml}
           </div>
-          <div class="social-links-bar">${htmlBtns}</div>
+          ${editFormHtml}
         </div>
       `;
     }
@@ -10225,6 +10432,47 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       urlEventApplied = true;
     }
 
+    async function copyOrShareUrl(url, title, shareText, copiedToastMsg, useNativeShare = false) {
+      if (useNativeShare && typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        try {
+          await navigator.share({ title, text: shareText, url });
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast(copiedToastMsg || "🔗 Link berhasil disalin!");
+      } catch {
+        window.prompt("Salin link berikut:", url);
+      }
+    }
+
+    function buildEventShareUrl(ev) {
+      const evName = String(ev?.event_name || "").trim();
+      const sameNameCount = galleryEvents.filter(
+        (item) => normalizeEventSlug(item.event_name) === normalizeEventSlug(evName)
+      ).length;
+      const origin = window.location.origin.replace(/\/+$/, "");
+      return sameNameCount > 1
+        ? `${origin}/?open=bib&event_id=${encodeURIComponent(ev.id)}&event=${encodeURIComponent(evName)}`
+        : `${origin}/?open=bib&event=${encodeURIComponent(evName)}`;
+    }
+
+    function buildDailyShareUrl(ev) {
+      const origin = window.location.origin.replace(/\/+$/, "");
+      const dStr = String(ev?.event_date || "").slice(0, 10);
+      const ymStr = String(ev?.event_month || dStr.slice(0, 7) || "").slice(0, 7);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dStr)) {
+        return `${origin}/?open=daily&date=${encodeURIComponent(dStr)}`;
+      }
+      if (/^\d{4}-\d{2}$/.test(ymStr)) {
+        return `${origin}/?open=daily&month=${encodeURIComponent(ymStr)}`;
+      }
+      return `${origin}/?open=daily`;
+    }
+
     window.copyEventBibLink = async function (eventId, event = null) {
       if (event) event.stopPropagation();
       const ev = galleryEvents.find((item) => String(item.id) === String(eventId));
@@ -10232,24 +10480,99 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         showToast("Event tidak ditemukan.", true);
         return;
       }
-
       const evName = String(ev.event_name || "").trim();
-      const sameNameCount = galleryEvents.filter(
-        (item) => normalizeEventSlug(item.event_name) === normalizeEventSlug(evName)
-      ).length;
+      const url = buildEventShareUrl(ev);
+      await copyOrShareUrl(
+        url,
+        `Preview Video ${evName}`,
+        `Cek preview video ${evName} lewat No BIB, Kode Video, atau Search GPX:`,
+        `🔗 Link Event "${evName}" disalin!`,
+        false
+      );
+    };
 
-      const origin = window.location.origin.replace(/\/+$/, "");
-      const shareUrl =
-        sameNameCount > 1
-          ? `${origin}/?open=bib&event_id=${encodeURIComponent(ev.id)}&event=${encodeURIComponent(evName)}`
-          : `${origin}/?open=bib&event=${encodeURIComponent(evName)}`;
-
-      try {
-        await navigator.clipboard.writeText(shareUrl);
-        showToast(`🔗 Link Cek BIB "${evName}" disalin! Siap ditempel ke IG / WA.`);
-      } catch {
-        window.prompt(`Salin link Search by BIB untuk event "${evName}":`, shareUrl);
+    window.shareEventBibLink = async function (eventId, event = null) {
+      if (event) event.stopPropagation();
+      const ev = galleryEvents.find((item) => String(item.id) === String(eventId));
+      if (!ev) {
+        showToast("Event tidak ditemukan.", true);
+        return;
       }
+      const evName = String(ev.event_name || "").trim();
+      const url = buildEventShareUrl(ev);
+      await copyOrShareUrl(
+        url,
+        `Preview Video ${evName}`,
+        `Cek preview video ${evName} lewat No BIB, Kode Video, atau Search GPX:`,
+        `🔗 Link Event "${evName}" disalin untuk dibagikan!`,
+        true
+      );
+    };
+
+    window.copyDailyFolderLink = async function (eventId, event = null) {
+      if (event) event.stopPropagation();
+      const ev = galleryDailyEvents.find((item) => String(item.id) === String(eventId));
+      if (!ev) {
+        showToast("Folder Daily tidak ditemukan.", true);
+        return;
+      }
+      const label = String(ev.event_name || formatIndoDate(ev.event_date) || "Daily").trim();
+      const url = buildDailyShareUrl(ev);
+      await copyOrShareUrl(
+        url,
+        `Galeri Daily — ${label}`,
+        `Cek preview video sesi Daily ${label} (Album & Search GPX):`,
+        `🔗 Link Daily "${label}" disalin!`,
+        false
+      );
+    };
+
+    window.shareDailyFolderLink = async function (eventId, event = null) {
+      if (event) event.stopPropagation();
+      const ev = galleryDailyEvents.find((item) => String(item.id) === String(eventId));
+      if (!ev) {
+        showToast("Folder Daily tidak ditemukan.", true);
+        return;
+      }
+      const label = String(ev.event_name || formatIndoDate(ev.event_date) || "Daily").trim();
+      const url = buildDailyShareUrl(ev);
+      await copyOrShareUrl(
+        url,
+        `Galeri Daily — ${label}`,
+        `Cek preview video sesi Daily ${label} (Album & Search GPX):`,
+        `🔗 Link Daily "${label}" disalin untuk dibagikan!`,
+        true
+      );
+    };
+
+    window.copyOrShareGalleryTabLink = async function (tabKind, useShare = false, event = null) {
+      if (event) event.stopPropagation();
+      const origin = window.location.origin.replace(/\/+$/, "");
+      const isEv = tabKind === "event";
+      let url = isEv ? `${origin}/?open=bib` : `${origin}/?open=daily`;
+      let label = isEv ? "Galeri Event" : "Galeri Daily";
+
+      if (!isEv && selectedDailyDate) {
+        url = `${origin}/?open=daily&date=${encodeURIComponent(selectedDailyDate)}`;
+        label = `Galeri Daily (${formatIndoDate(selectedDailyDate)})`;
+      } else if (!isEv && getSelectedDailyYm()) {
+        url = `${origin}/?open=daily&month=${encodeURIComponent(getSelectedDailyYm())}`;
+        label = `Galeri Daily (${formatIndoMonth(getSelectedDailyYm())})`;
+      } else if (isEv && selectedBibEventId) {
+        const ev = galleryEvents.find((x) => String(x.id) === String(selectedBibEventId));
+        if (ev) {
+          url = buildEventShareUrl(ev);
+          label = `Event ${ev.event_name}`;
+        }
+      }
+
+      await copyOrShareUrl(
+        url,
+        `${label} — Wans Run Tracker`,
+        `Cek preview video lari di ${label}:`,
+        `🔗 Link ${label} disalin!`,
+        useShare
+      );
     };
 
     async function loadGalleryData() {
@@ -10263,7 +10586,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           galleryEvents = Array.isArray(json.events) ? json.events : [];
           galleryDailyEvents = Array.isArray(json.dailyEvents) ? json.dailyEvents : [];
           applyInitialUrlEventSelection();
-          if (urlMonth && !selectedDailyYear && !selectedDailyMonthNum && /^\d{4}-\d{2}$/.test(urlMonth)) {
+          if (urlDate && !selectedDailyDate && /^\d{4}-\d{2}-\d{2}$/.test(urlDate)) {
+            selectedDailyDate = urlDate;
+            selectedDailyYear = urlDate.slice(0, 4);
+            selectedDailyMonthNum = urlDate.slice(5, 7);
+            dailyCalViewYear = Number(selectedDailyYear);
+            dailyCalViewMonth = Number(selectedDailyMonthNum);
+          } else if (urlMonth && !selectedDailyYear && !selectedDailyMonthNum && /^\d{4}-\d{2}$/.test(urlMonth)) {
             selectedDailyYear = urlMonth.slice(0, 4);
             selectedDailyMonthNum = urlMonth.slice(5, 7);
             dailyCalViewYear = Number(selectedDailyYear);
@@ -11998,7 +12327,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const vgDailyAdminBlock = isVg
           ? `
             <div class="vg-admin-panel">
-              <div style="font-size:12px;font-weight:800;color:#fda4af;">🎥 Admin Daily (Sync Video Drive per Tanggal &amp; Album Google Foto)</div>
+              <div class="vg-admin-header-bar">
+                <span style="font-size:12px;font-weight:800;color:#fda4af;">🎥 Admin Daily</span>
+                <div class="vg-admin-head-actions">
+                  <button type="button" class="event-link-btn" title="Salin link halaman Daily" onclick="copyOrShareGalleryTabLink('daily', false, event)">🔗 Copy Link</button>
+                  <button type="button" class="event-share-btn" title="Bagikan link halaman Daily" onclick="copyOrShareGalleryTabLink('daily', true, event)">↗ Share</button>
+                  <button type="button" class="daily-cal-reset" title="Lipat / buka panel admin" onclick="toggleVgAdminCollapsed()">${vgAdminCollapsed ? "▾ Buka" : "▴ Lipat"}</button>
+                </div>
+              </div>
+              ${
+                vgAdminCollapsed
+                  ? ""
+                  : `
               <div class="vg-admin-row">
                 <button class="vg-mini-btn accent" onclick="toggleVgDailySyncForm()">${vgShowDailySyncForm ? "✕ Tutup Sync" : "⚡ Sync Daily per Hari"}</button>
                 <button class="vg-mini-btn" onclick="toggleVgDailyForm()">${vgShowDailyForm ? "✕ Tutup Foto" : "+ Album Google Foto"}</button>
@@ -12093,12 +12433,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                                 </div>
                                 <div style="font-size:10px;color:#94a3b8;">${ev.clip_count} video ter-index</div>
                               </div>
-                              <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                              <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;">
                                 ${
                                   hasFolder
                                     ? `<button class="event-gphoto-btn" style="background:rgba(16,185,129,0.22);border-color:rgba(52,211,153,0.5);color:#6ee7b7;" onclick="runOneClickGdriveSync({ category: 'daily', event_id: ${ev.id}, event_date: '${escapeHtml(ev.event_date || "")}', event_month: '${escapeHtml(ym)}', event_name: '${sEvName}', gdrive_folder_url: '${sFolder}' })">🔄 Sync</button>`
                                     : ""
                                 }
+                                <button class="event-link-btn" title="Salin link Daily ini" onclick="copyDailyFolderLink('${ev.id}', event)">🔗 Link</button>
+                                <button class="event-share-btn" title="Share link Daily ini" onclick="shareDailyFolderLink('${ev.id}', event)">↗ Share</button>
                                 <button class="event-gphoto-btn" onclick="editVgEventGphoto('${ev.id}', '${sEvName}', '${sGphoto}')">${hasGphoto ? "✏️ GFoto" : "📸 +GFoto"}</button>
                                 <button class="spot-del-btn" onclick="deleteVgBibEvent('${ev.id}', '${sEvName}')">🗑️</button>
                               </div>
@@ -12109,6 +12451,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                     </div>
                   `
                   : ""
+              }
+              `
               }
             </div>
           `
@@ -12421,7 +12765,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           dailyBodyHtml = `${trackCardHtml}<div id="trackResultsSection" style="display:flex;flex-direction:column;gap:10px;">${window._renderTrackResultsOnly()}</div>`;
         }
 
-        galleryBodyEl.innerHTML = `${dailyModeSwitcherHtml}${dailyBodyHtml}${buildGallerySocialSectionHtml()}${vgDailyAdminBlock}`;
+        galleryBodyEl.innerHTML = isVg
+          ? `${vgDailyAdminBlock}${buildGallerySocialSectionHtml(true)}${dailyModeSwitcherHtml}${dailyBodyHtml}`
+          : `${dailyModeSwitcherHtml}${dailyBodyHtml}${buildGallerySocialSectionHtml(false)}`;
 
         // Bind listeners tab Daily (Tahun & Bulan)
         const yearSel = document.getElementById("selectDailyYear");
@@ -12492,7 +12838,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const vgEventAdminHtml = isVg
         ? `
           <div class="vg-admin-panel">
-            <div style="font-size:12px;font-weight:800;color:#fda4af;">🎥 Admin Index Video Google Drive (Header MP4 128 KB — Tanpa GAS)</div>
+            <div class="vg-admin-header-bar">
+              <span style="font-size:12px;font-weight:800;color:#fda4af;">🎥 Admin Event</span>
+              <div class="vg-admin-head-actions">
+                <button type="button" class="event-link-btn" title="Salin link halaman Event" onclick="copyOrShareGalleryTabLink('event', false, event)">🔗 Copy Link</button>
+                <button type="button" class="event-share-btn" title="Bagikan link halaman Event" onclick="copyOrShareGalleryTabLink('event', true, event)">↗ Share</button>
+                <button type="button" class="daily-cal-reset" title="Lipat / buka panel admin" onclick="toggleVgAdminCollapsed()">${vgAdminCollapsed ? "▾ Buka" : "▴ Lipat"}</button>
+              </div>
+            </div>
+            ${
+              vgAdminCollapsed
+                ? ""
+                : `
             <div class="vg-admin-row">
               <button class="vg-mini-btn accent" onclick="toggleVgOneClickSyncForm()">${vgShowOneClickSyncForm ? "✕ Tutup Sync" : "⚡ 1-Klik Sync 128KB"}</button>
               <button class="vg-mini-btn" onclick="toggleVgManualClipForm()">${vgShowManualClipForm ? "✕ Tutup Klip" : "➕ Tambah 1 Klip"}</button>
@@ -12603,7 +12960,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                                   ? `<button class="event-gphoto-btn" style="background:rgba(16,185,129,0.22);border-color:rgba(52,211,153,0.5);color:#6ee7b7;" title="Sync ulang header 128 KB" onclick="runOneClickGdriveSync({ category: 'event', event_id: ${ev.id}, event_name: '${sEvName}', event_date: '${escapeHtml(ev.event_date || "")}', gdrive_folder_url: '${sFolder}' })">🔄 Sync</button>`
                                   : ""
                               }
-                              <button class="event-link-btn" title="Salin link langsung Search by BIB" onclick="copyEventBibLink('${ev.id}', event)">🔗 Link</button>
+                              <button class="event-link-btn" title="Salin link langsung Event" onclick="copyEventBibLink('${ev.id}', event)">🔗 Link</button>
+                              <button class="event-share-btn" title="Bagikan link Event" onclick="shareEventBibLink('${ev.id}', event)">↗ Share</button>
                               <button class="event-gphoto-btn" title="Edit link Google Foto event" onclick="editVgEventGphoto('${ev.id}', '${sEvName}', '${sGphoto}')">${hasGphoto ? "✏️ GFoto" : "📸 +GFoto"}</button>
                               <button class="spot-del-btn" title="Hapus event" onclick="deleteVgBibEvent('${ev.id}', '${sEvName}')">🗑️</button>
                             </div>
@@ -12614,6 +12972,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   </div>
                 `
                 : ""
+            }
+            `
             }
           </div>
         `
@@ -12942,7 +13302,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         modeBodyHtml = `${toolbarHtml}${gdListHtml}${buildGphotoFallbackHtml("Album Google Foto Event")}`;
       }
 
-      galleryBodyEl.innerHTML = `${modeSwitcherHtml}${modeBodyHtml}${buildGallerySocialSectionHtml()}${vgEventAdminHtml}`;
+      galleryBodyEl.innerHTML = isVg
+        ? `${vgEventAdminHtml}${buildGallerySocialSectionHtml(true)}${modeSwitcherHtml}${modeBodyHtml}`
+        : `${modeSwitcherHtml}${modeBodyHtml}${buildGallerySocialSectionHtml(false)}`;
 
       // Pasang listener input pada mode aktif (Event)
       const bibInput = document.getElementById("inputBibSearch");
@@ -14896,7 +15258,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
 
       // 3) Akses langsung ke Galeri Ketemu Videografer (?open=gallery | ?open=daily | ?open=bib&event=...)
-      if (urlOpen === "gallery" || urlOpen === "daily" || urlOpen === "bib" || urlEventId || urlEventName) {
+      if (urlOpen === "gallery" || urlOpen === "daily" || urlOpen === "bib" || urlEventId || urlEventName || urlDate || urlMonth) {
         enterRunnerMode(false);
         const openEventTab = urlOpen === "bib" || (!urlOpen && Boolean(urlEventId || urlEventName));
         window.openGalleryModal(openEventTab ? "event" : "daily");
