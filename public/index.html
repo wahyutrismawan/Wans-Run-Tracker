@@ -4582,30 +4582,32 @@
     .vp-nav-pill {
       display: inline-flex;
       align-items: center;
-      background: rgba(15, 23, 42, 0.64);
+      background: rgba(15, 23, 42, 0.68);
       backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
       overflow: hidden;
-      height: 30px;
+      height: 36px;
       flex-shrink: 0;
     }
 
     .vp-nav-pill button {
       background: transparent;
       border: none;
-      color: #f1f5f9;
-      padding: 0 7px;
+      color: #f8fafc;
+      padding: 0 9px;
+      min-width: 32px;
       height: 100%;
-      font-size: 14px;
+      font-size: 18px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
     }
 
     .vp-nav-pill button:hover:not(:disabled) {
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.14);
     }
 
     .vp-nav-pill button:disabled {
@@ -4614,12 +4616,12 @@
     }
 
     .vp-nav-pill span {
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 700;
       color: #e2e8f0;
-      padding: 0 3px;
+      padding: 0 2px;
       font-variant-numeric: tabular-nums;
-      min-width: 28px;
+      min-width: 30px;
       text-align: center;
     }
 
@@ -4645,8 +4647,8 @@
       left: 0;
       right: 0;
       z-index: 25;
-      padding: max(9px, env(safe-area-inset-top, 0px)) 10px 20px;
-      background: linear-gradient(to bottom, rgba(2, 6, 23, 0.84) 0%, rgba(2, 6, 23, 0.38) 65%, transparent 100%);
+      padding: max(8px, env(safe-area-inset-top, 0px)) 8px 20px;
+      background: linear-gradient(to bottom, rgba(2, 6, 23, 0.86) 0%, rgba(2, 6, 23, 0.42) 65%, transparent 100%);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -4676,15 +4678,15 @@
     }
 
     .vp-icon-btn {
-      height: 30px;
-      min-width: 30px;
+      height: 36px;
+      min-width: 36px;
       padding: 0 8px;
-      border-radius: 9px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(15, 23, 42, 0.64);
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(15, 23, 42, 0.68);
       backdrop-filter: blur(8px);
       color: #f8fafc;
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
@@ -4696,13 +4698,21 @@
       flex-shrink: 0;
     }
 
+    .vp-cart-plus {
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1;
+      margin-left: -1px;
+    }
+
     .vp-header-bar .close-btn {
-      width: 30px;
-      height: 30px;
-      border-radius: 9px;
-      background: rgba(15, 23, 42, 0.68);
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      font-size: 16px;
+      background: rgba(15, 23, 42, 0.72);
       backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       flex-shrink: 0;
     }
 
@@ -4940,7 +4950,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.13</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.14</span>
             </div>
           </div>
         </div>
@@ -5623,22 +5633,28 @@
             </div>
             <div class="vp-toolbar-actions">
               <div class="vp-nav-pill">
-                <button type="button" id="btnVpPrev" title="Video sebelumnya (←)">‹</button>
+                <button type="button" id="btnVpPrev" title="Video sebelumnya (←)" aria-label="Video sebelumnya">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                </button>
                 <span id="vpCounter">1/1</span>
-                <button type="button" id="btnVpNext" title="Video berikutnya (→)">›</button>
+                <button type="button" id="btnVpNext" title="Video berikutnya (→)" aria-label="Video berikutnya">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
               </div>
-              <button type="button" class="vp-icon-btn" id="btnVpInfo" title="Detail Metadata Video">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              <button type="button" class="vp-icon-btn" id="btnVpInfo" title="Detail Metadata Video" aria-label="Info metadata">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                 <span class="vp-btn-txt">Info</span>
               </button>
-              <button type="button" class="vp-icon-btn" id="btnVpCopyLink" title="Salin Link Google Drive">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              <button type="button" class="vp-icon-btn" id="btnVpCopyLink" title="Salin Link Google Drive" aria-label="Salin link">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
                 <span class="vp-btn-txt">Salin</span>
               </button>
-              <button type="button" class="vp-icon-btn" id="btnVpToggleCart" title="Tambah / Hapus dari Keranjang Pesanan">
-                <span id="vpCartIco">+</span><span class="vp-btn-txt" id="vpCartTxt"> Pesanan</span>
+              <button type="button" class="vp-icon-btn" id="btnVpToggleCart" title="Tambah / Hapus dari Keranjang Pesanan" aria-label="Tambah ke keranjang">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                <span id="vpCartIco" class="vp-cart-plus">+</span>
+                <span class="vp-btn-txt" id="vpCartTxt">Pesanan</span>
               </button>
-              <button type="button" class="close-btn" id="btnCloseVideoPlayer" title="Tutup Video (Esc)">✕</button>
+              <button type="button" class="close-btn" id="btnCloseVideoPlayer" title="Tutup Video (Esc)" aria-label="Tutup">✕</button>
             </div>
           </div>
 
@@ -11358,7 +11374,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     const vpFullscreenBtnEl = document.getElementById("vpFullscreenBtn");
 
     let vpActiveVideoEl = null;
-    let vpUseDriveIframe = false;
+    let vpUseDriveIframe = true;
     let vpIsSeeking = false;
     let vpSpeedSteps = [1, 0.5, 0.25, 1.5];
     let vpSpeedIdx = 0;
@@ -11515,7 +11531,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const ico = document.getElementById("vpCartIco");
       const txt = document.getElementById("vpCartTxt");
       if (ico) ico.textContent = added ? "✓" : "+";
-      if (txt) txt.textContent = added ? " Dipilih" : " Pesanan";
+      if (txt) txt.textContent = added ? "Dipilih" : "Pesanan";
     }
 
     function renderVideoPlayerCurrent() {
