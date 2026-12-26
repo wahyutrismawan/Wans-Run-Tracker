@@ -32,6 +32,13 @@ import {
   extractTimeFromFilename,
   parseManualBibList
 } from "../lib/bib-parser.js";
+import {
+  resolveDriveAuth,
+  listDriveVideosRecursive,
+  fetchAndParseDriveMp4Header,
+  buildIndexedVideoRows,
+  mapWithConcurrency
+} from "../lib/gdrive-sync.js";
 
 let cachedBotUsername = null;
 let lastBotCheckMs = 0;
@@ -402,7 +409,7 @@ export default async function handler(req, res) {
         supabaseKey,
         botUsername: botUsername || null,
         socialLinks,
-        version: "14.4"
+        version: "15.2"
       });
     }
 
@@ -661,107 +668,440 @@ export default async function handler(req, res) {
       });
     }
 
-    // =========================================================================
-    // 5C. BIB SEARCH (PUBLIC GET): Cari Preview Video Google Drive berdasarkan No BIB
-    // =========================================================================
-    if (route === "bib-search") {
-      const rawQ = String(req.query?.q || "").trim();
-      const eventIdParam = req.query?.event_id ? Number(req.query.event_id) : null;
+    // Helper format video item konsisten untuk BIB Search, Track Search, & Galeri Manual
+    const VIDEO_SELECT_RICH =
+      "id, event_id, bib_code, bib_digits, all_bibs, bibs, file_name, orig_name, spot_name, folder_path, gdrive_file_id, captured_time, recorded_at, duration_sec, lat, lon, file_size_bytes, gdrive_modified_time, raw_meta, created_at";
+    const VIDEO_SELECT_LEGACY =
+      "id, event_id, bib_code, bib_digits, all_bibs, file_name, gdrive_file_id, captured_time, created_at";
 
-      const cleanCode = normalizeBibCode(rawQ);
-      const digitsOnly = extractBibDigits(cleanCode);
-      const digitsNoZero = digitsOnly.replace(/^0+/, "");
+    function normalizeTimeFilterToSec(hhmm) {
+      const m = String(hhmm || "").trim().match(/^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/);
+      if (!m) return null;
+      return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3] || 0);
+    }
 
-      if (!cleanCode || cleanCode.length < 1) {
-        return res.status(400).json({ error: "Masukkan nomor BIB terlebih dahulu." });
-      }
-
-      const hasLetter = /[A-Z]/.test(cleanCode);
-
-      let query = supabase
-        .from("bib_videos")
-        .select("id, event_id, bib_code, bib_digits, all_bibs, file_name, gdrive_file_id, captured_time, created_at")
-        .order("id", { ascending: false })
-        .limit(60);
-
-      if (eventIdParam && Number.isFinite(eventIdParam)) {
-        query = query.eq("event_id", eventIdParam);
-      }
-
-      if (hasLetter) {
-        query = query.or(`bib_code.eq.${cleanCode},bib_code.ilike.%${cleanCode}%`);
-      } else if (digitsOnly) {
-        const orClauses = [`bib_code.eq.${cleanCode}`, `bib_digits.eq.${digitsOnly}`];
-        if (digitsNoZero && digitsNoZero !== digitsOnly) {
-          orClauses.push(`bib_digits.eq.${digitsNoZero}`);
-        }
-        // Dukung pencocokan leading zero seperti "45" -> "045" / "0045"
-        if (digitsOnly.length <= 4) {
-          orClauses.push(`bib_digits.like.%${digitsOnly}`);
-        }
-        query = query.or(orClauses.join(","));
-      } else {
-        query = query.ilike("bib_code", `%${cleanCode}%`);
-      }
-
-      const { data: rows, error: sErr } = await query;
-      if (sErr) {
-        return res.status(500).json({ error: "Gagal mencari BIB.", detail: sErr.message });
-      }
-
-      // Filter ketat bila memakai like.%digits agar "45" cocok ke "045"/"A0045" tapi bukan "145"
-      const filteredRows = (rows || []).filter((r) => {
-        if (hasLetter) return true;
-        if (r.bib_code === cleanCode || r.bib_digits === digitsOnly) return true;
-        const rNoZero = String(r.bib_digits || "").replace(/^0+/, "");
-        return Boolean(digitsNoZero && rNoZero === digitsNoZero);
-      });
-
-      // Ambil metadata nama, tanggal & link Google Foto event
-      const evIds = Array.from(new Set(filteredRows.map((r) => r.event_id).filter(Boolean)));
-      const eventMap = new Map();
-      if (evIds.length > 0) {
-        const { data: evRows } = await supabase
-          .from("bib_events")
-          .select("*")
-          .in("id", evIds);
-        for (const ev of evRows || []) {
-          eventMap.set(String(ev.id), ev);
+    function getVideoWibClockSec(row) {
+      const cap = normalizeTimeFilterToSec(row?.captured_time);
+      if (cap !== null) return cap;
+      if (row?.recorded_at) {
+        const d = new Date(row.recorded_at);
+        if (Number.isFinite(d.getTime())) {
+          const wib = new Date(d.getTime() + 7 * 3600 * 1000);
+          return wib.getUTCHours() * 3600 + wib.getUTCMinutes() * 60 + wib.getUTCSeconds();
         }
       }
+      return null;
+    }
 
-      // Deduplikasi berdasarkan (event_id + gdrive_file_id) agar 1 klip tidak tampil dobel
-      const seenClips = new Set();
-      const results = [];
-      for (const r of filteredRows) {
+    function mergeAndFormatVideoRows(rows, eventMap) {
+      const byClipKey = new Map();
+
+      for (const r of rows || []) {
+        if (!r?.gdrive_file_id) continue;
         const clipKey = `${r.event_id}:${r.gdrive_file_id}`;
-        if (seenClips.has(clipKey)) continue;
-        seenClips.add(clipKey);
+        const rowBibs = Array.isArray(r.bibs) && r.bibs.length > 0
+          ? r.bibs
+          : String(r.all_bibs || r.bib_code || "")
+              .split(/[\s,;|/]+/)
+              .map((b) => normalizeBibCode(b))
+              .filter((b) => b.length >= 2);
+
+        if (byClipKey.has(clipKey)) {
+          const existing = byClipKey.get(clipKey);
+          for (const b of rowBibs) {
+            if (b && !existing._bibSet.has(b)) {
+              existing._bibSet.add(b);
+              existing.bibs.push(b);
+            }
+          }
+          if (!existing.bib_code && r.bib_code) existing.bib_code = r.bib_code;
+          if (existing.lat == null && r.lat != null) existing.lat = Number(r.lat);
+          if (existing.lon == null && r.lon != null) existing.lon = Number(r.lon);
+          if (!existing.recorded_at && r.recorded_at) existing.recorded_at = r.recorded_at;
+          if (!existing.orig_name && r.orig_name) existing.orig_name = r.orig_name;
+          if (!existing.spot_name && r.spot_name) existing.spot_name = r.spot_name;
+          if (existing.duration_sec == null && r.duration_sec != null) existing.duration_sec = Number(r.duration_sec);
+          continue;
+        }
 
         const ev = eventMap.get(String(r.event_id));
         const encId = encodeURIComponent(r.gdrive_file_id);
-        results.push({
+        const bibSet = new Set(rowBibs);
+        const bibArr = Array.from(bibSet);
+
+        byClipKey.set(clipKey, {
           id: r.id,
           event_id: r.event_id,
           event_name: ev?.event_name || "Event Lari",
           event_date: ev?.event_date || "",
           event_gphoto_url: ev?.gphoto_url || "",
-          bib_code: r.bib_code,
-          all_bibs: r.all_bibs || r.bib_code,
-          file_name: r.file_name,
+          bib_code: r.bib_code || bibArr[0] || "",
+          bibs: bibArr,
+          all_bibs: bibArr.join(", "),
+          file_name: r.file_name || "",
+          orig_name: r.orig_name || "",
+          spot_name: r.spot_name || "",
+          folder_path: r.folder_path || "",
           gdrive_file_id: r.gdrive_file_id,
           captured_time: r.captured_time || "",
+          recorded_at: r.recorded_at || null,
+          duration_sec: r.duration_sec != null ? Number(r.duration_sec) : null,
+          lat: r.lat != null ? Number(r.lat) : null,
+          lon: r.lon != null ? Number(r.lon) : null,
+          file_size_bytes: r.file_size_bytes != null ? Number(r.file_size_bytes) : null,
+          raw_meta: r.raw_meta || null,
           thumbnail_url: `https://drive.google.com/thumbnail?id=${encId}&sz=w900`,
           preview_url: `https://drive.google.com/file/d/${encId}/preview`,
-          open_url: `https://drive.google.com/file/d/${encId}/view`
+          open_url: `https://drive.google.com/file/d/${encId}/view`,
+          _bibSet: bibSet
         });
       }
 
+      const out = [];
+      for (const item of byClipKey.values()) {
+        item.all_bibs = item.bibs.join(", ");
+        delete item._bibSet;
+        out.push(item);
+      }
+      return out;
+    }
+
+    // =========================================================================
+    // 5C. BIB & KODE FILE SEARCH (PUBLIC GET): Multi-BIB, Kode File FotoYu (file_name/orig_name), Partial Match, Filter Event/Spot/Jam
+    // =========================================================================
+    if (route === "bib-search") {
+      const rawQ = String(req.query?.q || "").trim();
+      const eventIdParam = req.query?.event_id ? Number(req.query.event_id) : null;
+      const spotFilter = String(req.query?.spot || "").trim().toLowerCase();
+      const timeFromSec = normalizeTimeFilterToSec(req.query?.time_from);
+      const timeToSec = normalizeTimeFilterToSec(req.query?.time_to);
+
+      function sanitizeFileCodeToken(rawTok) {
+        return String(rawTok || "")
+          .trim()
+          .replace(/^#/, "")
+          .replace(/\.(mp4|mov|m4v|avi|mkv|jpg|jpeg|png)$/i, "")
+          .replace(/[^A-Za-z0-9_-]/g, "")
+          .slice(0, 64);
+      }
+
+      function stripDateTimeForFileSearch(nameStr) {
+        return String(nameStr || "")
+          .replace(/\.[a-z0-9]{2,5}$/i, "")
+          .replace(/(^|[^0-9])20\d{2}[-_.](?:0[1-9]|1[0-2])[-_.](?:0[1-9]|[12]\d|3[01])(?=$|[^0-9])/g, "$1 ")
+          .replace(/(^|[^0-9])20\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?=$|[^0-9])/g, "$1 ")
+          .replace(/(^|[^0-9])(?:[01]\d|2[0-3])[-.:_][0-5]\d[-.:_][0-5]\d(?=$|[^0-9])/g, "$1 ")
+          .trim();
+      }
+
+      const parsedItems = [];
+      const seenItemKeys = new Set();
+      for (const piece of rawQ.split(/[\s,;|]+/)) {
+        const fileTok = sanitizeFileCodeToken(piece);
+        if (!fileTok) continue;
+        const key = fileTok.toUpperCase();
+        if (seenItemKeys.has(key)) continue;
+        seenItemKeys.add(key);
+        const bibTok = normalizeBibCode(fileTok);
+        const digitsOnly = extractBibDigits(fileTok);
+        const digitsNoZero = digitsOnly.replace(/^0+/, "");
+        const hasLetter = /[A-Z]/i.test(fileTok);
+        parsedItems.push({
+          display: fileTok.toUpperCase(),
+          fileUpper: fileTok.toUpperCase(),
+          fileCompact: fileTok.replace(/[^A-Za-z0-9]/g, "").toUpperCase(),
+          bibTok,
+          digitsOnly,
+          digitsNoZero,
+          hasLetter
+        });
+        if (parsedItems.length >= 8) break;
+      }
+
+      if (parsedItems.length === 0) {
+        return res.status(400).json({ error: "Masukkan minimal 1 nomor BIB atau kode file terlebih dahulu." });
+      }
+
+      const orClausesRich = [];
+      const orClausesLegacy = [];
+      const addClause = (clause, richOnly = false) => {
+        orClausesRich.push(clause);
+        if (!richOnly) orClausesLegacy.push(clause);
+      };
+
+      for (const it of parsedItems) {
+        // 1. Pencocokan BIB
+        if (it.bibTok) {
+          if (it.hasLetter) {
+            addClause(`bib_code.eq.${it.bibTok}`);
+            addClause(`bib_code.ilike.%${it.bibTok}%`);
+            addClause(`all_bibs.ilike.%${it.bibTok}%`);
+          } else if (it.digitsOnly) {
+            addClause(`bib_code.eq.${it.bibTok}`);
+            addClause(`bib_digits.eq.${it.digitsOnly}`);
+            addClause(`bib_code.ilike.%${it.digitsOnly}%`);
+            if (it.digitsNoZero && it.digitsNoZero !== it.digitsOnly) {
+              addClause(`bib_digits.eq.${it.digitsNoZero}`);
+            }
+            if (it.digitsOnly.length <= 4) {
+              addClause(`bib_digits.like.%${it.digitsOnly}`);
+            }
+          } else {
+            addClause(`bib_code.ilike.%${it.bibTok}%`);
+          }
+        }
+
+        // 2. Pencocokan Kode File (untuk cek full preview dari FotoYu 4 dtk: mis. C0365, DSC01234, C0365_A2003)
+        const allowFileClause = it.hasLetter ? it.fileUpper.length >= 2 : it.digitsOnly.length >= 3;
+        if (allowFileClause) {
+          addClause(`file_name.ilike.%${it.fileUpper}%`);
+          addClause(`orig_name.ilike.%${it.fileUpper}%`, true);
+          if (it.fileCompact && it.fileCompact !== it.fileUpper && it.fileCompact.length >= 3) {
+            addClause(`file_name.ilike.%${it.fileCompact}%`);
+            addClause(`orig_name.ilike.%${it.fileCompact}%`, true);
+          }
+        }
+      }
+
+      const runBibQuery = async (selectCols, clauses) => {
+        let q = supabase
+          .from("bib_videos")
+          .select(selectCols)
+          .or(Array.from(new Set(clauses)).join(","))
+          .order("id", { ascending: false })
+          .limit(250);
+        if (eventIdParam && Number.isFinite(eventIdParam)) {
+          q = q.eq("event_id", eventIdParam);
+        }
+        return q;
+      };
+
+      let { data: rows, error: sErr } = await runBibQuery(VIDEO_SELECT_RICH, orClausesRich);
+      if (sErr && /column .* does not exist/i.test(String(sErr.message || ""))) {
+        const fb = await runBibQuery(VIDEO_SELECT_LEGACY, orClausesLegacy);
+        rows = fb.data;
+        sErr = fb.error;
+      }
+      if (sErr) {
+        return res.status(500).json({ error: "Gagal mencari BIB / Kode File.", detail: sErr.message });
+      }
+
+      // Filter & beri skor kecocokan (BIB + Kode File FotoYu) + filter spot & rentang jam
+      const matchMetaByClipKey = new Map();
+      const matchedRows = (rows || []).filter((r) => {
+        const rowCode = normalizeBibCode(r.bib_code || "");
+        const rowDigits = String(r.bib_digits || extractBibDigits(rowCode));
+        const rowNoZero = rowDigits.replace(/^0+/, "");
+        const allNorm = String(r.all_bibs || "").toUpperCase();
+
+        const rawFileBase = String(r.file_name || "").replace(/\.[a-z0-9]{2,5}$/i, "").toUpperCase();
+        const rawOrigBase = String(r.orig_name || "").replace(/\.[a-z0-9]{2,5}$/i, "").toUpperCase();
+        const cleanFileBase = stripDateTimeForFileSearch(r.file_name || "").toUpperCase();
+        const cleanOrigBase = stripDateTimeForFileSearch(r.orig_name || "").toUpperCase();
+        const compactFile = cleanFileBase.replace(/[^A-Z0-9]/g, "");
+        const compactOrig = cleanOrigBase.replace(/[^A-Z0-9]/g, "");
+
+        let matchedByBib = false;
+        let matchedByFile = false;
+        let rankScore = 0;
+
+        for (const it of parsedItems) {
+          // A. Cek kecocokan BIB
+          if (it.bibTok) {
+            if (it.hasLetter) {
+              if (rowCode === it.bibTok) {
+                matchedByBib = true;
+                rankScore = Math.max(rankScore, 100);
+              } else if (rowCode.includes(it.bibTok) || allNorm.includes(it.bibTok)) {
+                matchedByBib = true;
+                rankScore = Math.max(rankScore, 80);
+              }
+            } else if (it.digitsOnly) {
+              if (rowCode === it.bibTok || rowDigits === it.digitsOnly) {
+                matchedByBib = true;
+                rankScore = Math.max(rankScore, 100);
+              } else if (it.digitsNoZero && rowNoZero === it.digitsNoZero) {
+                matchedByBib = true;
+                rankScore = Math.max(rankScore, 95);
+              } else if (
+                it.digitsOnly.length >= 2 &&
+                (rowDigits.includes(it.digitsOnly) || allNorm.includes(it.digitsOnly))
+              ) {
+                matchedByBib = true;
+                rankScore = Math.max(rankScore, 75);
+              }
+            }
+          }
+
+          // B. Cek kecocokan Kode File (orig_name & file_name)
+          const canMatchFile = it.hasLetter ? it.fileUpper.length >= 2 : it.digitsOnly.length >= 3;
+          if (canMatchFile) {
+            const exactFileHit =
+              (rawOrigBase && rawOrigBase === it.fileUpper) ||
+              (rawFileBase && rawFileBase === it.fileUpper) ||
+              (cleanOrigBase && cleanOrigBase.split(/[^A-Z0-9]+/).includes(it.fileUpper)) ||
+              (cleanFileBase && cleanFileBase.split(/[^A-Z0-9]+/).includes(it.fileUpper));
+
+            const partialFileHit =
+              (cleanOrigBase && cleanOrigBase.includes(it.fileUpper)) ||
+              (cleanFileBase && cleanFileBase.includes(it.fileUpper)) ||
+              (it.fileCompact.length >= 3 &&
+                ((compactOrig && compactOrig.includes(it.fileCompact)) ||
+                  (compactFile && compactFile.includes(it.fileCompact))));
+
+            if (exactFileHit) {
+              matchedByFile = true;
+              rankScore = Math.max(rankScore, 98);
+            } else if (partialFileHit) {
+              matchedByFile = true;
+              rankScore = Math.max(rankScore, 72);
+            }
+          }
+        }
+
+        if (!matchedByBib && !matchedByFile) return false;
+
+        if (spotFilter) {
+          const spotHay = `${r.spot_name || ""} ${r.folder_path || ""}`.toLowerCase();
+          if (!spotHay.includes(spotFilter)) return false;
+        }
+
+        if (timeFromSec !== null || timeToSec !== null) {
+          const vidSec = getVideoWibClockSec(r);
+          if (vidSec === null) return false;
+          if (timeFromSec !== null && vidSec < timeFromSec) return false;
+          if (timeToSec !== null && vidSec > timeToSec) return false;
+        }
+
+        const clipKey = `${r.event_id}:${r.gdrive_file_id}`;
+        const prevMeta = matchMetaByClipKey.get(clipKey) || { byBib: false, byFile: false, score: 0 };
+        matchMetaByClipKey.set(clipKey, {
+          byBib: prevMeta.byBib || matchedByBib,
+          byFile: prevMeta.byFile || matchedByFile,
+          score: Math.max(prevMeta.score, rankScore)
+        });
+        return true;
+      });
+
+      const evIds = Array.from(new Set(matchedRows.map((r) => r.event_id).filter(Boolean)));
+      const eventMap = new Map();
+      if (evIds.length > 0) {
+        const { data: evRows } = await supabase.from("bib_events").select("*").in("id", evIds);
+        for (const ev of evRows || []) {
+          eventMap.set(String(ev.id), ev);
+        }
+      }
+
+      const results = mergeAndFormatVideoRows(matchedRows, eventMap)
+        .map((item) => {
+          const clipKey = `${item.event_id}:${item.gdrive_file_id}`;
+          const m = matchMetaByClipKey.get(clipKey) || { byBib: true, byFile: false, score: 50 };
+          return {
+            ...item,
+            match_type: m.byBib && m.byFile ? "bib_and_file" : m.byFile ? "file" : "bib",
+            _rank: m.score
+          };
+        })
+        .sort((a, b) => (b._rank || 0) - (a._rank || 0) || (b.id || 0) - (a.id || 0))
+        .map(({ _rank, ...rest }) => rest);
+
+      const displayTokens = parsedItems.map((it) => it.display);
       return res.status(200).json({
         ok: true,
-        query: cleanCode,
+        query: displayTokens.join(", "),
+        tokens: displayTokens,
         count: results.length,
         results
+      });
+    }
+
+    // =========================================================================
+    // 5C-2. EVENT VIDEOS (PUBLIC GET): Katalog Video per Event (untuk Track Search & Galeri Manual GDrive)
+    // =========================================================================
+    if (route === "event-videos") {
+      const eventIdParam = req.query?.event_id ? Number(req.query.event_id) : null;
+      const spotFilter = String(req.query?.spot || "").trim().toLowerCase();
+      const folderFilter = String(req.query?.folder || "").trim().toLowerCase();
+      const searchQ = String(req.query?.q || "").trim().toLowerCase();
+      const sortMode = String(req.query?.sort || "time_desc").trim().toLowerCase();
+      const limitParam = Math.max(20, Math.min(2500, Number(req.query?.limit || 1500)));
+
+      const runVideosQuery = async (selectCols) => {
+        let q = supabase
+          .from("bib_videos")
+          .select(selectCols)
+          .order("id", { ascending: false })
+          .limit(limitParam);
+        if (eventIdParam && Number.isFinite(eventIdParam)) {
+          q = q.eq("event_id", eventIdParam);
+        }
+        return q;
+      };
+
+      let { data: rows, error: vErr } = await runVideosQuery(VIDEO_SELECT_RICH);
+      if (vErr && /column .* does not exist/i.test(String(vErr.message || ""))) {
+        const fb = await runVideosQuery(VIDEO_SELECT_LEGACY);
+        rows = fb.data;
+        vErr = fb.error;
+      }
+      if (vErr) {
+        return res.status(500).json({ error: "Gagal memuat daftar video event.", detail: vErr.message });
+      }
+
+      const evIds = Array.from(new Set((rows || []).map((r) => r.event_id).filter(Boolean)));
+      const eventMap = new Map();
+      if (evIds.length > 0) {
+        const { data: evRows } = await supabase.from("bib_events").select("*").in("id", evIds);
+        for (const ev of evRows || []) {
+          eventMap.set(String(ev.id), ev);
+        }
+      }
+
+      const allUniqueVideos = mergeAndFormatVideoRows(rows || [], eventMap);
+      const spotSet = new Set();
+      const folderSet = new Set();
+      let gpsCount = 0;
+
+      for (const v of allUniqueVideos) {
+        if (v.spot_name) spotSet.add(v.spot_name);
+        if (v.folder_path) folderSet.add(v.folder_path);
+        if (v.lat != null && v.lon != null) gpsCount += 1;
+      }
+
+      let filtered = allUniqueVideos;
+      if (spotFilter) {
+        filtered = filtered.filter((v) => String(v.spot_name || "").toLowerCase() === spotFilter);
+      }
+      if (folderFilter) {
+        filtered = filtered.filter((v) => String(v.folder_path || "").toLowerCase() === folderFilter);
+      }
+      if (searchQ) {
+        filtered = filtered.filter((v) => {
+          const hay = `${v.orig_name} ${v.file_name} ${v.spot_name} ${v.folder_path} ${v.all_bibs} ${v.captured_time} ${v.event_name}`.toLowerCase();
+          return hay.includes(searchQ);
+        });
+      }
+
+      filtered.sort((a, b) => {
+        const ta = a.recorded_at ? Date.parse(a.recorded_at) : 0;
+        const tb = b.recorded_at ? Date.parse(b.recorded_at) : 0;
+        const na = (a.orig_name || a.file_name || "").toLowerCase();
+        const nb = (b.orig_name || b.file_name || "").toLowerCase();
+        if (sortMode === "time_asc") return (ta || a.id) - (tb || b.id);
+        if (sortMode === "name_asc") return na.localeCompare(nb);
+        if (sortMode === "name_desc") return nb.localeCompare(na);
+        if (sortMode === "dur_desc") return (b.duration_sec || 0) - (a.duration_sec || 0);
+        return (tb || b.id) - (ta || a.id);
+      });
+
+      return res.status(200).json({
+        ok: true,
+        total: filtered.length,
+        total_unfiltered: allUniqueVideos.length,
+        gps_count: gpsCount,
+        spots: Array.from(spotSet).sort((a, b) => a.localeCompare(b)),
+        folders: Array.from(folderSet).sort((a, b) => a.localeCompare(b)),
+        videos: filtered
       });
     }
 
@@ -2694,6 +3034,39 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, deleted_id: linkId });
       }
 
+      if (action === "update") {
+        const linkId = Number(body?.link_id);
+        if (!linkId || !Number.isFinite(linkId)) {
+          return res.status(400).json({ error: "ID album Daily tidak valid." });
+        }
+        const url = String(body?.url || "").trim();
+        const note = String(body?.note || "").trim().slice(0, 160);
+        const runDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.run_date || ""))
+          ? String(body.run_date)
+          : getWibDateStr();
+
+        if (!/^https?:\/\/\S+/i.test(url)) {
+          return res.status(400).json({ error: "URL Google Foto tidak valid (harus diawali https://)." });
+        }
+
+        const { data: updated, error: updErr } = await supabase
+          .from("preview_links")
+          .update({
+            run_date: runDate,
+            videographer_id: vgId,
+            url,
+            note
+          })
+          .eq("id", linkId)
+          .select()
+          .maybeSingle();
+
+        if (updErr) {
+          return res.status(500).json({ error: "Gagal memperbarui album Daily.", detail: updErr.message });
+        }
+        return res.status(200).json({ ok: true, link: updated });
+      }
+
       const url = String(body?.url || "").trim();
       const note = String(body?.note || "").trim().slice(0, 160);
       const runDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.run_date || ""))
@@ -3053,6 +3426,243 @@ export default async function handler(req, res) {
         indexed_bib_rows: upsertRows.length,
         skipped_no_bib: skippedFiles,
         social_synced: socialSynced
+      });
+    }
+
+    // 15B. VG 1-KLIK SYNC GOOGLE DRIVE (HEADER MP4 128 KB — POLA 2, TANPA GOOGLE APPS SCRIPT)
+    if (route === "vg-gdrive-sync") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+
+      const eventIdInput = body?.event_id ? Number(body.event_id) : null;
+      const eventNameInput = String(body?.event_name || "").trim().slice(0, 80);
+      const eventDateInput = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.event_date || ""))
+        ? String(body.event_date)
+        : getWibDateStr();
+      const folderIdInput = extractGdriveId(body?.gdrive_folder_id || body?.gdrive_folder_url || "");
+      const gphotoUrlInput = String(body?.gphoto_url || "").trim().slice(0, 300);
+      const validGphoto = /^https?:\/\/\S+/i.test(gphotoUrlInput) ? gphotoUrlInput : "";
+      const forceRescan = Boolean(body?.force_rescan);
+      const offset = Math.max(0, Number(body?.offset || 0));
+      const batchSize = Math.max(5, Math.min(25, Number(body?.batch_size || 18)));
+
+      // 1. Cari atau buat baris bib_events
+      let eventRow = null;
+      if (eventIdInput && Number.isFinite(eventIdInput)) {
+        const { data: byId } = await supabase
+          .from("bib_events")
+          .select("*")
+          .eq("id", eventIdInput)
+          .maybeSingle();
+        if (byId) eventRow = byId;
+      }
+
+      const folderId = folderIdInput || extractGdriveId(eventRow?.gdrive_folder_id || eventRow?.gdrive_folder_url || "");
+      if (!folderId) {
+        return res.status(400).json({ error: "Link atau ID Folder Google Drive wajib diisi." });
+      }
+
+      if (!eventRow) {
+        const { data: byFolder } = await supabase
+          .from("bib_events")
+          .select("*")
+          .eq("gdrive_folder_id", folderId)
+          .limit(1)
+          .maybeSingle();
+        if (byFolder) eventRow = byFolder;
+      }
+
+      if (!eventRow && eventNameInput) {
+        const { data: byName } = await supabase
+          .from("bib_events")
+          .select("*")
+          .ilike("event_name", eventNameInput)
+          .eq("event_date", eventDateInput)
+          .limit(1)
+          .maybeSingle();
+        if (byName) eventRow = byName;
+      }
+
+      const finalEventName = eventNameInput || eventRow?.event_name || `Event ${eventDateInput}`;
+      const folderUrl = `https://drive.google.com/drive/folders/${folderId}`;
+      const nowIso = new Date().toISOString();
+
+      if (eventRow) {
+        const updEvPayload = {
+          event_name: finalEventName,
+          event_date: eventDateInput || eventRow.event_date,
+          gdrive_folder_id: folderId,
+          gdrive_folder_url: folderUrl,
+          is_active: true,
+          updated_at: nowIso
+        };
+        if (validGphoto) updEvPayload.gphoto_url = validGphoto;
+        const { data: updEv } = await supabase
+          .from("bib_events")
+          .update(updEvPayload)
+          .eq("id", eventRow.id)
+          .select()
+          .maybeSingle();
+        if (updEv) eventRow = updEv;
+      } else {
+        const insEvPayload = {
+          telegram_id: vgId,
+          event_name: finalEventName,
+          event_date: eventDateInput,
+          gdrive_folder_id: folderId,
+          gdrive_folder_url: folderUrl,
+          is_active: true,
+          updated_at: nowIso
+        };
+        if (validGphoto) insEvPayload.gphoto_url = validGphoto;
+        const { data: newEv, error: evErr } = await supabase
+          .from("bib_events")
+          .insert(insEvPayload)
+          .select()
+          .maybeSingle();
+        if (evErr) {
+          return res.status(500).json({ error: "Gagal membuat event BIB.", detail: evErr.message });
+        }
+        eventRow = newEv;
+      }
+
+      // 2. Autentikasi Google Drive API v3 & ambil daftar video MP4 di folder (termasuk subfolder Spot)
+      let auth;
+      try {
+        auth = await resolveDriveAuth();
+      } catch (authErr) {
+        return res.status(400).json({ error: authErr.message });
+      }
+
+      let driveFiles;
+      try {
+        driveFiles = await listDriveVideosRecursive(folderId, auth, 3);
+      } catch (listErr) {
+        return res.status(502).json({ error: listErr.message });
+      }
+
+      // 3. Cek file yang sudah ter-index di Supabase agar file yang tidak berubah bisa di-skip (incremental sync)
+      const existingModMap = new Map();
+      if (!forceRescan) {
+        const { data: existingRows, error: exErr } = await supabase
+          .from("bib_videos")
+          .select("gdrive_file_id, gdrive_modified_time")
+          .eq("event_id", eventRow.id)
+          .limit(5000);
+        if (!exErr && Array.isArray(existingRows)) {
+          for (const row of existingRows) {
+            if (row.gdrive_file_id && row.gdrive_modified_time) {
+              existingModMap.set(String(row.gdrive_file_id), new Date(row.gdrive_modified_time).getTime());
+            }
+          }
+        }
+      }
+
+      const pendingFiles = [];
+      let skippedUnchanged = 0;
+
+      for (const f of driveFiles) {
+        if (!forceRescan && existingModMap.has(f.id) && f.modifiedTime) {
+          const prevMs = existingModMap.get(f.id);
+          const currMs = new Date(f.modifiedTime).getTime();
+          if (Number.isFinite(prevMs) && Number.isFinite(currMs) && currMs <= prevMs + 1000) {
+            skippedUnchanged += 1;
+            continue;
+          }
+        }
+        pendingFiles.push(f);
+      }
+
+      const batch = pendingFiles.slice(offset, offset + batchSize);
+      const errors = [];
+      const rowsToUpsert = [];
+      const updatedFileIds = [];
+      let syncedWithBib = 0;
+      let syncedNoBib = 0;
+      let syncedWithGps = 0;
+
+      // 4. Fetch 128 KB pertama (Range: bytes=0-131071) per MP4 dengan concurrency 5
+      await mapWithConcurrency(batch, 5, async (file) => {
+        let mp4Meta = null;
+        try {
+          mp4Meta = await fetchAndParseDriveMp4Header(file, auth);
+        } catch (err) {
+          errors.push(`${file.name}: ${err.message}`);
+          // Tetap fallback ke nama file agar video tidak hilang dari galeri
+          mp4Meta = null;
+        }
+
+        const built = buildIndexedVideoRows(eventRow.id, file, mp4Meta);
+        if (built.mergedBibs.length > 0) syncedWithBib += 1;
+        else syncedNoBib += 1;
+        if (built.hasGps) syncedWithGps += 1;
+
+        updatedFileIds.push(file.id);
+        rowsToUpsert.push(...built.rows);
+      });
+
+      // 5. Hapus baris lama untuk file yang di-resync dalam batch ini, lalu upsert baris terbaru
+      if (updatedFileIds.length > 0) {
+        await supabase
+          .from("bib_videos")
+          .delete()
+          .eq("event_id", eventRow.id)
+          .in("gdrive_file_id", updatedFileIds);
+      }
+
+      if (rowsToUpsert.length > 0) {
+        for (let i = 0; i < rowsToUpsert.length; i += 150) {
+          const chunk = rowsToUpsert.slice(i, i + 150);
+          const { error: upErr } = await supabase
+            .from("bib_videos")
+            .upsert(chunk, { onConflict: "event_id,bib_code,gdrive_file_id" });
+          if (upErr) {
+            return res.status(500).json({
+              error:
+                "Gagal upsert metadata video ke Supabase. Pastikan migrasi SQL 20261226_video_search_upgrade.sql sudah dijalankan.",
+              detail: upErr.message
+            });
+          }
+        }
+      }
+
+      const nextOffset = offset + batch.length;
+      const hasMore = nextOffset < pendingFiles.length;
+
+      if (!hasMore) {
+        await supabase
+          .from("bib_events")
+          .update({
+            last_synced_at: nowIso,
+            sync_summary: {
+              total_drive_files: driveFiles.length,
+              skipped_unchanged: skippedUnchanged,
+              pending_total: pendingFiles.length,
+              auth_mode: auth.mode,
+              last_batch_errors: errors.length
+            },
+            updated_at: nowIso
+          })
+          .eq("id", eventRow.id)
+          .then(() => {})
+          .catch(() => {});
+      }
+
+      return res.status(200).json({
+        ok: true,
+        event_id: eventRow.id,
+        event_name: eventRow.event_name,
+        auth_mode: auth.mode,
+        total_drive_files: driveFiles.length,
+        pending_total: pendingFiles.length,
+        skipped_unchanged: skippedUnchanged,
+        processed_in_batch: batch.length,
+        synced_with_bib: syncedWithBib,
+        synced_no_bib: syncedNoBib,
+        synced_with_gps: syncedWithGps,
+        upserted_rows: rowsToUpsert.length,
+        next_offset: nextOffset,
+        has_more: hasMore,
+        errors: errors.slice(0, 10)
       });
     }
 

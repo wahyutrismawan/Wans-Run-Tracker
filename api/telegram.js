@@ -1830,7 +1830,7 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     return res.status(200).json({
       status: "OK",
-      message: "Webhook Telegram Wans Run Tracker v14.4 aktif."
+      message: "Webhook Telegram Wans Run Tracker v15.2 aktif."
     });
   }
 

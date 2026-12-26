@@ -98,6 +98,14 @@
     {
       "source": "/api/browser-gps",
       "destination": "/api/app?route=browser-gps"
+    },
+    {
+      "source": "/api/event-videos",
+      "destination": "/api/app?route=event-videos"
+    },
+    {
+      "source": "/api/vg-gdrive-sync",
+      "destination": "/api/app?route=vg-gdrive-sync"
     }
   ]
 }

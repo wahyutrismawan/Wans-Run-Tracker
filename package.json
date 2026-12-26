@@ -1,6 +1,6 @@
 {
   "name": "wans-run-tracker",
-  "version": "14.4.0",
+  "version": "15.2.0",
   "private": true,
   "type": "module",
   "dependencies": {
