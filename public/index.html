@@ -3889,15 +3889,71 @@
       color: #86efac;
     }
 
-    /* Clean Interactive Daily Calendar Filter (Only Upload Dates Clickable) */
-    .daily-cal-box {
+    /* Clean Daily Month + Dropdown Calendar Filter (Only Upload Dates Clickable) */
+    .daily-month-cal-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px;
+      align-items: stretch;
+    }
+
+    .daily-cal-trigger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 11px;
+      min-height: 36px;
+      border-radius: 11px;
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      background: #161f31;
+      color: #e2e8f0;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .daily-cal-trigger:hover {
+      background: #1d293e;
+      border-color: rgba(148, 163, 184, 0.45);
+    }
+
+    .daily-cal-trigger.has-selected {
+      background: rgba(2, 132, 199, 0.22);
+      border-color: rgba(56, 189, 248, 0.6);
+      color: #e0f2fe;
+    }
+
+    .daily-cal-trigger-count {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+    }
+
+    .daily-cal-popover {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      z-index: 80;
+      width: min(320px, 100%);
       background: #101726;
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      border-radius: 12px;
-      padding: 10px 11px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 14px;
+      padding: 11px 12px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 9px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
+    }
+
+    .daily-cal-popover.hidden {
+      display: none;
     }
 
     .daily-cal-head {
@@ -4352,7 +4408,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.7</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.8</span>
             </div>
           </div>
         </div>
@@ -10088,6 +10144,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
     function closeGalleryModal() {
       galleryOpen = false;
+      dailyCalendarOpen = false;
       galleryOverlayEl.classList.add("hidden");
       disconnectGalleryLazyObserver();
       const mapEl = document.getElementById("map");
@@ -10142,6 +10199,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let dailySearchMode = "drive"; // "drive" | "track" | "bib" | "albums"
     let selectedDailyMonth = ""; // "" (semua bulan) atau "YYYY-MM"
     let selectedDailyDate = ""; // "" (semua hari) atau "YYYY-MM-DD"
+    let dailyCalendarOpen = false;
     let selectedDailyEventId = "";
     let bibSpotFilter = "";
     let bibTimeFrom = "";
@@ -10784,6 +10842,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     };
 
     window.switchDailySearchMode = async function (mode) {
+      dailyCalendarOpen = false;
       dailySearchMode = mode === "track" ? "track" : "drive";
       await ensureCatalogVideosLoaded("daily", selectedDailyEventId, selectedDailyMonth, false);
       if (dailySearchMode === "track" && parsedRunnerTrack) {
@@ -10814,6 +10873,36 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       return "";
     }
 
+    window.toggleDailyCalendarPopover = function (event = null) {
+      if (event) event.stopPropagation();
+      dailyCalendarOpen = !dailyCalendarOpen;
+      const pop = document.getElementById("dailyCalPopover");
+      if (pop) {
+        pop.classList.toggle("hidden", !dailyCalendarOpen);
+        return;
+      }
+      renderGalleryBody();
+    };
+
+    window.closeDailyCalendarPopover = function () {
+      if (!dailyCalendarOpen) return;
+      dailyCalendarOpen = false;
+      const pop = document.getElementById("dailyCalPopover");
+      if (pop) pop.classList.add("hidden");
+    };
+
+    document.addEventListener("click", (e) => {
+      if (!dailyCalendarOpen) return;
+      if (e.target.closest(".daily-month-cal-row")) return;
+      window.closeDailyCalendarPopover();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && dailyCalendarOpen) {
+        window.closeDailyCalendarPopover();
+      }
+    });
+
     window.selectDailyCalendarDate = function (ymd) {
       const target = String(ymd || "").trim();
       if (!target || selectedDailyDate === target) {
@@ -10824,6 +10913,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           selectedDailyMonth = target.slice(0, 7);
         }
       }
+      dailyCalendarOpen = false;
       if (dailySearchMode === "track" && parsedRunnerTrack) {
         recomputeTrackMatches();
       }
@@ -11657,23 +11747,45 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           }
 
           const activeCount = activeDatesInMonth.size;
+          const triggerLabel = selectedDailyDate
+            ? formatIndoDate(selectedDailyDate)
+            : "Kalender";
+
           return `
-            <div class="daily-cal-box">
-              <div class="daily-cal-head">
-                <div class="daily-cal-title">
-                  <span>Kalender ${escapeHtml(formatIndoMonth(calMonthYm))}</span>
-                  <span style="font-size:10px;color:#94a3b8;font-weight:600;">(${activeCount} hari tersedia)</span>
+            <div class="daily-month-cal-row">
+              <select class="spot-input" id="selectDailyMonth" style="padding:8px 10px;font-size:12px;">
+                <option value="">📅 Semua Bulan (${availableMonths.length} bulan)</option>
+                ${monthOptionsHtml}
+              </select>
+              <button
+                type="button"
+                class="daily-cal-trigger ${selectedDailyDate ? "has-selected" : ""}"
+                onclick="toggleDailyCalendarPopover(event)"
+                title="Pilih tanggal upload"
+              >
+                <span>📅</span>
+                <span>${escapeHtml(triggerLabel)}</span>
+                ${!selectedDailyDate && activeCount > 0 ? `<span class="daily-cal-trigger-count">${activeCount}</span>` : ""}
+                <span style="font-size:9px;opacity:0.7;">▾</span>
+              </button>
+
+              <div class="daily-cal-popover ${dailyCalendarOpen ? "" : "hidden"}" id="dailyCalPopover" onclick="event.stopPropagation()">
+                <div class="daily-cal-head">
+                  <div class="daily-cal-title">
+                    <span>${escapeHtml(formatIndoMonth(calMonthYm))}</span>
+                    <span style="font-size:10px;color:#94a3b8;font-weight:600;">(${activeCount} hari)</span>
+                  </div>
+                  <button type="button" class="daily-cal-reset ${!selectedDailyDate ? "active" : ""}" onclick="selectDailyCalendarDate('')">
+                    ${selectedDailyDate ? "✕ Semua Hari" : "Semua Hari"}
+                  </button>
                 </div>
-                <button type="button" class="daily-cal-reset ${!selectedDailyDate ? "active" : ""}" onclick="selectDailyCalendarDate('')">
-                  ${selectedDailyDate ? `✕ ${escapeHtml(formatIndoDate(selectedDailyDate))}` : "Semua Hari"}
-                </button>
+                <div class="daily-cal-grid">${cells.join("")}</div>
               </div>
-              <div class="daily-cal-grid">${cells.join("")}</div>
             </div>
           `;
         };
 
-        const dailyCalendarHtml = buildDailyCalendarHtml();
+        const dailyMonthAndCalRowHtml = buildDailyCalendarHtml();
         let dailyBodyHtml = "";
 
         // -------- DAILY MODE 1: ALBUM BULANAN (GABUNGAN GOOGLE FOTO + GALERI VIDEO DRIVE + KALENDER HARI) --------
@@ -11788,11 +11900,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 }
               </div>
 
-              <select class="spot-input" id="selectDailyMonth" style="padding:8px 10px;font-size:12px;">
-                <option value="">📅 Semua Bulan (${availableMonths.length} bulan tersedia)</option>
-                ${monthOptionsHtml}
-              </select>
-              ${dailyCalendarHtml}
+              ${dailyMonthAndCalRowHtml}
 
               ${
                 folderList.length > 0
@@ -11873,11 +11981,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               <div class="gpx-privacy-note">
                 🔒 File diproses langsung di perangkatmu dan <b>tidak tersimpan di server</b>, jadi aman.
               </div>
-              <select class="spot-input" id="selectDailyMonth" style="padding:8px 10px;font-size:12px;">
-                <option value="">📅 Semua Bulan (${availableMonths.length} bulan)</option>
-                ${monthOptionsHtml}
-              </select>
-              ${dailyCalendarHtml}
+              ${dailyMonthAndCalRowHtml}
               <input
                 class="spot-input"
                 id="inputTrackSearchFile"
@@ -11956,6 +12060,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           monthSel.addEventListener("change", async () => {
             selectedDailyMonth = monthSel.value;
             selectedDailyDate = "";
+            dailyCalendarOpen = false;
             selectedDailyEventId = "";
             dailyGdFolderFilter = "";
             await ensureCatalogVideosLoaded("daily", "", selectedDailyMonth, false);
