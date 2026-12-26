@@ -372,7 +372,7 @@
    */
   function matchTrackWithVideos(track, videos, options = {}) {
     const radiusM = Math.max(10, Math.min(1000, Number(options.radiusM || 50)));
-    const timeDeltaSec = Math.max(10, Math.min(1800, Number(options.timeDeltaSec || 120)));
+    const timeDeltaSec = Math.max(10, Math.min(3600, Number(options.timeDeltaSec || 600)));
     const ignoreTime = Boolean(options.ignoreTime) || !track?.hasTimestamps;
     const clockOffsetMs = (Number(options.clockOffsetSec) || 0) * 1000;
 

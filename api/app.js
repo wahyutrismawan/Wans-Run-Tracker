@@ -409,7 +409,7 @@ export default async function handler(req, res) {
         supabaseKey,
         botUsername: botUsername || null,
         socialLinks,
-        version: "15.3"
+        version: "15.5"
       });
     }
 
@@ -580,6 +580,17 @@ export default async function handler(req, res) {
         report: inserted,
         message: "Laporan terkirim ke videografer untuk segera ditinjau."
       });
+    }
+
+    function isMissingColumnError(err) {
+      if (!err) return false;
+      const code = String(err.code || "").toUpperCase();
+      const msg = String(err.message || "");
+      return (
+        code === "PGRST204" ||
+        code === "42703" ||
+        /column .* does not exist|could not find the .* column|schema cache/i.test(msg)
+      );
     }
 
     function resolveEventCategory(ev) {
@@ -951,7 +962,7 @@ export default async function handler(req, res) {
       };
 
       let { data: rows, error: sErr } = await runBibQuery(VIDEO_SELECT_RICH, orClausesRich);
-      if (sErr && /column .* does not exist/i.test(String(sErr.message || ""))) {
+      if (isMissingColumnError(sErr)) {
         const fb = await runBibQuery(VIDEO_SELECT_LEGACY, orClausesLegacy);
         rows = fb.data;
         sErr = fb.error;
@@ -1133,7 +1144,7 @@ export default async function handler(req, res) {
       };
 
       let { data: rows, error: vErr } = await runVideosQuery(VIDEO_SELECT_RICH);
-      if (vErr && /column .* does not exist/i.test(String(vErr.message || ""))) {
+      if (isMissingColumnError(vErr)) {
         const fb = await runVideosQuery(VIDEO_SELECT_LEGACY);
         rows = fb.data;
         vErr = fb.error;
@@ -3611,9 +3622,12 @@ export default async function handler(req, res) {
           .eq("id", eventRow.id)
           .select()
           .maybeSingle();
-        if (updErr && /column .* does not exist/i.test(String(updErr.message || ""))) {
+        if (isMissingColumnError(updErr)) {
           delete updEvPayload.category;
           delete updEvPayload.event_month;
+          if (categoryInput === "daily" && !/^(\[daily\]|daily\b)/i.test(updEvPayload.event_name)) {
+            updEvPayload.event_name = `Daily ${updEvPayload.event_name}`.slice(0, 80);
+          }
           const fb = await supabase.from("bib_events").update(updEvPayload).eq("id", eventRow.id).select().maybeSingle();
           updEv = fb.data;
         }
@@ -3636,9 +3650,12 @@ export default async function handler(req, res) {
           .insert(insEvPayload)
           .select()
           .maybeSingle();
-        if (evErr && /column .* does not exist/i.test(String(evErr.message || ""))) {
+        if (isMissingColumnError(evErr)) {
           delete insEvPayload.category;
           delete insEvPayload.event_month;
+          if (categoryInput === "daily" && !/^(\[daily\]|daily\b)/i.test(insEvPayload.event_name)) {
+            insEvPayload.event_name = `Daily ${insEvPayload.event_name}`.slice(0, 80);
+          }
           const fb = await supabase.from("bib_events").insert(insEvPayload).select().maybeSingle();
           newEv = fb.data;
           evErr = fb.error;
@@ -3733,16 +3750,33 @@ export default async function handler(req, res) {
           .in("gdrive_file_id", updatedFileIds);
       }
 
+      let usedLegacyVideoSchema = false;
       if (rowsToUpsert.length > 0) {
         for (let i = 0; i < rowsToUpsert.length; i += 150) {
           const chunk = rowsToUpsert.slice(i, i + 150);
-          const { error: upErr } = await supabase
+          let { error: upErr } = await supabase
             .from("bib_videos")
             .upsert(chunk, { onConflict: "event_id,bib_code,gdrive_file_id" });
+          if (isMissingColumnError(upErr)) {
+            usedLegacyVideoSchema = true;
+            const legacyChunk = chunk.map((r) => ({
+              event_id: r.event_id,
+              bib_code: r.bib_code,
+              bib_digits: r.bib_digits,
+              all_bibs: r.all_bibs,
+              file_name: r.file_name,
+              gdrive_file_id: r.gdrive_file_id,
+              captured_time: r.captured_time
+            }));
+            const fbUp = await supabase
+              .from("bib_videos")
+              .upsert(legacyChunk, { onConflict: "event_id,bib_code,gdrive_file_id" });
+            upErr = fbUp.error;
+          }
           if (upErr) {
             return res.status(500).json({
               error:
-                "Gagal upsert metadata video ke Supabase. Pastikan migrasi SQL 20261226_video_search_upgrade.sql sudah dijalankan.",
+                "Gagal upsert metadata video ke Supabase. Pastikan migrasi SQL terbaru sudah dijalankan beserta NOTIFY pgrst, 'reload schema'.",
               detail: upErr.message
             });
           }
@@ -3786,6 +3820,7 @@ export default async function handler(req, res) {
         upserted_rows: rowsToUpsert.length,
         next_offset: nextOffset,
         has_more: hasMore,
+        legacy_schema_fallback: usedLegacyVideoSchema,
         errors: errors.slice(0, 10)
       });
     }

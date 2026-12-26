@@ -1,5 +1,5 @@
 -- ============================================================================
--- Wans Run Tracker v15.3 — Full SQL Migrasi (Event + Daily Bulanan + 128KB Sync + Track GPS + Kode File)
+-- Wans Run Tracker v15.4 — Full SQL Migrasi (Event + Daily Bulanan + 128KB Sync + Track GPS + Kode File)
 -- Aman dijalankan berulang (idempotent) & tidak menghapus data lama
 -- ============================================================================
 
@@ -104,3 +104,6 @@ CREATE INDEX IF NOT EXISTS idx_bib_videos_file_name_lower
 CREATE INDEX IF NOT EXISTS idx_bib_videos_orig_name_lower
   ON public.bib_videos (event_id, lower(orig_name))
   WHERE orig_name IS NOT NULL;
+
+-- 5. Segarkan schema cache PostgREST Supabase secara instan agar kolom baru langsung terbaca API
+NOTIFY pgrst, 'reload schema';
