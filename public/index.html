@@ -3752,26 +3752,40 @@
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 4px;
-      font-size: 11.5px;
-      color: #94a3b8;
+      gap: 5px;
+      font-size: 11px;
+      color: rgba(148, 163, 184, 0.38);
+      padding: 0 2px;
+      line-height: 1.3;
     }
 
     .gd-crumb-btn {
-      background: rgba(30, 41, 59, 0.85);
-      border: 1px solid var(--border);
-      color: #e2e8f0;
-      border-radius: 8px;
-      padding: 3px 8px;
+      background: transparent;
+      border: none;
+      color: rgba(148, 163, 184, 0.58);
+      border-radius: 0;
+      padding: 0;
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 500;
       cursor: pointer;
+      transition: color 0.14s ease;
+    }
+
+    .gd-crumb-btn:hover {
+      color: rgba(226, 232, 240, 0.9);
+      text-decoration: underline;
     }
 
     .gd-crumb-btn.current {
-      background: rgba(56, 189, 248, 0.2);
-      border-color: rgba(56, 189, 248, 0.5);
-      color: #bae6fd;
+      background: transparent;
+      border: none;
+      color: rgba(203, 213, 225, 0.78);
+      font-weight: 600;
+      cursor: default;
+    }
+
+    .gd-crumb-btn.current:hover {
+      text-decoration: none;
     }
 
     .gd-folder-chips {
@@ -4729,7 +4743,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.11</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.12</span>
             </div>
           </div>
         </div>
@@ -10713,7 +10727,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       loadGalleryData().then(() => {
         if (galleryTab === "event" && lastBibQuery && !lastBibResults) {
           window.runBibSearch();
-        } else if (galleryTab === "daily" && (dailySearchMode === "drive" || dailySearchMode === "track")) {
+        } else if (galleryTab === "daily" && dailySearchMode === "track") {
+          ensureCatalogVideosLoaded("daily", "", "", false);
+        } else if (galleryTab === "daily" && dailySearchMode === "drive") {
           ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
         }
       });
@@ -10743,7 +10759,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       galleryTab = "daily";
       tabGalleryDailyEl.classList.add("active");
       tabGalleryEventEl.classList.remove("active");
-      if (dailySearchMode === "drive" || dailySearchMode === "track") {
+      if (dailySearchMode === "track") {
+        ensureCatalogVideosLoaded("daily", "", "", false);
+      } else if (dailySearchMode === "drive") {
         ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
       }
       renderGalleryBody();
@@ -11424,11 +11442,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
     window.switchEventSearchMode = async function (mode) {
       eventSearchMode = mode === "track" || mode === "drive" ? mode : "bib";
-      if (eventSearchMode === "drive" || eventSearchMode === "track") {
-        await ensureCatalogVideosLoaded("event", selectedBibEventId, "", false);
-        if (eventSearchMode === "track" && parsedRunnerTrack) {
+      if (eventSearchMode === "track") {
+        await ensureCatalogVideosLoaded("event", "", "", false);
+        if (parsedRunnerTrack) {
           recomputeTrackMatches();
         }
+      } else if (eventSearchMode === "drive") {
+        await ensureCatalogVideosLoaded("event", selectedBibEventId, "", false);
       }
       renderGalleryBody();
     };
@@ -11436,9 +11456,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     window.switchDailySearchMode = async function (mode) {
       dailyCalendarOpen = false;
       dailySearchMode = mode === "track" ? "track" : "drive";
-      await ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
-      if (dailySearchMode === "track" && parsedRunnerTrack) {
-        recomputeTrackMatches();
+      if (dailySearchMode === "track") {
+        await ensureCatalogVideosLoaded("daily", "", "", false);
+        if (parsedRunnerTrack) {
+          recomputeTrackMatches();
+        }
+      } else {
+        await ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
       }
       renderGalleryBody();
     };
@@ -11758,6 +11782,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       });
     }
 
+    function getTrackWibDateStr(track) {
+      if (!track || !Number.isFinite(track.startTimeMs)) return "";
+      const wib = new Date(track.startTimeMs + 7 * 3600 * 1000);
+      return Number.isFinite(wib.getTime()) ? wib.toISOString().slice(0, 10) : "";
+    }
+
     function recomputeTrackMatches() {
       if (!parsedRunnerTrack || !window.WansTrackParser) {
         trackMatchedVideos = [];
@@ -11765,16 +11795,15 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
       const isDailyTab = galleryTab === "daily";
       const cacheKey = isDailyTab
-        ? getCatalogCacheKey("daily", selectedDailyEventId, getSelectedDailyYm())
-        : getCatalogCacheKey("event", selectedBibEventId, "");
+        ? getCatalogCacheKey("daily", "", "")
+        : getCatalogCacheKey("event", "", "");
       const catalog = eventVideosCache.get(cacheKey);
-      let vids = catalog?.videos || [];
-      if (isDailyTab) {
-        vids = filterDailyVideosByDateSelections(vids);
-      }
+      const vids = catalog?.videos || [];
 
-      // Pencocokan otomatis di balik layar: utamakan kecocokan lokasi + jendela waktu adaptif terhadap radius,
-      // lalu fallback otomatis ke lokasi murni jika jam kamera belum tersinkronisasi agar hasil tetap muncul saat slider digeser.
+      // Pencocokan otomatis berbasis data tanggal & timestamp dari file GPX/FIT/TCX/KML:
+      // 1) Utamakan kecocokan lokasi + jendela waktu adaptif
+      // 2) Fallback: jika jam kamera berbeda, prioritaskan video di tanggal WIB yang sama dengan file GPX
+      // 3) Fallback terakhir: lokasi murni (untuk file tanpa timestamp seperti KML)
       const autoWindowSec = Math.max(600, Math.min(3600, Math.round(trackRadiusM * 3)));
       let results = window.WansTrackParser.matchTrackWithVideos(parsedRunnerTrack, vids, {
         radiusM: trackRadiusM,
@@ -11782,10 +11811,22 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         ignoreTime: !parsedRunnerTrack.hasTimestamps
       });
       if (results.length === 0 && parsedRunnerTrack.hasTimestamps) {
-        results = window.WansTrackParser.matchTrackWithVideos(parsedRunnerTrack, vids, {
-          radiusM: trackRadiusM,
-          ignoreTime: true
-        });
+        const trackDateStr = getTrackWibDateStr(parsedRunnerTrack);
+        const sameDateVids = trackDateStr
+          ? vids.filter((v) => getClipWibDateStr(v) === trackDateStr || String(v.event_date || "").slice(0, 10) === trackDateStr)
+          : [];
+        if (sameDateVids.length > 0) {
+          results = window.WansTrackParser.matchTrackWithVideos(parsedRunnerTrack, sameDateVids, {
+            radiusM: trackRadiusM,
+            ignoreTime: true
+          });
+        }
+        if (results.length === 0) {
+          results = window.WansTrackParser.matchTrackWithVideos(parsedRunnerTrack, vids, {
+            radiusM: trackRadiusM,
+            ignoreTime: true
+          });
+        }
       }
       trackMatchedVideos = results;
     }
@@ -11800,14 +11841,16 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       try {
         parsedRunnerTrack = await window.WansTrackParser.parseTrackFile(file);
         if (galleryTab === "daily") {
-          await ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
+          await ensureCatalogVideosLoaded("daily", "", "", false);
         } else {
-          await ensureCatalogVideosLoaded("event", selectedBibEventId, "", false);
+          await ensureCatalogVideosLoaded("event", "", "", false);
         }
         recomputeTrackMatches();
         renderGalleryBody();
+        const tDate = getTrackWibDateStr(parsedRunnerTrack);
+        const dateNote = tDate ? ` · ${formatIndoDate(tDate)}` : "";
         showToast(
-          `✅ File ${parsedRunnerTrack.format.toUpperCase()} (${parsedRunnerTrack.totalKm} km · ${parsedRunnerTrack.points.length} titik) — ${trackMatchedVideos.length} video cocok!`
+          `✅ File ${parsedRunnerTrack.format.toUpperCase()}${dateNote} (${parsedRunnerTrack.totalKm} km) — ${trackMatchedVideos.length} video cocok!`
         );
       } catch (err) {
         showToast(err.message || "Gagal membaca file GPX/FIT/TCX/KML.", true);
@@ -13128,24 +13171,24 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           dailyBodyHtml = `${toolbarHtml}${gphotoSectionHtml}${videosPart}`;
         }
 
-        // -------- DAILY MODE 2: SEARCH GPX (BULANAN) --------
+        // -------- DAILY MODE 2: SEARCH GPX (OTOMATIS BACA TANGGAL & KOORDINAT DARI FILE) --------
         else {
-          const filteredCatalogVids = filterDailyVideosByDateSelections(dailyCatalogObj?.videos || []);
-          const gpsCount = filteredCatalogVids.filter((v) => v.lat != null && v.lon != null).length;
-          const totalVids = filteredCatalogVids.length;
+          const allDailyCatalogObj = eventVideosCache.get(getCatalogCacheKey("daily", "", "")) || { videos: [], gps_count: 0 };
+          const allDailyVids = allDailyCatalogObj.videos || [];
+          const gpsCount = allDailyVids.filter((v) => v.lat != null && v.lon != null).length;
+          const totalVids = allDailyVids.length;
 
           const trackCardHtml = `
             <div class="track-upload-box">
               <div style="font-size:13px;font-weight:800;color:#bae6fd;">
-                📍 Search GPX (Daily Bulanan)
+                📍 Search GPX (Daily)
               </div>
               <div style="font-size:11.5px;color:#cbd5e1;line-height:1.45;">
-                Upload file result lari dalam bentuk <b>.GPX, .FIT, .TCX, atau .KML</b>.
+                Upload file result lari dalam bentuk <b>.GPX, .FIT, .TCX, atau .KML</b>. Tanggal &amp; lokasi dicocokkan otomatis dari file.
               </div>
               <div class="gpx-privacy-note">
                 🔒 File diproses langsung di perangkatmu dan <b>tidak tersimpan di server</b>, jadi aman.
               </div>
-              ${dailyMonthAndCalRowHtml}
               <input
                 class="spot-input"
                 id="inputTrackSearchFile"
@@ -13194,9 +13237,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 </div>
               `;
             }
+            const detectedTrackDate = getTrackWibDateStr(parsedRunnerTrack);
             const trackSummary = `
               <div style="background:rgba(20,83,45,0.28);border:1px solid rgba(34,197,94,0.45);border-radius:12px;padding:9px 11px;font-size:11.5px;color:#dcfce7;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                <span>🏃 <b>${escapeHtml(parsedRunnerTrack.fileName)}</b> (${parsedRunnerTrack.format.toUpperCase()} · ${parsedRunnerTrack.totalKm} km · ${parsedRunnerTrack.points.length} titik)</span>
+                <span>🏃 <b>${escapeHtml(parsedRunnerTrack.fileName)}</b> (${parsedRunnerTrack.format.toUpperCase()}${detectedTrackDate ? ` · ${escapeHtml(formatIndoDate(detectedTrackDate))}` : ""} · ${parsedRunnerTrack.totalKm} km)</span>
                 <span style="font-weight:800;color:#4ade80;">${trackMatchedVideos.length} video cocok</span>
               </div>
             `;
@@ -13570,7 +13614,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       // ===================== MODE 2: CARI BY TRACK LOKASI (.GPX / .FIT / .TCX / .KML) =====================
       else if (eventSearchMode === "track") {
-        const cacheKey = getCatalogCacheKey("event", selectedBibEventId, "");
+        const cacheKey = getCatalogCacheKey("event", "", "");
         const catalog = eventVideosCache.get(cacheKey);
         const gpsCount = catalog?.gps_count || 0;
         const totalVids = catalog?.videos?.length || 0;
@@ -13581,15 +13625,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               📍 Search GPX
             </div>
             <div style="font-size:11.5px;color:#cbd5e1;line-height:1.45;">
-              Upload file result lari dalam bentuk <b>.GPX, .FIT, .TCX, atau .KML</b>.
+              Upload file result lari dalam bentuk <b>.GPX, .FIT, .TCX, atau .KML</b>. Tanggal &amp; lokasi dicocokkan otomatis dari file.
             </div>
             <div class="gpx-privacy-note">
               🔒 File diproses langsung di perangkatmu dan <b>tidak tersimpan di server</b>, jadi aman.
             </div>
-            <select class="spot-input" id="selectBibEvent" style="padding:8px 10px;font-size:12px;">
-              <option value="">🏁 Semua Event (${galleryEvents.length} event)</option>
-              ${eventOptions}
-            </select>
             <input
               class="spot-input"
               id="inputTrackSearchFile"
@@ -13638,9 +13678,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               </div>
             `;
           }
+          const detectedTrackDate = getTrackWibDateStr(parsedRunnerTrack);
           const trackSummary = `
             <div style="background:rgba(20,83,45,0.28);border:1px solid rgba(34,197,94,0.45);border-radius:12px;padding:9px 11px;font-size:11.5px;color:#dcfce7;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span>🏃 <b>${escapeHtml(parsedRunnerTrack.fileName)}</b> (${parsedRunnerTrack.format.toUpperCase()} · ${parsedRunnerTrack.totalKm} km · ${parsedRunnerTrack.points.length} titik)</span>
+              <span>🏃 <b>${escapeHtml(parsedRunnerTrack.fileName)}</b> (${parsedRunnerTrack.format.toUpperCase()}${detectedTrackDate ? ` · ${escapeHtml(formatIndoDate(detectedTrackDate))}` : ""} · ${parsedRunnerTrack.totalKm} km)</span>
               <span style="font-weight:800;color:#4ade80;">${trackMatchedVideos.length} video cocok</span>
             </div>
           `;
@@ -13699,7 +13740,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           <div class="gd-toolbar">
             <div class="gd-breadcrumb">
               <button type="button" class="gd-crumb-btn ${!selectedBibEventId && !gdFolderFilter ? "current" : ""}" onclick="selectedBibEventId=''; gdFolderFilter=''; ensureCatalogVideosLoaded('event', '', '', false)">
-                📁 Drive Event
+                Drive Event
               </button>
               ${
                 selectedEventObj
@@ -13708,7 +13749,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               }
               ${
                 gdFolderFilter
-                  ? `<span>›</span><span class="gd-crumb-btn current">📂 ${escapeHtml(gdFolderFilter)}</span>`
+                  ? `<span>›</span><span class="gd-crumb-btn current">${escapeHtml(gdFolderFilter)}</span>`
                   : ""
               }
             </div>
