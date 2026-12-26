@@ -409,7 +409,7 @@ export default async function handler(req, res) {
         supabaseKey,
         botUsername: botUsername || null,
         socialLinks,
-        version: "15.5"
+        version: "15.6"
       });
     }
 
@@ -823,7 +823,7 @@ export default async function handler(req, res) {
           lon: r.lon != null ? Number(r.lon) : null,
           file_size_bytes: r.file_size_bytes != null ? Number(r.file_size_bytes) : null,
           raw_meta: r.raw_meta || null,
-          thumbnail_url: `https://drive.google.com/thumbnail?id=${encId}&sz=w900`,
+          thumbnail_url: `https://drive.google.com/thumbnail?id=${encId}&sz=w480`,
           preview_url: `https://drive.google.com/file/d/${encId}/preview`,
           open_url: `https://drive.google.com/file/d/${encId}/view`,
           _bibSet: bibSet

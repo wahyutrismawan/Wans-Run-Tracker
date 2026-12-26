@@ -49,23 +49,19 @@
       filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
     }
 
-    /* ==================== LANDING PAGE & PIN LOGIN ==================== */
+    /* ==================== LANDING PAGE & PIN LOGIN (CLEAN & UNSLOP) ==================== */
     .gate-overlay {
       position: fixed;
       inset: 0;
       z-index: 2500;
-      background:
-        radial-gradient(circle at 18% 18%, rgba(14, 165, 233, 0.2), transparent 46%),
-        radial-gradient(circle at 82% 82%, rgba(244, 63, 94, 0.18), transparent 46%),
-        radial-gradient(circle at 50% 0%, rgba(30, 41, 59, 0.94), rgba(2, 6, 23, 0.99));
-      backdrop-filter: blur(18px);
+      background: #090d16;
       display: flex;
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      padding: 18px 16px calc(20px + var(--safe-bottom));
+      padding: 16px 14px calc(18px + var(--safe-bottom));
       overflow-y: auto;
-      transition: opacity 0.22s ease;
+      -webkit-overflow-scrolling: touch;
     }
 
     .gate-overlay.hidden {
@@ -74,19 +70,18 @@
 
     .gate-box {
       width: 100%;
-      max-width: 440px;
-      background: linear-gradient(160deg, rgba(15, 23, 42, 0.95), rgba(9, 14, 28, 0.97));
-      border: 1px solid rgba(148, 163, 184, 0.26);
-      border-radius: 26px;
-      padding: 24px 20px;
-      box-shadow: 0 24px 65px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-      transition: max-width 0.22s ease;
+      max-width: 430px;
+      background: #101624;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 22px;
+      padding: 22px 18px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
     }
 
     .gate-hero-shell {
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }
 
     .gate-brand {
@@ -99,16 +94,15 @@
     .gate-live-chip {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       padding: 4px 11px;
       border-radius: 999px;
-      background: rgba(14, 165, 233, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.34);
-      color: #7dd3fc;
-      font-size: 10.5px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
       margin-bottom: 12px;
     }
 
@@ -117,37 +111,35 @@
       height: 7px;
       border-radius: 50%;
       background: #22c55e;
-      box-shadow: 0 0 8px #22c55e;
+      flex-shrink: 0;
     }
 
     .gate-logo {
-      width: 60px;
-      height: 60px;
-      border-radius: 19px;
-      background: linear-gradient(135deg, #0ea5e9, #6366f1 55%, #f43f5e);
+      width: 52px;
+      height: 52px;
+      border-radius: 15px;
+      background: #182235;
+      border: 1px solid rgba(148, 163, 184, 0.22);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 30px;
-      margin-bottom: 12px;
-      box-shadow: 0 12px 28px rgba(14, 165, 233, 0.38);
+      font-size: 26px;
+      margin-bottom: 10px;
     }
 
     .gate-title {
-      font-size: 23px;
-      font-weight: 900;
+      font-size: 22px;
+      font-weight: 800;
       letter-spacing: -0.025em;
-      background: linear-gradient(135deg, #ffffff 35%, #bae6fd 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      color: #f8fafc;
     }
 
     .gate-sub {
       font-size: 13px;
-      color: var(--muted);
-      margin-top: 6px;
-      line-height: 1.5;
-      max-width: 340px;
+      color: #94a3b8;
+      margin-top: 5px;
+      line-height: 1.45;
+      max-width: 320px;
     }
 
     .gate-highlights {
@@ -157,78 +149,127 @@
     .gate-menu-list {
       display: flex;
       flex-direction: column;
-      gap: 11px;
+      gap: 10px;
     }
 
     .gate-card-btn {
       width: 100%;
       text-align: left;
-      background: rgba(30, 41, 59, 0.88);
-      border: 1.5px solid rgba(148, 163, 184, 0.24);
-      border-radius: 18px;
-      padding: 15px 16px;
+      background: #161f31;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 15px;
+      padding: 14px 15px;
       color: var(--text);
       cursor: pointer;
       display: flex;
       align-items: center;
-      gap: 14px;
-      transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      gap: 13px;
+      transition: background 0.14s ease, border-color 0.14s ease;
     }
 
     .gate-card-btn:hover {
-      background: rgba(41, 56, 78, 0.96);
-      transform: translateY(-1px);
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
+      background: #1d293e;
+      border-color: rgba(148, 163, 184, 0.34);
     }
 
-    /* Desktop Wide Hero Landing Page (tengah layar, 2 kolom rapi, tidak nempel bawah) */
+    .gate-card-btn.runner-opt,
+    .gate-card-btn.gallery-opt,
+    .gate-card-btn.vg-opt {
+      background: #161f31;
+      border-color: rgba(148, 163, 184, 0.18);
+    }
+
+    .gate-card-btn.runner-opt:hover {
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+
+    .gate-card-btn.gallery-opt:hover {
+      border-color: rgba(245, 158, 11, 0.5);
+    }
+
+    .gate-card-btn.vg-opt:hover {
+      border-color: rgba(244, 63, 94, 0.5);
+    }
+
+    .gate-footer-area {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .gate-footer-area .social-links-bar {
+      margin-top: 6px;
+    }
+
+    .gate-footer-area .gate-foot-note {
+      margin-top: 2px;
+      font-size: 11px;
+      color: #7c8ba1;
+    }
+
+    /* Desktop Wide Clean Landing Page */
     @media (min-width: 860px) {
       .gate-box.landing-wide {
-        max-width: 880px;
-        padding: 34px 34px 30px;
+        max-width: 840px;
+        padding: 32px 34px 26px;
       }
       .gate-box.landing-wide .gate-hero-shell {
         display: grid;
-        grid-template-columns: 0.95fr 1.15fr;
-        gap: 32px;
+        grid-template-columns: 0.9fr 1.15fr;
+        grid-template-areas:
+          "brand menu"
+          "footer footer";
+        gap: 24px 32px;
         align-items: center;
       }
       .gate-box.landing-wide .gate-brand {
+        grid-area: brand;
         text-align: left;
         align-items: flex-start;
         margin-bottom: 0;
       }
+      .gate-box.landing-wide .gate-menu-list {
+        grid-area: menu;
+      }
+      .gate-box.landing-wide .gate-footer-area {
+        grid-area: footer;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        padding-top: 16px;
+      }
+      .gate-box.landing-wide .gate-footer-area .social-links-bar {
+        margin-top: 0;
+        flex: 0 0 auto;
+        width: auto;
+      }
+      .gate-box.landing-wide .gate-footer-area .gate-foot-note {
+        text-align: right;
+        max-width: 420px;
+      }
       .gate-box.landing-wide .gate-title {
-        font-size: 30px;
+        font-size: 28px;
       }
       .gate-box.landing-wide .gate-sub {
-        font-size: 14px;
+        font-size: 13.5px;
         max-width: none;
       }
       .gate-box.landing-wide .gate-highlights {
         display: flex;
         flex-direction: column;
-        gap: 8px;
-        margin-top: 18px;
+        gap: 7px;
+        margin-top: 16px;
         width: 100%;
       }
       .gate-highlight-item {
         display: flex;
         align-items: center;
-        gap: 9px;
-        font-size: 12.5px;
-        color: #cbd5e1;
-        background: rgba(30, 41, 59, 0.52);
-        border: 1px solid rgba(148, 163, 184, 0.18);
-        border-radius: 12px;
-        padding: 8px 11px;
-      }
-      .gate-box.landing-wide .gate-foot-note {
-        text-align: left;
-        margin-top: 14px;
-      }
-      .gate-box.landing-wide .social-links-bar {
-        justify-content: flex-start;
+        gap: 8px;
+        font-size: 12px;
+        color: #94a3b8;
       }
     }
 
@@ -468,13 +509,12 @@
 
     .gate-bot-btn {
       width: 100%;
-      margin-top: -2px;
-      padding: 12px 14px;
-      border-radius: 14px;
-      background: linear-gradient(135deg, rgba(14, 165, 233, 0.24), rgba(56, 189, 248, 0.14));
-      border: 1.5px dashed rgba(56, 189, 248, 0.55);
+      padding: 11px 14px;
+      border-radius: 13px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.28);
       color: #bae6fd;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
       text-decoration: none;
       display: flex;
@@ -482,12 +522,12 @@
       justify-content: center;
       gap: 8px;
       cursor: pointer;
-      transition: all 0.16s ease;
+      transition: background 0.14s ease, border-color 0.14s ease;
     }
 
     .gate-bot-btn:hover {
-      background: linear-gradient(135deg, rgba(14, 165, 233, 0.34), rgba(56, 189, 248, 0.22));
-      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.15);
+      border-color: rgba(56, 189, 248, 0.5);
     }
 
     .gate-bot-btn.hidden {
@@ -2322,12 +2362,11 @@
       position: fixed;
       inset: 0;
       z-index: 2550;
-      background: rgba(2, 6, 23, 0.94);
-      backdrop-filter: blur(16px);
+      background: #090d16;
       display: flex;
       justify-content: center;
       align-items: flex-end;
-      padding: 12px 10px calc(12px + var(--safe-bottom));
+      padding: 8px 8px calc(8px + var(--safe-bottom));
     }
 
     .gallery-overlay.hidden {
@@ -2337,15 +2376,15 @@
     .gallery-modal {
       width: 100%;
       max-width: 480px;
-      height: 92dvh;
-      max-height: 880px;
-      background: rgba(15, 23, 42, 0.98);
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      border-radius: 22px;
+      height: 95dvh;
+      max-height: 920px;
+      background: #0e1420;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 18px;
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.72);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
     }
 
     .gallery-header {
@@ -2385,9 +2424,9 @@
     }
 
     .gallery-tab-btn.active {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(234, 88, 12, 0.2));
-      border-color: #f59e0b;
-      color: #fef08a;
+      background: #1c2639;
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #f8fafc;
     }
 
     .gallery-body {
@@ -2408,13 +2447,16 @@
     }
 
     .daily-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
+      background: #141c2c;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 13px;
       padding: 12px;
       display: flex;
       flex-direction: column;
       gap: 8px;
+      contain: layout style paint;
+      content-visibility: auto;
+      contain-intrinsic-size: 300px 132px;
     }
 
     .daily-card-top {
@@ -3463,9 +3505,9 @@
     }
 
     .event-mode-btn.active {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(234, 88, 12, 0.22));
-      border-color: rgba(245, 158, 11, 0.65);
-      color: #fef08a;
+      background: #1e293b;
+      border-color: rgba(148, 163, 184, 0.36);
+      color: #f8fafc;
     }
 
     .filter-mini-grid {
@@ -3653,18 +3695,44 @@
     }
 
     .gd-card {
-      background: var(--card);
-      border: 1px solid rgba(148, 163, 184, 0.26);
-      border-radius: 14px;
+      background: #141c2c;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 13px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      transition: border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+      contain: layout style paint;
+      content-visibility: auto;
+      contain-intrinsic-size: 220px 310px;
+      transition: border-color 0.14s ease;
     }
 
     .gd-card:hover {
-      border-color: rgba(56, 189, 248, 0.55);
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+      border-color: rgba(148, 163, 184, 0.4);
+    }
+
+    .gd-load-more-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0 4px;
+    }
+
+    .gd-load-more-btn {
+      padding: 9px 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: #162033;
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .gd-load-more-btn:hover {
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #ffffff;
     }
 
     .gd-card.in-cart {
@@ -3959,8 +4027,7 @@
       position: fixed;
       inset: 0;
       z-index: 2980;
-      background: rgba(2, 6, 23, 0.92);
-      backdrop-filter: blur(12px);
+      background: rgba(5, 8, 15, 0.92);
       display: flex;
       align-items: flex-end;
       justify-content: center;
@@ -4024,27 +4091,22 @@
         <div class="gate-title" style="font-size:19px;">Wans Run Tracker</div>
       </div>
 
-      <!-- Menu Utama Landing Page (2 Kolom Modern di Desktop, Rapi 1 Kolom di HP) -->
+      <!-- Menu Utama Landing Page (Clean, Unslop, Menu Utama di Atas, Sosial & Privasi di Bawah) -->
       <div class="choice-view" id="gateChoiceView">
         <div class="gate-hero-shell">
           <div class="gate-brand">
             <div class="gate-live-chip">
               <span class="gate-live-dot"></span>
-              <span>Live Map &amp; Video Portal</span>
+              <span>Live Tracking &amp; Video Preview</span>
             </div>
             <div class="gate-logo">🏃</div>
             <div class="gate-title">Wans Run Tracker</div>
-            <div class="gate-sub">Live tracking pelari, posisi videografer &amp; galeri dokumentasi <b>@wans_visual</b></div>
+            <div class="gate-sub">Live tracking pelari, posisi videografer &amp; galeri video</div>
 
             <div class="gate-highlights">
-              <div class="gate-highlight-item"><span>📡</span><span>Pantau posisi live &amp; titik stay videografer realtime</span></div>
-              <div class="gate-highlight-item"><span>🎬</span><span>Cek full preview video lewat No BIB, Kode FotoYu, atau Search GPX</span></div>
-              <div class="gate-highlight-item"><span>🔒</span><span>File GPX diproses di perangkat &amp; lokasi otomatis terhapus saat selesai</span></div>
-            </div>
-
-            <div class="social-links-bar" id="landingSocialBar" style="width:100%;"></div>
-            <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v15.5</span>
+              <div class="gate-highlight-item"><span>•</span><span>Pantau posisi live &amp; titik stay videografer</span></div>
+              <div class="gate-highlight-item"><span>•</span><span>Cari video via No BIB, Kode FotoYu, atau Search GPX</span></div>
+              <div class="gate-highlight-item"><span>•</span><span>File GPX diproses di perangkat, tidak disimpan di server</span></div>
             </div>
           </div>
 
@@ -4057,7 +4119,7 @@
                   <span class="gate-pill blue">PIN / Tanpa PIN</span>
                 </div>
                 <div class="gate-card-desc">
-                  Pantau posisi live videografer, login PIN Telegram, atau tracking langsung via GPS Browser.
+                  Pantau posisi live videografer &amp; live tracking.
                 </div>
               </div>
             </button>
@@ -4070,7 +4132,7 @@
                   <span class="gate-pill gold">Galeri &amp; GPX</span>
                 </div>
                 <div class="gate-card-desc">
-                  Buka Album Bulanan (Daily) atau cari preview full Event via No BIB, Kode File FotoYu, &amp; Search GPX.
+                  Cari preview video via No BIB, Kode File FotoYu, &amp; Search GPX.
                 </div>
               </div>
             </button>
@@ -4083,7 +4145,7 @@
                   <span class="gate-pill lock">Login</span>
                 </div>
                 <div class="gate-card-desc">
-                  Pantau seluruh pelari, checklist bertemu, Standby ON/OFF, dan 1-Klik Sync video Google Drive.
+                  Pantau pelari, status Standby &amp; sync video.
                 </div>
               </div>
             </button>
@@ -4092,6 +4154,13 @@
               <span>🤖</span>
               <span>Belum daftar / tracking? Daftar di Bot Telegram ↗</span>
             </a>
+          </div>
+
+          <div class="gate-footer-area">
+            <div class="social-links-bar" id="landingSocialBar"></div>
+            <div class="gate-foot-note">
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.6</span>
+            </div>
           </div>
         </div>
       </div>
@@ -9811,6 +9880,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       tabGalleryDailyEl.classList.toggle("active", galleryTab === "daily");
       tabGalleryEventEl.classList.toggle("active", galleryTab === "event");
+      const mapEl = document.getElementById("map");
+      if (mapEl) mapEl.style.visibility = "hidden";
       galleryOverlayEl.classList.remove("hidden");
       loadGalleryData().then(() => {
         if (galleryTab === "event" && lastBibQuery && !lastBibResults) {
@@ -9824,6 +9895,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     function closeGalleryModal() {
       galleryOpen = false;
       galleryOverlayEl.classList.add("hidden");
+      disconnectGalleryLazyObserver();
+      const mapEl = document.getElementById("map");
+      if (mapEl) mapEl.style.visibility = "visible";
     }
 
     document.getElementById("btnOpenGalleryLanding").addEventListener("click", () => {
@@ -9900,6 +9974,17 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       try {
         localStorage.setItem(GALLERY_RATIO_KEY, ratioKey);
       } catch {}
+      const grids = galleryBodyEl ? galleryBodyEl.querySelectorAll(".gd-grid") : [];
+      if (grids.length > 0) {
+        grids.forEach((g) => {
+          g.classList.remove("ratio-4-5", "ratio-2-3", "ratio-9-16", "ratio-4-3");
+          g.classList.add(`ratio-${ratioKey}`);
+        });
+        galleryBodyEl.querySelectorAll(".ratio-pill-btn[data-ratio]").forEach((btn) => {
+          btn.classList.toggle("active", btn.getAttribute("data-ratio") === ratioKey);
+        });
+        return;
+      }
       renderGalleryBody();
     };
 
@@ -10027,16 +10112,28 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (!cartDrawerOverlayEl.classList.contains("hidden")) {
         renderCartDrawer();
       }
-      if (galleryOpen) {
-        renderGalleryBody();
-      }
+      syncVisibleGalleryCartStates();
     };
+
+    function syncVisibleGalleryCartStates() {
+      if (!galleryOpen || !galleryBodyEl) return;
+      galleryBodyEl.querySelectorAll(".gd-card[data-clip-id]").forEach((card) => {
+        const cid = card.getAttribute("data-clip-id");
+        const added = isClipInCart(cid);
+        card.classList.toggle("in-cart", added);
+        const btn = card.querySelector(".gd-cart-btn");
+        if (btn) {
+          btn.classList.toggle("added", added);
+          btn.textContent = added ? "✓ Di Keranjang" : "🛒 + Pesanan";
+        }
+      });
+    }
 
     window.removeVideoFromCart = function (gdriveFileId) {
       videoCart = videoCart.filter((c) => String(c.gdrive_file_id) !== String(gdriveFileId));
       saveVideoCart();
       renderCartDrawer();
-      if (galleryOpen) renderGalleryBody();
+      syncVisibleGalleryCartStates();
     };
 
     window.clearVideoCart = function () {
@@ -10045,7 +10142,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       videoCart = [];
       saveVideoCart();
       renderCartDrawer();
-      if (galleryOpen) renderGalleryBody();
+      syncVisibleGalleryCartStates();
       showToast("🗑️ Keranjang pesanan dikosongkan.");
     };
 
@@ -10936,8 +11033,65 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     };
 
+    let galleryLazyObserver = null;
+
+    function disconnectGalleryLazyObserver() {
+      if (galleryLazyObserver) {
+        try { galleryLazyObserver.disconnect(); } catch {}
+        galleryLazyObserver = null;
+      }
+    }
+
+    window.appendNextGalleryChunk = function () {
+      const st = window._galleryChunkState;
+      const gridEl = document.getElementById("gdActiveVideoGrid");
+      const sentinel = document.getElementById("gdLoadMoreSentinel");
+      if (!st || !gridEl) return;
+      if (st.rendered >= st.clips.length) {
+        if (sentinel) sentinel.remove();
+        disconnectGalleryLazyObserver();
+        return;
+      }
+
+      const nextEnd = Math.min(st.clips.length, st.rendered + st.pageSize);
+      const fragHtml = [];
+      for (let i = st.rendered; i < nextEnd; i += 1) {
+        fragHtml.push(st.buildCard(st.clips[i], i, st.hideBib));
+      }
+      gridEl.insertAdjacentHTML("beforeend", fragHtml.join(""));
+      st.rendered = nextEnd;
+
+      const remaining = st.clips.length - st.rendered;
+      if (remaining <= 0) {
+        if (sentinel) sentinel.remove();
+        disconnectGalleryLazyObserver();
+      } else if (sentinel) {
+        const btn = sentinel.querySelector(".gd-load-more-btn");
+        if (btn) btn.textContent = `Muat lebih banyak (${remaining} video tersisa)`;
+      }
+    };
+
+    function attachGalleryLazyObserver() {
+      disconnectGalleryLazyObserver();
+      const sentinel = document.getElementById("gdLoadMoreSentinel");
+      if (!sentinel || typeof IntersectionObserver === "undefined") return;
+      galleryLazyObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              window.appendNextGalleryChunk();
+              break;
+            }
+          }
+        },
+        { root: galleryBodyEl, rootMargin: "320px 0px" }
+      );
+      galleryLazyObserver.observe(sentinel);
+    }
+
     function renderGalleryBody() {
       if (!galleryBodyEl) return;
+      disconnectGalleryLazyObserver();
       const isVg = VIEW_MODE === "vg" && Boolean(VG_TOKEN);
       const todayIso = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
       const currMonthIso = todayIso.slice(0, 7);
@@ -10948,77 +11102,104 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         <div class="ratio-picker-bar">
           <div>${leftLabelHtml}</div>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span style="font-size:10.5px;color:#94a3b8;font-weight:700;">Rasio Preview:</span>
+            <span style="font-size:10.5px;color:#94a3b8;font-weight:700;">Rasio:</span>
             <div class="ratio-pills-group">
-              <button type="button" class="ratio-pill-btn ${galleryThumbRatio === "4-5" ? "active" : ""}" onclick="setGalleryThumbRatio('4-5')">4:5</button>
-              <button type="button" class="ratio-pill-btn ${galleryThumbRatio === "2-3" ? "active" : ""}" onclick="setGalleryThumbRatio('2-3')">2:3</button>
-              <button type="button" class="ratio-pill-btn ${galleryThumbRatio === "9-16" ? "active" : ""}" onclick="setGalleryThumbRatio('9-16')">9:16</button>
-              <button type="button" class="ratio-pill-btn ${galleryThumbRatio === "4-3" ? "active" : ""}" onclick="setGalleryThumbRatio('4-3')">4:3</button>
+              <button type="button" class="ratio-pill-btn ${galleryThumbRatio === "4-5" ? "active" : ""}" data-ratio="4-5" onclick="setGalleryThumbRatio('4-5')">4:5</button>
+              <button type="button" class="ratio-pill-btn ${galleryThumbRatio === "2-3" ? "active" : ""}" data-ratio="2-3" onclick="setGalleryThumbRatio('2-3')">2:3</button>
+              <button type="button" class="ratio-pill-btn ${galleryThumbRatio === "9-16" ? "active" : ""}" data-ratio="9-16" onclick="setGalleryThumbRatio('9-16')">9:16</button>
+              <button type="button" class="ratio-pill-btn ${galleryThumbRatio === "4-3" ? "active" : ""}" data-ratio="4-3" onclick="setGalleryThumbRatio('4-3')">4:3</button>
             </div>
           </div>
         </div>
       `;
 
-      // Helper: render kartu video responsif ukuran lega dengan rasio pilihan user
+      // Helper render 1 kartu video super ringan (thumbnail 480px, decoding="async", data-clip-id untuk surgical cart toggle)
+      const buildSingleVideoCardHtml = (clip, idx, hideBib = false) => {
+        const rawThumb =
+          clip.thumbnail_url ||
+          `https://drive.google.com/thumbnail?id=${encodeURIComponent(clip.gdrive_file_id)}&sz=w480`;
+        const thumbUrl = rawThumb.replace(/sz=w\d+/i, "sz=w480");
+        const displayName = clip.orig_name || clip.file_name || "Video Preview";
+        const inCart = isClipInCart(clip.gdrive_file_id);
+        const durLabel = formatDurationShort(clip.duration_sec);
+        const hasGps = clip.lat != null && clip.lon != null;
+        const bibsLabel = hideBib ? "" : clip.all_bibs || clip.bib_code || "";
+        const delClipBtn = isVg
+          ? `<button class="runner-del-btn" style="position:absolute;right:6px;top:6px;z-index:4;background:rgba(15,23,42,0.86);" title="Hapus klip" onclick="event.stopPropagation(); deleteVgBibClip('${clip.event_id}', '${escapeHtml(clip.gdrive_file_id)}')">🗑️</button>`
+          : "";
+
+        const matchBadges =
+          clip.match_score != null
+            ? `
+              <span class="match-score-pill ${clip.match_score < 60 ? "mid" : ""}">🎯 ${clip.match_score}%</span>
+              <span class="meta-tag">📏 ${clip.match_dist_m} m</span>
+              <span class="meta-tag comm">KM ${clip.match_est_km}</span>
+            `
+            : "";
+
+        return `
+          <div class="gd-card ${inCart ? "in-cart" : ""}" data-clip-id="${escapeHtml(clip.gdrive_file_id)}">
+            <div class="gd-thumb-wrap" onclick="openVideoPlayerFromIndex(${idx})">
+              <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(displayName)}" loading="lazy" decoding="async" ${idx >= 6 ? 'fetchpriority="low"' : ""} onerror="this.style.display='none'" />
+              ${hasGps ? `<span class="gd-gps-pill">📍 GPS</span>` : ""}
+              ${durLabel ? `<span class="gd-dur-pill">${escapeHtml(durLabel)}</span>` : ""}
+              ${delClipBtn}
+            </div>
+            <div class="gd-card-info">
+              <div class="gd-card-title" title="${escapeHtml(displayName)}" onclick="openVideoPlayerFromIndex(${idx})">
+                ${escapeHtml(displayName)}
+              </div>
+              <div class="gd-meta-badges">
+                ${matchBadges}
+                ${clip.match_type === "file" ? `<span class="meta-tag met-badge">Kode File</span>` : ""}
+                ${bibsLabel ? `<span class="meta-tag bib">#${escapeHtml(bibsLabel)}</span>` : ""}
+                ${clip.spot_name ? `<span class="meta-tag">📍 ${escapeHtml(clip.spot_name)}</span>` : ""}
+                ${clip.captured_time ? `<span class="meta-tag">🕒 ${escapeHtml(clip.captured_time)}</span>` : ""}
+              </div>
+              <button type="button" class="gd-cart-btn ${inCart ? "added" : ""}" onclick="toggleVideoInCartById('${escapeHtml(clip.gdrive_file_id)}', event)">
+                ${inCart ? "✓ Di Keranjang" : "🛒 + Pesanan"}
+              </button>
+            </div>
+          </div>
+        `;
+      };
+
+      // Helper: render grid secara bertahap (chunked infinite scroll) agar scroll ringan 60fps meski ratusan video!
       const renderVideoCardsGrid = (clips, viewMode = "grid", opts = {}) => {
         currentDisplayedClips = clips.slice();
         const isList = viewMode === "list";
         const hideBib = Boolean(opts?.hideBib);
         const ratioCls = `ratio-${galleryThumbRatio}`;
+        const pageSize = window.innerWidth >= 960 ? 36 : 24;
+        const initialSlice = clips.slice(0, pageSize);
+        const remaining = clips.length - initialSlice.length;
+
+        window._galleryChunkState = {
+          clips: currentDisplayedClips,
+          rendered: initialSlice.length,
+          pageSize,
+          hideBib,
+          buildCard: buildSingleVideoCardHtml
+        };
+
+        const loadMoreHtml =
+          remaining > 0
+            ? `
+              <div class="gd-load-more-wrap" id="gdLoadMoreSentinel">
+                <button type="button" class="gd-load-more-btn" onclick="appendNextGalleryChunk()">
+                  Muat lebih banyak (${remaining} video tersisa)
+                </button>
+              </div>
+            `
+            : "";
+
+        setTimeout(() => attachGalleryLazyObserver(), 0);
 
         return `
-          <div class="gd-grid ${ratioCls} ${isList ? "list-mode" : ""}">
-            ${clips
-              .map((clip, idx) => {
-                const thumbUrl =
-                  clip.thumbnail_url ||
-                  `https://drive.google.com/thumbnail?id=${encodeURIComponent(clip.gdrive_file_id)}&sz=w900`;
-                const displayName = clip.orig_name || clip.file_name || "Video Preview";
-                const inCart = isClipInCart(clip.gdrive_file_id);
-                const durLabel = formatDurationShort(clip.duration_sec);
-                const hasGps = clip.lat != null && clip.lon != null;
-                const bibsLabel = hideBib ? "" : clip.all_bibs || clip.bib_code || "";
-                const delClipBtn = isVg
-                  ? `<button class="runner-del-btn" style="position:absolute;right:6px;top:6px;z-index:4;background:rgba(15,23,42,0.86);" title="Hapus klip" onclick="event.stopPropagation(); deleteVgBibClip('${clip.event_id}', '${escapeHtml(clip.gdrive_file_id)}')">🗑️</button>`
-                  : "";
-
-                const matchBadges =
-                  clip.match_score != null
-                    ? `
-                      <span class="match-score-pill ${clip.match_score < 60 ? "mid" : ""}">🎯 ${clip.match_score}%</span>
-                      <span class="meta-tag">📏 ${clip.match_dist_m} m</span>
-                      <span class="meta-tag comm">KM ${clip.match_est_km}</span>
-                    `
-                    : "";
-
-                return `
-                  <div class="gd-card ${inCart ? "in-cart" : ""}">
-                    <div class="gd-thumb-wrap" onclick="openVideoPlayerFromIndex(${idx})">
-                      <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(displayName)}" loading="lazy" onerror="this.style.display='none'" />
-                      ${hasGps ? `<span class="gd-gps-pill">📍 GPS</span>` : ""}
-                      ${durLabel ? `<span class="gd-dur-pill">${escapeHtml(durLabel)}</span>` : ""}
-                      ${delClipBtn}
-                    </div>
-                    <div class="gd-card-info">
-                      <div class="gd-card-title" title="${escapeHtml(displayName)}" onclick="openVideoPlayerFromIndex(${idx})">
-                        🎬 ${escapeHtml(displayName)}
-                      </div>
-                      <div class="gd-meta-badges">
-                        ${matchBadges}
-                        ${clip.match_type === "file" ? `<span class="meta-tag met-badge">📄 Kode File</span>` : ""}
-                        ${bibsLabel ? `<span class="meta-tag bib">#${escapeHtml(bibsLabel)}</span>` : ""}
-                        ${clip.spot_name ? `<span class="meta-tag">📍 ${escapeHtml(clip.spot_name)}</span>` : ""}
-                        ${clip.captured_time ? `<span class="meta-tag">🕒 ${escapeHtml(clip.captured_time)}</span>` : ""}
-                      </div>
-                      <button type="button" class="gd-cart-btn ${inCart ? "added" : ""}" onclick="toggleVideoInCartById('${escapeHtml(clip.gdrive_file_id)}', event)">
-                        ${inCart ? "✓ Di Keranjang" : "🛒 + Pesanan"}
-                      </button>
-                    </div>
-                  </div>
-                `;
-              })
-              .join("")}
+          <div class="gd-grid ${ratioCls} ${isList ? "list-mode" : ""}" id="gdActiveVideoGrid">
+            ${initialSlice.map((clip, idx) => buildSingleVideoCardHtml(clip, idx, hideBib)).join("")}
           </div>
+          ${loadMoreHtml}
         `;
       };
 
