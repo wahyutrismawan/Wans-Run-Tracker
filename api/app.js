@@ -409,7 +409,7 @@ export default async function handler(req, res) {
         supabaseKey,
         botUsername: botUsername || null,
         socialLinks,
-        version: "15.11"
+        version: "15.13"
       });
     }
 
@@ -1098,6 +1098,124 @@ export default async function handler(req, res) {
         count: results.length,
         results
       });
+    }
+
+    // =========================================================================
+    // 5C-1. VIDEO STREAM PROXY (PUBLIC GET/HEAD): Range-chunked MP4 (<=2MB/chunk)
+    //       Memungkinkan Custom HTML5 Video Player tanpa UI iframe Google Drive
+    // =========================================================================
+    if (route === "video-stream") {
+      if (req.method !== "GET" && req.method !== "HEAD") {
+        return res.status(405).json({ error: "Method not allowed" });
+      }
+      const fileId = String(req.query?.id || "").trim();
+      if (!/^[A-Za-z0-9_-]{10,120}$/.test(fileId)) {
+        return res.status(400).json({ error: "ID video tidak valid." });
+      }
+
+      // Pastikan fileId terdaftar di indeks bib_videos (cegah penyalahgunaan open proxy)
+      const { data: indexedRow } = await supabase
+        .from("bib_videos")
+        .select("gdrive_file_id, file_name")
+        .eq("gdrive_file_id", fileId)
+        .limit(1)
+        .maybeSingle();
+
+      if (!indexedRow) {
+        return res.status(404).json({ error: "Video tidak ditemukan di katalog." });
+      }
+
+      let auth;
+      try {
+        auth = await resolveDriveAuth();
+      } catch (authErr) {
+        return res.status(503).json({ error: authErr.message || "Auth Drive belum siap." });
+      }
+
+      // Batasi 2 MB per chunk agar selalu aman di bawah limit payload 4.5 MB Serverless Vercel
+      const MAX_CHUNK_BYTES = 2 * 1024 * 1024;
+      const rawRange = String(req.headers?.range || "").trim();
+      let start = 0;
+      let reqEnd = null;
+      const rangeMatch = rawRange.match(/^bytes=(\d+)-(\d*)$/i);
+      if (rangeMatch) {
+        start = Number(rangeMatch[1]);
+        if (rangeMatch[2] !== "") {
+          reqEnd = Number(rangeMatch[2]);
+        }
+      }
+      if (!Number.isFinite(start) || start < 0) start = 0;
+      let end =
+        reqEnd !== null && Number.isFinite(reqEnd) && reqEnd >= start
+          ? Math.min(reqEnd, start + MAX_CHUNK_BYTES - 1)
+          : start + MAX_CHUNK_BYTES - 1;
+
+      const mediaUrl = new URL(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`);
+      mediaUrl.searchParams.set("alt", "media");
+      mediaUrl.searchParams.set("supportsAllDrives", "true");
+
+      const driveHeaders = {
+        Range: `bytes=${start}-${end}`
+      };
+      if (auth.mode === "service_account" && auth.accessToken) {
+        driveHeaders.Authorization = `Bearer ${auth.accessToken}`;
+      } else if (auth.apiKey) {
+        mediaUrl.searchParams.set("key", auth.apiKey);
+      }
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 16000);
+      let driveRes;
+      try {
+        driveRes = await fetch(mediaUrl.toString(), {
+          method: "GET",
+          headers: driveHeaders,
+          signal: controller.signal
+        });
+      } catch (fetchErr) {
+        clearTimeout(timer);
+        return res.status(502).json({ error: "Timeout menghubungi Google Drive.", detail: fetchErr?.message });
+      }
+      clearTimeout(timer);
+
+      if (driveRes.status === 416) {
+        const cr = driveRes.headers.get("content-range");
+        if (cr) res.setHeader("Content-Range", cr);
+        return res.status(416).end();
+      }
+
+      if (!driveRes.ok && driveRes.status !== 206) {
+        return res.status(502).json({ error: `Google Drive stream HTTP ${driveRes.status}` });
+      }
+
+      const rawCt = String(driveRes.headers.get("content-type") || "").toLowerCase();
+      const lowerName = String(indexedRow.file_name || "").toLowerCase();
+      const contentType =
+        rawCt.startsWith("video/")
+          ? rawCt
+          : lowerName.endsWith(".mov")
+            ? "video/quicktime"
+            : "video/mp4";
+
+      const contentRange = driveRes.headers.get("content-range");
+      const outStatus = contentRange ? 206 : 200;
+
+      res.setHeader("Content-Type", contentType);
+      res.setHeader("Accept-Ranges", "bytes");
+      res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=3600");
+      if (contentRange) {
+        res.setHeader("Content-Range", contentRange);
+      }
+
+      if (req.method === "HEAD") {
+        const cl = driveRes.headers.get("content-length");
+        if (cl) res.setHeader("Content-Length", cl);
+        return res.status(outStatus).end();
+      }
+
+      const buf = Buffer.from(await driveRes.arrayBuffer());
+      res.setHeader("Content-Length", String(buf.length));
+      return res.status(outStatus).send(buf);
     }
 
     // =========================================================================
