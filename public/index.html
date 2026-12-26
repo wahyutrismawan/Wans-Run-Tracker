@@ -3198,11 +3198,133 @@
       grid-template-columns: 1fr;
     }
 
-    /* ==================== v15.0: 3-MODE SEARCH, GDRIVE GALLERY, GDRIVE PLAYER & MINI CART ==================== */
+    /* ==================== v15.3: DESKTOP FULL-SCREEN GALLERY, RATIO PICKER (4:5 / 2:3 / 9:16 / 4:3) & DAILY BULANAN ==================== */
     @media (min-width: 720px) {
-      .gallery-modal {
-        max-width: 820px;
+      .gallery-overlay {
+        padding: 14px 16px;
+        align-items: center;
       }
+      .gallery-modal {
+        max-width: 960px;
+        height: 94dvh;
+        max-height: none;
+      }
+    }
+
+    /* Mode Desktop Full-Screen bawaan agar terasa seperti aplikasi desktop penuh, bukan tampilan HP di tengah browser */
+    @media (min-width: 960px) {
+      .gallery-overlay:not(.compact-desktop) {
+        padding: 0;
+        align-items: stretch;
+      }
+      .gallery-overlay:not(.compact-desktop) .gallery-modal {
+        width: 100vw;
+        max-width: none;
+        height: 100dvh;
+        max-height: none;
+        border-radius: 0;
+        border: none;
+      }
+      .gallery-overlay:not(.compact-desktop) .gallery-header {
+        padding: 12px 26px;
+      }
+      .gallery-overlay:not(.compact-desktop) .gallery-tabs {
+        padding: 10px 26px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .gallery-overlay:not(.compact-desktop) .gallery-tab-btn {
+        max-width: 260px;
+        flex: 0 0 auto;
+        padding: 10px 20px;
+        font-size: 13px;
+      }
+      .gallery-overlay:not(.compact-desktop) .gallery-body {
+        padding: 16px 26px 32px;
+        gap: 14px;
+      }
+      .gallery-overlay:not(.compact-desktop) .gallery-cart-bar {
+        padding: 12px 26px;
+      }
+      .gallery-overlay:not(.compact-desktop) .event-mode-tabs {
+        max-width: 680px;
+      }
+      .gallery-overlay:not(.compact-desktop) .bib-search-card,
+      .gallery-overlay:not(.compact-desktop) .track-upload-box,
+      .gallery-overlay:not(.compact-desktop) .gd-toolbar {
+        padding: 14px 16px;
+      }
+      .gallery-overlay:not(.compact-desktop) .daily-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 12px;
+      }
+    }
+
+    .daily-cards-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .gallery-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .desktop-only-btn {
+      display: none;
+    }
+
+    @media (min-width: 960px) {
+      .desktop-only-btn {
+        display: inline-flex;
+      }
+    }
+
+    .event-mode-tabs.cols-4 {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .ratio-picker-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+
+    .ratio-pills-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+    }
+
+    .ratio-pill-btn {
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .ratio-pill-btn.active {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: rgba(56, 189, 248, 0.6);
+      color: #e0f2fe;
     }
 
     .event-mode-tabs {
@@ -3380,18 +3502,35 @@
     .gd-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 9px;
+      gap: 11px;
     }
 
-    @media (min-width: 640px) {
-      .gd-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+    @media (max-width: 390px) {
+      .gd-grid.ratio-2-3,
+      .gd-grid.ratio-9-16 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
       }
     }
 
-    @media (min-width: 780px) {
+    @media (min-width: 680px) {
       .gd-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+        gap: 14px;
+      }
+    }
+
+    @media (min-width: 1100px) {
+      .gd-grid {
+        grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+        gap: 16px;
+      }
+    }
+
+    @media (min-width: 1500px) {
+      .gd-grid {
+        grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+        gap: 18px;
       }
     }
 
@@ -3399,14 +3538,25 @@
       grid-template-columns: 1fr;
     }
 
+    @media (min-width: 1024px) {
+      .gd-grid.list-mode {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
     .gd-card {
       background: var(--card);
       border: 1px solid rgba(148, 163, 184, 0.26);
-      border-radius: 13px;
+      border-radius: 14px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      transition: border-color 0.15s ease, transform 0.12s ease;
+      transition: border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+    }
+
+    .gd-card:hover {
+      border-color: rgba(56, 189, 248, 0.55);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
     }
 
     .gd-card.in-cart {
@@ -3417,24 +3567,40 @@
     .gd-grid.list-mode .gd-card {
       flex-direction: row;
       align-items: center;
-      padding: 7px;
-      gap: 10px;
+      padding: 8px;
+      gap: 12px;
     }
 
     .gd-thumb-wrap {
       position: relative;
       width: 100%;
-      aspect-ratio: 4 / 3;
+      aspect-ratio: 4 / 5;
       background: #0f172a;
       overflow: hidden;
       cursor: pointer;
     }
 
+    .gd-grid.ratio-4-5 .gd-thumb-wrap {
+      aspect-ratio: 4 / 5;
+    }
+
+    .gd-grid.ratio-2-3 .gd-thumb-wrap {
+      aspect-ratio: 2 / 3;
+    }
+
+    .gd-grid.ratio-9-16 .gd-thumb-wrap {
+      aspect-ratio: 9 / 16;
+    }
+
+    .gd-grid.ratio-4-3 .gd-thumb-wrap {
+      aspect-ratio: 4 / 3;
+    }
+
     .gd-grid.list-mode .gd-thumb-wrap {
       width: 96px;
-      height: 72px;
+      height: 112px;
       aspect-ratio: auto;
-      border-radius: 9px;
+      border-radius: 10px;
       flex-shrink: 0;
     }
 
@@ -3536,8 +3702,9 @@
     /* Google Drive-Style Video Player Upgrades */
     @media (min-width: 760px) {
       .video-player-shell {
-        max-width: 940px;
-        height: min(92vh, 840px);
+        width: 96vw;
+        max-width: 1520px;
+        height: 94vh;
       }
     }
 
@@ -3798,7 +3965,7 @@
         </div>
         <div class="social-links-bar" id="landingSocialBar"></div>
         <div class="gate-foot-note">
-          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v15.2</span>
+          🔒 <b>Privasi Pelari Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, serta otomatis terhapus saat tracking berhenti atau tidak aktif &gt;1 jam.<br/><span style="opacity:0.55;font-size:10px;">Wans Run Tracker v15.3</span>
         </div>
       </div>
 
@@ -4434,9 +4601,12 @@
       <div class="gallery-header">
         <div>
           <div class="sheet-title">📸 Merasa Ketemu Videografer?</div>
-          <div class="sheet-sub">Cek hasil dokumentasi <b>@wans_visual</b> (Daily &amp; Event)</div>
+          <div class="sheet-sub">Cek hasil dokumentasi <b>@wans_visual</b> (Daily Bulanan &amp; Event)</div>
         </div>
-        <button class="close-btn" id="btnCloseGallery" title="Tutup">✕</button>
+        <div class="gallery-header-actions">
+          <button class="vp-icon-btn desktop-only-btn" id="btnToggleGalleryFullscreen" title="Ubah ukuran jendela galeri di desktop">🗗 Ringkas</button>
+          <button class="close-btn" id="btnCloseGallery" title="Tutup">✕</button>
+        </div>
       </div>
 
       <div class="gallery-tabs">
@@ -4554,6 +4724,7 @@
     const urlBib = params.get("bib") ? String(params.get("bib")).trim() : "";
     const urlEventId = params.get("event_id") ? String(params.get("event_id")).trim() : "";
     const urlEventName = params.get("event") ? String(params.get("event")).trim() : "";
+    const urlMonth = params.get("month") ? String(params.get("month")).trim() : "";
     let urlEventApplied = false;
     const urlRt = params.get("rt") ? String(params.get("rt")).trim() : "";
 
@@ -9298,6 +9469,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let galleryTab = "daily"; // "daily" | "event"
     let galleryDailyLinks = [];
     let galleryEvents = [];
+    let galleryDailyEvents = [];
     let galleryLoading = false;
     let selectedBibEventId = "";
     let lastBibQuery = "";
@@ -9314,6 +9486,17 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
       const monIdx = Math.max(0, Math.min(11, Number(m[2]) - 1));
       return `${Number(m[3])} ${months[monIdx]} ${m[1]}`;
+    }
+
+    function formatIndoMonth(ym) {
+      const m = String(ym || "").match(/^(\d{4})-(\d{2})/);
+      if (!m) return ym || "-";
+      const months = [
+        "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+        "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+      ];
+      const idx = Math.max(0, Math.min(11, Number(m[2]) - 1));
+      return `${months[idx]} ${m[1]}`;
     }
 
     // Format kode file hanya 2 elemen (nama file_BIB 1 - BIB 2 - BIB 3) tanpa tanggal/jam & ekstensi
@@ -9454,7 +9637,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (res.ok && json.ok) {
           galleryDailyLinks = Array.isArray(json.dailyLinks) ? json.dailyLinks : [];
           galleryEvents = Array.isArray(json.events) ? json.events : [];
+          galleryDailyEvents = Array.isArray(json.dailyEvents) ? json.dailyEvents : [];
           applyInitialUrlEventSelection();
+          if (urlMonth && !selectedDailyMonth && /^\d{4}-\d{2}$/.test(urlMonth)) {
+            selectedDailyMonth = urlMonth;
+          }
           if (json.socialLinks) {
             SOCIAL_LINKS = { ...SOCIAL_LINKS, ...json.socialLinks };
             renderLandingSocialBar();
@@ -9489,6 +9676,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       loadGalleryData().then(() => {
         if (galleryTab === "event" && lastBibQuery && !lastBibResults) {
           window.runBibSearch();
+        } else if (galleryTab === "daily" && (dailySearchMode === "drive" || dailySearchMode === "track")) {
+          ensureCatalogVideosLoaded("daily", selectedDailyEventId, selectedDailyMonth, false);
         }
       });
     };
@@ -9513,8 +9702,19 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       galleryTab = "daily";
       tabGalleryDailyEl.classList.add("active");
       tabGalleryEventEl.classList.remove("active");
+      if (dailySearchMode === "drive" || dailySearchMode === "track") {
+        ensureCatalogVideosLoaded("daily", selectedDailyEventId, selectedDailyMonth, false);
+      }
       renderGalleryBody();
     });
+
+    const btnToggleGalleryFs = document.getElementById("btnToggleGalleryFullscreen");
+    if (btnToggleGalleryFs) {
+      btnToggleGalleryFs.addEventListener("click", () => {
+        const isCompact = galleryOverlayEl.classList.toggle("compact-desktop");
+        btnToggleGalleryFs.textContent = isCompact ? "⛶ Layar Penuh" : "🗗 Ringkas";
+      });
+    }
 
     tabGalleryEventEl.addEventListener("click", () => {
       galleryTab = "event";
@@ -9532,9 +9732,42 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     } catch {}
 
     let eventSearchMode = "bib"; // "bib" | "track" | "drive"
+    let dailySearchMode = "drive"; // "drive" | "track" | "bib" | "albums"
+    let selectedDailyMonth = ""; // "" (semua bulan) atau "YYYY-MM"
+    let selectedDailyEventId = "";
     let bibSpotFilter = "";
     let bibTimeFrom = "";
     let bibTimeTo = "";
+    let dailyBibQuery = "";
+    let dailyBibResults = null;
+    let dailyBibSearching = false;
+    let dailySpotFilter = "";
+    let dailyTimeFrom = "";
+    let dailyTimeTo = "";
+    let dailyGdFolderFilter = "";
+    let dailyGdSearchQuery = "";
+    let dailyGdSortMode = "time_desc";
+    let dailyGdViewMode = "grid";
+    let vgShowDailySyncForm = false;
+
+    // Rasio Aspek Kartu Preview Video ("4-5" | "2-3" | "9-16" | "4-3") — default 4:5 (lebih besar & lega!)
+    const GALLERY_RATIO_KEY = "wans_gallery_ratio_v15";
+    let galleryThumbRatio = "4-5";
+    try {
+      const savedRatio = localStorage.getItem(GALLERY_RATIO_KEY);
+      if (["4-5", "2-3", "9-16", "4-3"].includes(savedRatio)) {
+        galleryThumbRatio = savedRatio;
+      }
+    } catch {}
+
+    window.setGalleryThumbRatio = function (ratioKey) {
+      if (!["4-5", "2-3", "9-16", "4-3"].includes(ratioKey)) return;
+      galleryThumbRatio = ratioKey;
+      try {
+        localStorage.setItem(GALLERY_RATIO_KEY, ratioKey);
+      } catch {}
+      renderGalleryBody();
+    };
 
     // Cache katalog video per event (untuk Track Search & Galeri Manual Google Drive)
     const eventVideosCache = new Map(); // eventIdKey ("all" or id) -> { videos, spots, folders, gps_count, fetchedAt }
@@ -10054,9 +10287,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     };
 
-    // Fetch katalog video per event untuk Mode Track & Galeri Manual Google Drive
-    async function ensureEventVideosLoaded(eventIdKey = "", forceRefresh = false) {
-      const cacheKey = eventIdKey ? String(eventIdKey) : "all";
+    function getCatalogCacheKey(category = "event", eventIdKey = "", monthKey = "") {
+      return `${category}:${eventIdKey || "all"}:${monthKey || "all"}`;
+    }
+
+    // Fetch katalog video (Event maupun Daily Bulanan) untuk Mode Track & Galeri Manual Google Drive
+    async function ensureCatalogVideosLoaded(category = "event", eventIdKey = "", monthKey = "", forceRefresh = false) {
+      const cat = category === "daily" ? "daily" : "event";
+      const cacheKey = getCatalogCacheKey(cat, eventIdKey, monthKey);
       const existing = eventVideosCache.get(cacheKey);
       if (!forceRefresh && existing && Date.now() - existing.fetchedAt < 60000) {
         return existing;
@@ -10065,12 +10303,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       eventVideosLoading = true;
       renderGalleryBody();
       try {
-        let url = `/api/app?route=event-videos&limit=1500`;
+        let url = `/api/app?route=event-videos&category=${encodeURIComponent(cat)}&limit=1500`;
         if (eventIdKey) url += `&event_id=${encodeURIComponent(eventIdKey)}`;
+        else if (monthKey) url += `&month=${encodeURIComponent(monthKey)}`;
         const res = await fetch(url);
         const json = await res.json().catch(() => ({}));
         if (!res.ok || !json.ok) {
-          throw new Error(json.detail || json.error || "Gagal memuat katalog video event.");
+          throw new Error(json.detail || json.error || "Gagal memuat katalog video.");
         }
         const entry = {
           videos: Array.isArray(json.videos) ? json.videos : [],
@@ -10090,15 +10329,86 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     }
 
+    async function ensureEventVideosLoaded(eventIdKey = "", forceRefresh = false) {
+      return ensureCatalogVideosLoaded("event", eventIdKey, "", forceRefresh);
+    }
+
     window.switchEventSearchMode = async function (mode) {
       eventSearchMode = mode === "track" || mode === "drive" ? mode : "bib";
       if (eventSearchMode === "drive" || eventSearchMode === "track") {
-        await ensureEventVideosLoaded(selectedBibEventId, false);
+        await ensureCatalogVideosLoaded("event", selectedBibEventId, "", false);
         if (eventSearchMode === "track" && parsedRunnerTrack) {
           recomputeTrackMatches();
         }
       }
       renderGalleryBody();
+    };
+
+    window.switchDailySearchMode = async function (mode) {
+      dailySearchMode = ["drive", "track", "bib", "albums"].includes(mode) ? mode : "drive";
+      if (dailySearchMode === "drive" || dailySearchMode === "track") {
+        await ensureCatalogVideosLoaded("daily", selectedDailyEventId, selectedDailyMonth, false);
+        if (dailySearchMode === "track" && parsedRunnerTrack) {
+          recomputeTrackMatches();
+        }
+      }
+      renderGalleryBody();
+    };
+
+    window.setDailyDriveGalleryFilter = function (key, val) {
+      if (key === "folder") dailyGdFolderFilter = String(val || "");
+      else if (key === "q") dailyGdSearchQuery = String(val || "");
+      else if (key === "sort") dailyGdSortMode = String(val || "time_desc");
+      else if (key === "view") dailyGdViewMode = val === "list" ? "list" : "grid";
+      renderGalleryBody();
+    };
+
+    window.toggleVgDailySyncForm = function () {
+      vgShowDailySyncForm = !vgShowDailySyncForm;
+      renderGalleryBody();
+    };
+
+    window.runDailyBibSearch = async function () {
+      const inputEl = document.getElementById("inputDailyBibSearch");
+      const spotEl = document.getElementById("inputDailySpotFilter");
+      const tfEl = document.getElementById("inputDailyTimeFrom");
+      const ttEl = document.getElementById("inputDailyTimeTo");
+
+      const q = inputEl ? inputEl.value.trim() : dailyBibQuery;
+      dailySpotFilter = spotEl ? spotEl.value.trim() : dailySpotFilter;
+      dailyTimeFrom = tfEl ? tfEl.value.trim() : dailyTimeFrom;
+      dailyTimeTo = ttEl ? ttEl.value.trim() : dailyTimeTo;
+      dailyBibQuery = q;
+
+      if (!q) {
+        showToast("Masukkan kode file FotoYu atau nomor BIB (mis. C0365 atau A1234).", true);
+        return;
+      }
+
+      dailyBibSearching = true;
+      renderGalleryBody();
+
+      try {
+        let url = `/api/app?route=bib-search&category=daily&q=${encodeURIComponent(q)}`;
+        if (selectedDailyEventId) url += `&event_id=${encodeURIComponent(selectedDailyEventId)}`;
+        else if (selectedDailyMonth) url += `&month=${encodeURIComponent(selectedDailyMonth)}`;
+        if (dailySpotFilter) url += `&spot=${encodeURIComponent(dailySpotFilter)}`;
+        if (dailyTimeFrom) url += `&time_from=${encodeURIComponent(dailyTimeFrom)}`;
+        if (dailyTimeTo) url += `&time_to=${encodeURIComponent(dailyTimeTo)}`;
+
+        const res = await fetch(url);
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) {
+          throw new Error(json.detail || json.error || "Gagal mencari video Daily.");
+        }
+        dailyBibResults = json;
+      } catch (err) {
+        dailyBibResults = { ok: false, error: err.message, results: [] };
+        showToast(err.message, true);
+      } finally {
+        dailyBibSearching = false;
+        renderGalleryBody();
+      }
     };
 
     window.runBibSearch = async function () {
@@ -10124,7 +10434,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       renderGalleryBody();
 
       try {
-        let url = `/api/app?route=bib-search&q=${encodeURIComponent(q)}`;
+        let url = `/api/app?route=bib-search&category=event&q=${encodeURIComponent(q)}`;
         if (selectedBibEventId) url += `&event_id=${encodeURIComponent(selectedBibEventId)}`;
         if (bibSpotFilter) url += `&spot=${encodeURIComponent(bibSpotFilter)}`;
         if (bibTimeFrom) url += `&time_from=${encodeURIComponent(bibTimeFrom)}`;
@@ -10150,7 +10460,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         trackMatchedVideos = [];
         return;
       }
-      const cacheKey = selectedBibEventId ? String(selectedBibEventId) : "all";
+      const isDailyTab = galleryTab === "daily";
+      const cacheKey = isDailyTab
+        ? getCatalogCacheKey("daily", selectedDailyEventId, selectedDailyMonth)
+        : getCatalogCacheKey("event", selectedBibEventId, "");
       const catalog = eventVideosCache.get(cacheKey);
       const vids = catalog?.videos || [];
       trackMatchedVideos = window.WansTrackParser.matchTrackWithVideos(parsedRunnerTrack, vids, {
@@ -10173,7 +10486,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (!parsedRunnerTrack.hasTimestamps) {
           trackIgnoreTime = true;
         }
-        await ensureEventVideosLoaded(selectedBibEventId, false);
+        if (galleryTab === "daily") {
+          await ensureCatalogVideosLoaded("daily", selectedDailyEventId, selectedDailyMonth, false);
+        } else {
+          await ensureCatalogVideosLoaded("event", selectedBibEventId, "", false);
+        }
         recomputeTrackMatches();
         renderGalleryBody();
         showToast(
@@ -10228,11 +10545,32 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     window.runOneClickGdriveSync = async function (preset = null) {
       if (VIEW_MODE !== "vg" || !VG_TOKEN || vgSyncRunning) return;
 
-      const folderUrl = preset?.gdrive_folder_url || document.getElementById("inputSyncFolderUrl")?.value.trim() || "";
-      const eventName = preset?.event_name || document.getElementById("inputSyncEventName")?.value.trim() || "";
-      const eventDate = preset?.event_date || document.getElementById("inputSyncEventDate")?.value.trim() || "";
-      const gphotoUrl = preset?.gphoto_url || document.getElementById("inputSyncGphotoUrl")?.value.trim() || "";
-      const forceRescan = preset?.force_rescan ?? Boolean(document.getElementById("chkSyncForceRescan")?.checked);
+      const isDailySync = preset?.category === "daily" || (!preset && galleryTab === "daily");
+      const folderUrl =
+        preset?.gdrive_folder_url ||
+        document.getElementById(isDailySync ? "inputDailySyncFolderUrl" : "inputSyncFolderUrl")?.value.trim() ||
+        "";
+      const eventMonth =
+        preset?.event_month ||
+        (isDailySync ? document.getElementById("inputDailySyncMonth")?.value.trim() || "" : "");
+      const eventName =
+        preset?.event_name ||
+        document.getElementById(isDailySync ? "inputDailySyncName" : "inputSyncEventName")?.value.trim() ||
+        "";
+      const eventDate =
+        preset?.event_date ||
+        (isDailySync
+          ? eventMonth
+            ? `${eventMonth}-01`
+            : ""
+          : document.getElementById("inputSyncEventDate")?.value.trim() || "");
+      const gphotoUrl =
+        preset?.gphoto_url ||
+        document.getElementById(isDailySync ? "inputDailySyncGphotoUrl" : "inputSyncGphotoUrl")?.value.trim() ||
+        "";
+      const forceRescan =
+        preset?.force_rescan ??
+        Boolean(document.getElementById(isDailySync ? "chkDailySyncForceRescan" : "chkSyncForceRescan")?.checked);
       const eventId = preset?.event_id || null;
 
       if (!folderUrl && !eventId) {
@@ -10261,6 +10599,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               token: VG_TOKEN,
+              category: isDailySync ? "daily" : "event",
+              event_month: eventMonth || undefined,
               event_id: syncedEventId || undefined,
               event_name: eventName,
               event_date: eventDate,
@@ -10298,8 +10638,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         eventVideosCache.clear();
         await loadGalleryData();
         if (syncedEventId) {
-          selectedBibEventId = String(syncedEventId);
-          await ensureEventVideosLoaded(selectedBibEventId, true);
+          if (isDailySync) {
+            selectedDailyMonth = eventMonth || selectedDailyMonth;
+            selectedDailyEventId = "";
+            await ensureCatalogVideosLoaded("daily", "", selectedDailyMonth, true);
+          } else {
+            selectedBibEventId = String(syncedEventId);
+            await ensureCatalogVideosLoaded("event", selectedBibEventId, "", true);
+          }
         }
 
         const errNote = allErrors.length > 0 ? ` (${allErrors.length} file fallback nama)` : "";
@@ -10510,18 +10856,183 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (!galleryBodyEl) return;
       const isVg = VIEW_MODE === "vg" && Boolean(VG_TOKEN);
       const todayIso = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+      const currMonthIso = todayIso.slice(0, 7);
+      syncGalleryCartBar();
 
-      // ==================== SUB-MENU 1: KETEMU DI DAILY (GOOGLE FOTO) ====================
+      // Helper: tombol pemilih rasio aspek kartu preview video (4:5 | 2:3 | 9:16 | 4:3)
+      const renderRatioPickerHtml = (leftLabelHtml = "") => `
+        <div class="ratio-picker-bar">
+          <div>${leftLabelHtml}</div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span style="font-size:10.5px;color:#94a3b8;font-weight:700;">Rasio Preview:</span>
+            <div class="ratio-pills-group">
+              <button type="button" class="ratio-pill-btn ${galleryThumbRatio === "4-5" ? "active" : ""}" onclick="setGalleryThumbRatio('4-5')">4:5</button>
+              <button type="button" class="ratio-pill-btn ${galleryThumbRatio === "2-3" ? "active" : ""}" onclick="setGalleryThumbRatio('2-3')">2:3</button>
+              <button type="button" class="ratio-pill-btn ${galleryThumbRatio === "9-16" ? "active" : ""}" onclick="setGalleryThumbRatio('9-16')">9:16</button>
+              <button type="button" class="ratio-pill-btn ${galleryThumbRatio === "4-3" ? "active" : ""}" onclick="setGalleryThumbRatio('4-3')">4:3</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Helper: render kartu video responsif ukuran lega dengan rasio pilihan user
+      const renderVideoCardsGrid = (clips, viewMode = "grid") => {
+        currentDisplayedClips = clips.slice();
+        const isList = viewMode === "list";
+        const ratioCls = `ratio-${galleryThumbRatio}`;
+
+        return `
+          <div class="gd-grid ${ratioCls} ${isList ? "list-mode" : ""}">
+            ${clips
+              .map((clip, idx) => {
+                const thumbUrl =
+                  clip.thumbnail_url ||
+                  `https://drive.google.com/thumbnail?id=${encodeURIComponent(clip.gdrive_file_id)}&sz=w900`;
+                const displayName = clip.orig_name || clip.file_name || "Video Preview";
+                const inCart = isClipInCart(clip.gdrive_file_id);
+                const durLabel = formatDurationShort(clip.duration_sec);
+                const hasGps = clip.lat != null && clip.lon != null;
+                const bibsLabel = clip.all_bibs || clip.bib_code || "";
+                const delClipBtn = isVg
+                  ? `<button class="runner-del-btn" style="position:absolute;right:6px;top:6px;z-index:4;background:rgba(15,23,42,0.86);" title="Hapus klip" onclick="event.stopPropagation(); deleteVgBibClip('${clip.event_id}', '${escapeHtml(clip.gdrive_file_id)}')">🗑️</button>`
+                  : "";
+
+                const matchBadges =
+                  clip.match_score != null
+                    ? `
+                      <span class="match-score-pill ${clip.match_score < 60 ? "mid" : ""}">🎯 ${clip.match_score}%</span>
+                      <span class="meta-tag">📏 ${clip.match_dist_m} m</span>
+                      ${clip.match_delta_sec != null ? `<span class="meta-tag">⏱️ Δt ${clip.match_delta_sec}s</span>` : ""}
+                      <span class="meta-tag comm">KM ${clip.match_est_km}</span>
+                    `
+                    : "";
+
+                return `
+                  <div class="gd-card ${inCart ? "in-cart" : ""}">
+                    <div class="gd-thumb-wrap" onclick="openVideoPlayerFromIndex(${idx})">
+                      <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(displayName)}" loading="lazy" onerror="this.style.display='none'" />
+                      ${hasGps ? `<span class="gd-gps-pill">📍 GPS</span>` : ""}
+                      ${durLabel ? `<span class="gd-dur-pill">${escapeHtml(durLabel)}</span>` : ""}
+                      ${delClipBtn}
+                    </div>
+                    <div class="gd-card-info">
+                      <div class="gd-card-title" title="${escapeHtml(displayName)}" onclick="openVideoPlayerFromIndex(${idx})">
+                        🎬 ${escapeHtml(displayName)}
+                      </div>
+                      <div class="gd-meta-badges">
+                        ${matchBadges}
+                        ${clip.match_type === "file" ? `<span class="meta-tag met-badge">📄 Kode File</span>` : ""}
+                        ${bibsLabel ? `<span class="meta-tag bib">#${escapeHtml(bibsLabel)}</span>` : ""}
+                        ${clip.spot_name ? `<span class="meta-tag">📍 ${escapeHtml(clip.spot_name)}</span>` : ""}
+                        ${clip.captured_time ? `<span class="meta-tag">🕒 ${escapeHtml(clip.captured_time)}</span>` : ""}
+                      </div>
+                      <button type="button" class="gd-cart-btn ${inCart ? "added" : ""}" onclick="toggleVideoInCartById('${escapeHtml(clip.gdrive_file_id)}', event)">
+                        ${inCart ? "✓ Di Keranjang" : "🛒 + Pesanan"}
+                      </button>
+                    </div>
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+        `;
+      };
+
+      // ==================== SUB-MENU 1: KETEMU DI DAILY (BULANAN: GALERI DRIVE · TRACK GPS · KODE/BIB · ALBUM FOTO) ====================
       if (galleryTab === "daily") {
-        const vgAddBlock = isVg
+        // Kumpulkan semua bulan unik dari dailyEvents & dailyLinks
+        const monthSet = new Set();
+        for (const de of galleryDailyEvents) {
+          if (de.event_month) monthSet.add(de.event_month);
+          else if (de.event_date) monthSet.add(String(de.event_date).slice(0, 7));
+        }
+        for (const dl of galleryDailyLinks) {
+          if (dl.run_month) monthSet.add(dl.run_month);
+          else if (dl.run_date) monthSet.add(String(dl.run_date).slice(0, 7));
+        }
+        const availableMonths = Array.from(monthSet).filter(Boolean).sort((a, b) => b.localeCompare(a));
+
+        const monthClipCounts = new Map();
+        for (const de of galleryDailyEvents) {
+          const ym = de.event_month || String(de.event_date || "").slice(0, 7);
+          if (!ym) continue;
+          monthClipCounts.set(ym, (monthClipCounts.get(ym) || 0) + Number(de.clip_count || 0));
+        }
+
+        const monthOptionsHtml = availableMonths
+          .map((ym) => {
+            const c = monthClipCounts.get(ym) || 0;
+            return `<option value="${escapeHtml(ym)}" ${selectedDailyMonth === ym ? "selected" : ""}>📅 ${escapeHtml(formatIndoMonth(ym))}${c > 0 ? ` (${c} video)` : ""}</option>`;
+          })
+          .join("");
+
+        const dailyModeSwitcherHtml = `
+          <div class="event-mode-tabs cols-4">
+            <button type="button" class="event-mode-btn ${dailySearchMode === "drive" ? "active" : ""}" onclick="switchDailySearchMode('drive')">
+              <span>📁</span><span>Galeri Bulanan</span>
+            </button>
+            <button type="button" class="event-mode-btn ${dailySearchMode === "track" ? "active" : ""}" onclick="switchDailySearchMode('track')">
+              <span>📍</span><span>Track GPS</span>
+            </button>
+            <button type="button" class="event-mode-btn ${dailySearchMode === "bib" ? "active" : ""}" onclick="switchDailySearchMode('bib')">
+              <span>🔍</span><span>Kode / BIB</span>
+            </button>
+            <button type="button" class="event-mode-btn ${dailySearchMode === "albums" ? "active" : ""}" onclick="switchDailySearchMode('albums')">
+              <span>📸</span><span>Album Foto</span>
+            </button>
+          </div>
+        `;
+
+        // Panel Admin Videografer di Tab Daily: 1-Klik Sync 128 KB Bulanan + Tambah/Edit Album Google Foto
+        const vgDailyAdminBlock = isVg
           ? `
             <div class="vg-admin-panel">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                <span style="font-size:12px;font-weight:800;color:#fda4af;">🎥 ${vgEditingDailyId ? "Edit Album Daily" : "Panel Videografer (Daily)"}</span>
-                <button class="vg-mini-btn accent" onclick="toggleVgDailyForm()">
-                  ${vgShowDailyForm ? "✕ Tutup" : "+ Tambah Google Foto"}
-                </button>
+              <div style="font-size:12px;font-weight:800;color:#fda4af;">🎥 Admin Daily Bulanan (Sync Video Drive 128 KB &amp; Album Google Foto)</div>
+              <div class="vg-admin-row">
+                <button class="vg-mini-btn accent" onclick="toggleVgDailySyncForm()">${vgShowDailySyncForm ? "✕ Tutup Sync" : "⚡ Sync Daily Bulanan"}</button>
+                <button class="vg-mini-btn" onclick="toggleVgDailyForm()">${vgShowDailyForm ? "✕ Tutup Foto" : "+ Album Google Foto"}</button>
               </div>
+              ${
+                vgSyncRunning
+                  ? `
+                    <div style="display:flex;flex-direction:column;gap:5px;background:rgba(2,6,23,0.65);border-radius:10px;padding:9px;">
+                      <div style="font-size:11px;font-weight:700;color:#7dd3fc;">⏳ ${escapeHtml(vgSyncProgressText)}</div>
+                      <div class="sync-progress-bar"><div class="sync-progress-fill" style="width:${vgSyncProgressPct}%;"></div></div>
+                    </div>
+                  `
+                  : ""
+              }
+              ${
+                vgShowDailySyncForm
+                  ? `
+                    <div class="spot-field">
+                      <label class="spot-label">Link / ID Folder Google Drive Daily Bulan Ini *</label>
+                      <input class="spot-input" id="inputDailySyncFolderUrl" type="text" placeholder="https://drive.google.com/drive/folders/..." />
+                    </div>
+                    <div class="spot-field-row">
+                      <div class="spot-field">
+                        <label class="spot-label">Bulan *</label>
+                        <input class="spot-input" id="inputDailySyncMonth" type="month" value="${selectedDailyMonth || currMonthIso}" />
+                      </div>
+                      <div class="spot-field">
+                        <label class="spot-label">Nama Folder / Keterangan (Opsional)</label>
+                        <input class="spot-input" id="inputDailySyncName" type="text" placeholder="mis. Daily CFD Sudirman" />
+                      </div>
+                    </div>
+                    <div class="spot-field">
+                      <label class="spot-label">Link Album Google Foto Cadangan (Opsional)</label>
+                      <input class="spot-input" id="inputDailySyncGphotoUrl" type="url" placeholder="https://photos.app.goo.gl/..." />
+                    </div>
+                    <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:#cbd5e1;cursor:pointer;">
+                      <input type="checkbox" id="chkDailySyncForceRescan" />
+                      <span>Paksa scan ulang semua file bulan ini</span>
+                    </label>
+                    <button class="btn-primary-vg" style="width:100%;height:41px;font-size:12.5px;background:linear-gradient(135deg,#0284c7,#10b981);" ${vgSyncRunning ? "disabled" : ""} onclick="runOneClickGdriveSync()">
+                      ${vgSyncRunning ? "⏳ Sedang Sync 128 KB..." : "⚡ Mulai 1-Klik Sync Daily Bulanan (128 KB)"}
+                    </button>
+                  `
+                  : ""
+              }
               ${
                 vgShowDailyForm
                   ? `
@@ -10549,71 +11060,447 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   `
                   : ""
               }
+              ${
+                galleryDailyEvents.length > 0
+                  ? `
+                    <div style="border-top:1px solid rgba(148,163,184,0.2);padding-top:8px;display:flex;flex-direction:column;gap:6px;">
+                      <span class="spot-label">Folder Video Daily Bulanan Ter-index (${galleryDailyEvents.length})</span>
+                      ${galleryDailyEvents
+                        .map((ev) => {
+                          const sEvName = escapeHtml(ev.event_name).replace(/'/g, "");
+                          const sGphoto = escapeHtml(ev.gphoto_url || "").replace(/'/g, "");
+                          const sFolder = escapeHtml(ev.gdrive_folder_url || ev.gdrive_folder_id || "").replace(/'/g, "");
+                          const ym = ev.event_month || String(ev.event_date || "").slice(0, 7);
+                          const hasFolder = Boolean(ev.gdrive_folder_id || ev.gdrive_folder_url);
+                          const hasGphoto = Boolean(ev.gphoto_url);
+                          return `
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(15,23,42,0.65);border:1px solid var(--border);border-radius:9px;padding:7px 9px;">
+                              <div style="min-width:0;flex:1;">
+                                <div style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                                  <span>☀️ ${escapeHtml(ev.event_name)}</span>
+                                  <span class="meta-tag bib">${escapeHtml(formatIndoMonth(ym))}</span>
+                                </div>
+                                <div style="font-size:10px;color:#94a3b8;">${ev.clip_count} video · ${ev.bib_count} BIB</div>
+                              </div>
+                              <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                                ${
+                                  hasFolder
+                                    ? `<button class="event-gphoto-btn" style="background:rgba(16,185,129,0.22);border-color:rgba(52,211,153,0.5);color:#6ee7b7;" onclick="runOneClickGdriveSync({ category: 'daily', event_id: ${ev.id}, event_month: '${escapeHtml(ym)}', event_name: '${sEvName}', gdrive_folder_url: '${sFolder}' })">🔄 Sync</button>`
+                                    : ""
+                                }
+                                <button class="event-gphoto-btn" onclick="editVgEventGphoto('${ev.id}', '${sEvName}', '${sGphoto}')">${hasGphoto ? "✏️ GFoto" : "📸 +GFoto"}</button>
+                                <button class="spot-del-btn" onclick="deleteVgBibEvent('${ev.id}', '${sEvName}')">🗑️</button>
+                              </div>
+                            </div>
+                          `;
+                        })
+                        .join("")}
+                    </div>
+                  `
+                  : ""
+              }
             </div>
           `
           : "";
 
-        if (galleryLoading && galleryDailyLinks.length === 0) {
-          galleryBodyEl.innerHTML = `${vgAddBlock}<div class="empty-state">Memuat daftar Google Foto Daily...</div>`;
-          return;
-        }
+        let dailyBodyHtml = "";
 
-        if (galleryDailyLinks.length === 0) {
-          galleryBodyEl.innerHTML = `
-            ${vgAddBlock}
-            <div class="empty-state">
-              📸 Belum ada link album Google Foto Daily yang dibagikan.<br/><br/>
-              Begitu videografer membagikan link Google Foto lewat Bot Telegram atau Web, daftar album langsung tampil otomatis di sini!
+        // -------- DAILY MODE A: GALERI VIDEO BULANAN GOOGLE DRIVE --------
+        if (dailySearchMode === "drive") {
+          const cacheKey = getCatalogCacheKey("daily", selectedDailyEventId, selectedDailyMonth);
+          const catalog = eventVideosCache.get(cacheKey) || { videos: [], spots: [], folders: [], gps_count: 0 };
+          const folderList = Array.from(new Set([...(catalog.folders || []), ...(catalog.spots || [])])).filter(Boolean);
+
+          let vids = (catalog.videos || []).slice();
+          if (dailyGdFolderFilter) {
+            vids = vids.filter(
+              (v) =>
+                String(v.folder_path || "") === dailyGdFolderFilter ||
+                String(v.spot_name || "") === dailyGdFolderFilter
+            );
+          }
+          if (dailyGdSearchQuery.trim()) {
+            const qLow = dailyGdSearchQuery.trim().toLowerCase();
+            vids = vids.filter((v) =>
+              `${v.orig_name} ${v.file_name} ${v.spot_name} ${v.folder_path} ${v.all_bibs} ${v.captured_time} ${v.event_name}`
+                .toLowerCase()
+                .includes(qLow)
+            );
+          }
+          vids.sort((a, b) => {
+            const ta = a.recorded_at ? Date.parse(a.recorded_at) : 0;
+            const tb = b.recorded_at ? Date.parse(b.recorded_at) : 0;
+            const na = (a.orig_name || a.file_name || "").toLowerCase();
+            const nb = (b.orig_name || b.file_name || "").toLowerCase();
+            if (dailyGdSortMode === "time_asc") return (ta || a.id) - (tb || b.id);
+            if (dailyGdSortMode === "name_asc") return na.localeCompare(nb);
+            if (dailyGdSortMode === "name_desc") return nb.localeCompare(na);
+            if (dailyGdSortMode === "dur_desc") return (b.duration_sec || 0) - (a.duration_sec || 0);
+            return (tb || b.id) - (ta || a.id);
+          });
+
+          const toolbarHtml = `
+            <div class="gd-toolbar">
+              <div class="gd-breadcrumb">
+                <button type="button" class="gd-crumb-btn ${!selectedDailyMonth && !dailyGdFolderFilter ? "current" : ""}" onclick="selectedDailyMonth=''; selectedDailyEventId=''; dailyGdFolderFilter=''; ensureCatalogVideosLoaded('daily', '', '', false)">
+                  ☀️ Drive Daily
+                </button>
+                ${
+                  selectedDailyMonth
+                    ? `<span>›</span><button type="button" class="gd-crumb-btn ${!dailyGdFolderFilter ? "current" : ""}" onclick="setDailyDriveGalleryFilter('folder', '')">📅 ${escapeHtml(formatIndoMonth(selectedDailyMonth))}</button>`
+                    : ""
+                }
+                ${
+                  dailyGdFolderFilter
+                    ? `<span>›</span><span class="gd-crumb-btn current">📂 ${escapeHtml(dailyGdFolderFilter)}</span>`
+                    : ""
+                }
+              </div>
+
+              <select class="spot-input" id="selectDailyMonth" style="padding:8px 10px;font-size:12px;">
+                <option value="">📅 Semua Bulan (${availableMonths.length} bulan tersedia)</option>
+                ${monthOptionsHtml}
+              </select>
+
+              ${
+                folderList.length > 0
+                  ? `
+                    <div class="gd-folder-chips">
+                      <button type="button" class="gd-folder-chip ${!dailyGdFolderFilter ? "active" : ""}" onclick="setDailyDriveGalleryFilter('folder', '')">📂 Semua Spot (${catalog.videos.length})</button>
+                      ${folderList
+                        .map(
+                          (fl) =>
+                            `<button type="button" class="gd-folder-chip ${dailyGdFolderFilter === fl ? "active" : ""}" onclick="setDailyDriveGalleryFilter('folder', '${escapeHtml(fl).replace(/'/g, "")}')">📂 ${escapeHtml(fl)}</button>`
+                        )
+                        .join("")}
+                    </div>
+                  `
+                  : ""
+              }
+
+              <div class="gd-controls-row">
+                <input
+                  class="spot-input"
+                  id="inputDailyGdSearch"
+                  type="text"
+                  value="${escapeHtml(dailyGdSearchQuery)}"
+                  placeholder="Cari kode file FotoYu / spot / tanggal..."
+                  style="padding:8px 10px;font-size:12px;"
+                />
+                <select class="spot-input" style="padding:8px 6px;font-size:11.5px;width:auto;" onchange="setDailyDriveGalleryFilter('sort', this.value)">
+                  <option value="time_desc" ${dailyGdSortMode === "time_desc" ? "selected" : ""}>🕒 Terbaru</option>
+                  <option value="time_asc" ${dailyGdSortMode === "time_asc" ? "selected" : ""}>🕒 Terlama</option>
+                  <option value="name_asc" ${dailyGdSortMode === "name_asc" ? "selected" : ""}>🔤 A–Z</option>
+                  <option value="name_desc" ${dailyGdSortMode === "name_desc" ? "selected" : ""}>🔤 Z–A</option>
+                  <option value="dur_desc" ${dailyGdSortMode === "dur_desc" ? "selected" : ""}>⏱️ Terlama (Dur)</option>
+                </select>
+                <button type="button" class="vg-mini-btn" style="padding:0 10px;" title="Ubah tampilan Grid / List" onclick="setDailyDriveGalleryFilter('view', '${dailyGdViewMode === "grid" ? "list" : "grid"}')">
+                  ${dailyGdViewMode === "grid" ? "☰" : "⊞"}
+                </button>
+              </div>
             </div>
-            ${buildGallerySocialSectionHtml()}
           `;
-          return;
-        }
 
-        const listHtml = galleryDailyLinks
-          .map((item) => {
-            const editBtn = isVg
-              ? `<button class="spot-edit-btn" title="Edit link, nama & lokasi" onclick="openEditVgDailyLink('${item.id}')">✏️</button>`
-              : "";
-            const delBtn = isVg
-              ? `<button class="spot-del-btn" title="Hapus link" onclick="deleteVgDailyLink('${item.id}')">🗑️</button>`
-              : "";
-            return `
-              <div class="daily-card">
-                <div class="daily-card-top">
-                  <span class="daily-date-pill">📅 ${escapeHtml(formatIndoDate(item.run_date))}</span>
-                  <div style="display:flex;align-items:center;gap:6px;">
-                    <span style="font-size:11px;color:#94a3b8;">🎥 ${escapeHtml(item.vg_name || "@wans_visual")}</span>
-                    ${editBtn}
-                    ${delBtn}
-                  </div>
-                </div>
-                <div style="font-size:13px;font-weight:700;color:#f8fafc;line-height:1.4;">
-                  ${escapeHtml(item.note || "Album Preview Foto & Video Lari Daily")}
-                </div>
-                <a class="daily-open-btn" href="${escapeHtml(item.url)}" target="_blank" rel="noopener">
-                  <span>📸</span>
-                  <span>Buka Album Google Foto ↗</span>
-                </a>
+          let listPart = "";
+          if (eventVideosLoading) {
+            listPart = `<div class="empty-state">⏳ Memuat galeri video Daily...</div>`;
+          } else if (vids.length === 0) {
+            currentDisplayedClips = [];
+            listPart = `
+              <div class="empty-state" style="background:var(--card);border:1px solid var(--border);border-radius:14px;">
+                📂 Belum ada video Google Drive Daily yang di-sync pada bulan ini.<br/><br/>
+                <span style="font-size:11.5px;">Kamu juga bisa cek tab <b>📸 Album Foto</b> di atas untuk melihat album Google Foto sesi Daily.</span>
               </div>
             `;
-          })
-          .join("");
+          } else {
+            listPart = `
+              ${renderRatioPickerHtml(`Menampilkan <b>${vids.length}</b> video Daily`)}
+              ${renderVideoCardsGrid(vids, dailyGdViewMode)}
+            `;
+          }
 
-        galleryBodyEl.innerHTML = `
-          ${vgAddBlock}
-          <div style="font-size:12px;color:#94a3b8;line-height:1.45;">
-            Daftar album <b>Google Foto</b> sesi lari harian (Daily) yang dibagikan oleh tim <b>@wans_visual</b>:
-          </div>
-          ${listHtml}
-          ${buildGallerySocialSectionHtml()}
-        `;
+          dailyBodyHtml = `${toolbarHtml}${listPart}`;
+        }
+
+        // -------- DAILY MODE B: CARI BY TRACK GPS (.GPX / .FIT / .TCX / .KML) BULANAN --------
+        else if (dailySearchMode === "track") {
+          const cacheKey = getCatalogCacheKey("daily", selectedDailyEventId, selectedDailyMonth);
+          const catalog = eventVideosCache.get(cacheKey);
+          const gpsCount = catalog?.gps_count || 0;
+          const totalVids = catalog?.videos?.length || 0;
+
+          const trackCardHtml = `
+            <div class="track-upload-box">
+              <div style="font-size:13px;font-weight:800;color:#bae6fd;">
+                📍 Cari Video Daily via Track Lari (.GPX / .FIT / .TCX / .KML)
+              </div>
+              <div style="font-size:11px;color:#cbd5e1;line-height:1.4;">
+                Unggah track lari harianmu dari <b>Coros, Garmin, Suunto, Wahoo, atau Strava</b> untuk dicocokkan dengan video Daily bulan yang dipilih.
+              </div>
+              <select class="spot-input" id="selectDailyMonth" style="padding:8px 10px;font-size:12px;">
+                <option value="">📅 Semua Bulan (${availableMonths.length} bulan)</option>
+                ${monthOptionsHtml}
+              </select>
+              <input
+                class="spot-input"
+                id="inputTrackSearchFile"
+                type="file"
+                accept=".gpx,.fit,.tcx,.kml,application/gpx+xml"
+                style="padding:8px;font-size:12px;"
+                onchange="handleTrackFileSelected(this)"
+              />
+              <div class="track-slider-row">
+                <div class="track-control-card">
+                  <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;">
+                    <span>Jarak Radius</span>
+                    <span id="trackRadiusValueLabel" style="color:#38bdf8;">≤ ${trackRadiusM} m</span>
+                  </div>
+                  <input
+                    type="range"
+                    class="track-range-slider"
+                    min="10"
+                    max="800"
+                    step="10"
+                    value="${trackRadiusM}"
+                    oninput="onTrackSliderLiveInput('radius', this.value)"
+                  />
+                  <div class="track-range-scale">
+                    <span>10 m</span>
+                    <span>400 m</span>
+                    <span>800 m</span>
+                  </div>
+                </div>
+
+                <div class="track-control-card">
+                  <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;">
+                    <span>Selisih Waktu Δt</span>
+                    <span id="trackDeltaValueLabel" style="color:#fde047;">${trackIgnoreTime ? "Diabaikan" : `±${trackTimeDeltaSec} dtk`}</span>
+                  </div>
+                  <input
+                    type="range"
+                    class="track-range-slider amber"
+                    min="30"
+                    max="600"
+                    step="15"
+                    value="${trackTimeDeltaSec}"
+                    ${trackIgnoreTime ? "disabled" : ""}
+                    oninput="onTrackSliderLiveInput('delta', this.value)"
+                  />
+                  <label style="display:flex;align-items:center;gap:5px;font-size:10px;color:#cbd5e1;cursor:pointer;">
+                    <input type="checkbox" ${trackIgnoreTime ? "checked" : ""} onchange="setTrackMatchParam('ignoreTime', this.checked)" />
+                    <span>Cocokkan lokasi saja (abaikan Δt)</span>
+                  </label>
+                </div>
+              </div>
+
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:#94a3b8;">
+                <span>Katalog Daily: <b>${totalVids}</b> video (${gpsCount} ber-GPS)</span>
+                <div style="display:flex;align-items:center;gap:4px;">
+                  <span>Offset kamera (dtk):</span>
+                  <input type="number" value="${trackClockOffsetSec}" style="width:62px;padding:3px 5px;border-radius:6px;border:1px solid var(--border);background:#0f172a;color:#fff;font-size:11px;" onchange="setTrackMatchParam('offset', this.value)" />
+                </div>
+              </div>
+            </div>
+          `;
+
+          window._renderTrackResultsOnly = function () {
+            if (eventVideosLoading) {
+              return `<div class="empty-state">⏳ Memuat metadata GPS video Daily...</div>`;
+            }
+            if (!parsedRunnerTrack) {
+              return `
+                <div class="empty-state" style="background:var(--card);border:1px solid var(--border);border-radius:14px;">
+                  📂 Unggah file <b>.GPX, .FIT, .TCX, atau .KML</b> sesi lari Daily kamu, lalu geser slider radius (10 m – 800 m) untuk menemukan video yang cocok.
+                </div>
+              `;
+            }
+            const trackSummary = `
+              <div style="background:rgba(20,83,45,0.28);border:1px solid rgba(34,197,94,0.45);border-radius:12px;padding:9px 11px;font-size:11.5px;color:#dcfce7;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span>🏃 <b>${escapeHtml(parsedRunnerTrack.fileName)}</b> (${parsedRunnerTrack.format.toUpperCase()} · ${parsedRunnerTrack.totalKm} km · ${parsedRunnerTrack.points.length} titik)</span>
+                <span style="font-weight:800;color:#4ade80;">${trackMatchedVideos.length} video cocok</span>
+              </div>
+            `;
+            if (trackMatchedVideos.length === 0) {
+              currentDisplayedClips = [];
+              return `
+                ${trackSummary}
+                <div class="empty-state" style="background:var(--card);border:1px solid var(--border);border-radius:14px;">
+                  Belum ada video Daily dalam radius <b>≤ ${trackRadiusM} m</b>${trackIgnoreTime ? "" : ` &amp; selisih waktu <b>±${trackTimeDeltaSec} dtk</b>`}.<br/><br/>
+                  <span style="font-size:11.5px;">💡 Geser slider <b>Jarak Radius</b> ke kanan (hingga 800 m) atau centang <i>Cocokkan lokasi saja</i>.</span>
+                </div>
+              `;
+            }
+            return `${trackSummary}${renderRatioPickerHtml(`<b>${trackMatchedVideos.length}</b> video Daily cocok`)}${renderVideoCardsGrid(trackMatchedVideos, "grid")}`;
+          };
+
+          dailyBodyHtml = `${trackCardHtml}<div id="trackResultsSection" style="display:flex;flex-direction:column;gap:10px;">${window._renderTrackResultsOnly()}</div>`;
+        }
+
+        // -------- DAILY MODE C: CARI BY KODE FILE FOTOYU / BIB (BULANAN) --------
+        else if (dailySearchMode === "bib") {
+          const searchCardHtml = `
+            <div class="bib-search-card">
+              <div style="font-size:13px;font-weight:800;color:#fef08a;">
+                🔍 Cari Video Daily by Kode File FotoYu / BIB
+              </div>
+              <div style="font-size:11px;color:#cbd5e1;line-height:1.4;">
+                Lihat preview 4 detik di FotoYu? Masukkan <b>Kode File</b> (mis. <b>C0365</b>) atau <b>No BIB</b> untuk cek full preview-nya di sini.
+              </div>
+              <select class="spot-input" id="selectDailyMonth" style="padding:8px 10px;font-size:12px;">
+                <option value="">📅 Semua Bulan (${availableMonths.length} bulan)</option>
+                ${monthOptionsHtml}
+              </select>
+              <div class="filter-mini-grid">
+                <input class="spot-input" id="inputDailySpotFilter" type="text" value="${escapeHtml(dailySpotFilter)}" placeholder="Filter Spot (opsional)" style="padding:7px 9px;font-size:11.5px;" />
+                <input class="spot-input" id="inputDailyTimeFrom" type="time" value="${escapeHtml(dailyTimeFrom)}" title="Dari jam (WIB)" style="padding:7px 6px;font-size:11.5px;" />
+                <input class="spot-input" id="inputDailyTimeTo" type="time" value="${escapeHtml(dailyTimeTo)}" title="Sampai jam (WIB)" style="padding:7px 6px;font-size:11.5px;" />
+              </div>
+              <div class="bib-search-row">
+                <input
+                  class="bib-input-big"
+                  id="inputDailyBibSearch"
+                  type="text"
+                  value="${escapeHtml(dailyBibQuery)}"
+                  placeholder="KODE FILE / BIB (mis. C0365)"
+                  autocomplete="off"
+                />
+                <button class="bib-search-btn" ${dailyBibSearching ? "disabled" : ""} onclick="runDailyBibSearch()">
+                  ${dailyBibSearching ? "..." : "🔍 Cari"}
+                </button>
+              </div>
+            </div>
+          `;
+
+          let resHtml = "";
+          if (dailyBibSearching) {
+            resHtml = `<div class="empty-state">🔎 Mencari video Daily untuk <b>${escapeHtml(dailyBibQuery.toUpperCase())}</b>...</div>`;
+          } else if (dailyBibResults && dailyBibResults.ok) {
+            const clips = Array.isArray(dailyBibResults.results) ? dailyBibResults.results : [];
+            if (clips.length === 0) {
+              currentDisplayedClips = [];
+              resHtml = `
+                <div class="empty-state" style="background:var(--card);border:1px solid var(--border);border-radius:14px;">
+                  Belum ditemukan video Daily untuk <b>"${escapeHtml(dailyBibResults.query)}"</b>.<br/><br/>
+                  <span style="font-size:11.5px;">💡 Coba tab <b>📁 Galeri Bulanan</b> atau <b>📍 Track GPS</b> di atas!</span>
+                </div>
+              `;
+            } else {
+              resHtml = `
+                ${renderRatioPickerHtml(`<span style="color:#4ade80;font-weight:800;">✅ ${clips.length} video Daily ditemukan</span>`)}
+                ${renderVideoCardsGrid(clips, "grid")}
+              `;
+            }
+          }
+          dailyBodyHtml = `${searchCardHtml}${resHtml}`;
+        }
+
+        // -------- DAILY MODE D: ALBUM GOOGLE FOTO DAILY (BULANAN) --------
+        else {
+          const filteredLinks = selectedDailyMonth
+            ? galleryDailyLinks.filter((d) => String(d.run_month || d.run_date || "").startsWith(selectedDailyMonth))
+            : galleryDailyLinks;
+
+          const monthFilterBar = `
+            <select class="spot-input" id="selectDailyMonth" style="padding:8px 10px;font-size:12px;">
+              <option value="">📅 Semua Bulan (${galleryDailyLinks.length} album Google Foto)</option>
+              ${monthOptionsHtml}
+            </select>
+          `;
+
+          if (galleryLoading && filteredLinks.length === 0) {
+            dailyBodyHtml = `${monthFilterBar}<div class="empty-state">Memuat daftar Google Foto Daily...</div>`;
+          } else if (filteredLinks.length === 0) {
+            dailyBodyHtml = `
+              ${monthFilterBar}
+              <div class="empty-state">
+                📸 Belum ada link album Google Foto Daily pada bulan ini.
+              </div>
+            `;
+          } else {
+            const listHtml = filteredLinks
+              .map((item) => {
+                const editBtn = isVg
+                  ? `<button class="spot-edit-btn" title="Edit link, nama & lokasi" onclick="openEditVgDailyLink('${item.id}')">✏️</button>`
+                  : "";
+                const delBtn = isVg
+                  ? `<button class="spot-del-btn" title="Hapus link" onclick="deleteVgDailyLink('${item.id}')">🗑️</button>`
+                  : "";
+                return `
+                  <div class="daily-card">
+                    <div class="daily-card-top">
+                      <span class="daily-date-pill">📅 ${escapeHtml(formatIndoDate(item.run_date))}</span>
+                      <div style="display:flex;align-items:center;gap:6px;">
+                        <span style="font-size:11px;color:#94a3b8;">🎥 ${escapeHtml(item.vg_name || "@wans_visual")}</span>
+                        ${editBtn}
+                        ${delBtn}
+                      </div>
+                    </div>
+                    <div style="font-size:13px;font-weight:700;color:#f8fafc;line-height:1.4;">
+                      ${escapeHtml(item.note || "Album Preview Foto & Video Lari Daily")}
+                    </div>
+                    <a class="daily-open-btn" href="${escapeHtml(item.url)}" target="_blank" rel="noopener">
+                      <span>📸</span>
+                      <span>Buka Album Google Foto ↗</span>
+                    </a>
+                  </div>
+                `;
+              })
+              .join("");
+
+            dailyBodyHtml = `
+              ${monthFilterBar}
+              <div class="daily-cards-grid">${listHtml}</div>
+            `;
+          }
+        }
+
+        galleryBodyEl.innerHTML = `${dailyModeSwitcherHtml}${dailyBodyHtml}${buildGallerySocialSectionHtml()}${vgDailyAdminBlock}`;
+
+        // Bind listeners tab Daily
+        const monthSel = document.getElementById("selectDailyMonth");
+        if (monthSel) {
+          monthSel.addEventListener("change", async () => {
+            selectedDailyMonth = monthSel.value;
+            selectedDailyEventId = "";
+            dailyGdFolderFilter = "";
+            if (dailySearchMode === "drive" || dailySearchMode === "track") {
+              await ensureCatalogVideosLoaded("daily", "", selectedDailyMonth, false);
+              if (dailySearchMode === "track" && parsedRunnerTrack) {
+                recomputeTrackMatches();
+              }
+            }
+            renderGalleryBody();
+          });
+        }
+        const dailyBibInp = document.getElementById("inputDailyBibSearch");
+        if (dailyBibInp) {
+          dailyBibInp.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              window.runDailyBibSearch();
+            }
+          });
+        }
+        const dailyGdInp = document.getElementById("inputDailyGdSearch");
+        if (dailyGdInp) {
+          dailyGdInp.addEventListener("input", () => {
+            dailyGdSearchQuery = dailyGdInp.value;
+            const pos = dailyGdInp.selectionStart || dailyGdSearchQuery.length;
+            clearTimeout(window._dailyGdSearchTimer);
+            window._dailyGdSearchTimer = setTimeout(() => {
+              renderGalleryBody();
+              const refreshed = document.getElementById("inputDailyGdSearch");
+              if (refreshed) {
+                refreshed.focus();
+                try { refreshed.setSelectionRange(pos, pos); } catch {}
+              }
+            }, 220);
+          });
+        }
         return;
       }
 
-      // ==================== SUB-MENU 2: KETEMU DI EVENT (3 MODE: BIB · TRACK · GALERI DRIVE) ====================
-      syncGalleryCartBar();
-
+      // ==================== SUB-MENU 2: KETEMU DI EVENT (3 MODE: BIB/KODE · TRACK GPS · GALERI DRIVE) ====================
       const eventOptions = galleryEvents
         .map(
           (ev) =>
@@ -10732,7 +11619,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                             <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;">
                               ${
                                 hasFolder
-                                  ? `<button class="event-gphoto-btn" style="background:rgba(16,185,129,0.22);border-color:rgba(52,211,153,0.5);color:#6ee7b7;" title="Sync ulang header 128 KB" onclick="runOneClickGdriveSync({ event_id: ${ev.id}, event_name: '${sEvName}', event_date: '${escapeHtml(ev.event_date || "")}', gdrive_folder_url: '${sFolder}' })">🔄 Sync</button>`
+                                  ? `<button class="event-gphoto-btn" style="background:rgba(16,185,129,0.22);border-color:rgba(52,211,153,0.5);color:#6ee7b7;" title="Sync ulang header 128 KB" onclick="runOneClickGdriveSync({ category: 'event', event_id: ${ev.id}, event_name: '${sEvName}', event_date: '${escapeHtml(ev.event_date || "")}', gdrive_folder_url: '${sFolder}' })">🔄 Sync</button>`
                                   : ""
                               }
                               <button class="event-link-btn" title="Salin link langsung Search by BIB" onclick="copyEventBibLink('${ev.id}', event)">🔗 Link</button>
@@ -10794,69 +11681,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         </div>
       `;
 
-      // Helper render kartu video responsif (dipakai oleh Mode BIB, Mode Track, & Mode Galeri Drive)
-      const renderVideoCardsGrid = (clips, modeKind = "bib") => {
-        currentDisplayedClips = clips.slice();
-        const isList = modeKind === "drive" && gdViewMode === "list";
-        const useGrid = modeKind === "drive" || clips.length >= 2;
-
-        return `
-          <div class="${useGrid ? `gd-grid ${isList ? "list-mode" : ""}` : ""}" style="${useGrid ? "" : "display:flex;flex-direction:column;gap:10px;"}">
-            ${clips
-              .map((clip, idx) => {
-                const thumbUrl =
-                  clip.thumbnail_url ||
-                  `https://drive.google.com/thumbnail?id=${encodeURIComponent(clip.gdrive_file_id)}&sz=w900`;
-                const displayName = clip.orig_name || clip.file_name || "Video Preview";
-                const inCart = isClipInCart(clip.gdrive_file_id);
-                const durLabel = formatDurationShort(clip.duration_sec);
-                const hasGps = clip.lat != null && clip.lon != null;
-                const bibsLabel = clip.all_bibs || clip.bib_code || "";
-                const delClipBtn = isVg
-                  ? `<button class="runner-del-btn" style="position:absolute;right:6px;top:6px;z-index:4;background:rgba(15,23,42,0.86);" title="Hapus klip" onclick="event.stopPropagation(); deleteVgBibClip('${clip.event_id}', '${escapeHtml(clip.gdrive_file_id)}')">🗑️</button>`
-                  : "";
-
-                const matchBadges =
-                  clip.match_score != null
-                    ? `
-                      <span class="match-score-pill ${clip.match_score < 60 ? "mid" : ""}">🎯 ${clip.match_score}%</span>
-                      <span class="meta-tag">📏 ${clip.match_dist_m} m</span>
-                      ${clip.match_delta_sec != null ? `<span class="meta-tag">⏱️ Δt ${clip.match_delta_sec}s</span>` : ""}
-                      <span class="meta-tag comm">KM ${clip.match_est_km}</span>
-                    `
-                    : "";
-
-                return `
-                  <div class="gd-card ${inCart ? "in-cart" : ""}">
-                    <div class="gd-thumb-wrap" onclick="openVideoPlayerFromIndex(${idx})">
-                      <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(displayName)}" loading="lazy" onerror="this.style.display='none'" />
-                      ${hasGps ? `<span class="gd-gps-pill">📍 GPS</span>` : ""}
-                      ${durLabel ? `<span class="gd-dur-pill">${escapeHtml(durLabel)}</span>` : ""}
-                      ${delClipBtn}
-                    </div>
-                    <div class="gd-card-info">
-                      <div class="gd-card-title" title="${escapeHtml(displayName)}" onclick="openVideoPlayerFromIndex(${idx})">
-                        🎬 ${escapeHtml(displayName)}
-                      </div>
-                      <div class="gd-meta-badges">
-                        ${matchBadges}
-                        ${clip.match_type === "file" ? `<span class="meta-tag met-badge">📄 Kode File</span>` : ""}
-                        ${bibsLabel ? `<span class="meta-tag bib">#${escapeHtml(bibsLabel)}</span>` : ""}
-                        ${clip.spot_name ? `<span class="meta-tag">📍 ${escapeHtml(clip.spot_name)}</span>` : ""}
-                        ${clip.captured_time ? `<span class="meta-tag">🕒 ${escapeHtml(clip.captured_time)}</span>` : ""}
-                      </div>
-                      <button type="button" class="gd-cart-btn ${inCart ? "added" : ""}" onclick="toggleVideoInCartById('${escapeHtml(clip.gdrive_file_id)}', event)">
-                        ${inCart ? "✓ Di Keranjang" : "🛒 + Pesanan"}
-                      </button>
-                    </div>
-                  </div>
-                `;
-              })
-              .join("")}
-          </div>
-        `;
-      };
-
       let modeBodyHtml = "";
 
       // ===================== MODE 1: CARI BY BIB ATAU KODE FILE (FOTOYU) =====================
@@ -10913,10 +11737,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             `;
           } else {
             resultsHtml = `
-              <div style="font-size:12px;font-weight:800;color:#4ade80;">
-                ✅ Ditemukan ${clips.length} video untuk <b>"${escapeHtml(lastBibResults.query)}"</b> — ketuk video untuk cek full preview &amp; pesan
-              </div>
-              ${renderVideoCardsGrid(clips, "bib")}
+              ${renderRatioPickerHtml(`<span style="color:#4ade80;font-weight:800;">✅ Ditemukan ${clips.length} video untuk "${escapeHtml(lastBibResults.query)}"</span>`)}
+              ${renderVideoCardsGrid(clips, "grid")}
               ${buildGphotoFallbackHtml("Ingin cek klip lain yang BIB-nya tertutup?")}
             `;
           }
@@ -10931,7 +11753,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       // ===================== MODE 2: CARI BY TRACK LOKASI (.GPX / .FIT / .TCX / .KML) =====================
       else if (eventSearchMode === "track") {
-        const cacheKey = selectedBibEventId ? String(selectedBibEventId) : "all";
+        const cacheKey = getCatalogCacheKey("event", selectedBibEventId, "");
         const catalog = eventVideosCache.get(cacheKey);
         const gpsCount = catalog?.gps_count || 0;
         const totalVids = catalog?.videos?.length || 0;
@@ -11037,7 +11859,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               </div>
             `;
           }
-          return `${trackSummary}${renderVideoCardsGrid(trackMatchedVideos, "track")}`;
+          return `${trackSummary}${renderRatioPickerHtml(`<b>${trackMatchedVideos.length}</b> video cocok`)}${renderVideoCardsGrid(trackMatchedVideos, "grid")}`;
         };
 
         modeBodyHtml = `${trackCardHtml}<div id="trackResultsSection" style="display:flex;flex-direction:column;gap:10px;">${window._renderTrackResultsOnly()}</div>`;
@@ -11045,11 +11867,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       // ===================== MODE 3: GALERI MANUAL GOOGLE DRIVE =====================
       else {
-        const cacheKey = selectedBibEventId ? String(selectedBibEventId) : "all";
+        const cacheKey = getCatalogCacheKey("event", selectedBibEventId, "");
         const catalog = eventVideosCache.get(cacheKey) || { videos: [], spots: [], folders: [], gps_count: 0 };
         const folderList = Array.from(new Set([...(catalog.folders || []), ...(catalog.spots || [])])).filter(Boolean);
 
-        // Filter & sort di sisi client agar super responsif
         let vids = (catalog.videos || []).slice();
         if (gdFolderFilter) {
           vids = vids.filter(
@@ -11082,7 +11903,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const toolbarHtml = `
           <div class="gd-toolbar">
             <div class="gd-breadcrumb">
-              <button type="button" class="gd-crumb-btn ${!selectedBibEventId && !gdFolderFilter ? "current" : ""}" onclick="selectedBibEventId=''; gdFolderFilter=''; ensureEventVideosLoaded('', false)">
+              <button type="button" class="gd-crumb-btn ${!selectedBibEventId && !gdFolderFilter ? "current" : ""}" onclick="selectedBibEventId=''; gdFolderFilter=''; ensureCatalogVideosLoaded('event', '', '', false)">
                 📁 Drive Event
               </button>
               ${
@@ -11154,11 +11975,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           `;
         } else {
           gdListHtml = `
-            <div style="font-size:11.5px;color:#94a3b8;display:flex;justify-content:space-between;align-items:center;">
-              <span>Menampilkan <b>${vids.length}</b> video</span>
-              <span>Ketuk video untuk buka Player ala Google Drive</span>
-            </div>
-            ${renderVideoCardsGrid(vids, "drive")}
+            ${renderRatioPickerHtml(`Menampilkan <b>${vids.length}</b> video`)}
+            ${renderVideoCardsGrid(vids, gdViewMode)}
           `;
         }
 
@@ -11167,7 +11985,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       galleryBodyEl.innerHTML = `${modeSwitcherHtml}${modeBodyHtml}${buildGallerySocialSectionHtml()}${vgEventAdminHtml}`;
 
-      // Pasang listener input pada mode aktif
+      // Pasang listener input pada mode aktif (Event)
       const bibInput = document.getElementById("inputBibSearch");
       if (bibInput) {
         bibInput.addEventListener("keydown", (e) => {
@@ -11199,7 +12017,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           selectedBibEventId = evSelect.value;
           gdFolderFilter = "";
           if (eventSearchMode === "drive" || eventSearchMode === "track") {
-            await ensureEventVideosLoaded(selectedBibEventId, false);
+            await ensureCatalogVideosLoaded("event", selectedBibEventId, "", false);
             if (eventSearchMode === "track" && parsedRunnerTrack) {
               recomputeTrackMatches();
             }

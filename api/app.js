@@ -409,7 +409,7 @@ export default async function handler(req, res) {
         supabaseKey,
         botUsername: botUsername || null,
         socialLinks,
-        version: "15.2"
+        version: "15.3"
       });
     }
 
@@ -582,8 +582,56 @@ export default async function handler(req, res) {
       });
     }
 
+    function resolveEventCategory(ev) {
+      const cat = String(ev?.category || "").trim().toLowerCase();
+      if (cat === "daily") return "daily";
+      if (cat === "event") return "event";
+      return /^(\[daily\]|daily\b)/i.test(String(ev?.event_name || "").trim()) ? "daily" : "event";
+    }
+
+    function resolveEventMonth(ev) {
+      const m = String(ev?.event_month || "").trim();
+      if (/^\d{4}-\d{2}$/.test(m)) return m;
+      const d = String(ev?.event_date || "").trim();
+      if (/^\d{4}-\d{2}/.test(d)) return d.slice(0, 7);
+      return "";
+    }
+
+    function formatIndoMonthLabel(ym) {
+      const m = String(ym || "").match(/^(\d{4})-(\d{2})$/);
+      if (!m) return ym || "";
+      const names = [
+        "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+        "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+      ];
+      const idx = Math.max(0, Math.min(11, Number(m[2]) - 1));
+      return `${names[idx]} ${m[1]}`;
+    }
+
+    async function resolveAllowedEventIdsByCategoryMonth(categoryParam, monthParam) {
+      const catNorm = String(categoryParam || "").trim().toLowerCase();
+      const monthNorm = /^\d{4}-\d{2}$/.test(String(monthParam || "").trim()) ? String(monthParam).trim() : "";
+      if (!catNorm && !monthNorm) return null;
+
+      const { data: allEvs } = await supabase
+        .from("bib_events")
+        .select("*")
+        .eq("is_active", true)
+        .limit(200);
+
+      const matchedIds = [];
+      for (const ev of allEvs || []) {
+        const evCat = resolveEventCategory(ev);
+        const evMonth = resolveEventMonth(ev);
+        if (catNorm && evCat !== catNorm) continue;
+        if (monthNorm && evMonth !== monthNorm) continue;
+        matchedIds.push(ev.id);
+      }
+      return matchedIds;
+    }
+
     // =========================================================================
-    // 5B. GALLERY DATA (PUBLIC GET): Daily Google Foto + Event BIB List
+    // 5B. GALLERY DATA (PUBLIC GET): Daily Google Foto + Daily Bulanan Video + Event BIB List
     // =========================================================================
     if (route === "gallery-data") {
       const [
@@ -605,11 +653,11 @@ export default async function handler(req, res) {
           .eq("is_active", true)
           .order("event_date", { ascending: false })
           .order("id", { ascending: false })
-          .limit(30),
+          .limit(100),
         supabase
           .from("bib_videos")
           .select("event_id, gdrive_file_id, bib_code")
-          .limit(5000)
+          .limit(10000)
       ]);
 
       const vgNameMap = new Map();
@@ -624,7 +672,6 @@ export default async function handler(req, res) {
         const key = normalizeUrlKey(row.url);
         if (!key) continue;
         if (seenLinkMap.has(key)) {
-          // Jika baris duplikat sebelumnya tidak punya catatan tapi baris lama punya, wariskan catatannya
           const existingEntry = seenLinkMap.get(key);
           if (!existingEntry.note && row.note) {
             existingEntry.note = row.note;
@@ -633,13 +680,14 @@ export default async function handler(req, res) {
         }
         const entry = {
           ...row,
+          run_month: /^\d{4}-\d{2}/.test(String(row.run_date || "")) ? String(row.run_date).slice(0, 7) : "",
           vg_name: vgNameMap.get(String(row.videographer_id)) || "@wans_visual"
         };
         seenLinkMap.set(key, entry);
         dailyLinks.push(entry);
       }
 
-      // Hitung jumlah klip unik & BIB unik per event
+      // Hitung jumlah klip unik & BIB unik per event / daily bulanan
       const clipSets = new Map();
       const bibSets = new Map();
       for (const row of vidCounts || []) {
@@ -650,20 +698,34 @@ export default async function handler(req, res) {
         if (row.bib_code) bibSets.get(key).add(row.bib_code);
       }
 
-      const eventList = (!eErr && Array.isArray(events) ? events : []).map((ev) => {
+      const eventList = [];
+      const dailyEvents = [];
+      for (const ev of !eErr && Array.isArray(events) ? events : []) {
         const key = String(ev.id);
-        return {
+        const cat = resolveEventCategory(ev);
+        const evMonth = resolveEventMonth(ev);
+        const enriched = {
           ...ev,
+          category: cat,
+          event_month: evMonth,
           clip_count: clipSets.get(key)?.size || 0,
           bib_count: bibSets.get(key)?.size || 0
         };
-      });
+        if (cat === "daily") {
+          dailyEvents.push(enriched);
+        } else {
+          eventList.push(enriched);
+        }
+      }
+
+      dailyEvents.sort((a, b) => String(b.event_month || b.event_date || "").localeCompare(String(a.event_month || a.event_date || "")) || b.id - a.id);
 
       const socialLinks = await getSocialLinks(supabase);
       return res.status(200).json({
         ok: true,
         dailyLinks,
         events: eventList,
+        dailyEvents,
         socialLinks
       });
     }
@@ -772,9 +834,19 @@ export default async function handler(req, res) {
     if (route === "bib-search") {
       const rawQ = String(req.query?.q || "").trim();
       const eventIdParam = req.query?.event_id ? Number(req.query.event_id) : null;
+      const categoryParam = String(req.query?.category || "").trim().toLowerCase();
+      const monthParam = String(req.query?.month || "").trim();
       const spotFilter = String(req.query?.spot || "").trim().toLowerCase();
       const timeFromSec = normalizeTimeFilterToSec(req.query?.time_from);
       const timeToSec = normalizeTimeFilterToSec(req.query?.time_to);
+
+      let allowedEventIds = null;
+      if (!eventIdParam && (categoryParam || monthParam)) {
+        allowedEventIds = await resolveAllowedEventIdsByCategoryMonth(categoryParam, monthParam);
+        if (Array.isArray(allowedEventIds) && allowedEventIds.length === 0) {
+          return res.status(200).json({ ok: true, query: rawQ.toUpperCase(), tokens: [], count: 0, results: [] });
+        }
+      }
 
       function sanitizeFileCodeToken(rawTok) {
         return String(rawTok || "")
@@ -872,6 +944,8 @@ export default async function handler(req, res) {
           .limit(250);
         if (eventIdParam && Number.isFinite(eventIdParam)) {
           q = q.eq("event_id", eventIdParam);
+        } else if (Array.isArray(allowedEventIds) && allowedEventIds.length > 0) {
+          q = q.in("event_id", allowedEventIds);
         }
         return q;
       };
@@ -1020,11 +1094,29 @@ export default async function handler(req, res) {
     // =========================================================================
     if (route === "event-videos") {
       const eventIdParam = req.query?.event_id ? Number(req.query.event_id) : null;
+      const categoryParam = String(req.query?.category || "").trim().toLowerCase();
+      const monthParam = String(req.query?.month || "").trim();
       const spotFilter = String(req.query?.spot || "").trim().toLowerCase();
       const folderFilter = String(req.query?.folder || "").trim().toLowerCase();
       const searchQ = String(req.query?.q || "").trim().toLowerCase();
       const sortMode = String(req.query?.sort || "time_desc").trim().toLowerCase();
       const limitParam = Math.max(20, Math.min(2500, Number(req.query?.limit || 1500)));
+
+      let allowedEventIds = null;
+      if (!eventIdParam && (categoryParam || monthParam)) {
+        allowedEventIds = await resolveAllowedEventIdsByCategoryMonth(categoryParam, monthParam);
+        if (Array.isArray(allowedEventIds) && allowedEventIds.length === 0) {
+          return res.status(200).json({
+            ok: true,
+            total: 0,
+            total_unfiltered: 0,
+            gps_count: 0,
+            spots: [],
+            folders: [],
+            videos: []
+          });
+        }
+      }
 
       const runVideosQuery = async (selectCols) => {
         let q = supabase
@@ -1034,6 +1126,8 @@ export default async function handler(req, res) {
           .limit(limitParam);
         if (eventIdParam && Number.isFinite(eventIdParam)) {
           q = q.eq("event_id", eventIdParam);
+        } else if (Array.isArray(allowedEventIds) && allowedEventIds.length > 0) {
+          q = q.in("event_id", allowedEventIds);
         }
         return q;
       };
@@ -3434,10 +3528,19 @@ export default async function handler(req, res) {
       if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
       const eventIdInput = body?.event_id ? Number(body.event_id) : null;
-      const eventNameInput = String(body?.event_name || "").trim().slice(0, 80);
+      const categoryInput = String(body?.category || "event").trim().toLowerCase() === "daily" ? "daily" : "event";
+      const rawMonthInput = String(body?.event_month || "").trim();
+      const eventMonthInput = /^\d{4}-\d{2}$/.test(rawMonthInput)
+        ? rawMonthInput
+        : /^\d{4}-\d{2}-\d{2}$/.test(String(body?.event_date || ""))
+          ? String(body.event_date).slice(0, 7)
+          : getWibDateStr().slice(0, 7);
       const eventDateInput = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.event_date || ""))
         ? String(body.event_date)
-        : getWibDateStr();
+        : categoryInput === "daily"
+          ? `${eventMonthInput}-01`
+          : getWibDateStr();
+      const eventNameInput = String(body?.event_name || "").trim().slice(0, 80);
       const folderIdInput = extractGdriveId(body?.gdrive_folder_id || body?.gdrive_folder_url || "");
       const gphotoUrlInput = String(body?.gphoto_url || "").trim().slice(0, 300);
       const validGphoto = /^https?:\/\/\S+/i.test(gphotoUrlInput) ? gphotoUrlInput : "";
@@ -3482,7 +3585,11 @@ export default async function handler(req, res) {
         if (byName) eventRow = byName;
       }
 
-      const finalEventName = eventNameInput || eventRow?.event_name || `Event ${eventDateInput}`;
+      const defaultTitle =
+        categoryInput === "daily"
+          ? `Daily ${formatIndoMonthLabel(eventMonthInput)}`
+          : `Event ${eventDateInput}`;
+      const finalEventName = eventNameInput || eventRow?.event_name || defaultTitle;
       const folderUrl = `https://drive.google.com/drive/folders/${folderId}`;
       const nowIso = new Date().toISOString();
 
@@ -3490,37 +3597,54 @@ export default async function handler(req, res) {
         const updEvPayload = {
           event_name: finalEventName,
           event_date: eventDateInput || eventRow.event_date,
+          category: categoryInput,
+          event_month: eventMonthInput,
           gdrive_folder_id: folderId,
           gdrive_folder_url: folderUrl,
           is_active: true,
           updated_at: nowIso
         };
         if (validGphoto) updEvPayload.gphoto_url = validGphoto;
-        const { data: updEv } = await supabase
+        let { data: updEv, error: updErr } = await supabase
           .from("bib_events")
           .update(updEvPayload)
           .eq("id", eventRow.id)
           .select()
           .maybeSingle();
+        if (updErr && /column .* does not exist/i.test(String(updErr.message || ""))) {
+          delete updEvPayload.category;
+          delete updEvPayload.event_month;
+          const fb = await supabase.from("bib_events").update(updEvPayload).eq("id", eventRow.id).select().maybeSingle();
+          updEv = fb.data;
+        }
         if (updEv) eventRow = updEv;
       } else {
         const insEvPayload = {
           telegram_id: vgId,
           event_name: finalEventName,
           event_date: eventDateInput,
+          category: categoryInput,
+          event_month: eventMonthInput,
           gdrive_folder_id: folderId,
           gdrive_folder_url: folderUrl,
           is_active: true,
           updated_at: nowIso
         };
         if (validGphoto) insEvPayload.gphoto_url = validGphoto;
-        const { data: newEv, error: evErr } = await supabase
+        let { data: newEv, error: evErr } = await supabase
           .from("bib_events")
           .insert(insEvPayload)
           .select()
           .maybeSingle();
+        if (evErr && /column .* does not exist/i.test(String(evErr.message || ""))) {
+          delete insEvPayload.category;
+          delete insEvPayload.event_month;
+          const fb = await supabase.from("bib_events").insert(insEvPayload).select().maybeSingle();
+          newEv = fb.data;
+          evErr = fb.error;
+        }
         if (evErr) {
-          return res.status(500).json({ error: "Gagal membuat event BIB.", detail: evErr.message });
+          return res.status(500).json({ error: "Gagal membuat folder event/daily.", detail: evErr.message });
         }
         eventRow = newEv;
       }

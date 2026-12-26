@@ -1,16 +1,61 @@
 -- ============================================================================
--- Wans Run Tracker v15.0 — Upgrade Metadata Video, 1-Klik Sync 128KB, & Track Search
--- Non-destruktif: mempertahankan seluruh data bib_events & bib_videos yang sudah ada
+-- Wans Run Tracker v15.3 — Full SQL Migrasi (Event + Daily Bulanan + 128KB Sync + Track GPS + Kode File)
+-- Aman dijalankan berulang (idempotent) & tidak menghapus data lama
 -- ============================================================================
 
--- 1. Pastikan kolom sync folder tersedia di bib_events
+-- 0. Safeguard: pastikan tabel dasar bib_events & bib_videos sudah ada
+CREATE TABLE IF NOT EXISTS public.bib_events (
+  id bigserial PRIMARY KEY,
+  telegram_id bigint,
+  event_name text NOT NULL,
+  event_date date,
+  category text NOT NULL DEFAULT 'event',
+  event_month text,
+  gdrive_folder_id text,
+  gdrive_folder_url text,
+  gphoto_url text,
+  note text,
+  is_active boolean NOT NULL DEFAULT true,
+  last_synced_at timestamptz,
+  sync_summary jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.bib_videos (
+  id bigserial PRIMARY KEY,
+  event_id bigint NOT NULL REFERENCES public.bib_events(id) ON DELETE CASCADE,
+  bib_code text NOT NULL DEFAULT '',
+  bib_digits text NOT NULL DEFAULT '',
+  all_bibs text NOT NULL DEFAULT '',
+  file_name text NOT NULL,
+  gdrive_file_id text NOT NULL,
+  captured_time text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (event_id, bib_code, gdrive_file_id)
+);
+
+-- 1. Pastikan kolom sync folder & kategori Daily Bulanan tersedia di bib_events
 ALTER TABLE IF EXISTS public.bib_events
+  ADD COLUMN IF NOT EXISTS category text NOT NULL DEFAULT 'event',
+  ADD COLUMN IF NOT EXISTS event_month text,
   ADD COLUMN IF NOT EXISTS gdrive_folder_id text,
   ADD COLUMN IF NOT EXISTS gdrive_folder_url text,
   ADD COLUMN IF NOT EXISTS gphoto_url text,
   ADD COLUMN IF NOT EXISTS note text,
   ADD COLUMN IF NOT EXISTS last_synced_at timestamptz,
   ADD COLUMN IF NOT EXISTS sync_summary jsonb;
+
+UPDATE public.bib_events
+SET event_month = to_char(event_date, 'YYYY-MM')
+WHERE event_month IS NULL AND event_date IS NOT NULL;
+
+UPDATE public.bib_events
+SET category = 'event'
+WHERE category IS NULL OR btrim(category) = '';
+
+CREATE INDEX IF NOT EXISTS idx_bib_events_category_month
+  ON public.bib_events (category, event_month DESC, event_date DESC);
 
 -- 2. Tambah kolom metadata MP4 (128 KB header & comment JSON Tauri) di bib_videos
 ALTER TABLE IF EXISTS public.bib_videos
@@ -36,7 +81,7 @@ SET bibs = ARRAY(
 WHERE (bibs IS NULL OR cardinality(bibs) = 0)
   AND (COALESCE(all_bibs, '') <> '' OR COALESCE(bib_code, '') <> '');
 
--- 4. Index untuk pencarian cepat BIB (GIN), Track Lokasi (lat/lon + recorded_at), & Galeri Manual
+-- 4. Index untuk pencarian cepat BIB (GIN), Track GPS, Galeri Drive, & Kode File FotoYu
 CREATE INDEX IF NOT EXISTS idx_bib_videos_bibs_gin
   ON public.bib_videos USING GIN (bibs);
 
