@@ -2640,12 +2640,12 @@
     }
 
 
-    /* Fullscreen Portrait Video Player Modal (Anti-Terpotong & Penuh di Layar HP) */
+    /* Fullscreen Portrait Video Player Modal (Edge-to-Edge Fullscreen & Floating 1-Row Top Bar) */
     .video-player-overlay {
       position: fixed;
       inset: 0;
       z-index: 2950;
-      background: rgba(2, 6, 23, 0.97);
+      background: rgba(2, 6, 23, 0.98);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -2657,38 +2657,29 @@
     }
 
     .video-player-shell {
+      position: relative;
       width: 100%;
       height: 100dvh;
-      max-width: 460px;
+      max-width: 100%;
       max-height: 100dvh;
-      background: #020617;
+      background: #000000;
       display: flex;
       flex-direction: column;
       overflow: hidden;
     }
 
-    @media (min-width: 640px) {
+    @media (min-width: 760px) {
       .video-player-overlay {
         padding: 16px;
       }
       .video-player-shell {
-        height: min(94vh, 860px);
-        max-width: 440px;
-        border-radius: 20px;
-        border: 1px solid rgba(148, 163, 184, 0.3);
+        width: 96vw;
+        max-width: 1520px;
+        height: 94vh;
+        border-radius: 18px;
+        border: 1px solid rgba(148, 163, 184, 0.24);
         box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
       }
-    }
-
-    .video-player-top {
-      padding: 10px 12px;
-      background: rgba(15, 23, 42, 0.96);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-shrink: 0;
     }
 
     .video-player-stage {
@@ -2700,6 +2691,27 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      overflow: hidden;
+    }
+
+    .vp-media-mount {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+    }
+
+    .vp-native-video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      background: #000;
+      cursor: pointer;
     }
 
     .video-player-loading {
@@ -2709,30 +2721,197 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      color: #94a3b8;
+      gap: 6px;
+      color: #cbd5e1;
       font-size: 12px;
       pointer-events: none;
-      z-index: 1;
+      z-index: 2;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    }
+
+    .vp-buffering-pill {
+      position: absolute;
+      left: 50%;
+      bottom: 84px;
+      transform: translateX(-50%);
+      z-index: 18;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(9, 13, 22, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 700;
+      pointer-events: none;
+    }
+
+    .vp-buffering-pill.hidden {
+      display: none;
+    }
+
+    .vp-center-play-btn {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 16;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.42);
+      background: rgba(9, 13, 22, 0.56);
+      backdrop-filter: blur(8px);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding-left: 3px;
+      cursor: pointer;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45);
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+
+    .vp-center-play-btn:active {
+      transform: translate(-50%, -50%) scale(0.92);
+    }
+
+    .vp-center-play-btn.hidden {
+      display: none;
+    }
+
+    .vp-custom-controls {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 22;
+      padding: 26px 12px 8px;
+      background: linear-gradient(to top, rgba(2, 6, 23, 0.88) 0%, rgba(2, 6, 23, 0.45) 58%, transparent 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .vp-custom-controls.hidden {
+      display: none;
+    }
+
+    .vp-seek-wrap {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      height: 22px;
+    }
+
+    .vp-seek-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(to right, #38bdf8 var(--vp-pct, 0%), rgba(255, 255, 255, 0.28) var(--vp-pct, 0%));
+      outline: none;
+      cursor: pointer;
+    }
+
+    .vp-seek-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #38bdf8;
+      box-shadow: 0 1px 5px rgba(0, 0, 0, 0.65);
+      cursor: pointer;
+    }
+
+    .vp-seek-range::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #38bdf8;
+      box-shadow: 0 1px 5px rgba(0, 0, 0, 0.65);
+      cursor: pointer;
+    }
+
+    .vp-ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .vp-ctrl-left,
+    .vp-ctrl-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .vp-ctrl-btn {
+      min-width: 28px;
+      height: 28px;
+      padding: 0 7px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(6px);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    .vp-ctrl-btn:hover {
+      background: rgba(30, 41, 59, 0.8);
+    }
+
+    .vp-ctrl-btn.vp-speed-btn {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      min-width: 34px;
+    }
+
+    .vp-time-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(241, 245, 249, 0.92);
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+      white-space: nowrap;
     }
 
     .video-player-iframe {
-      position: relative;
+      position: absolute;
+      inset: 0;
       z-index: 2;
       width: 100%;
       height: 100%;
       border: none;
-      background: transparent;
+      background: #000;
     }
 
     .video-player-bottom {
-      padding: 10px 10px calc(10px + var(--safe-bottom));
-      background: rgba(15, 23, 42, 0.96);
-      border-top: 1px solid var(--border);
+      padding: 7px 10px calc(7px + var(--safe-bottom));
+      background: #0b101b;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 7px;
+      gap: 6px;
       flex-shrink: 0;
+    }
+
+    .video-player-bottom a {
+      padding: 8px 8px;
+      font-size: 11.5px;
+      border-radius: 9px;
     }
 
     .gphoto-fallback-box {
@@ -4399,22 +4578,24 @@
       height: 30px;
     }
 
-    /* Clean Cinema / Google Drive Video Player Polish */
+    /* Clean Floating 1-Row Top Bar over Full-Height Video Stage */
     .vp-nav-pill {
       display: inline-flex;
       align-items: center;
-      background: #161f31;
-      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(15, 23, 42, 0.64);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 9px;
       overflow: hidden;
-      height: 32px;
+      height: 30px;
+      flex-shrink: 0;
     }
 
     .vp-nav-pill button {
       background: transparent;
       border: none;
-      color: #e2e8f0;
-      padding: 0 9px;
+      color: #f1f5f9;
+      padding: 0 7px;
       height: 100%;
       font-size: 14px;
       font-weight: 700;
@@ -4424,7 +4605,7 @@
     }
 
     .vp-nav-pill button:hover:not(:disabled) {
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.12);
     }
 
     .vp-nav-pill button:disabled {
@@ -4433,12 +4614,12 @@
     }
 
     .vp-nav-pill span {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
-      color: #94a3b8;
-      padding: 0 4px;
+      color: #e2e8f0;
+      padding: 0 3px;
       font-variant-numeric: tabular-nums;
-      min-width: 34px;
+      min-width: 28px;
       text-align: center;
     }
 
@@ -4458,65 +4639,53 @@
       display: none;
     }
 
-    /* Google Drive-Style Video Player Upgrades */
-    @media (min-width: 760px) {
-      .video-player-shell {
-        width: 96vw;
-        max-width: 1520px;
-        height: 94vh;
-      }
-    }
-
     .vp-header-bar {
-      padding: 10px 14px;
-      background: #0d1320;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 25;
+      padding: max(9px, env(safe-area-inset-top, 0px)) 10px 20px;
+      background: linear-gradient(to bottom, rgba(2, 6, 23, 0.84) 0%, rgba(2, 6, 23, 0.38) 65%, transparent 100%);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      flex-shrink: 0;
-      flex-wrap: wrap;
+      gap: 6px;
+      flex-wrap: nowrap;
+      pointer-events: none;
+    }
+
+    .vp-header-bar > * {
+      pointer-events: auto;
     }
 
     .vp-file-meta {
       display: flex;
-      align-items: center;
-      gap: 8px;
+      flex-direction: column;
       min-width: 0;
-      flex: 1 1 180px;
-    }
-
-    .vp-file-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      background: #172033;
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      color: #e2e8f0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 16px;
-      flex-shrink: 0;
+      flex: 1 1 auto;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
     }
 
     .vp-toolbar-actions {
       display: flex;
       align-items: center;
-      gap: 5px;
-      flex-wrap: wrap;
+      gap: 4px;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
     }
 
     .vp-icon-btn {
-      height: 32px;
-      padding: 0 9px;
+      height: 30px;
+      min-width: 30px;
+      padding: 0 8px;
       border-radius: 9px;
-      border: 1px solid var(--border);
-      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(15, 23, 42, 0.64);
+      backdrop-filter: blur(8px);
       color: #f8fafc;
-      font-size: 11.5px;
-      font-weight: 800;
+      font-size: 11px;
+      font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -4524,6 +4693,34 @@
       gap: 4px;
       text-decoration: none;
       white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .vp-header-bar .close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      flex-shrink: 0;
+    }
+
+    .vp-btn-txt {
+      display: none;
+    }
+
+    @media (min-width: 640px) {
+      .vp-header-bar {
+        padding: 12px 16px 24px;
+        gap: 10px;
+      }
+      .vp-toolbar-actions {
+        gap: 6px;
+      }
+      .vp-btn-txt {
+        display: inline;
+      }
     }
 
     .vp-icon-btn:disabled {
@@ -4743,7 +4940,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.12</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.13</span>
             </div>
           </div>
         </div>
@@ -5414,37 +5611,60 @@
     </div>
   </div>
 
-  <!-- MODAL VIDEO PLAYER CLEAN BERGAYA GOOGLE DRIVE -->
+  <!-- MODAL VIDEO PLAYER FULLSCREEN (FLOATING 1-ROW HEADER + CUSTOM BOTTOM CONTROLS) -->
   <div class="video-player-overlay hidden" id="videoPlayerOverlay">
     <div class="video-player-shell">
-      <div class="vp-header-bar">
-        <div class="vp-file-meta">
-          <div class="vp-file-icon">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-          </div>
-          <div style="min-width:0;flex:1;">
-            <div id="vpTitle" style="font-size:13px;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Preview Video</div>
-            <div id="vpSub" style="font-size:11px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">-</div>
-          </div>
-        </div>
-        <div class="vp-toolbar-actions">
-          <div class="vp-nav-pill">
-            <button type="button" id="btnVpPrev" title="Video sebelumnya (←)">‹</button>
-            <span id="vpCounter">1/1</span>
-            <button type="button" id="btnVpNext" title="Video berikutnya (→)">›</button>
-          </div>
-          <button type="button" class="vp-icon-btn" id="btnVpInfo" title="Detail Metadata Video">Info</button>
-          <button type="button" class="vp-icon-btn" id="btnVpCopyLink" title="Salin Link Google Drive">Salin Link</button>
-          <button type="button" class="vp-icon-btn" id="btnVpToggleCart" title="Tambah / Hapus dari Keranjang Pesanan">+ Pesanan</button>
-          <button type="button" class="close-btn" id="btnCloseVideoPlayer" title="Tutup Video (Esc)">✕</button>
-        </div>
-      </div>
-
       <div class="vp-main-split">
         <div class="video-player-stage" id="vpStage">
-          <div class="video-player-loading">
-            <span>Memuat preview video...</span>
-            <span style="font-size:11px;color:#64748b;">Jika terasa lambat, ketuk "Buka di Drive" di bawah</span>
+          <div class="vp-header-bar">
+            <div class="vp-file-meta">
+              <div id="vpTitle" style="font-size:12.5px;font-weight:800;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;">Preview Video</div>
+              <div id="vpSub" style="font-size:10px;color:rgba(226,232,240,0.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;">-</div>
+            </div>
+            <div class="vp-toolbar-actions">
+              <div class="vp-nav-pill">
+                <button type="button" id="btnVpPrev" title="Video sebelumnya (←)">‹</button>
+                <span id="vpCounter">1/1</span>
+                <button type="button" id="btnVpNext" title="Video berikutnya (→)">›</button>
+              </div>
+              <button type="button" class="vp-icon-btn" id="btnVpInfo" title="Detail Metadata Video">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <span class="vp-btn-txt">Info</span>
+              </button>
+              <button type="button" class="vp-icon-btn" id="btnVpCopyLink" title="Salin Link Google Drive">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                <span class="vp-btn-txt">Salin</span>
+              </button>
+              <button type="button" class="vp-icon-btn" id="btnVpToggleCart" title="Tambah / Hapus dari Keranjang Pesanan">
+                <span id="vpCartIco">+</span><span class="vp-btn-txt" id="vpCartTxt"> Pesanan</span>
+              </button>
+              <button type="button" class="close-btn" id="btnCloseVideoPlayer" title="Tutup Video (Esc)">✕</button>
+            </div>
+          </div>
+
+          <div class="vp-media-mount" id="vpMediaMount"></div>
+
+          <button type="button" class="vp-center-play-btn hidden" id="vpCenterPlayBtn" aria-label="Putar video">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"/></svg>
+          </button>
+
+          <div class="vp-buffering-pill hidden" id="vpBufferingPill">⏳ Memuat video...</div>
+
+          <div class="vp-custom-controls hidden" id="vpCustomControls">
+            <div class="vp-seek-wrap">
+              <input type="range" class="vp-seek-range" id="vpSeekRange" min="0" max="1000" value="0" step="1" aria-label="Posisi video" />
+            </div>
+            <div class="vp-ctrl-row">
+              <div class="vp-ctrl-left">
+                <button type="button" class="vp-ctrl-btn" id="vpPlayPauseBtn" title="Putar / Jeda (Spasi)">▶</button>
+                <span class="vp-time-lbl" id="vpTimeLabel">0:00 / 0:00</span>
+              </div>
+              <div class="vp-ctrl-right">
+                <button type="button" class="vp-ctrl-btn vp-speed-btn" id="vpSpeedBtn" title="Kecepatan putar">1x</button>
+                <button type="button" class="vp-ctrl-btn" id="vpMuteBtn" title="Suara">🔊</button>
+                <button type="button" class="vp-ctrl-btn" id="vpFullscreenBtn" title="Layar penuh">⛶</button>
+              </div>
+            </div>
           </div>
         </div>
         <aside class="vp-meta-drawer hidden" id="vpMetaDrawer"></aside>
@@ -11126,25 +11346,195 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (e.target === cartDrawerOverlayEl) closeCartDrawer();
     });
 
+    const vpMediaMountEl = document.getElementById("vpMediaMount");
+    const vpCenterPlayBtnEl = document.getElementById("vpCenterPlayBtn");
+    const vpBufferingPillEl = document.getElementById("vpBufferingPill");
+    const vpCustomControlsEl = document.getElementById("vpCustomControls");
+    const vpSeekRangeEl = document.getElementById("vpSeekRange");
+    const vpPlayPauseBtnEl = document.getElementById("vpPlayPauseBtn");
+    const vpTimeLabelEl = document.getElementById("vpTimeLabel");
+    const vpSpeedBtnEl = document.getElementById("vpSpeedBtn");
+    const vpMuteBtnEl = document.getElementById("vpMuteBtn");
+    const vpFullscreenBtnEl = document.getElementById("vpFullscreenBtn");
+
+    let vpActiveVideoEl = null;
+    let vpUseDriveIframe = false;
+    let vpIsSeeking = false;
+    let vpSpeedSteps = [1, 0.5, 0.25, 1.5];
+    let vpSpeedIdx = 0;
+    let vpFallbackTimer = null;
+    let vpRenderToken = 0;
+
+    function formatVpClock(sec) {
+      const s = Math.max(0, Math.floor(Number(sec) || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${String(r).padStart(2, "0")}`;
+    }
+
+    function stopAndCleanActiveVideo() {
+      clearTimeout(vpFallbackTimer);
+      vpFallbackTimer = null;
+      if (vpActiveVideoEl) {
+        try {
+          vpActiveVideoEl.pause();
+          vpActiveVideoEl.removeAttribute("src");
+          vpActiveVideoEl.load();
+        } catch {}
+        vpActiveVideoEl = null;
+      }
+      if (vpMediaMountEl) vpMediaMountEl.innerHTML = "";
+      if (vpCenterPlayBtnEl) vpCenterPlayBtnEl.classList.add("hidden");
+      if (vpBufferingPillEl) vpBufferingPillEl.classList.add("hidden");
+      if (vpCustomControlsEl) vpCustomControlsEl.classList.add("hidden");
+    }
+
+    function syncCustomPlayerControlsUI() {
+      const v = vpActiveVideoEl;
+      if (!v) return;
+      const isPaused = v.paused || v.ended;
+      if (vpPlayPauseBtnEl) vpPlayPauseBtnEl.textContent = isPaused ? "▶" : "❚❚";
+      if (vpCenterPlayBtnEl) vpCenterPlayBtnEl.classList.toggle("hidden", !isPaused);
+      if (vpMuteBtnEl) vpMuteBtnEl.textContent = v.muted || v.volume === 0 ? "🔇" : "🔊";
+      if (vpSpeedBtnEl) vpSpeedBtnEl.textContent = `${v.playbackRate}x`;
+
+      const dur = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+      const cur = Number.isFinite(v.currentTime) ? v.currentTime : 0;
+      if (vpTimeLabelEl) {
+        vpTimeLabelEl.textContent = `${formatVpClock(cur)} / ${formatVpClock(dur)}`;
+      }
+      if (!vpIsSeeking && vpSeekRangeEl) {
+        const pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
+        vpSeekRangeEl.value = String(Math.round(pct * 10));
+        vpSeekRangeEl.style.setProperty("--vp-pct", `${pct.toFixed(2)}%`);
+      }
+    }
+
+    function toggleVpPlayPause() {
+      const v = vpActiveVideoEl;
+      if (!v) return;
+      if (v.paused || v.ended) {
+        if (v.ended) v.currentTime = 0;
+        v.play().catch(() => {});
+      } else {
+        v.pause();
+      }
+      syncCustomPlayerControlsUI();
+    }
+
+    function mountDriveIframeFallback(clip, silent = true) {
+      if (!clip || !vpMediaMountEl) return;
+      stopAndCleanActiveVideo();
+      const previewUrl =
+        clip.preview_url || `https://drive.google.com/file/d/${encodeURIComponent(clip.gdrive_file_id)}/preview`;
+      vpMediaMountEl.innerHTML = `
+        <div class="video-player-loading">
+          <span>Memuat preview Google Drive...</span>
+        </div>
+        <iframe
+          class="video-player-iframe"
+          src="${escapeHtml(previewUrl)}"
+          allow="autoplay; fullscreen"
+          allowfullscreen
+        ></iframe>
+      `;
+      if (!silent) showToast("Beralih ke player Google Drive.");
+    }
+
+    window.toggleVpPlayerEngine = function () {
+      vpUseDriveIframe = !vpUseDriveIframe;
+      renderVideoPlayerCurrent();
+    };
+
+    if (vpCenterPlayBtnEl) vpCenterPlayBtnEl.addEventListener("click", toggleVpPlayPause);
+    if (vpPlayPauseBtnEl) vpPlayPauseBtnEl.addEventListener("click", toggleVpPlayPause);
+
+    if (vpSeekRangeEl) {
+      const applySeekFromSlider = () => {
+        const v = vpActiveVideoEl;
+        const pct = Math.max(0, Math.min(100, Number(vpSeekRangeEl.value || 0) / 10));
+        vpSeekRangeEl.style.setProperty("--vp-pct", `${pct.toFixed(2)}%`);
+        if (v && Number.isFinite(v.duration) && v.duration > 0) {
+          const nextTime = (pct / 100) * v.duration;
+          v.currentTime = nextTime;
+          if (vpTimeLabelEl) {
+            vpTimeLabelEl.textContent = `${formatVpClock(nextTime)} / ${formatVpClock(v.duration)}`;
+          }
+        }
+      };
+      vpSeekRangeEl.addEventListener("pointerdown", () => { vpIsSeeking = true; });
+      vpSeekRangeEl.addEventListener("input", () => {
+        vpIsSeeking = true;
+        applySeekFromSlider();
+      });
+      vpSeekRangeEl.addEventListener("change", () => {
+        applySeekFromSlider();
+        vpIsSeeking = false;
+      });
+      vpSeekRangeEl.addEventListener("pointerup", () => { vpIsSeeking = false; });
+    }
+
+    if (vpSpeedBtnEl) {
+      vpSpeedBtnEl.addEventListener("click", () => {
+        vpSpeedIdx = (vpSpeedIdx + 1) % vpSpeedSteps.length;
+        const rate = vpSpeedSteps[vpSpeedIdx];
+        if (vpActiveVideoEl) vpActiveVideoEl.playbackRate = rate;
+        vpSpeedBtnEl.textContent = `${rate}x`;
+      });
+    }
+
+    if (vpMuteBtnEl) {
+      vpMuteBtnEl.addEventListener("click", () => {
+        if (!vpActiveVideoEl) return;
+        vpActiveVideoEl.muted = !vpActiveVideoEl.muted;
+        syncCustomPlayerControlsUI();
+      });
+    }
+
+    if (vpFullscreenBtnEl) {
+      vpFullscreenBtnEl.addEventListener("click", () => {
+        const target = vpStageEl || vpActiveVideoEl;
+        if (!target) return;
+        if (document.fullscreenElement) {
+          document.exitFullscreen?.().catch(() => {});
+        } else if (target.requestFullscreen) {
+          target.requestFullscreen().catch(() => {
+            if (vpActiveVideoEl?.webkitEnterFullscreen) vpActiveVideoEl.webkitEnterFullscreen();
+          });
+        } else if (vpActiveVideoEl?.webkitEnterFullscreen) {
+          vpActiveVideoEl.webkitEnterFullscreen();
+        }
+      });
+    }
+
     function syncVideoPlayerCartBtn() {
       const clip = vpPlaylist[vpCurrentIndex];
       if (!clip || !btnVpToggleCartEl) return;
       const added = isClipInCart(clip.gdrive_file_id);
       btnVpToggleCartEl.classList.toggle("cart-added", added);
-      btnVpToggleCartEl.textContent = added ? "✓ Dipilih" : "+ Pesanan";
+      const ico = document.getElementById("vpCartIco");
+      const txt = document.getElementById("vpCartTxt");
+      if (ico) ico.textContent = added ? "✓" : "+";
+      if (txt) txt.textContent = added ? " Dipilih" : " Pesanan";
     }
 
     function renderVideoPlayerCurrent() {
       const clip = vpPlaylist[vpCurrentIndex];
       if (!clip) return;
 
+      vpRenderToken += 1;
+      const myToken = vpRenderToken;
+      stopAndCleanActiveVideo();
+
       const displayName = clip.orig_name || clip.file_name || "Video Preview";
       const shortCode = formatShortClipCode(clip.orig_name || clip.file_name, clip.bib_code || clip.all_bibs);
       const evLabel = String(clip.event_name || "").trim();
-      const previewUrl =
-        clip.preview_url || `https://drive.google.com/file/d/${encodeURIComponent(clip.gdrive_file_id)}/preview`;
       const openUrl =
         clip.open_url || `https://drive.google.com/file/d/${encodeURIComponent(clip.gdrive_file_id)}/view`;
+      const thumbUrl = (
+        clip.thumbnail_url ||
+        `https://drive.google.com/thumbnail?id=${encodeURIComponent(clip.gdrive_file_id)}&sz=w480`
+      ).replace(/sz=w\d+/i, "sz=w720");
 
       const cleanTitle = cleanVideoTitleForOrder(displayName, clip.bib_code || clip.all_bibs);
       const copyMeta = [];
@@ -11161,7 +11551,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (evLabel) subParts.push(evLabel);
       if (clip.spot_name) subParts.push(clip.spot_name);
       if (galleryTab !== "daily" && (clip.all_bibs || clip.bib_code)) subParts.push(`#${clip.all_bibs || clip.bib_code}`);
-      if (clip.captured_time) subParts.push(clip.captured_time);
+      if (clip.captured_time) subParts.push(String(clip.captured_time).replace(/^(\d{2}:\d{2}):\d{2}$/, "$1"));
       vpSubEl.textContent = subParts.join(" · ") || clip.file_name || "";
 
       vpCounterEl.textContent = `${vpCurrentIndex + 1}/${vpPlaylist.length}`;
@@ -11197,7 +11587,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       syncVideoPlayerCartBtn();
 
-      // Render Panel Info Metadata (event, spot, bibs, dur, creation_time, lat/lon, skor track)
+      // Render Panel Info Metadata (event, spot, bibs, dur, creation_time, lat/lon, skor track + tombol switch mode player)
       const durText = clip.duration_sec ? `${Number(clip.duration_sec).toFixed(1)} dtk (${formatDurationShort(clip.duration_sec)})` : "-";
       const coordHtml =
         clip.lat != null && clip.lon != null
@@ -11216,7 +11606,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           : "";
 
       vpMetaDrawerEl.innerHTML = `
-        <div style="font-size:12.5px;font-weight:700;color:#e2e8f0;margin-bottom:4px;letter-spacing:0.01em;">Detail Metadata</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+          <span style="font-size:12.5px;font-weight:700;color:#e2e8f0;letter-spacing:0.01em;">Detail Metadata</span>
+          <button type="button" class="daily-cal-reset" onclick="toggleVpPlayerEngine()">
+            ${vpUseDriveIframe ? "Player Ringkas" : "Player Drive"}
+          </button>
+        </div>
         ${trackMatchBlock}
         <div class="vp-meta-row">
           <span class="vp-meta-k">Nama File Asli (orig)</span>
@@ -11256,18 +11651,110 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         </div>
       `;
 
-      vpStageEl.innerHTML = `
-        <div class="video-player-loading">
-          <span>Memuat preview video...</span>
-          <span style="font-size:11px;color:#64748b;">Jika terasa lambat, ketuk "Buka di Drive" di bawah</span>
-        </div>
-        <iframe
-          class="video-player-iframe"
-          src="${escapeHtml(previewUrl)}"
-          allow="autoplay; fullscreen"
-          allowfullscreen
-        ></iframe>
-      `;
+      // Mode Fallback Google Drive Iframe bila user pilih manual atau tidak punya gdrive_file_id
+      if (vpUseDriveIframe || !clip.gdrive_file_id) {
+        mountDriveIframeFallback(clip, true);
+        return;
+      }
+
+      // Mode Custom HTML5 Video Player (Full-height + Seekbar Rapi di Bawah, Tanpa UI Google Drive)
+      const streamUrl = `/api/app?route=video-stream&id=${encodeURIComponent(clip.gdrive_file_id)}`;
+      const videoEl = document.createElement("video");
+      videoEl.className = "vp-native-video";
+      videoEl.playsInline = true;
+      videoEl.setAttribute("playsinline", "");
+      videoEl.setAttribute("webkit-playsinline", "");
+      videoEl.preload = "auto";
+      videoEl.poster = thumbUrl;
+      videoEl.src = streamUrl;
+      videoEl.playbackRate = vpSpeedSteps[vpSpeedIdx] || 1;
+
+      vpActiveVideoEl = videoEl;
+      vpMediaMountEl.innerHTML = "";
+      vpMediaMountEl.appendChild(videoEl);
+      vpCustomControlsEl.classList.remove("hidden");
+      vpBufferingPillEl.classList.remove("hidden");
+      if (vpSeekRangeEl) {
+        vpSeekRangeEl.value = "0";
+        vpSeekRangeEl.style.setProperty("--vp-pct", "0%");
+      }
+      if (vpTimeLabelEl) {
+        vpTimeLabelEl.textContent = `0:00 / ${formatVpClock(clip.duration_sec || 0)}`;
+      }
+
+      let fellBack = false;
+      const triggerFallback = () => {
+        if (fellBack || myToken !== vpRenderToken) return;
+        fellBack = true;
+        mountDriveIframeFallback(clip, true);
+      };
+
+      videoEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleVpPlayPause();
+      });
+
+      videoEl.addEventListener("loadedmetadata", () => {
+        if (myToken !== vpRenderToken) return;
+        clearTimeout(vpFallbackTimer);
+        syncCustomPlayerControlsUI();
+      });
+
+      videoEl.addEventListener("canplay", () => {
+        if (myToken !== vpRenderToken) return;
+        clearTimeout(vpFallbackTimer);
+        vpBufferingPillEl.classList.add("hidden");
+        syncCustomPlayerControlsUI();
+      });
+
+      videoEl.addEventListener("playing", () => {
+        if (myToken !== vpRenderToken) return;
+        vpBufferingPillEl.classList.add("hidden");
+        syncCustomPlayerControlsUI();
+      });
+
+      videoEl.addEventListener("waiting", () => {
+        if (myToken !== vpRenderToken) return;
+        if (!videoEl.paused) vpBufferingPillEl.classList.remove("hidden");
+      });
+
+      videoEl.addEventListener("pause", () => {
+        if (myToken !== vpRenderToken) return;
+        vpBufferingPillEl.classList.add("hidden");
+        syncCustomPlayerControlsUI();
+      });
+
+      videoEl.addEventListener("ended", () => {
+        if (myToken !== vpRenderToken) return;
+        syncCustomPlayerControlsUI();
+      });
+
+      videoEl.addEventListener("timeupdate", () => {
+        if (myToken !== vpRenderToken) return;
+        syncCustomPlayerControlsUI();
+      });
+
+      videoEl.addEventListener("error", () => {
+        triggerFallback();
+      });
+
+      // Jika dalam 12 detik video belum dapat metadata sama sekali, otomatis fallback ke Drive iframe
+      vpFallbackTimer = setTimeout(() => {
+        if (myToken === vpRenderToken && videoEl.readyState === 0) {
+          triggerFallback();
+        }
+      }, 12000);
+
+      // Langsung putar otomatis karena dipicu klik user; jika browser menahan autoplay, tampilkan tombol play kecil
+      const playPromise = videoEl.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {
+          if (myToken !== vpRenderToken) return;
+          vpBufferingPillEl.classList.add("hidden");
+          syncCustomPlayerControlsUI();
+        });
+      }
+      syncCustomPlayerControlsUI();
     }
 
     window.openVideoPlayerFromIndex = function (idx) {
@@ -11299,8 +11786,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     };
 
     function closeVideoPlayerModal() {
+      vpRenderToken += 1;
+      stopAndCleanActiveVideo();
       videoPlayerOverlayEl.classList.add("hidden");
-      vpStageEl.innerHTML = "";
     }
 
     btnVpPrevEl.addEventListener("click", () => {
@@ -11355,7 +11843,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     document.addEventListener("keydown", (e) => {
       if (videoPlayerOverlayEl.classList.contains("hidden")) return;
       if (e.key === "Escape") closeVideoPlayerModal();
-      else if (e.key === "ArrowLeft" && vpCurrentIndex > 0) {
+      else if (e.key === " " && vpActiveVideoEl) {
+        e.preventDefault();
+        toggleVpPlayPause();
+      } else if (e.key === "ArrowLeft" && vpCurrentIndex > 0) {
         vpCurrentIndex -= 1;
         renderVideoPlayerCurrent();
       } else if (e.key === "ArrowRight" && vpCurrentIndex < vpPlaylist.length - 1) {
