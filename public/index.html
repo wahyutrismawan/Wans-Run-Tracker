@@ -4158,19 +4158,23 @@
       right: 6px;
       z-index: 3;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
-      gap: 4px;
+      gap: 3px;
       pointer-events: none;
     }
 
     .gd-thumb-top-left {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       min-width: 0;
       flex-wrap: nowrap;
       overflow: hidden;
+    }
+
+    .gd-grid.list-mode .gd-thumb-top-left {
+      flex-wrap: wrap;
     }
 
     .gd-gps-pill {
@@ -4207,12 +4211,38 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      min-width: 0;
     }
 
     .gd-acc-pill.mid {
       background: rgba(120, 53, 15, 0.86);
       border-color: rgba(251, 191, 36, 0.48);
       color: #fde68a;
+    }
+
+    .gd-km-pill {
+      background: rgba(12, 74, 110, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #bae6fd;
+      font-size: 9.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 440px) {
+      .gd-gps-pill,
+      .gd-acc-pill,
+      .gd-km-pill {
+        font-size: 8.5px;
+        padding: 2px 4.5px;
+      }
+      .gd-gps-pill {
+        gap: 3px;
+      }
     }
 
     .gd-del-thumb-btn {
@@ -4950,7 +4980,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.14</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.15</span>
             </div>
           </div>
         </div>
@@ -11565,6 +11595,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       vpTitleEl.textContent = cleanTitle;
       const subParts = [];
       if (evLabel) subParts.push(evLabel);
+      if (clip.match_est_km != null && Number.isFinite(Number(clip.match_est_km))) {
+        subParts.push(`KM ${Number(clip.match_est_km).toFixed(1)}`);
+      }
       if (clip.spot_name) subParts.push(clip.spot_name);
       if (galleryTab !== "daily" && (clip.all_bibs || clip.bib_code)) subParts.push(`#${clip.all_bibs || clip.bib_code}`);
       if (clip.captured_time) subParts.push(String(clip.captured_time).replace(/^(\d{2}:\d{2}):\d{2}$/, "$1"));
@@ -13115,11 +13148,15 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           ? `<button type="button" class="gd-del-thumb-btn" title="Hapus klip" onclick="event.stopPropagation(); deleteVgBibClip('${clip.event_id}', '${escapeHtml(clip.gdrive_file_id)}')">🗑️</button>`
           : "";
 
-        // Akurasi GPX ditaruh di atas thumbnail sejajar dengan GPS
+        // Akurasi & jarak GPX + keterangan KM ketemu videografer ditaruh sejajar dengan GPS di atas thumbnail
         const accPillHtml =
           clip.match_score != null
             ? `<span class="gd-acc-pill ${clip.match_score < 60 ? "mid" : ""}">${clip.match_score}% · ${Math.round(Number(clip.match_dist_m || 0))}m</span>`
             : "";
+        const hasMatchKm = clip.match_est_km != null && Number.isFinite(Number(clip.match_est_km));
+        const kmPillHtml = hasMatchKm
+          ? `<span class="gd-km-pill" title="Estimasi ketemu videografer di KM ${Number(clip.match_est_km).toFixed(2)} track GPX">KM ${Number(clip.match_est_km).toFixed(1)}</span>`
+          : "";
 
         const cleanCardTitle = cleanVideoTitleForOrder(displayName, bibsLabel);
 
@@ -13141,12 +13178,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             <div class="gd-thumb-wrap" onclick="openVideoPlayerFromIndex(${idx})">
               <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(cleanCardTitle)}" loading="lazy" decoding="async" ${idx >= 6 ? 'fetchpriority="low"' : ""} onerror="this.style.display='none'" />
               ${
-                hasGps || accPillHtml || delClipBtn
+                hasGps || accPillHtml || kmPillHtml || delClipBtn
                   ? `
                     <div class="gd-thumb-top-bar">
                       <div class="gd-thumb-top-left">
                         ${hasGps ? `<span class="gd-gps-pill"><span class="gd-gps-dot"></span>GPS</span>` : ""}
                         ${accPillHtml}
+                        ${kmPillHtml}
                       </div>
                       ${delClipBtn}
                     </div>
