@@ -4980,7 +4980,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.15</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.16</span>
             </div>
           </div>
         </div>
@@ -13718,21 +13718,16 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
         // -------- DAILY MODE 2: SEARCH GPX (OTOMATIS BACA TANGGAL & KOORDINAT DARI FILE) --------
         else {
-          const allDailyCatalogObj = eventVideosCache.get(getCatalogCacheKey("daily", "", "")) || { videos: [], gps_count: 0 };
-          const allDailyVids = allDailyCatalogObj.videos || [];
-          const gpsCount = allDailyVids.filter((v) => v.lat != null && v.lon != null).length;
-          const totalVids = allDailyVids.length;
-
           const trackCardHtml = `
             <div class="track-upload-box">
               <div style="font-size:13px;font-weight:800;color:#bae6fd;">
                 📍 Search GPX (Daily)
               </div>
               <div style="font-size:11.5px;color:#cbd5e1;line-height:1.45;">
-                Upload file result lari dalam bentuk <b>.GPX, .FIT, .TCX, atau .KML</b>. Tanggal &amp; lokasi dicocokkan otomatis dari file.
+                Upload file result lari dalam bentuk <b>.GPX, .FIT, .TCX, atau .KML</b>.
               </div>
               <div class="gpx-privacy-note">
-                🔒 File diproses langsung di perangkatmu dan <b>tidak tersimpan di server</b>, jadi aman.
+                🔒 File diproses di perangkatmu dan <b>tidak tersimpan di server</b>.
               </div>
               <input
                 class="spot-input"
@@ -13763,10 +13758,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                     <span>800 m</span>
                   </div>
                 </div>
-              </div>
-
-              <div style="font-size:10.5px;color:#94a3b8;">
-                Katalog Daily: <b>${totalVids}</b> video (${gpsCount} punya koordinat GPS)
               </div>
             </div>
           `;
@@ -14097,7 +14088,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               🔍 Cari Video by BIB atau Kode Video
             </div>
             <div style="font-size:11px;color:#cbd5e1;line-height:1.4;">
-              Masukkan <b>No BIB</b> (mis. <b>A1234</b>) atau <b>Kode Video</b> (mis. <b>C0365</b>). Bisa pisah koma untuk cari beberapa sekaligus.
+              Masukkan <b>No BIB</b> (mis. <b>A1234</b>) atau <b>Kode Video</b> (mis. <b>C0365</b>).
             </div>
             <select class="spot-input" id="selectBibEvent" style="padding:8px 10px;font-size:12px;">
               <option value="">🏁 Semua Event (${galleryEvents.length} event tersedia)</option>
@@ -14135,8 +14126,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               <div class="empty-state" style="background:var(--card);border:1px solid var(--border);border-radius:14px;">
                 Belum ditemukan klip untuk <b>"${escapeHtml(lastBibResults.query)}"</b>.<br/><br/>
                 <span style="font-size:11.5px;">
-                  • Coba masukkan <b>angkanya saja</b> atau <b>kode video</b> (mis. <code>C0365</code>)<br/>
-                  • Atau coba tab <b>📍 Search GPX</b> atau <b>📁 Galeri Drive</b>!
+                  • Coba masukkan <b>angkanya saja</b><br/>
+                  • Coba tab <b>📍 Search GPX</b> atau <b>📁 Galeri Drive</b>!
                 </span>
               </div>
               ${buildGphotoFallbackHtml("Belum ketemu? Cek Google Foto")}
@@ -14159,21 +14150,16 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       // ===================== MODE 2: CARI BY TRACK LOKASI (.GPX / .FIT / .TCX / .KML) =====================
       else if (eventSearchMode === "track") {
-        const cacheKey = getCatalogCacheKey("event", "", "");
-        const catalog = eventVideosCache.get(cacheKey);
-        const gpsCount = catalog?.gps_count || 0;
-        const totalVids = catalog?.videos?.length || 0;
-
         const trackCardHtml = `
           <div class="track-upload-box">
             <div style="font-size:13px;font-weight:800;color:#bae6fd;">
               📍 Search GPX
             </div>
             <div style="font-size:11.5px;color:#cbd5e1;line-height:1.45;">
-              Upload file result lari dalam bentuk <b>.GPX, .FIT, .TCX, atau .KML</b>. Tanggal &amp; lokasi dicocokkan otomatis dari file.
+              Upload file result lari dalam bentuk <b>.GPX, .FIT, .TCX, atau .KML</b>.
             </div>
             <div class="gpx-privacy-note">
-              🔒 File diproses langsung di perangkatmu dan <b>tidak tersimpan di server</b>, jadi aman.
+              🔒 File diproses di perangkatmu dan <b>tidak tersimpan di server</b>.
             </div>
             <input
               class="spot-input"
@@ -14204,10 +14190,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   <span>800 m</span>
                 </div>
               </div>
-            </div>
-
-            <div style="font-size:10.5px;color:#94a3b8;">
-              Katalog: <b>${totalVids}</b> video (${gpsCount} punya koordinat GPS)
             </div>
           </div>
         `;
