@@ -1,0 +1,38 @@
+{
+  "name": "Wans Run Tracker — Live Map & Galeri Video",
+  "short_name": "Wans Run",
+  "description": "Live tracking pelari, posisi videografer, dan galeri preview video lari via BIB, Kode Video, & Search GPX.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Ketemu di Daily",
+      "short_name": "Galeri Daily",
+      "url": "/?open=daily"
+    },
+    {
+      "name": "Cek BIB Event",
+      "short_name": "Cek BIB",
+      "url": "/?open=bib"
+    }
+  ]
+}

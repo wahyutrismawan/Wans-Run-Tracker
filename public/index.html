@@ -3,7 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Wans Run Tracker — Live Map</title>
+  <title>Wans Run Tracker — Live Map &amp; Galeri Video</title>
+  <meta name="description" content="Pantau posisi live videografer dan cari preview video lari lewat No BIB, Kode Video, Galeri Daily, &amp; Search GPX." />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Wans Run" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Wans Run Tracker" />
+  <meta property="og:title" content="Wans Run Tracker — Live Map &amp; Galeri Video" />
+  <meta property="og:description" content="Pantau posisi live videografer &amp; cari preview video lari lewat No BIB, Kode Video, Galeri Daily, &amp; Search GPX." />
+  <meta property="og:image" content="/og-card.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Wans Run Tracker — Live Map &amp; Galeri Video" />
+  <meta name="twitter:description" content="Live tracking pelari, posisi videografer &amp; galeri preview video lari." />
+  <meta name="twitter:image" content="/og-card.png" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
   <link rel="preconnect" href="https://drive.google.com" crossorigin />
   <script>
     (function () {
@@ -15,7 +34,7 @@
           o === "gallery" ||
           o === "daily" ||
           o === "bib" ||
-          Boolean(p.get("event_id") || p.get("event") || p.get("date") || p.get("month"));
+          Boolean(p.get("clip") || p.get("event_id") || p.get("event") || p.get("date") || p.get("month"));
         var hasSavedVg = false;
         try {
           hasSavedVg = Boolean(sessionStorage.getItem("wans_vg_token"));
@@ -2938,42 +2957,7 @@
       border-radius: 9px;
     }
 
-    .gphoto-fallback-box {
-      background: linear-gradient(135deg, rgba(14, 116, 144, 0.25), rgba(30, 41, 59, 0.92));
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      border-radius: 13px;
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
 
-    .gphoto-inline-btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      width: 100%;
-      padding: 9px 12px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #0284c7, #0ea5e9);
-      color: #fff;
-      font-size: 12px;
-      font-weight: 800;
-      text-decoration: none;
-    }
-
-    .event-gphoto-btn {
-      background: rgba(14, 165, 233, 0.2);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      color: #7dd3fc;
-      border-radius: 8px;
-      padding: 5px 8px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-    }
 
     .event-link-btn {
       background: rgba(245, 158, 11, 0.2);
@@ -5211,7 +5195,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.18</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.19</span>
             </div>
           </div>
         </div>
@@ -5906,7 +5890,7 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                 <span class="vp-btn-txt">Info</span>
               </button>
-              <button type="button" class="vp-icon-btn" id="btnVpCopyLink" title="Salin Link Google Drive" aria-label="Salin link">
+              <button type="button" class="vp-icon-btn" id="btnVpCopyLink" title="Salin / Bagikan Link Preview Video" aria-label="Salin link preview">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
                 <span class="vp-btn-txt">Salin</span>
               </button>
@@ -6073,7 +6057,77 @@
     const urlEventName = params.get("event") ? String(params.get("event")).trim() : "";
     const urlMonth = params.get("month") ? String(params.get("month")).trim() : "";
     const urlDate = params.get("date") ? String(params.get("date")).trim() : "";
+    const urlClip = params.get("clip") ? String(params.get("clip")).trim() : "";
     let urlEventApplied = false;
+
+    // ==================== ANDROID / iOS HARDWARE BACK BUTTON (HISTORY API) ====================
+    let _uiHistoryDepth = 0;
+    let _handlingPopState = false;
+
+    function pushUiHistoryLayer(layerName) {
+      if (_handlingPopState) return;
+      try {
+        window.history.pushState({ wansLayer: layerName, ts: Date.now() }, "", window.location.href);
+        _uiHistoryDepth += 1;
+      } catch {}
+    }
+
+    function popUiHistoryLayerIfPushed() {
+      if (_handlingPopState || _uiHistoryDepth <= 0) return;
+      _uiHistoryDepth -= 1;
+      try {
+        if (window.history.state && window.history.state.wansLayer) {
+          _handlingPopState = true;
+          window.history.back();
+          setTimeout(() => { _handlingPopState = false; }, 60);
+        }
+      } catch {
+        _handlingPopState = false;
+      }
+    }
+
+    window.addEventListener("popstate", () => {
+      if (_handlingPopState) return;
+      _handlingPopState = true;
+      if (_uiHistoryDepth > 0) _uiHistoryDepth -= 1;
+      try {
+        if (lightboxEl && !lightboxEl.classList.contains("hidden")) {
+          closeLightbox(true);
+          return;
+        }
+        if (typeof cartDrawerOverlayEl !== "undefined" && cartDrawerOverlayEl && !cartDrawerOverlayEl.classList.contains("hidden")) {
+          closeCartDrawer(true);
+          return;
+        }
+        if (typeof videoPlayerOverlayEl !== "undefined" && videoPlayerOverlayEl && !videoPlayerOverlayEl.classList.contains("hidden")) {
+          closeVideoPlayerModal(true);
+          return;
+        }
+        if (typeof dailyCalendarOpen !== "undefined" && dailyCalendarOpen) {
+          window.closeDailyCalendarPopover();
+          return;
+        }
+        if (typeof pinPickerActive !== "undefined" && (pinPickerActive || addSpotOpen || editVgOpen || editRunnerOpen || notifSheetOpen || gpsSheetOpen || routesSheetOpen)) {
+          closeAddSpotAll();
+          return;
+        }
+        if (typeof sheetOpen !== "undefined" && sheetOpen) {
+          sheetOpen = false;
+          syncSheetUI();
+          return;
+        }
+        if (typeof galleryOpen !== "undefined" && galleryOpen) {
+          closeGalleryModal(true);
+          return;
+        }
+        if (VIEW_MODE === "runner") {
+          openLandingChoice();
+          return;
+        }
+      } finally {
+        setTimeout(() => { _handlingPopState = false; }, 40);
+      }
+    });
     const urlRt = params.get("rt") ? String(params.get("rt")).trim() : "";
 
     // State Mode & Auth
@@ -6370,11 +6424,14 @@
       lightboxImg.src = src;
       lightboxCaption.textContent = caption || "";
       lightboxEl.classList.remove("hidden");
+      pushUiHistoryLayer("lightbox");
     }
 
-    function closeLightbox() {
+    function closeLightbox(fromPopState = false) {
+      if (lightboxEl.classList.contains("hidden")) return;
       lightboxEl.classList.add("hidden");
       lightboxImg.src = "";
+      if (!fromPopState) popUiHistoryLayerIfPushed();
     }
 
     document.getElementById("btnCloseLightbox").addEventListener("click", closeLightbox);
@@ -8294,7 +8351,9 @@
           window.history.replaceState({}, document.title, qs ? `/?${qs}` : "/");
         } catch {}
       }
+      const wasLanding = VIEW_MODE === "landing" || document.documentElement.dataset.entry === "landing";
       setAppViewMode("map");
+      if (wasLanding) pushUiHistoryLayer("map");
       gateOverlayEl.classList.remove("boot-pending");
       galleryOverlayEl.classList.remove("boot-pending");
       gateOverlayEl.classList.add("hidden");
@@ -10722,9 +10781,35 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     }
 
-    async function loadAllData() {
+    let lastTrackPointId = 0;
+    let lastVgTrackPointId = 0;
+    const seenTrackPointIds = new Set();
+    const seenVgTrackPointIds = new Set();
+
+    async function loadAllData(forceFullTracks = false) {
       if (!supabaseClient) return;
       await refreshViewerProfile();
+
+      const isIncrementalTracks = !forceFullTracks && lastTrackPointId > 0;
+      const isIncrementalVgTracks = !forceFullTracks && lastVgTrackPointId > 0;
+
+      let trackPtsQuery = supabaseClient
+        .from("track_points")
+        .select("id, telegram_id, lat, lng, recorded_at")
+        .order("id", { ascending: true })
+        .limit(isIncrementalTracks ? 1500 : 5000);
+      if (isIncrementalTracks) {
+        trackPtsQuery = trackPtsQuery.gt("id", lastTrackPointId);
+      }
+
+      let vgTrackPtsQuery = supabaseClient
+        .from("vg_track_points")
+        .select("id, telegram_id, lat, lng, recorded_at")
+        .order("id", { ascending: true })
+        .limit(isIncrementalVgTracks ? 1000 : 3000);
+      if (isIncrementalVgTracks) {
+        vgTrackPtsQuery = vgTrackPtsQuery.gt("id", lastVgTrackPointId);
+      }
 
       const [
         { data: runners, error: rErr },
@@ -10735,19 +10820,29 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         { data: routes, error: rtErr }
       ] = await Promise.all([
         supabaseClient.from("runners").select("*"),
-        supabaseClient.from("track_points").select("telegram_id, lat, lng, recorded_at").order("id", { ascending: true }).limit(5000),
+        trackPtsQuery,
         supabaseClient.from("videographers").select("*"),
         supabaseClient.from("videographer_spots").select("*").order("id", { ascending: true }),
-        supabaseClient.from("vg_track_points").select("telegram_id, lat, lng, recorded_at").order("id", { ascending: true }).limit(3000),
+        vgTrackPtsQuery,
         supabaseClient.from("event_routes").select("*").order("id", { ascending: false }).limit(20)
       ]);
       await loadCommunityReports();
 
       if (rErr) console.error("Gagal memuat runners:", rErr);
 
-      tracksMap.clear();
+      if (!isIncrementalTracks) {
+        tracksMap.clear();
+        seenTrackPointIds.clear();
+        lastTrackPointId = 0;
+      }
       if (!pErr && Array.isArray(points)) {
         for (const p of points) {
+          const pid = Number(p.id || 0);
+          if (pid > 0) {
+            if (seenTrackPointIds.has(pid)) continue;
+            seenTrackPointIds.add(pid);
+            if (pid > lastTrackPointId) lastTrackPointId = pid;
+          }
           const id = String(p.telegram_id);
           if (!tracksMap.has(id)) tracksMap.set(id, []);
           tracksMap.get(id).push([p.lat, p.lng]);
@@ -10797,9 +10892,19 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         }
       }
 
-      vgTracksMap.clear();
+      if (!isIncrementalVgTracks) {
+        vgTracksMap.clear();
+        seenVgTrackPointIds.clear();
+        lastVgTrackPointId = 0;
+      }
       if (!vpErr && Array.isArray(vgPts)) {
         for (const p of vgPts) {
+          const pid = Number(p.id || 0);
+          if (pid > 0) {
+            if (seenVgTrackPointIds.has(pid)) continue;
+            seenVgTrackPointIds.add(pid);
+            if (pid > lastVgTrackPointId) lastVgTrackPointId = pid;
+          }
           const id = String(p.telegram_id);
           if (!vgTracksMap.has(id)) vgTracksMap.set(id, []);
           vgTracksMap.get(id).push([p.lat, p.lng]);
@@ -11045,7 +11150,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
     let galleryOpen = false;
     let galleryTab = "daily"; // "daily" | "event"
-    let galleryDailyLinks = [];
     let galleryEvents = [];
     let galleryDailyEvents = [];
     let galleryLoading = false;
@@ -11053,8 +11157,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let lastBibQuery = "";
     let lastBibResults = null;
     let bibSearching = false;
-    let vgShowDailyForm = false;
-    let vgEditingDailyId = null;
     let vgShowManualClipForm = false;
 
     function formatIndoDate(dateStr) {
@@ -11346,8 +11448,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       `;
     }
 
+    function getGalleryBatchSize() {
+      return window.innerWidth >= 960 ? 15 : 6;
+    }
+
     function applyGalleryPayload(json) {
-      galleryDailyLinks = Array.isArray(json.dailyLinks) ? json.dailyLinks : [];
       galleryEvents = Array.isArray(json.events) ? json.events : [];
       galleryDailyEvents = Array.isArray(json.dailyEvents) ? json.dailyEvents : [];
       applyInitialUrlEventSelection();
@@ -11383,12 +11488,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       return false;
     }
 
-    async function loadGalleryData() {
-      const hasWarmCache = hydrateGalleryFromSessionCache();
+    async function loadGalleryData(forceNoCache = false) {
+      if (forceNoCache) {
+        try { sessionStorage.removeItem(GALLERY_CACHE_KEY); } catch {}
+        if (typeof eventVideosCache !== "undefined") eventVideosCache.clear();
+        if (typeof resetDailyPagedCache === "function") resetDailyPagedCache();
+      }
+      const hasWarmCache = !forceNoCache && hydrateGalleryFromSessionCache();
       galleryLoading = !hasWarmCache;
       renderGalleryBody();
       try {
-        const res = await fetch("/api/app?route=gallery-data");
+        const url = forceNoCache ? "/api/app?route=gallery-data&nocache=1" : "/api/app?route=gallery-data";
+        const res = await fetch(url);
         const json = await res.json().catch(() => ({}));
         if (res.ok && json.ok) {
           applyGalleryPayload(json);
@@ -11401,11 +11512,15 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       } finally {
         galleryLoading = false;
         renderGalleryBody();
+        if (forceNoCache && galleryOpen && galleryTab === "daily" && dailySearchMode === "drive" && typeof fetchDailyDrivePage === "function") {
+          fetchDailyDrivePage(true, true);
+        }
       }
     }
 
-    window.openGalleryModal = function (tab = "daily", event = null) {
+    window.openGalleryModal = function (tab = "daily", event = null, skipPushHistory = false) {
       if (event) event.stopPropagation();
+      const wasOpen = galleryOpen;
       galleryTab = tab === "event" ? "event" : "daily";
       galleryOpenedFromMap = VIEW_MODE === "vg" || VIEW_MODE === "runner";
       galleryOpen = true;
@@ -11420,7 +11535,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       galleryOverlayEl.classList.remove("boot-pending");
       gateOverlayEl.classList.add("hidden");
 
-      // Auto-prefill nomor BIB dari link tombol Telegram (?bib=...) atau profil pelari
       if (!lastBibQuery && urlBib) {
         lastBibQuery = urlBib;
       } else if (!lastBibQuery && viewerProfile?.bib) {
@@ -11430,15 +11544,17 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       tabGalleryDailyEl.classList.toggle("active", galleryTab === "daily");
       tabGalleryEventEl.classList.toggle("active", galleryTab === "event");
       galleryOverlayEl.classList.remove("hidden");
+      if (!wasOpen && !skipPushHistory) {
+        pushUiHistoryLayer("gallery");
+      }
 
-      // Jalankan loadGalleryData paralel dengan katalog video agar tampilan langsung muncul
-      const galPromise = loadGalleryData();
+      const galPromise = loadGalleryData(false);
       if (galleryTab === "daily") {
         if (dailySearchMode === "track") {
           ensureTrackParserLoaded().catch(() => {});
           ensureCatalogVideosLoaded("daily", "", "", false);
         } else {
-          ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
+          fetchDailyDrivePage(true, false);
         }
       } else if (galleryTab === "event" && eventSearchMode === "track") {
         ensureTrackParserLoaded().catch(() => {});
@@ -11454,7 +11570,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       });
     };
 
-    function closeGalleryModal() {
+    function closeGalleryModal(fromPopState = false) {
+      if (!galleryOpen) return;
       galleryOpen = false;
       dailyCalendarOpen = false;
       galleryOverlayEl.classList.remove("boot-pending");
@@ -11475,6 +11592,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       } else {
         openLandingChoice();
       }
+      if (!fromPopState) popUiHistoryLayerIfPushed();
     }
 
     document.getElementById("btnOpenGalleryLanding").addEventListener("click", () => {
@@ -11496,7 +11614,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         ensureTrackParserLoaded().catch(() => {});
         ensureCatalogVideosLoaded("daily", "", "", false);
       } else if (dailySearchMode === "drive") {
-        ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
+        fetchDailyDrivePage(true, false);
       }
       renderGalleryBody();
     });
@@ -11854,11 +11972,16 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
     window.openCartDrawer = function () {
       renderCartDrawer();
-      cartDrawerOverlayEl.classList.remove("hidden");
+      if (cartDrawerOverlayEl.classList.contains("hidden")) {
+        cartDrawerOverlayEl.classList.remove("hidden");
+        pushUiHistoryLayer("cart");
+      }
     };
 
-    function closeCartDrawer() {
+    function closeCartDrawer(fromPopState = false) {
+      if (cartDrawerOverlayEl.classList.contains("hidden")) return;
       cartDrawerOverlayEl.classList.add("hidden");
+      if (!fromPopState) popUiHistoryLayerIfPushed();
     }
 
     document.getElementById("btnCloseCartDrawer").addEventListener("click", closeCartDrawer);
@@ -12280,11 +12403,23 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       syncCustomPlayerControlsUI();
     }
 
+    function openSingleClipDirectly(clip) {
+      if (!clip || !clip.gdrive_file_id) return;
+      vpPlaylist = [clip];
+      vpCurrentIndex = 0;
+      const wasHidden = videoPlayerOverlayEl.classList.contains("hidden");
+      videoPlayerOverlayEl.classList.remove("hidden");
+      if (wasHidden) pushUiHistoryLayer("video-player");
+      renderVideoPlayerCurrent();
+    }
+
     window.openVideoPlayerFromIndex = function (idx) {
       if (!Array.isArray(currentDisplayedClips) || currentDisplayedClips.length === 0) return;
       vpPlaylist = currentDisplayedClips.slice();
       vpCurrentIndex = Math.max(0, Math.min(vpPlaylist.length - 1, Number(idx) || 0));
+      const wasHidden = videoPlayerOverlayEl.classList.contains("hidden");
       videoPlayerOverlayEl.classList.remove("hidden");
+      if (wasHidden) pushUiHistoryLayer("video-player");
       renderVideoPlayerCurrent();
     };
 
@@ -12304,14 +12439,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         }
       ];
       vpCurrentIndex = 0;
+      const wasHidden = videoPlayerOverlayEl.classList.contains("hidden");
       videoPlayerOverlayEl.classList.remove("hidden");
+      if (wasHidden) pushUiHistoryLayer("video-player");
       renderVideoPlayerCurrent();
     };
 
-    function closeVideoPlayerModal() {
+    function closeVideoPlayerModal(fromPopState = false) {
+      if (videoPlayerOverlayEl.classList.contains("hidden")) return;
       vpRenderToken += 1;
       stopAndCleanActiveVideo();
       videoPlayerOverlayEl.classList.add("hidden");
+      if (!fromPopState) popUiHistoryLayerIfPushed();
     }
 
     btnVpPrevEl.addEventListener("click", () => {
@@ -12337,13 +12476,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     btnVpCopyLinkEl.addEventListener("click", async () => {
       const clip = vpPlaylist[vpCurrentIndex];
       if (!clip) return;
-      const link = clip.open_url || `https://drive.google.com/file/d/${encodeURIComponent(clip.gdrive_file_id)}/view`;
-      try {
-        await navigator.clipboard.writeText(link);
-        showToast("🔗 Link Google Drive video disalin!");
-      } catch {
-        window.prompt("Salin link Google Drive:", link);
-      }
+      const origin = window.location.origin.replace(/\/+$/, "");
+      const directPreviewLink = clip.gdrive_file_id
+        ? `${origin}/?clip=${encodeURIComponent(clip.gdrive_file_id)}`
+        : clip.open_url || "";
+      const titleStr = cleanVideoTitleForOrder(clip.orig_name || clip.file_name, clip.all_bibs || "");
+      await copyOrShareUrl(
+        directPreviewLink,
+        `Preview Video ${titleStr} — Wans Run Tracker`,
+        `Cek preview video lari ${titleStr}${clip.event_name ? ` (${clip.event_name})` : ""}:`,
+        "🔗 Link preview video disalin! Tinggal kirim ke teman.",
+        false
+      );
     });
 
     btnVpToggleCartEl.addEventListener("click", () => {
@@ -12378,41 +12522,164 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     });
 
-    window.editVgEventGphoto = async function (eventId, eventName, currentUrl) {
-      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
-      const nextUrl = window.prompt(
-        `Masukkan Link Album Google Foto untuk event "${eventName}"\n(Cadangan agar pelari yang BIB-nya tidak terdeteksi tetap bisa cari manual.\nKosongkan lalu OK jika ingin menghapus link):`,
-        currentUrl || ""
-      );
-      if (nextUrl === null) return;
-
-      try {
-        const res = await fetch("/api/app?route=vg-bib-events", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "update_event",
-            token: VG_TOKEN,
-            event_id: Number(eventId),
-            gphoto_url: nextUrl.trim()
-          })
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok || !json.ok) {
-          throw new Error(json.detail || json.error || "Gagal menyimpan link Google Foto event.");
-        }
-        showToast(nextUrl.trim() ? "✅ Link Google Foto event berhasil dipasang!" : "🗑️ Link Google Foto event dihapus.");
-        await loadGalleryData();
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    };
-
     function getCatalogCacheKey(category = "event", eventIdKey = "", monthKey = "") {
       return `${category}:${eventIdKey || "all"}:${monthKey || "all"}`;
     }
 
-    // Fetch katalog video (Event maupun Daily Bulanan) untuk Mode Track & Galeri Manual Google Drive
+    // State Paging Ringan Khusus Galeri Daily: hanya load 6 video (Mobile) / 15 video (Desktop) di awal!
+    let dailyPagedState = {
+      key: "",
+      videos: [],
+      total: 0,
+      totalDateScoped: 0,
+      hasMore: false,
+      loading: false,
+      loadingMore: false,
+      spotCounts: [],
+      activeDates: [],
+      fetchedAt: 0
+    };
+    let dailyPagedReqSeq = 0;
+
+    function resetDailyPagedCache() {
+      dailyPagedState = {
+        key: "",
+        videos: [],
+        total: 0,
+        totalDateScoped: 0,
+        hasMore: false,
+        loading: false,
+        loadingMore: false,
+        spotCounts: [],
+        activeDates: dailyPagedState.activeDates || [],
+        fetchedAt: 0
+      };
+    }
+
+    function buildDailyPagedKey() {
+      return JSON.stringify([
+        selectedDailyEventId || "",
+        selectedDailyYear || "",
+        selectedDailyMonthNum || "",
+        selectedDailyDate || "",
+        dailyGdFolderFilter || "",
+        dailyGdSearchQuery.trim().toLowerCase(),
+        dailyGdSortMode || "time_desc",
+        getGalleryBatchSize()
+      ]);
+    }
+
+    async function fetchDailyDrivePage(reset = true, forceNoCache = false) {
+      const reqKey = buildDailyPagedKey();
+      const pageSize = getGalleryBatchSize();
+
+      if (reset && !forceNoCache && dailyPagedState.key === reqKey && dailyPagedState.videos.length > 0 && Date.now() - dailyPagedState.fetchedAt < 60000) {
+        return dailyPagedState;
+      }
+      if (!reset && (dailyPagedState.loadingMore || dailyPagedState.loading || !dailyPagedState.hasMore)) {
+        return dailyPagedState;
+      }
+
+      const seq = ++dailyPagedReqSeq;
+      const offset = reset ? 0 : dailyPagedState.videos.length;
+
+      if (reset) {
+        dailyPagedState.key = reqKey;
+        dailyPagedState.loading = true;
+        dailyPagedState.loadingMore = false;
+        dailyPagedState.videos = [];
+        dailyPagedState.hasMore = false;
+        renderGalleryBody();
+      } else {
+        dailyPagedState.loadingMore = true;
+        const btn = document.querySelector("#gdLoadMoreSentinel .gd-load-more-btn");
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = "⏳ Memuat video berikutnya...";
+        }
+      }
+
+      try {
+        const qs = new URLSearchParams();
+        qs.set("route", "event-videos");
+        qs.set("category", "daily");
+        qs.set("page_size", String(pageSize));
+        qs.set("offset", String(offset));
+        qs.set("sort", dailyGdSortMode || "time_desc");
+        if (selectedDailyEventId) qs.set("event_id", selectedDailyEventId);
+        const ym = getSelectedDailyYm();
+        if (selectedDailyDate) qs.set("date", selectedDailyDate);
+        else if (ym) qs.set("month", ym);
+        else if (selectedDailyYear) qs.set("year", selectedDailyYear);
+        if (dailyGdFolderFilter) qs.set("spot", dailyGdFolderFilter);
+        if (dailyGdSearchQuery.trim()) qs.set("q", dailyGdSearchQuery.trim());
+        if (forceNoCache) qs.set("nocache", "1");
+
+        const res = await fetch(`/api/app?${qs.toString()}`);
+        const json = await res.json().catch(() => ({}));
+        if (seq !== dailyPagedReqSeq) return dailyPagedState;
+        if (!res.ok || !json.ok) {
+          throw new Error(json.detail || json.error || "Gagal memuat video Daily.");
+        }
+
+        const incoming = Array.isArray(json.videos) ? json.videos : [];
+        if (Array.isArray(json.active_dates) && json.active_dates.length > 0) {
+          const mergedDates = new Set([...(dailyPagedState.activeDates || []), ...json.active_dates]);
+          dailyPagedState.activeDates = Array.from(mergedDates).sort();
+        }
+        if (Array.isArray(json.spot_counts)) {
+          dailyPagedState.spotCounts = json.spot_counts;
+        }
+        dailyPagedState.total = Number(json.total || incoming.length);
+        dailyPagedState.totalDateScoped = Number(json.total_date_scoped ?? dailyPagedState.total);
+        dailyPagedState.hasMore = Boolean(json.has_more);
+        dailyPagedState.fetchedAt = Date.now();
+
+        if (reset) {
+          dailyPagedState.videos = incoming;
+          dailyPagedState.loading = false;
+          renderGalleryBody();
+        } else {
+          const startIdx = dailyPagedState.videos.length;
+          dailyPagedState.videos = dailyPagedState.videos.concat(incoming);
+          currentDisplayedClips = dailyPagedState.videos.slice();
+          dailyPagedState.loadingMore = false;
+
+          const gridEl = document.getElementById("gdActiveVideoGrid");
+          const sentinel = document.getElementById("gdLoadMoreSentinel");
+          const st = window._galleryChunkState;
+          if (gridEl && st && typeof st.buildCard === "function") {
+            const fragHtml = incoming.map((clip, i) => st.buildCard(clip, startIdx + i, true));
+            gridEl.insertAdjacentHTML("beforeend", fragHtml.join(""));
+            st.clips = currentDisplayedClips;
+            st.rendered = dailyPagedState.videos.length;
+            const remaining = Math.max(0, dailyPagedState.total - dailyPagedState.videos.length);
+            if (!dailyPagedState.hasMore || remaining <= 0) {
+              if (sentinel) sentinel.remove();
+              disconnectGalleryLazyObserver();
+            } else if (sentinel) {
+              const btn = sentinel.querySelector(".gd-load-more-btn");
+              if (btn) {
+                btn.disabled = false;
+                btn.textContent = `Muat lebih banyak (${remaining} video tersisa)`;
+              }
+            }
+          } else {
+            renderGalleryBody();
+          }
+        }
+        return dailyPagedState;
+      } catch (err) {
+        if (seq === dailyPagedReqSeq) {
+          dailyPagedState.loading = false;
+          dailyPagedState.loadingMore = false;
+          showToast(err.message, true);
+          renderGalleryBody();
+        }
+        return dailyPagedState;
+      }
+    }
+
     async function ensureCatalogVideosLoaded(category = "event", eventIdKey = "", monthKey = "", forceRefresh = false) {
       const cat = category === "daily" ? "daily" : "event";
       const cacheKey = getCatalogCacheKey(cat, eventIdKey, monthKey);
@@ -12427,6 +12694,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         let url = `/api/app?route=event-videos&category=${encodeURIComponent(cat)}&limit=1500`;
         if (eventIdKey) url += `&event_id=${encodeURIComponent(eventIdKey)}`;
         else if (monthKey) url += `&month=${encodeURIComponent(monthKey)}`;
+        if (forceRefresh) url += "&nocache=1";
         const res = await fetch(url);
         const json = await res.json().catch(() => ({}));
         if (!res.ok || !json.ok) {
@@ -12483,18 +12751,22 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (parsedRunnerTrack) {
           recomputeTrackMatches();
         }
+        renderGalleryBody();
       } else {
-        await ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
+        await fetchDailyDrivePage(true, false);
       }
-      renderGalleryBody();
     };
 
     window.setDailyDriveGalleryFilter = function (key, val) {
+      if (key === "view") {
+        dailyGdViewMode = val === "list" ? "list" : "grid";
+        renderGalleryBody();
+        return;
+      }
       if (key === "folder") dailyGdFolderFilter = String(val || "");
       else if (key === "q") dailyGdSearchQuery = String(val || "");
       else if (key === "sort") dailyGdSortMode = String(val || "time_desc");
-      else if (key === "view") dailyGdViewMode = val === "list" ? "list" : "grid";
-      renderGalleryBody();
+      fetchDailyDrivePage(true, false);
     };
 
     function getClipWibDateStr(clip) {
@@ -12524,6 +12796,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       for (const de of galleryDailyEvents) {
         if (Number(de.clip_count || 0) > 0) addDate(de.event_date);
+      }
+      for (const dStr of dailyPagedState.activeDates || []) {
+        addDate(dStr);
       }
       for (const [k, cat] of eventVideosCache.entries()) {
         if (!String(k).startsWith("daily:")) continue;
@@ -12714,11 +12989,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
       dailyCalendarOpen = false;
       dailyCalYearPickerOpen = false;
-      await ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
-      if (dailySearchMode === "track" && parsedRunnerTrack) {
-        recomputeTrackMatches();
+      if (dailySearchMode === "track") {
+        await ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
+        if (parsedRunnerTrack) recomputeTrackMatches();
+        renderGalleryBody();
+      } else {
+        await fetchDailyDrivePage(true, false);
       }
-      renderGalleryBody();
     };
 
     window.resetAllDailyFilters = async function () {
@@ -12727,13 +13004,16 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       selectedDailyDate = "";
       selectedDailyEventId = "";
       dailyGdFolderFilter = "";
+      dailyGdSearchQuery = "";
       dailyCalendarOpen = false;
       dailyCalYearPickerOpen = false;
-      await ensureCatalogVideosLoaded("daily", "", "", false);
-      if (dailySearchMode === "track" && parsedRunnerTrack) {
-        recomputeTrackMatches();
+      if (dailySearchMode === "track") {
+        await ensureCatalogVideosLoaded("daily", "", "", false);
+        if (parsedRunnerTrack) recomputeTrackMatches();
+        renderGalleryBody();
+      } else {
+        await fetchDailyDrivePage(true, false);
       }
-      renderGalleryBody();
     };
 
     window.toggleVgDailySyncForm = function () {
@@ -13008,7 +13288,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         }
 
         eventVideosCache.clear();
-        await loadGalleryData();
+        await loadGalleryData(true);
         if (syncedEventId) {
           if (isDailySync) {
             if (eventDate && /^\d{4}-\d{2}-\d{2}$/.test(eventDate)) {
@@ -13052,98 +13332,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         showToast("✅ Token Sinkronisasi disalin! Tempel ke CONFIG.VG_TOKEN di Google Apps Script.");
       } catch {
         window.prompt("Salin Token Sinkronisasi ini ke Google Apps Script:", VG_TOKEN);
-      }
-    };
-
-    function parseDailyNoteToTitleAndLoc(rawNote) {
-      const s = String(rawNote || "").trim();
-      if (!s) return { title: "", loc: "" };
-      const parts = s.split(/\s*[·|]\s*/);
-      if (parts.length >= 2) {
-        return { title: parts[0].trim(), loc: parts.slice(1).join(" · ").trim() };
-      }
-      return { title: s, loc: "" };
-    }
-
-    window.toggleVgDailyForm = function () {
-      vgShowDailyForm = !vgShowDailyForm;
-      if (!vgShowDailyForm) vgEditingDailyId = null;
-      renderGalleryBody();
-    };
-
-    window.openEditVgDailyLink = function (linkId) {
-      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
-      const item = galleryDailyLinks.find((d) => String(d.id) === String(linkId));
-      if (!item) return;
-      vgEditingDailyId = String(item.id);
-      vgShowDailyForm = true;
-      renderGalleryBody();
-
-      const parsed = parseDailyNoteToTitleAndLoc(item.note);
-      const urlEl = document.getElementById("inputDailyUrl");
-      const titleEl = document.getElementById("inputDailyTitle");
-      const locEl = document.getElementById("inputDailyLoc");
-      const dateEl = document.getElementById("inputDailyDate");
-      if (urlEl) urlEl.value = item.url || "";
-      if (titleEl) titleEl.value = parsed.title;
-      if (locEl) locEl.value = parsed.loc;
-      if (dateEl && item.run_date) dateEl.value = String(item.run_date).slice(0, 10);
-    };
-
-    window.submitVgDailyLink = async function () {
-      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
-      const urlVal = document.getElementById("inputDailyUrl")?.value.trim() || "";
-      const titleVal = document.getElementById("inputDailyTitle")?.value.trim() || "";
-      const locVal = document.getElementById("inputDailyLoc")?.value.trim() || "";
-      const dateVal = document.getElementById("inputDailyDate")?.value.trim() || "";
-
-      if (!/^https?:\/\/\S+/i.test(urlVal)) {
-        showToast("Masukkan link Google Foto yang valid (diawali https://).", true);
-        return;
-      }
-
-      const combinedNote = [titleVal, locVal].filter(Boolean).join(" · ");
-      const isEdit = Boolean(vgEditingDailyId);
-
-      try {
-        const res = await fetch("/api/app?route=vg-daily-links", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: isEdit ? "update" : "create",
-            link_id: isEdit ? Number(vgEditingDailyId) : undefined,
-            token: VG_TOKEN,
-            url: urlVal,
-            note: combinedNote,
-            run_date: dateVal
-          })
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok || !json.ok) throw new Error(json.detail || json.error || "Gagal menyimpan link.");
-        vgShowDailyForm = false;
-        vgEditingDailyId = null;
-        showToast(isEdit ? "✅ Album Daily berhasil diperbarui!" : "✅ Link Google Foto Daily berhasil ditambahkan!");
-        await loadGalleryData();
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    };
-
-    window.deleteVgDailyLink = async function (linkId) {
-      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
-      if (!window.confirm("Hapus link Google Foto ini dari daftar Daily?")) return;
-      try {
-        const res = await fetch("/api/app?route=vg-daily-links", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "delete", token: VG_TOKEN, link_id: Number(linkId) })
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok || !json.ok) throw new Error(json.error || "Gagal menghapus link.");
-        showToast("🗑️ Link Google Foto dihapus.");
-        await loadGalleryData();
-      } catch (err) {
-        showToast(err.message, true);
       }
     };
 
@@ -13229,7 +13417,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
         vgEditingAlbumId = null;
         eventVideosCache.clear();
-        await loadGalleryData();
+        await loadGalleryData(true);
         if (category === "daily") {
           await ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), true);
         } else {
@@ -13287,7 +13475,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
         vgAddingClipAlbumId = null;
         eventVideosCache.clear();
-        await loadGalleryData();
+        await loadGalleryData(true);
         if (category === "daily") {
           await ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), true);
         } else {
@@ -13307,7 +13495,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       vgShowDailyManualClipForm = !vgShowDailyManualClipForm;
       if (vgShowDailyManualClipForm) {
         vgShowDailySyncForm = false;
-        vgShowDailyForm = false;
       }
       renderGalleryBody();
     };
@@ -13356,7 +13543,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (!res.ok || !json.ok) throw new Error(json.detail || json.error || "Gagal menambahkan video Daily.");
         vgShowDailyManualClipForm = false;
         eventVideosCache.clear();
-        await loadGalleryData();
+        await loadGalleryData(true);
         await ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), true);
         const metaNote = json.auto_read_meta ? " (metadata 128 KB terbaca)" : "";
         showToast(`✅ 1 video Daily berhasil ditambahkan!${metaNote}`);
@@ -13418,7 +13605,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (!res.ok || !json.ok) throw new Error(json.detail || json.error || "Gagal menambahkan video.");
         vgShowManualClipForm = false;
         eventVideosCache.clear();
-        await loadGalleryData();
+        await loadGalleryData(true);
         await ensureCatalogVideosLoaded("event", selectedBibEventId, "", true);
         const bibNote = (json.indexed_bibs || []).length > 0 ? ` · BIB: ${json.indexed_bibs.join(", ")}` : "";
         showToast(`✅ Video berhasil ditambahkan${bibNote}!`);
@@ -13444,7 +13631,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (String(selectedBibEventId) === String(eventId)) selectedBibEventId = "";
         lastBibResults = null;
         showToast(`🗑️ Event "${eventName}" dihapus.`);
-        await loadGalleryData();
+        await loadGalleryData(true);
       } catch (err) {
         showToast(err.message, true);
       }
@@ -13462,7 +13649,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const json = await res.json().catch(() => ({}));
         if (!res.ok || !json.ok) throw new Error(json.error || "Gagal menghapus klip.");
         showToast("🗑️ Klip dihapus dari index.");
-        await loadGalleryData();
+        await loadGalleryData(true);
         if (lastBibQuery) await window.runBibSearch();
       } catch (err) {
         showToast(err.message, true);
@@ -13483,6 +13670,17 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const gridEl = document.getElementById("gdActiveVideoGrid");
       const sentinel = document.getElementById("gdLoadMoreSentinel");
       if (!st || !gridEl) return;
+
+      if (st.serverPagedDaily) {
+        if (!dailyPagedState.hasMore) {
+          if (sentinel) sentinel.remove();
+          disconnectGalleryLazyObserver();
+          return;
+        }
+        fetchDailyDrivePage(false, false);
+        return;
+      }
+
       if (st.rendered >= st.clips.length) {
         if (sentinel) sentinel.remove();
         disconnectGalleryLazyObserver();
@@ -13840,16 +14038,23 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         currentDisplayedClips = clips.slice();
         const isList = viewMode === "list";
         const hideBib = Boolean(opts?.hideBib);
+        const serverPagedDaily = Boolean(opts?.serverPagedDaily);
         const ratioCls = `ratio-${galleryThumbRatio}`;
-        const pageSize = window.innerWidth >= 960 ? 36 : 24;
-        const initialSlice = clips.slice(0, pageSize);
-        const remaining = clips.length - initialSlice.length;
+        const pageSize = getGalleryBatchSize();
+        const initialSlice = serverPagedDaily ? clips : clips.slice(0, pageSize);
+        const totalAvailable = serverPagedDaily
+          ? Math.max(clips.length, Number(opts?.totalCount || clips.length))
+          : clips.length;
+        const remaining = serverPagedDaily
+          ? (opts?.hasMore ? Math.max(1, totalAvailable - initialSlice.length) : 0)
+          : Math.max(0, clips.length - initialSlice.length);
 
         window._galleryChunkState = {
           clips: currentDisplayedClips,
           rendered: initialSlice.length,
           pageSize,
           hideBib,
+          serverPagedDaily,
           buildCard: buildSingleVideoCardHtml
         };
 
@@ -13894,9 +14099,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
         for (const de of galleryDailyEvents) {
           registerYm(de.event_month || de.event_date);
-        }
-        for (const dl of galleryDailyLinks) {
-          registerYm(dl.run_month || dl.run_date);
         }
         for (const dStr of allActiveDailyDates) {
           registerYm(dStr);
@@ -14132,47 +14334,28 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const dailyMonthAndCalRowHtml = buildDailyFilterRowHtml();
         let dailyBodyHtml = "";
 
-        // -------- DAILY MODE 1: ALBUM BULANAN (GALERI VIDEO DRIVE + 3 FILTER TANGGAL + SPOT) --------
+        // -------- DAILY MODE 1: ALBUM BULANAN (SERVER-PAGED RINGAN: 6 MOBILE / 15 DESKTOP) --------
         if (dailySearchMode !== "track") {
-          const catalog = dailyCatalogObj;
-          const dateFilteredDailyVids = filterDailyVideosByDateSelections((catalog.videos || []).slice());
-          const spotEntries = buildSpotEntriesFromVideos(dateFilteredDailyVids);
-          if (dailyGdFolderFilter && !spotEntries.some((s) => s.name === dailyGdFolderFilter)) {
-            dailyGdFolderFilter = "";
-          }
+          const spotEntries = Array.isArray(dailyPagedState.spotCounts) ? dailyPagedState.spotCounts : [];
+          const totalScopedCount = Number(dailyPagedState.totalDateScoped || dailyPagedState.total || dailyPagedState.videos.length);
 
           window._renderDailyDriveResultsOnly = function () {
-            let vids = dateFilteredDailyVids.slice();
-            if (dailyGdFolderFilter) {
-              vids = vids.filter((v) => getClipEffectiveSpot(v) === dailyGdFolderFilter);
+            if (dailyPagedState.loading) {
+              return buildGallerySkeletonGridHtml(getGalleryBatchSize() >= 15 ? 8 : 6);
             }
-            if (dailyGdSearchQuery.trim()) {
-              const qLow = dailyGdSearchQuery.trim().toLowerCase();
-              vids = vids.filter((v) =>
-                `${v.orig_name} ${v.file_name} ${v.spot_name} ${v.folder_path} ${v.captured_time} ${v.event_name}`
-                  .toLowerCase()
-                  .includes(qLow)
-              );
-            }
-            vids.sort((a, b) => {
-              const ta = a.recorded_at ? Date.parse(a.recorded_at) : 0;
-              const tb = b.recorded_at ? Date.parse(b.recorded_at) : 0;
-              const na = (a.orig_name || a.file_name || "").toLowerCase();
-              const nb = (b.orig_name || b.file_name || "").toLowerCase();
-              if (dailyGdSortMode === "time_asc") return (ta || a.id) - (tb || b.id);
-              if (dailyGdSortMode === "name_asc") return na.localeCompare(nb);
-              if (dailyGdSortMode === "name_desc") return nb.localeCompare(na);
-              if (dailyGdSortMode === "dur_desc") return (b.duration_sec || 0) - (a.duration_sec || 0);
-              return (tb || b.id) - (ta || a.id);
-            });
-
-            if (eventVideosLoading) {
-              return buildGallerySkeletonGridHtml(6);
-            }
+            const vids = Array.isArray(dailyPagedState.videos) ? dailyPagedState.videos : [];
             if (vids.length > 0) {
+              const totalLabel = dailyPagedState.total > vids.length
+                ? `🎬 Menampilkan <b>${vids.length}</b> dari <b>${dailyPagedState.total}</b> video Daily`
+                : `🎬 Menampilkan <b>${vids.length}</b> video Daily`;
               return `
-                ${renderRatioPickerHtml(`🎬 Menampilkan <b>${vids.length}</b> video Daily`)}
-                ${renderVideoCardsGrid(vids, dailyGdViewMode, { hideBib: true })}
+                ${renderRatioPickerHtml(totalLabel)}
+                ${renderVideoCardsGrid(vids, dailyGdViewMode, {
+                  hideBib: true,
+                  serverPagedDaily: true,
+                  totalCount: dailyPagedState.total,
+                  hasMore: dailyPagedState.hasMore
+                })}
               `;
             }
             currentDisplayedClips = [];
@@ -14188,7 +14371,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               ? isVg
                 ? `
                   <div class="gd-folder-chips">
-                    <button type="button" class="gd-folder-chip ${!dailyGdFolderFilter ? "active" : ""}" onclick="setDailyDriveGalleryFilter('folder', '')">📂 Semua Spot (${dateFilteredDailyVids.length})</button>
+                    <button type="button" class="gd-folder-chip ${!dailyGdFolderFilter ? "active" : ""}" onclick="setDailyDriveGalleryFilter('folder', '')">📂 Semua Spot (${totalScopedCount})</button>
                     ${spotEntries
                       .map(
                         (sp) =>
@@ -14200,7 +14383,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 : `
                   <div class="gd-spot-select-wrap">
                     <select class="spot-input gd-spot-select" aria-label="Filter Spot Daily" onchange="setDailyDriveGalleryFilter('folder', this.value)">
-                      <option value="" ${!dailyGdFolderFilter ? "selected" : ""}>📍 Semua Spot (${dateFilteredDailyVids.length} video)</option>
+                      <option value="" ${!dailyGdFolderFilter ? "selected" : ""}>📍 Semua Spot (${totalScopedCount} video)</option>
                       ${spotEntries
                         .map(
                           (sp) =>
@@ -14220,7 +14403,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 </button>
                 ${
                   selectedDailyYear
-                    ? `<span>›</span><button type="button" class="gd-crumb-btn ${!selectedDailyMonthNum && !selectedDailyDate && !dailyGdFolderFilter ? "current" : ""}" onclick="selectedDailyMonthNum=''; selectedDailyDate=''; dailyGdFolderFilter=''; ensureCatalogVideosLoaded('daily', '', '', false)">${escapeHtml(selectedDailyYear)}</button>`
+                    ? `<span>›</span><button type="button" class="gd-crumb-btn ${!selectedDailyMonthNum && !selectedDailyDate && !dailyGdFolderFilter ? "current" : ""}" onclick="selectedDailyMonthNum=''; selectedDailyDate=''; dailyGdFolderFilter=''; fetchDailyDrivePage(true, false)">${escapeHtml(selectedDailyYear)}</button>`
                     : ""
                 }
                 ${
@@ -14357,7 +14540,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           ? `${vgDailyAdminBlock}${buildGallerySocialSectionHtml(true)}${dailyModeSwitcherHtml}${dailyBodyHtml}`
           : `${dailyModeSwitcherHtml}${dailyBodyHtml}${buildGallerySocialSectionHtml(false)}`;
 
-        // Bind listeners tab Daily (Tahun & Bulan)
+        // Bind listeners tab Daily (Tahun, Bulan, & Cari)
         const yearSel = document.getElementById("selectDailyYear");
         if (yearSel) {
           yearSel.addEventListener("change", async () => {
@@ -14370,11 +14553,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             if (selectedDailyYear) {
               dailyCalViewYear = Number(selectedDailyYear);
             }
-            await ensureCatalogVideosLoaded("daily", "", getSelectedDailyYm(), false);
-            if (dailySearchMode === "track" && parsedRunnerTrack) {
-              recomputeTrackMatches();
+            if (dailySearchMode === "track") {
+              await ensureCatalogVideosLoaded("daily", "", getSelectedDailyYm(), false);
+              if (parsedRunnerTrack) recomputeTrackMatches();
+              renderGalleryBody();
+            } else {
+              await fetchDailyDrivePage(true, false);
             }
-            renderGalleryBody();
           });
         }
         const monthSel = document.getElementById("selectDailyMonthNum");
@@ -14389,11 +14574,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             if (selectedDailyMonthNum) {
               dailyCalViewMonth = Number(selectedDailyMonthNum);
             }
-            await ensureCatalogVideosLoaded("daily", "", getSelectedDailyYm(), false);
-            if (dailySearchMode === "track" && parsedRunnerTrack) {
-              recomputeTrackMatches();
+            if (dailySearchMode === "track") {
+              await ensureCatalogVideosLoaded("daily", "", getSelectedDailyYm(), false);
+              if (parsedRunnerTrack) recomputeTrackMatches();
+              renderGalleryBody();
+            } else {
+              await fetchDailyDrivePage(true, false);
             }
-            renderGalleryBody();
           });
         }
         const dailyGdInp = document.getElementById("inputDailyGdSearch");
@@ -14402,13 +14589,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             dailyGdSearchQuery = dailyGdInp.value;
             clearTimeout(window._dailyGdSearchTimer);
             window._dailyGdSearchTimer = setTimeout(() => {
-              const slot = document.getElementById("dailyDriveResultsSlot");
-              if (slot && typeof window._renderDailyDriveResultsOnly === "function") {
-                disconnectGalleryLazyObserver();
-                slot.innerHTML = window._renderDailyDriveResultsOnly();
-                attachGalleryLazyObserver();
-              }
-            }, 140);
+              fetchDailyDrivePage(true, false);
+            }, 260);
           });
         }
         return;
@@ -16937,6 +17119,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             (payload) => {
               const p = payload.new;
               if (!p) return;
+              const pid = Number(p.id || 0);
+              if (pid > 0) {
+                if (seenTrackPointIds.has(pid)) return;
+                seenTrackPointIds.add(pid);
+                if (pid > lastTrackPointId) lastTrackPointId = pid;
+              }
               const id = String(p.telegram_id);
               if (!tracksMap.has(id)) tracksMap.set(id, []);
               tracksMap.get(id).push([p.lat, p.lng]);
@@ -16995,6 +17183,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             (payload) => {
               const p = payload.new;
               if (!p) return;
+              const pid = Number(p.id || 0);
+              if (pid > 0) {
+                if (seenVgTrackPointIds.has(pid)) return;
+                seenVgTrackPointIds.add(pid);
+                if (pid > lastVgTrackPointId) lastVgTrackPointId = pid;
+              }
               const id = String(p.telegram_id);
               if (!vgTracksMap.has(id)) vgTracksMap.set(id, []);
               vgTracksMap.get(id).push([p.lat, p.lng]);
@@ -17101,12 +17295,36 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         return;
       }
 
-      // 3) Akses langsung ke Galeri Ketemu Videografer (?open=gallery | ?open=daily | ?open=bib&event=...)
-      //    Berjalan MANDIRI tanpa memuat MapLibre GL, WebGL, maupun Supabase Realtime!
+      // 3A) Deep link langsung ke 1 video spesifik (?clip=<gdrive_file_id>) — Mandiri tanpa Maps!
+      if (urlClip) {
+        VIEW_MODE = "landing";
+        window.openGalleryModal("daily", null, true);
+        try {
+          const res = await fetch(`/api/app?route=event-videos&clip=${encodeURIComponent(urlClip)}`);
+          const json = await res.json().catch(() => ({}));
+          if (res.ok && json.ok && json.clip) {
+            if (json.clip.event_category === "event") {
+              galleryTab = "event";
+              tabGalleryEventEl.classList.add("active");
+              tabGalleryDailyEl.classList.remove("active");
+              renderGalleryBody();
+            }
+            openSingleClipDirectly(json.clip);
+          } else {
+            showToast("Video tidak ditemukan atau sudah dihapus.", true);
+          }
+        } catch {
+          showToast("Gagal membuka video dari tautan.", true);
+        }
+        return;
+      }
+
+      // 3B) Akses langsung ke Galeri Ketemu Videografer (?open=gallery | ?open=daily | ?open=bib&event=...)
+      //     Berjalan MANDIRI tanpa memuat MapLibre GL, WebGL, maupun Supabase Realtime!
       if (urlOpen === "gallery" || urlOpen === "daily" || urlOpen === "bib" || urlEventId || urlEventName || urlDate || urlMonth) {
         VIEW_MODE = "landing";
         const openEventTab = urlOpen === "bib" || (!urlOpen && Boolean(urlEventId || urlEventName));
-        window.openGalleryModal(openEventTab ? "event" : "daily");
+        window.openGalleryModal(openEventTab ? "event" : "daily", null, true);
         return;
       }
 
@@ -17126,6 +17344,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     }
 
     init();
+
+    // Registrasi Service Worker PWA (ringan, Network-First, tidak pernah cache /api/)
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>

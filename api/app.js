@@ -386,6 +386,18 @@ async function notifyRunnerDeletedByVg(telegramId, runnerRow, snapshot) {
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   const route = String(req.query?.route || "").trim().toLowerCase();
+  const bypassEdgeCache = String(req.query?.nocache || "").trim() === "1";
+
+  const setPublicEdgeCache = (sMaxAge = 30, swr = 120, browserMaxAge = 15) => {
+    if (bypassEdgeCache || req.method !== "GET") {
+      res.setHeader("Cache-Control", "no-store");
+      return;
+    }
+    res.setHeader(
+      "Cache-Control",
+      `public, max-age=${browserMaxAge}, s-maxage=${sMaxAge}, stale-while-revalidate=${swr}`
+    );
+  };
 
   try {
     // =========================================================================
@@ -404,12 +416,13 @@ export default async function handler(req, res) {
         getBotUsername(),
         getSocialLinks(supabaseOpt)
       ]);
+      setPublicEdgeCache(60, 300, 30);
       return res.status(200).json({
         supabaseUrl,
         supabaseKey,
         botUsername: botUsername || null,
         socialLinks,
-        version: "15.17"
+        version: "15.19"
       });
     }
 
@@ -646,59 +659,24 @@ export default async function handler(req, res) {
     // =========================================================================
     if (route === "gallery-data") {
       const [
-        { data: links, error: lErr },
-        { data: vgs },
         { data: events, error: eErr },
-        { data: vidCounts }
+        { data: vidCounts },
+        socialLinks
       ] = await Promise.all([
-        supabase
-          .from("preview_links")
-          .select("id, run_date, videographer_id, url, note, created_at")
-          .order("run_date", { ascending: false })
-          .order("id", { ascending: false })
-          .limit(100),
-        supabase.from("videographers").select("telegram_id, name"),
         supabase
           .from("bib_events")
           .select("*")
           .eq("is_active", true)
           .order("event_date", { ascending: false })
           .order("id", { ascending: false })
-          .limit(100),
+          .limit(120),
         supabase
           .from("bib_videos")
           .select("event_id, gdrive_file_id, bib_code")
-          .limit(10000)
+          .limit(10000),
+        getSocialLinks(supabase)
       ]);
 
-      const vgNameMap = new Map();
-      for (const vg of vgs || []) {
-        vgNameMap.set(String(vg.telegram_id), vg.name || "Videografer");
-      }
-
-      // Deduplikasi link Google Foto yang sama agar tidak muncul berulang di daftar Daily
-      const seenLinkMap = new Map();
-      const dailyLinks = [];
-      for (const row of !lErr && Array.isArray(links) ? links : []) {
-        const key = normalizeUrlKey(row.url);
-        if (!key) continue;
-        if (seenLinkMap.has(key)) {
-          const existingEntry = seenLinkMap.get(key);
-          if (!existingEntry.note && row.note) {
-            existingEntry.note = row.note;
-          }
-          continue;
-        }
-        const entry = {
-          ...row,
-          run_month: /^\d{4}-\d{2}/.test(String(row.run_date || "")) ? String(row.run_date).slice(0, 7) : "",
-          vg_name: vgNameMap.get(String(row.videographer_id)) || "@wans_visual"
-        };
-        seenLinkMap.set(key, entry);
-        dailyLinks.push(entry);
-      }
-
-      // Hitung jumlah klip unik & BIB unik per event / daily bulanan
       const clipSets = new Map();
       const bibSets = new Map();
       for (const row of vidCounts || []) {
@@ -733,10 +711,10 @@ export default async function handler(req, res) {
 
       dailyEvents.sort((a, b) => String(b.event_date || b.event_month || "").localeCompare(String(a.event_date || a.event_month || "")) || b.id - a.id);
 
-      const socialLinks = await getSocialLinks(supabase);
+      setPublicEdgeCache(30, 120, 15);
       return res.status(200).json({
         ok: true,
-        dailyLinks,
+        dailyLinks: [],
         events: eventList,
         dailyEvents,
         socialLinks
@@ -845,6 +823,7 @@ export default async function handler(req, res) {
     // 5C. BIB & KODE FILE SEARCH (PUBLIC GET): Multi-BIB, Kode File FotoYu (file_name/orig_name), Partial Match, Filter Event/Spot/Jam
     // =========================================================================
     if (route === "bib-search") {
+      setPublicEdgeCache(30, 120, 15);
       const rawQ = String(req.query?.q || "").trim();
       const eventIdParam = req.query?.event_id ? Number(req.query.event_id) : null;
       const categoryParam = String(req.query?.category || "").trim().toLowerCase();
@@ -1224,14 +1203,57 @@ export default async function handler(req, res) {
     // 5C-2. EVENT VIDEOS (PUBLIC GET): Katalog Video per Event (untuk Track Search & Galeri Manual GDrive)
     // =========================================================================
     if (route === "event-videos") {
+      setPublicEdgeCache(30, 120, 15);
+      const clipParam = String(req.query?.clip || "").trim();
+
+      if (clipParam) {
+        const runSingleClipQuery = async (selectCols) =>
+          supabase
+            .from("bib_videos")
+            .select(selectCols)
+            .eq("gdrive_file_id", clipParam)
+            .limit(20);
+
+        let { data: cRows, error: cErr } = await runSingleClipQuery(VIDEO_SELECT_RICH);
+        if (isMissingColumnError(cErr)) {
+          const fb = await runSingleClipQuery(VIDEO_SELECT_LEGACY);
+          cRows = fb.data;
+          cErr = fb.error;
+        }
+        if (cErr) {
+          return res.status(500).json({ error: "Gagal memuat detail klip.", detail: cErr.message });
+        }
+        const cEvIds = Array.from(new Set((cRows || []).map((r) => r.event_id).filter(Boolean)));
+        const cEvMap = new Map();
+        if (cEvIds.length > 0) {
+          const { data: evRows } = await supabase.from("bib_events").select("*").in("id", cEvIds);
+          for (const ev of evRows || []) {
+            cEvMap.set(String(ev.id), ev);
+          }
+        }
+        const formatted = mergeAndFormatVideoRows(cRows || [], cEvMap);
+        return res.status(200).json({
+          ok: true,
+          clip: formatted[0] || null,
+          videos: formatted
+        });
+      }
+
       const eventIdParam = req.query?.event_id ? Number(req.query.event_id) : null;
       const categoryParam = String(req.query?.category || "").trim().toLowerCase();
       const monthParam = String(req.query?.month || "").trim();
+      const yearParam = String(req.query?.year || "").trim();
+      const dateParam = String(req.query?.date || "").trim();
       const spotFilter = String(req.query?.spot || "").trim().toLowerCase();
       const folderFilter = String(req.query?.folder || "").trim().toLowerCase();
       const searchQ = String(req.query?.q || "").trim().toLowerCase();
       const sortMode = String(req.query?.sort || "time_desc").trim().toLowerCase();
       const limitParam = Math.max(20, Math.min(2500, Number(req.query?.limit || 1500)));
+      const offsetParam = Math.max(0, Number(req.query?.offset || 0) || 0);
+      const rawPageSize = req.query?.page_size !== undefined ? Number(req.query.page_size) : 0;
+      const pageSizeParam = Number.isFinite(rawPageSize) && rawPageSize > 0
+        ? Math.max(1, Math.min(200, Math.floor(rawPageSize)))
+        : 0;
 
       let allowedEventIds = null;
       if (!eventIdParam && (categoryParam || monthParam)) {
@@ -1240,8 +1262,14 @@ export default async function handler(req, res) {
           return res.status(200).json({
             ok: true,
             total: 0,
+            total_date_scoped: 0,
             total_unfiltered: 0,
             gps_count: 0,
+            offset: offsetParam,
+            page_size: pageSizeParam || 0,
+            has_more: false,
+            active_dates: [],
+            spot_counts: [],
             spots: [],
             folders: [],
             videos: []
@@ -1283,19 +1311,72 @@ export default async function handler(req, res) {
       }
 
       const allUniqueVideos = mergeAndFormatVideoRows(rows || [], eventMap);
+      const getWibDateForVideo = (v) => {
+        if (v?.recorded_at) {
+          const d = new Date(v.recorded_at);
+          if (Number.isFinite(d.getTime())) {
+            const wib = new Date(d.getTime() + 7 * 3600 * 1000);
+            return wib.toISOString().slice(0, 10);
+          }
+        }
+        if (/^\d{4}-\d{2}-\d{2}/.test(String(v?.event_date || ""))) {
+          return String(v.event_date).slice(0, 10);
+        }
+        return "";
+      };
+
+      const getEffectiveSpotName = (v) => {
+        const direct = String(v?.spot_name || v?.folder_path || "").trim();
+        if (direct) return direct;
+        const ev = eventMap.get(String(v?.event_id));
+        const customSp = String(ev?.sync_summary?.custom_spot || "").trim();
+        return customSp || "";
+      };
+
+      const activeDateSet = new Set();
       const spotSet = new Set();
       const folderSet = new Set();
       let gpsCount = 0;
 
       for (const v of allUniqueVideos) {
+        const wd = getWibDateForVideo(v);
+        if (wd) activeDateSet.add(wd);
+        if (/^\d{4}-\d{2}-\d{2}/.test(String(v.event_date || ""))) {
+          activeDateSet.add(String(v.event_date).slice(0, 10));
+        }
         if (v.spot_name) spotSet.add(v.spot_name);
         if (v.folder_path) folderSet.add(v.folder_path);
         if (v.lat != null && v.lon != null) gpsCount += 1;
       }
 
-      let filtered = allUniqueVideos;
+      let dateScoped = allUniqueVideos;
+      if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
+        dateScoped = dateScoped.filter((v) => {
+          const d1 = getWibDateForVideo(v);
+          const d2 = String(v.event_date || "").slice(0, 10);
+          return d1 === dateParam || d2 === dateParam;
+        });
+      } else if (yearParam && /^\d{4}$/.test(yearParam)) {
+        dateScoped = dateScoped.filter((v) => {
+          const d1 = getWibDateForVideo(v);
+          const d2 = String(v.event_date || "").slice(0, 10);
+          return d1.startsWith(`${yearParam}-`) || d2.startsWith(`${yearParam}-`);
+        });
+      }
+
+      const spotCountMap = new Map();
+      for (const v of dateScoped) {
+        const sp = getEffectiveSpotName(v);
+        if (!sp) continue;
+        spotCountMap.set(sp, (spotCountMap.get(sp) || 0) + 1);
+      }
+      const spotCounts = Array.from(spotCountMap.entries())
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+      let filtered = dateScoped;
       if (spotFilter) {
-        filtered = filtered.filter((v) => String(v.spot_name || "").toLowerCase() === spotFilter);
+        filtered = filtered.filter((v) => getEffectiveSpotName(v).toLowerCase() === spotFilter);
       }
       if (folderFilter) {
         filtered = filtered.filter((v) => String(v.folder_path || "").toLowerCase() === folderFilter);
@@ -1319,14 +1400,27 @@ export default async function handler(req, res) {
         return (tb || b.id) - (ta || a.id);
       });
 
+      const outVideos = pageSizeParam > 0
+        ? filtered.slice(offsetParam, offsetParam + pageSizeParam)
+        : filtered;
+      const hasMore = pageSizeParam > 0
+        ? offsetParam + outVideos.length < filtered.length
+        : false;
+
       return res.status(200).json({
         ok: true,
         total: filtered.length,
+        total_date_scoped: dateScoped.length,
         total_unfiltered: allUniqueVideos.length,
+        offset: offsetParam,
+        page_size: pageSizeParam,
+        has_more: hasMore,
         gps_count: gpsCount,
+        active_dates: Array.from(activeDateSet).sort(),
+        spot_counts: spotCounts,
         spots: Array.from(spotSet).sort((a, b) => a.localeCompare(b)),
         folders: Array.from(folderSet).sort((a, b) => a.localeCompare(b)),
-        videos: filtered
+        videos: outVideos
       });
     }
 
