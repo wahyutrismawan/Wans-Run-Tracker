@@ -4230,30 +4230,6 @@
       border-color: rgba(148, 163, 184, 0.4);
     }
 
-    .gd-load-more-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 0 4px;
-    }
-
-    .gd-load-more-btn {
-      padding: 9px 18px;
-      border-radius: 10px;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      background: #162033;
-      color: #e2e8f0;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .gd-load-more-btn:hover {
-      border-color: rgba(56, 189, 248, 0.5);
-      color: #ffffff;
-    }
-
     .gd-card.in-cart {
       border-color: #22c55e;
       box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.45);
@@ -5255,7 +5231,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.20</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.21</span>
             </div>
           </div>
         </div>
@@ -11631,7 +11607,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       dailyCalendarOpen = false;
       galleryOverlayEl.classList.remove("boot-pending");
       galleryOverlayEl.classList.add("hidden");
-      disconnectGalleryLazyObserver();
+      cancelGalleryBatchPump();
 
       if (galleryOpenedFromMap && (VIEW_MODE === "vg" || VIEW_MODE === "runner")) {
         setAppViewMode("map");
@@ -12592,7 +12568,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       eventVideosLoading = true;
       renderGalleryBody();
       try {
-        let url = `/api/app?route=event-videos&category=${encodeURIComponent(cat)}&limit=1500`;
+        let url = `/api/app?route=event-videos&category=${encodeURIComponent(cat)}&limit=2500`;
         if (eventIdKey) url += `&event_id=${encodeURIComponent(eventIdKey)}`;
         else if (monthKey) url += `&month=${encodeURIComponent(monthKey)}`;
         if (forceRefresh) url += "&nocache=1";
@@ -13064,6 +13040,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         recomputeTrackMatches();
         const box = document.getElementById("trackResultsSection");
         if (box && typeof window._renderTrackResultsOnly === "function") {
+          cancelGalleryBatchPump();
           box.innerHTML = window._renderTrackResultsOnly();
         }
       }
@@ -13546,28 +13523,39 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     };
 
-    let galleryLazyObserver = null;
+    let galleryBatchGen = 0;
+    let galleryBatchRafId = null;
+    let galleryBatchTimerId = null;
 
-    function disconnectGalleryLazyObserver() {
-      if (galleryLazyObserver) {
-        try { galleryLazyObserver.disconnect(); } catch {}
-        galleryLazyObserver = null;
+    function cancelGalleryBatchPump() {
+      galleryBatchGen += 1;
+      if (galleryBatchRafId !== null) {
+        cancelAnimationFrame(galleryBatchRafId);
+        galleryBatchRafId = null;
       }
+      if (galleryBatchTimerId !== null) {
+        clearTimeout(galleryBatchTimerId);
+        galleryBatchTimerId = null;
+      }
+      window._galleryChunkState = null;
     }
 
-    window.appendNextGalleryChunk = function () {
+    function pumpNextGalleryBatch(expectedGen) {
+      galleryBatchRafId = null;
+      galleryBatchTimerId = null;
       const st = window._galleryChunkState;
-      const gridEl = document.getElementById("gdActiveVideoGrid");
-      const sentinel = document.getElementById("gdLoadMoreSentinel");
-      if (!st || !gridEl) return;
+      if (!st || st.gen !== expectedGen || expectedGen !== galleryBatchGen) return;
 
-      if (st.rendered >= st.clips.length) {
-        if (sentinel) sentinel.remove();
-        disconnectGalleryLazyObserver();
+      const gridEl = document.getElementById("gdActiveVideoGrid");
+      if (!gridEl || String(gridEl.getAttribute("data-render-gen")) !== String(expectedGen)) {
         return;
       }
 
-      const nextEnd = Math.min(st.clips.length, st.rendered + st.pageSize);
+      if (st.rendered >= st.clips.length) {
+        return;
+      }
+
+      const nextEnd = Math.min(st.clips.length, st.rendered + st.batchSize);
       const fragHtml = [];
       for (let i = st.rendered; i < nextEnd; i += 1) {
         fragHtml.push(st.buildCard(st.clips[i], i, st.hideBib));
@@ -13575,37 +13563,24 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       gridEl.insertAdjacentHTML("beforeend", fragHtml.join(""));
       st.rendered = nextEnd;
 
-      const remaining = st.clips.length - st.rendered;
-      if (remaining <= 0) {
-        if (sentinel) sentinel.remove();
-        disconnectGalleryLazyObserver();
-      } else if (sentinel) {
-        const btn = sentinel.querySelector(".gd-load-more-btn");
-        if (btn) btn.textContent = `Muat lebih banyak (${remaining} video tersisa)`;
+      if (st.rendered < st.clips.length) {
+        galleryBatchTimerId = setTimeout(() => {
+          galleryBatchTimerId = null;
+          if (expectedGen !== galleryBatchGen) return;
+          galleryBatchRafId = requestAnimationFrame(() => pumpNextGalleryBatch(expectedGen));
+        }, 16);
       }
-    };
+    }
 
-    function attachGalleryLazyObserver() {
-      disconnectGalleryLazyObserver();
-      const sentinel = document.getElementById("gdLoadMoreSentinel");
-      if (!sentinel || typeof IntersectionObserver === "undefined") return;
-      galleryLazyObserver = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting) {
-              window.appendNextGalleryChunk();
-              break;
-            }
-          }
-        },
-        { root: galleryBodyEl, rootMargin: "320px 0px" }
-      );
-      galleryLazyObserver.observe(sentinel);
+    function scheduleGalleryAutoBatchPump(expectedGen) {
+      if (expectedGen !== galleryBatchGen) return;
+      if (galleryBatchRafId !== null) cancelAnimationFrame(galleryBatchRafId);
+      galleryBatchRafId = requestAnimationFrame(() => pumpNextGalleryBatch(expectedGen));
     }
 
     function renderGalleryBody() {
       if (!galleryBodyEl) return;
-      disconnectGalleryLazyObserver();
+      cancelGalleryBatchPump();
       const isVg = VIEW_MODE === "vg" && Boolean(VG_TOKEN);
       const todayIso = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
       const currMonthIso = todayIso.slice(0, 7);
@@ -13913,42 +13888,36 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         `;
       };
 
-      // Helper: render grid secara bertahap (chunked infinite scroll) agar scroll ringan 60fps meski ratusan video!
+      // Helper: langsung muat seluruh video otomatis per-batch (tanpa batas & tanpa tombol "Muat lebih banyak")
+      // agar scroll selalu mulus 60fps dan tidak pernah tersendat menunggu pemuatan video berikutnya!
       const renderVideoCardsGrid = (clips, viewMode = "grid", opts = {}) => {
+        cancelGalleryBatchPump();
+        const gen = galleryBatchGen;
         currentDisplayedClips = clips.slice();
         const isList = viewMode === "list";
         const hideBib = Boolean(opts?.hideBib);
         const ratioCls = `ratio-${galleryThumbRatio}`;
-        const pageSize = window.innerWidth >= 960 ? 36 : 24;
-        const initialSlice = clips.slice(0, pageSize);
-        const remaining = Math.max(0, clips.length - initialSlice.length);
+        const initialBatch = window.innerWidth >= 960 ? 30 : 18;
+        const batchSize = window.innerWidth >= 960 ? 28 : 18;
+        const initialSlice = clips.slice(0, initialBatch);
 
         window._galleryChunkState = {
+          gen,
           clips: currentDisplayedClips,
           rendered: initialSlice.length,
-          pageSize,
+          batchSize,
           hideBib,
           buildCard: buildSingleVideoCardHtml
         };
 
-        const loadMoreHtml =
-          remaining > 0
-            ? `
-              <div class="gd-load-more-wrap" id="gdLoadMoreSentinel">
-                <button type="button" class="gd-load-more-btn" onclick="appendNextGalleryChunk()">
-                  Muat lebih banyak (${remaining} video tersisa)
-                </button>
-              </div>
-            `
-            : "";
-
-        setTimeout(() => attachGalleryLazyObserver(), 0);
+        if (initialSlice.length < clips.length) {
+          scheduleGalleryAutoBatchPump(gen);
+        }
 
         return `
-          <div class="gd-grid ${ratioCls} ${isList ? "list-mode" : ""}" id="gdActiveVideoGrid">
+          <div class="gd-grid ${ratioCls} ${isList ? "list-mode" : ""}" id="gdActiveVideoGrid" data-render-gen="${gen}">
             ${initialSlice.map((clip, idx) => buildSingleVideoCardHtml(clip, idx, hideBib)).join("")}
           </div>
-          ${loadMoreHtml}
         `;
       };
 
@@ -14479,9 +14448,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             window._dailyGdSearchTimer = setTimeout(() => {
               const slot = document.getElementById("dailyDriveResultsSlot");
               if (slot && typeof window._renderDailyDriveResultsOnly === "function") {
-                disconnectGalleryLazyObserver();
+                cancelGalleryBatchPump();
                 slot.innerHTML = window._renderDailyDriveResultsOnly();
-                attachGalleryLazyObserver();
               }
             }, 140);
           });
@@ -14990,9 +14958,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           window._gdSearchTimer = setTimeout(() => {
             const slot = document.getElementById("eventDriveResultsSlot");
             if (slot && typeof window._renderEventDriveResultsOnly === "function") {
-              disconnectGalleryLazyObserver();
+              cancelGalleryBatchPump();
               slot.innerHTML = window._renderEventDriveResultsOnly();
-              attachGalleryLazyObserver();
             }
           }, 140);
         });
