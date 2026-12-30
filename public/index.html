@@ -6,6 +6,7 @@
   <title>Wans Run Tracker — Live Map &amp; Galeri Video</title>
   <meta name="description" content="Pantau posisi live videografer dan cari preview video lari lewat No BIB, Kode Video, Galeri Daily, &amp; Search GPX." />
   <meta name="theme-color" content="#090d16" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Wans Run" />
@@ -5404,7 +5405,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.25</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.26</span>
             </div>
           </div>
         </div>
@@ -12014,7 +12015,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (finalDate && clockStr) return `${formatIndoDate(finalDate)} · ${clockStr} WIB`;
       if (finalDate) return formatIndoDate(finalDate);
       return clockStr ? `${clockStr} WIB` : "-";
-    
+    }
 
     function normalizeRunningFormClient(raw) {
       if (!raw || typeof raw !== "object") return null;
