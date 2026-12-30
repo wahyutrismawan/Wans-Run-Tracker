@@ -39,6 +39,7 @@ import {
   buildIndexedVideoRows,
   mapWithConcurrency
 } from "../lib/gdrive-sync.js";
+import { normalizeRunningFormObj, extractFormFromRow, parseIndexManifestPayload } from "../lib/running-form.js";
 
 let cachedBotUsername = null;
 let lastBotCheckMs = 0;
@@ -723,7 +724,7 @@ export default async function handler(req, res) {
 
     // Helper format video item konsisten untuk BIB Search, Track Search, & Galeri Manual
     const VIDEO_SELECT_RICH =
-      "id, event_id, bib_code, bib_digits, all_bibs, bibs, file_name, orig_name, spot_name, folder_path, gdrive_file_id, captured_time, recorded_at, duration_sec, lat, lon, file_size_bytes, gdrive_modified_time, raw_meta, created_at";
+      "id, event_id, bib_code, bib_digits, all_bibs, bibs, file_name, orig_name, spot_name, folder_path, gdrive_file_id, captured_time, recorded_at, duration_sec, lat, lon, file_size_bytes, gdrive_modified_time, raw_meta, form_json, form_score, form_grade, form_cadence_est, form_sym, form_view, created_at";
     const VIDEO_SELECT_LEGACY =
       "id, event_id, bib_code, bib_digits, all_bibs, file_name, gdrive_file_id, captured_time, created_at";
 
@@ -813,6 +814,7 @@ export default async function handler(req, res) {
       const out = [];
       for (const item of byClipKey.values()) {
         item.all_bibs = item.bibs.join(", ");
+        item.form = extractFormFromRow(item);
         delete item._bibSet;
         out.push(item);
       }
@@ -3800,6 +3802,174 @@ export default async function handler(req, res) {
       });
     }
 
+    // 14B. VG MANIFEST IMPORT (index_manifest.json / index_manifest.csv dari Wans Preview Studio)
+    if (route === "vg-manifest-import") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+
+      const token = String(body?.token || "").trim();
+      const vgAuth = await verifyVgToken(supabase, token);
+      if (!vgAuth) return res.status(401).json({ error: "Sesi videografer tidak valid." });
+
+      const targetEventId = body?.event_id ? Number(body.event_id) : null;
+      const categoryInput = String(body?.category || "event").trim().toLowerCase() === "daily" ? "daily" : "event";
+      const eventName = String(body?.event_name || "").trim().slice(0, 80);
+      const eventDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.event_date || "").trim())
+        ? String(body.event_date).trim()
+        : getWibDateStr();
+      const eventMonth = eventDate.slice(0, 7);
+      const manifestRaw = body?.manifest ?? body?.manifest_text ?? body?.csv_text ?? body?.items ?? null;
+      const parsedItems = parseIndexManifestPayload(manifestRaw);
+
+      if (!Array.isArray(parsedItems) || parsedItems.length === 0) {
+        return res.status(400).json({ error: "Manifest kosong atau format JSON/CSV tidak dikenali." });
+      }
+
+      let eventRow = null;
+      if (targetEventId && Number.isFinite(targetEventId)) {
+        const { data: byId } = await supabase.from("bib_events").select("*").eq("id", targetEventId).maybeSingle();
+        if (byId) eventRow = byId;
+      }
+      if (!eventRow) {
+        if (!eventName) {
+          return res.status(400).json({ error: "Pilih album/event atau isi Nama Album terlebih dahulu." });
+        }
+        const { data: existingEv } = await supabase
+          .from("bib_events")
+          .select("*")
+          .ilike("event_name", eventName)
+          .eq("event_date", eventDate)
+          .limit(1)
+          .maybeSingle();
+        if (existingEv) {
+          eventRow = existingEv;
+        } else {
+          const { data: createdEv, error: evErr } = await supabase
+            .from("bib_events")
+            .insert({
+              telegram_id: vgAuth.telegram_id,
+              event_name: eventName,
+              event_date: eventDate,
+              category: categoryInput,
+              event_month: eventMonth,
+              is_active: true,
+              updated_at: new Date().toISOString()
+            })
+            .select()
+            .maybeSingle();
+          if (evErr || !createdEv) {
+            return res.status(500).json({ error: "Gagal membuat album baru.", detail: evErr?.message });
+          }
+          eventRow = createdEv;
+        }
+      }
+
+      const { data: existingRows } = await supabase
+        .from("bib_videos")
+        .select("*")
+        .eq("event_id", eventRow.id)
+        .limit(5000);
+
+      const byFileId = new Map();
+      const byFileName = new Map();
+      for (const r of existingRows || []) {
+        if (r.gdrive_file_id) {
+          const k = String(r.gdrive_file_id);
+          if (!byFileId.has(k)) byFileId.set(k, []);
+          byFileId.get(k).push(r);
+        }
+        const fn = String(r.file_name || r.orig_name || "").trim().toLowerCase();
+        if (fn) {
+          if (!byFileName.has(fn)) byFileName.set(fn, []);
+          byFileName.get(fn).push(r);
+        }
+      }
+
+      let matchedCount = 0;
+      let formSavedCount = 0;
+      const upsertRows = [];
+
+      for (const item of parsedItems) {
+        const formObj = normalizeRunningFormObj(item?.form);
+        if (!formObj) continue;
+
+        const fid = String(item?.gdrive_file_id || "").trim();
+        const fn = String(item?.file_name || item?.orig_name || "").trim().toLowerCase();
+        const targets = (fid && byFileId.get(fid)) || (fn && byFileName.get(fn)) || [];
+
+        if (targets.length === 0) continue;
+        matchedCount += 1;
+
+        for (const tr of targets) {
+          const nextRawMeta = {
+            ...(tr.raw_meta && typeof tr.raw_meta === "object" ? tr.raw_meta : {}),
+            form: formObj
+          };
+          upsertRows.push({
+            id: tr.id,
+            event_id: tr.event_id,
+            bib_code: tr.bib_code,
+            bib_digits: tr.bib_digits,
+            all_bibs: tr.all_bibs,
+            bibs: tr.bibs,
+            file_name: tr.file_name,
+            orig_name: tr.orig_name,
+            spot_name: item.spot_name || tr.spot_name,
+            folder_path: tr.folder_path,
+            gdrive_file_id: tr.gdrive_file_id,
+            captured_time: item.captured_time || tr.captured_time,
+            recorded_at: item.recorded_at || tr.recorded_at,
+            duration_sec: item.duration_sec ?? tr.duration_sec,
+            lat: item.lat ?? tr.lat,
+            lon: item.lon ?? tr.lon,
+            raw_meta: nextRawMeta,
+            form_json: formObj,
+            form_score: formObj.score,
+            form_grade: formObj.grade || null,
+            form_cadence_est: formObj.cadence_est,
+            form_sym: formObj.sym,
+            form_view: formObj.view || null
+          });
+          formSavedCount += 1;
+        }
+      }
+
+      if (upsertRows.length > 0) {
+        for (let i = 0; i < upsertRows.length; i += 150) {
+          const chunk = upsertRows.slice(i, i + 150);
+          let { error: upErr } = await supabase
+            .from("bib_videos")
+            .upsert(chunk, { onConflict: "event_id,bib_code,gdrive_file_id" });
+          if (isMissingColumnError(upErr)) {
+            const metaOnlyChunk = chunk.map((r) => {
+              const copy = { ...r };
+              delete copy.form_json;
+              delete copy.form_score;
+              delete copy.form_grade;
+              delete copy.form_cadence_est;
+              delete copy.form_sym;
+              delete copy.form_view;
+              return copy;
+            });
+            const fb = await supabase
+              .from("bib_videos")
+              .upsert(metaOnlyChunk, { onConflict: "event_id,bib_code,gdrive_file_id" });
+            upErr = fb.error;
+          }
+          if (upErr) {
+            return res.status(500).json({ error: "Gagal menyimpan data Running Form AI.", detail: upErr.message });
+          }
+        }
+      }
+
+      return res.status(200).json({
+        ok: true,
+        event_id: eventRow.id,
+        parsed_total: parsedItems.length,
+        matched_videos: matchedCount,
+        rows_updated: formSavedCount
+      });
+    }
+
     // 15. VG BIB BATCH SYNC (Dipanggil oleh Google Apps Script untuk 1-Klik Sync Folder Google Drive)
     if (route === "vg-bib-sync") {
       if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
@@ -4195,7 +4365,18 @@ export default async function handler(req, res) {
         if (built.hasGps) syncedWithGps += 1;
 
         updatedFileIds.push(file.id);
-        rowsToUpsert.push(...built.rows);
+        for (const r of built.rows) {
+          const fObj = normalizeRunningFormObj(r?.raw_meta?.form || null);
+          if (fObj) {
+            r.form_json = fObj;
+            r.form_score = fObj.score;
+            r.form_grade = fObj.grade || null;
+            r.form_cadence_est = fObj.cadence_est;
+            r.form_sym = fObj.sym;
+            r.form_view = fObj.view || null;
+          }
+          rowsToUpsert.push(r);
+        }
       });
 
       // 5. Hapus baris lama untuk file yang di-resync dalam batch ini, lalu upsert baris terbaru
@@ -4223,7 +4404,8 @@ export default async function handler(req, res) {
               all_bibs: r.all_bibs,
               file_name: r.file_name,
               gdrive_file_id: r.gdrive_file_id,
-              captured_time: r.captured_time
+              captured_time: r.captured_time,
+              raw_meta: r.raw_meta
             }));
             const fbUp = await supabase
               .from("bib_videos")
