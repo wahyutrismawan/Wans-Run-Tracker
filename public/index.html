@@ -5405,7 +5405,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.27</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.28</span>
             </div>
           </div>
         </div>
@@ -6174,6 +6174,52 @@
           <button type="button" class="vg-mini-btn" style="color:#fca5a5;border-color:rgba(248,113,113,0.4);" onclick="clearVideoCart()">🗑️ Kosongkan</button>
         </div>
       </div>
+    </div>
+  </div>
+
+
+  <!-- MODAL KONFIRMASI DATA VIDEO & METADATA TERTANAM (MP4) -->
+  <div class="video-player-overlay hidden" id="videoEmbedConfirmOverlay" style="z-index:2960;">
+    <div class="video-player-shell" style="max-width:560px;height:auto;max-height:92dvh;background:#0f172a;border-radius:18px;border:1px solid rgba(56,189,248,0.35);padding:16px;overflow-y:auto;gap:12px;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border-bottom:1px solid var(--border);padding-bottom:10px;">
+        <div>
+          <div style="font-size:15px;font-weight:800;color:#f8fafc;">Konfirmasi Data Video &amp; Metadata Tertanam</div>
+          <div style="font-size:11.5px;color:#94a3b8;margin-top:3px;">Seluruh hasil analisis sudah dikemas langsung di dalam file video MP4—tidak perlu mengunggah file JSON/CSV terpisah.</div>
+        </div>
+        <button type="button" class="close-btn" id="btnCloseEmbedConfirm" aria-label="Tutup">✕</button>
+      </div>
+
+      <form id="video-embed-confirm-form" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="vp-form-card" style="margin-top:0;">
+          <div class="vp-form-head">
+            <span>Status Paket Video</span>
+            <span class="meta-tag bib">Embedded MP4</span>
+          </div>
+          <div class="vp-form-grid">
+            <div class="vp-form-metric"><span>File Video</span><span id="cf-filename">-</span></div>
+            <div class="vp-form-metric"><span>Mode Data</span><span>Embedded MP4 (Visual + Metadata)</span></div>
+            <div class="vp-form-metric"><span>Form AI</span><span id="cf-form-summary">-</span></div>
+            <div class="vp-form-metric"><span>BIB &amp; GPS</span><span id="cf-bib-gps">-</span></div>
+          </div>
+          <div style="font-size:10.5px;color:#94a3b8;">File terpisah wajib: <b>Tidak ada</b> (<code>index_manifest.json</code> / <code>index_manifest.csv</code> hanya opsional / cadangan bila metadata MP4 terhapus).</div>
+        </div>
+
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:#e2e8f0;cursor:pointer;">
+          <input type="checkbox" id="cf-verify-visual" required style="margin-top:2px;" />
+          <span>Overlay skeleton, watermark &amp; skor Running Form AI sudah sesuai dengan klip.</span>
+        </label>
+
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:#e2e8f0;cursor:pointer;">
+          <input type="checkbox" id="cf-allow-parse" required style="margin-top:2px;" />
+          <span>Izinkan pembacaan metadata internal MP4 untuk indeks &amp; sinkronisasi track di website.</span>
+        </label>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+          <button type="button" class="btn-secondary" id="cf-back-btn" style="flex:1;height:40px;font-size:12px;">Kembali Cek Video</button>
+          <button type="button" class="vg-mini-btn accent" id="cf-manifest-fallback-btn" style="height:40px;padding:0 12px;">📥 Manifest Cadangan</button>
+          <button type="submit" class="btn-primary-vg" id="cf-submit-btn" style="flex:1.4;height:40px;font-size:12px;background:linear-gradient(135deg,#0284c7,#10b981);">Konfirmasi &amp; Publikasikan</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -17694,6 +17740,61 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         inputEl.value = "";
       }
     };
+
+    let _pendingConfirmClip = null;
+    window.hydrateWansConfirmForm = function (clip) {
+      _pendingConfirmClip = clip || null;
+      const form = getClipRunningForm(clip) || clip?.form || clip?.form_json || clip?.raw_meta?.form || null;
+      const bibs = Array.isArray(clip?.bibs) ? clip.bibs : [];
+      const lat = clip?.lat ?? clip?.raw_meta?.lat ?? null;
+      const lon = clip?.lon ?? clip?.raw_meta?.lon ?? null;
+
+      const fNameEl = document.getElementById("cf-filename");
+      const fSumEl = document.getElementById("cf-form-summary");
+      const fBibEl = document.getElementById("cf-bib-gps");
+      if (fNameEl) fNameEl.textContent = clip?.orig_name || clip?.raw_meta?.orig || clip?.file_name || "-";
+      if (fSumEl) {
+        fSumEl.textContent = form
+          ? `${form.score ?? "-"}/100 (${form.grade || "-"}) • ${form.view || "-"} • ${form.frames ?? "-"} frame`
+          : "Belum terdeteksi di header MP4 (bisa pakai manifest)";
+      }
+      const bibText = bibs.length ? `BIB ${bibs.join(", ")}` : "Tanpa BIB";
+      const gpsText = lat != null && lon != null ? `${lat}, ${lon}` : "Tanpa GPS";
+      if (fBibEl) fBibEl.textContent = `${bibText} • ${gpsText}`;
+    };
+
+    window.openEmbedConfirmModal = function (clip) {
+      const ov = document.getElementById("videoEmbedConfirmOverlay");
+      if (!ov) return;
+      window.hydrateWansConfirmForm(clip || currentPlayerClip || null);
+      ov.classList.remove("hidden");
+    };
+
+    (function bindEmbedConfirmModal() {
+      const ov = document.getElementById("videoEmbedConfirmOverlay");
+      const formEl = document.getElementById("video-embed-confirm-form");
+      const closeBtn = document.getElementById("btnCloseEmbedConfirm");
+      const backBtn = document.getElementById("cf-back-btn");
+      const fbBtn = document.getElementById("cf-manifest-fallback-btn");
+      if (!ov) return;
+      const hideOv = () => ov.classList.add("hidden");
+      closeBtn?.addEventListener("click", hideOv);
+      backBtn?.addEventListener("click", hideOv);
+      fbBtn?.addEventListener("click", () => {
+        hideOv();
+        const inp = document.createElement("input");
+        inp.type = "file";
+        inp.accept = ".json,.csv,application/json,text/csv";
+        inp.onchange = () => window.importManifestFileForGallery(inp, galleryTab || "event", selectedBibEventId || "");
+        inp.click();
+      });
+      formEl?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        hideOv();
+        showToast("✅ Konfirmasi metadata MP4 tertanam tersimpan.");
+      });
+    })();
+
   </script>
 </body>
 </html>
