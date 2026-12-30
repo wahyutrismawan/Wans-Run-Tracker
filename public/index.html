@@ -4,7 +4,31 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Wans Run Tracker — Live Map</title>
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <link rel="preconnect" href="https://drive.google.com" crossorigin />
+  <script>
+    (function () {
+      try {
+        var p = new URLSearchParams(window.location.search);
+        var m = (p.get("mode") || "").toLowerCase();
+        var o = (p.get("open") || "").toLowerCase();
+        var isGal =
+          o === "gallery" ||
+          o === "daily" ||
+          o === "bib" ||
+          Boolean(p.get("event_id") || p.get("event") || p.get("date") || p.get("month"));
+        var hasSavedVg = false;
+        try {
+          hasSavedVg = Boolean(sessionStorage.getItem("wans_vg_token"));
+        } catch (e) {}
+        var isMap =
+          !isGal &&
+          (m === "runner" || (m === "vg" && (Boolean(p.get("token")) || hasSavedVg)));
+        document.documentElement.dataset.entry = isGal ? "gallery" : isMap ? "map" : "landing";
+      } catch (e) {
+        document.documentElement.dataset.entry = "landing";
+      }
+    })();
+  </script>
   <style>
     :root {
       --bg: #0f172a;
@@ -4999,13 +5023,119 @@
       transition: width 0.25s ease;
     }
 
+    /* ==================== INDEPENDENT VIEW ISOLATION (ZERO MAP FLASH) & SKELETON ==================== */
+    html[data-entry="landing"] #map,
+    html[data-entry="landing"] .top-bar,
+    html[data-entry="landing"] .zoom-fab-stack,
+    html[data-entry="landing"] .bottom-dock,
+    html[data-entry="landing"] .vg-fab-stack,
+    html[data-entry="landing"] .runner-fab-stack,
+    html[data-entry="landing"] .pov-banner,
+    html[data-entry="gallery"] #map,
+    html[data-entry="gallery"] .top-bar,
+    html[data-entry="gallery"] .zoom-fab-stack,
+    html[data-entry="gallery"] .bottom-dock,
+    html[data-entry="gallery"] .vg-fab-stack,
+    html[data-entry="gallery"] .runner-fab-stack,
+    html[data-entry="gallery"] .pov-banner {
+      display: none !important;
+    }
+
+    html[data-entry="landing"] #gateOverlay.boot-pending {
+      display: flex !important;
+    }
+
+    html[data-entry="gallery"] #galleryOverlay.boot-pending {
+      display: flex !important;
+    }
+
+    .map-boot-pill {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 950;
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #e2e8f0;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+    }
+
+    .map-boot-pill.hidden {
+      display: none;
+    }
+
+    @keyframes gdShimmer {
+      0% { background-position: -220% 0; }
+      100% { background-position: 220% 0; }
+    }
+
+    .gd-skel-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px;
+    }
+
+    @media (min-width: 680px) {
+      .gd-skel-grid {
+        grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+        gap: 14px;
+      }
+    }
+
+    @media (min-width: 1100px) {
+      .gd-skel-grid {
+        grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+        gap: 16px;
+      }
+    }
+
+    .gd-skel-card {
+      background: #141c2c;
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 13px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .gd-skel-thumb,
+    .gd-skel-line {
+      background: linear-gradient(90deg, #162033 25%, #20304d 50%, #162033 75%);
+      background-size: 220% 100%;
+      animation: gdShimmer 1.35s ease-in-out infinite;
+    }
+
+    .gd-skel-thumb {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+    }
+
+    .gd-skel-body {
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .gd-skel-line {
+      height: 11px;
+      border-radius: 6px;
+    }
+
   </style>
 </head>
 <body>
   <div id="map"></div>
+  <div class="map-boot-pill hidden" id="mapBootPill">🗺️ Memuat peta live...</div>
 
   <!-- LANDING PAGE & LOGIN VIDEOGRAFER (Muncul saat buka domain langsung bukan dari Telegram) -->
-  <div class="gate-overlay hidden" id="gateOverlay">
+  <div class="gate-overlay hidden boot-pending" id="gateOverlay">
     <div class="gate-box landing-wide" id="gateBox">
       <!-- Header Ringkas (khusus saat masuk sub-menu PIN / Guest) -->
       <div class="gate-brand" id="gateCompactHeader" style="display:none;margin-bottom:16px;">
@@ -5081,7 +5211,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.17</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.18</span>
             </div>
           </div>
         </div>
@@ -5714,7 +5844,7 @@
   </nav>
 
   <!-- MODAL: MERASA KETEMU VIDEOGRAFER? (SUB MENU: KETEMU DI DAILY & KETEMU DI EVENT CEK BIB) -->
-  <div class="gallery-overlay hidden" id="galleryOverlay">
+  <div class="gallery-overlay hidden boot-pending" id="galleryOverlay">
     <div class="gallery-modal">
       <div class="gallery-header">
         <div class="sheet-title">📸 Merasa Ketemu Videografer?</div>
@@ -5736,7 +5866,7 @@
       </div>
 
       <div class="gallery-body" id="galleryBody">
-        <div class="empty-state">Memuat galeri...</div>
+        <div class="gd-skel-grid"><div class="gd-skel-card"><div class="gd-skel-thumb"></div><div class="gd-skel-body"><div class="gd-skel-line" style="width:74%;"></div><div class="gd-skel-line" style="width:48%;height:9px;"></div></div></div><div class="gd-skel-card"><div class="gd-skel-thumb"></div><div class="gd-skel-body"><div class="gd-skel-line" style="width:74%;"></div><div class="gd-skel-line" style="width:48%;height:9px;"></div></div></div></div>
       </div>
 
       <!-- Mini Cart Floating Bar -->
@@ -5860,10 +5990,79 @@
     <button class="btn-close-lb" id="btnCloseLightbox">Tutup Foto</button>
   </div>
 
-  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="/track-parser.js"></script>
   <script>
+    // ==================== ON-DEMAND DYNAMIC LOADERS (INDEPENDENT MODES IN 1 FILE) ====================
+    const _loadedStyles = new Map();
+    const _loadedScripts = new Map();
+
+    function loadStylesheetOnce(href) {
+      if (_loadedStyles.has(href)) return _loadedStyles.get(href);
+      const p = new Promise((resolve) => {
+        const existing = document.querySelector(`link[rel="stylesheet"][href="${href}"]`);
+        if (existing) {
+          resolve();
+          return;
+        }
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = href;
+        link.onload = () => resolve();
+        link.onerror = () => resolve();
+        document.head.appendChild(link);
+      });
+      _loadedStyles.set(href, p);
+      return p;
+    }
+
+    function loadScriptOnce(src) {
+      if (_loadedScripts.has(src)) return _loadedScripts.get(src);
+      const p = new Promise((resolve, reject) => {
+        const existing = document.querySelector(`script[src="${src}"]`);
+        if (existing && existing.dataset.loaded === "1") {
+          resolve();
+          return;
+        }
+        const s = document.createElement("script");
+        s.src = src;
+        s.async = true;
+        s.onload = () => {
+          s.dataset.loaded = "1";
+          resolve();
+        };
+        s.onerror = () => {
+          _loadedScripts.delete(src);
+          reject(new Error(`Gagal memuat skrip: ${src}`));
+        };
+        document.head.appendChild(s);
+      });
+      _loadedScripts.set(src, p);
+      return p;
+    }
+
+    function ensureMapLibreLoaded() {
+      if (typeof window.maplibregl !== "undefined") return Promise.resolve();
+      return Promise.all([
+        loadStylesheetOnce("https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"),
+        loadScriptOnce("https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js")
+      ]);
+    }
+
+    function ensureSupabaseSdkLoaded() {
+      if (window.supabase && typeof window.supabase.createClient === "function") {
+        return Promise.resolve();
+      }
+      return loadScriptOnce("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js");
+    }
+
+    function ensureTrackParserLoaded() {
+      if (window.WansTrackParser) return Promise.resolve();
+      return loadScriptOnce("/track-parser.js");
+    }
+
+    function setAppViewMode(mode) {
+      const target = mode === "gallery" || mode === "map" ? mode : "landing";
+      document.documentElement.dataset.entry = target;
+    }
     const params = new URLSearchParams(window.location.search);
     const urlMode = (params.get("mode") || "").toLowerCase();
     const urlUid = params.get("uid") ? String(params.get("uid")) : null;
@@ -6199,8 +6398,12 @@
     let currentTileIdx = 0;
     let mapStyleLoaded = false;
 
+    let map = null;
+    let mapInitPromise = null;
+    let mapListenersBound = false;
+
     function applyBaseStyleVisibility() {
-      if (!mapStyleLoaded) return;
+      if (!map || !mapStyleLoaded) return;
       const activeLayers = new Set(BASE_STYLES[currentTileIdx].layers);
       for (const st of BASE_STYLES) {
         for (const lid of st.layers) {
@@ -6211,66 +6414,142 @@
       }
     }
 
-    const map = new maplibregl.Map({
-      container: "map",
-      style: {
-        version: 8,
-        sources: {
-          "src-light": {
-            type: "raster",
-            tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-            tileSize: 256,
-            maxzoom: 19
-          },
-          "src-dark-base": {
-            type: "raster",
-            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"],
-            tileSize: 256,
-            maxzoom: 16
-          },
-          "src-dark-ref": {
-            type: "raster",
-            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"],
-            tileSize: 256,
-            maxzoom: 16
-          },
-          "src-sat": {
-            type: "raster",
-            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
-            tileSize: 256,
-            maxzoom: 18
-          },
-          "src-street": {
-            type: "raster",
-            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"],
-            tileSize: 256,
-            maxzoom: 18
-          }
-        },
-        layers: [
-          { id: "base-light", type: "raster", source: "src-light", layout: { visibility: "visible" } },
-          { id: "base-dark", type: "raster", source: "src-dark-base", layout: { visibility: "none" } },
-          { id: "base-dark-labels", type: "raster", source: "src-dark-ref", layout: { visibility: "none" } },
-          { id: "base-sat", type: "raster", source: "src-sat", layout: { visibility: "none" } },
-          { id: "base-street", type: "raster", source: "src-street", layout: { visibility: "none" } }
-        ]
-      },
-      center: [106.82, -6.2],
-      zoom: 12,
-      maxZoom: 19,
-      maxPitch: 68,
-      attributionControl: false,
-      dragRotate: true,
-      touchPitch: false
-    });
+    function bindMapInstanceListeners() {
+      if (!map || mapListenersBound) return;
+      mapListenersBound = true;
 
-    if (map.touchZoomRotate) {
-      map.touchZoomRotate.enable();
-      map.touchZoomRotate.enableRotation();
+      map.on("load", () => {
+        mapStyleLoaded = true;
+        const bootPill = document.getElementById("mapBootPill");
+        if (bootPill) bootPill.classList.add("hidden");
+        applyBaseStyleVisibility();
+        initMapVectorLayers();
+        renderAllEventRoutes();
+        syncAllTrackLinesAndArrows();
+      });
+
+      map.on("rotate", () => {
+        if (povFollowMode && !isPovProgrammatic && !povOrbitActive) {
+          povBearingOffset = wrapAngle180(map.getBearing() - lastPovBaseHeading);
+        }
+        syncCompassAndTiltUI();
+      });
+
+      map.on("pitch", () => {
+        if (povFollowMode && !isPovProgrammatic && !povOrbitActive) {
+          povUserPitch = Math.max(15, Math.min(68, map.getPitch()));
+        }
+        syncCompassAndTiltUI();
+      });
+
+      map.on("move", () => {
+        if (!pinPickerActive || !map) return;
+        const c = map.getCenter();
+        pinPickerCoordsEl.textContent = `${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}`;
+      });
+
+      map.on("click", (e) => {
+        if (e?.originalEvent?.target?.closest?.(".maplibregl-marker, .maplibregl-popup")) return;
+        if (sheetOpen) {
+          sheetOpen = false;
+          syncSheetUI();
+        }
+      });
+
+      map.on("zoomend", () => {
+        renderAllEventRoutes();
+        syncAllTrackLinesAndArrows();
+      });
+
+      bindPovCanvasListeners(map.getCanvas());
     }
 
-    document.getElementById("btnZoomIn").addEventListener("click", () => map.zoomIn({ duration: 220 }));
-    document.getElementById("btnZoomOut").addEventListener("click", () => map.zoomOut({ duration: 220 }));
+    async function ensureMapEngineReady() {
+      if (map) {
+        try { map.resize(); } catch {}
+        return map;
+      }
+      if (mapInitPromise) return mapInitPromise;
+
+      const bootPill = document.getElementById("mapBootPill");
+      if (bootPill && document.documentElement.dataset.entry === "map") {
+        bootPill.classList.remove("hidden");
+      }
+
+      mapInitPromise = (async () => {
+        await ensureMapLibreLoaded();
+        if (map) return map;
+        map = new maplibregl.Map({
+          container: "map",
+          style: {
+            version: 8,
+            sources: {
+              "src-light": {
+                type: "raster",
+                tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+                tileSize: 256,
+                maxzoom: 19
+              },
+              "src-dark-base": {
+                type: "raster",
+                tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"],
+                tileSize: 256,
+                maxzoom: 16
+              },
+              "src-dark-ref": {
+                type: "raster",
+                tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"],
+                tileSize: 256,
+                maxzoom: 16
+              },
+              "src-sat": {
+                type: "raster",
+                tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+                tileSize: 256,
+                maxzoom: 18
+              },
+              "src-street": {
+                type: "raster",
+                tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"],
+                tileSize: 256,
+                maxzoom: 18
+              }
+            },
+            layers: [
+              { id: "base-light", type: "raster", source: "src-light", layout: { visibility: "visible" } },
+              { id: "base-dark", type: "raster", source: "src-dark-base", layout: { visibility: "none" } },
+              { id: "base-dark-labels", type: "raster", source: "src-dark-ref", layout: { visibility: "none" } },
+              { id: "base-sat", type: "raster", source: "src-sat", layout: { visibility: "none" } },
+              { id: "base-street", type: "raster", source: "src-street", layout: { visibility: "none" } }
+            ]
+          },
+          center: [106.82, -6.2],
+          zoom: 12,
+          maxZoom: 19,
+          maxPitch: 68,
+          attributionControl: false,
+          dragRotate: true,
+          touchPitch: false
+        });
+
+        if (map.touchZoomRotate) {
+          map.touchZoomRotate.enable();
+          map.touchZoomRotate.enableRotation();
+        }
+        bindMapInstanceListeners();
+        return map;
+      })().catch((err) => {
+        mapInitPromise = null;
+        if (bootPill) bootPill.classList.add("hidden");
+        showToast(err.message || "Gagal memuat mesin peta.", true);
+        throw err;
+      });
+
+      return mapInitPromise;
+    }
+
+    document.getElementById("btnZoomIn").addEventListener("click", () => { if (map) map.zoomIn({ duration: 220 }); });
+    document.getElementById("btnZoomOut").addEventListener("click", () => { if (map) map.zoomOut({ duration: 220 }); });
 
     document.getElementById("btnStyle").addEventListener("click", () => {
       currentTileIdx = (currentTileIdx + 1) % BASE_STYLES.length;
@@ -6426,14 +6705,7 @@
       map.on("mouseleave", "event-routes-hit", () => { map.getCanvas().style.cursor = ""; });
     }
 
-    map.on("load", () => {
-      mapStyleLoaded = true;
-      // Terapkan gaya aktif bila user sudah sempat menekan tombol gaya peta sebelum load selesai
-      applyBaseStyleVisibility();
-      initMapVectorLayers();
-      renderAllEventRoutes();
-      syncAllTrackLinesAndArrows();
-    });
+
 
     // Helper Popup & Kamera MapLibre
     function openMarkerPopup(marker) {
@@ -6453,6 +6725,7 @@
     }
 
     function flyToLatLng(lat, lng, zoom = 16, extra = {}) {
+      if (!map) return;
       map.flyTo({
         center: [Number(lng), Number(lat)],
         zoom,
@@ -6462,6 +6735,7 @@
     }
 
     function fitLatLngPoints(latLngList, extra = {}) {
+      if (!map || typeof maplibregl === "undefined") return;
       if (!Array.isArray(latLngList) || latLngList.length === 0) return;
       if (latLngList.length === 1) {
         map.easeTo({
@@ -6576,6 +6850,7 @@
     }
 
     function syncAllMarkerHeadingArrows() {
+      if (!map) return;
       const mapBearing = map.getBearing();
       document.querySelectorAll(".heading-arrow-orbit, .vg-heading-orbit, .browser-gps-heading-orbit").forEach((el) => {
         const h = Number(el.getAttribute("data-heading"));
@@ -6586,6 +6861,7 @@
     }
 
     function syncCompassAndTiltUI() {
+      if (!map) return;
       const b = map.getBearing();
       const p = map.getPitch();
       if (compassNeedleSvgEl) {
@@ -6797,6 +7073,7 @@
     }
 
     async function enableDeviceCompass() {
+      if (!map) return;
       if (povFollowMode) {
         exitPovMode(true);
       }
@@ -6897,6 +7174,7 @@
     }
 
     function applyPovCameraToTarget(targetId, animate = true) {
+      if (!map) return false;
       if (povOrbitActive || povTwoFingerActive || povUserPanned) return true;
       const info = getTargetLiveInfo(targetId);
       if (!info) return false;
@@ -6912,7 +7190,7 @@
         center: [Number(info.coord[1]), Number(info.coord[0])],
         bearing: targetBearing,
         pitch: povUserPitch,
-        zoom: Math.max(map.getZoom(), 17.5),
+        zoom: Math.max(map ? map.getZoom() : 15, 17.5),
         padding: { top: 0, bottom: 0, left: 0, right: 0 },
         duration: animate ? 750 : 420
       });
@@ -7001,13 +7279,15 @@
       povTwoFingerActive = false;
       povUserPanned = false;
       povBearingOffset = 0;
-      if (map.dragPan) map.dragPan.enable();
-      map.easeTo({
-        pitch: 0,
-        bearing: 0,
-        padding: { top: 0, bottom: 0, left: 0, right: 0 },
-        duration: 550
-      });
+      if (map) {
+        if (map.dragPan) map.dragPan.enable();
+        map.easeTo({
+          pitch: 0,
+          bearing: 0,
+          padding: { top: 0, bottom: 0, left: 0, right: 0 },
+          duration: 550
+        });
+      }
       syncPovUI();
       if (!silent) showToast("Mode POV dimatikan");
     }
@@ -7041,7 +7321,6 @@
     // Interaksi Sentuh Mode POV:
     // - 1 jari: geser orientasi 360° & kemiringan (pitch) mengelilingi pelari
     // - 2 jari: cubit luar/dalam untuk zoom in/out + geser (pan) peta bebas secara bersamaan!
-    const mapCanvasEl = map.getCanvas();
     let povDragPointerId = null;
     let povLastX = 0;
     let povLastY = 0;
@@ -7055,7 +7334,9 @@
       return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
     }
 
-    mapCanvasEl.addEventListener(
+    function bindPovCanvasListeners(mapCanvasEl) {
+      if (!mapCanvasEl) return;
+      mapCanvasEl.addEventListener(
       "touchstart",
       (e) => {
         povActiveTouches = e.touches.length;
@@ -7165,16 +7446,17 @@
     mapCanvasEl.addEventListener("touchcancel", handlePovTouchEnd, { passive: true });
 
     // Dukungan geser orientasi klik kiri mouse di desktop/laptop saat Mode POV aktif
-    mapCanvasEl.addEventListener("mousedown", (e) => {
-      if (!povFollowMode || e.button !== 0) return;
-      povDragPointerId = 1;
-      povOrbitActive = true;
-      povLastX = e.clientX;
-      povLastY = e.clientY;
-    });
+      mapCanvasEl.addEventListener("mousedown", (e) => {
+        if (!povFollowMode || e.button !== 0) return;
+        povDragPointerId = 1;
+        povOrbitActive = true;
+        povLastX = e.clientX;
+        povLastY = e.clientY;
+      });
+    }
 
     window.addEventListener("mousemove", (e) => {
-      if (!povFollowMode || !povDragPointerId) return;
+      if (!povFollowMode || !povDragPointerId || !map) return;
       const dx = e.clientX - povLastX;
       const dy = e.clientY - povLastY;
       povLastX = e.clientX;
@@ -7194,6 +7476,7 @@
     });
 
     btnCompassEl.addEventListener("click", () => {
+      if (!map) return;
       if (deviceCompassMode) {
         disableDeviceCompass(true);
         map.easeTo({ bearing: 0, pitch: 0, duration: 450 });
@@ -7215,23 +7498,10 @@
     });
 
     btnTilt3DEl.addEventListener("click", () => {
+      if (!map) return;
       const nextPitch = map.getPitch() >= 20 ? 0 : 58;
       if (povFollowMode) povUserPitch = nextPitch;
       map.easeTo({ pitch: nextPitch, duration: 450 });
-    });
-
-    map.on("rotate", () => {
-      if (povFollowMode && !isPovProgrammatic && !povOrbitActive) {
-        povBearingOffset = wrapAngle180(map.getBearing() - lastPovBaseHeading);
-      }
-      syncCompassAndTiltUI();
-    });
-
-    map.on("pitch", () => {
-      if (povFollowMode && !isPovProgrammatic && !povOrbitActive) {
-        povUserPitch = Math.max(15, Math.min(68, map.getPitch()));
-      }
-      syncCompassAndTiltUI();
     });
 
     // State Peta & Data
@@ -7415,7 +7685,7 @@
 
       if (totalLen < 12 || segs.length === 0) return features;
 
-      const zoom = map.getZoom();
+      const zoom = map ? map.getZoom() : 14;
       const baseSpacing = getAdaptiveArrowSpacingM(zoom, isEventRoute);
       const spacing = Math.max(baseSpacing, totalLen / maxArrows);
 
@@ -7451,7 +7721,7 @@
     }
 
     function syncAllTrackLinesAndArrows() {
-      if (!mapStyleLoaded) return;
+      if (!map || !mapStyleLoaded) return;
 
       const runnerLineFeatures = [];
       const vgLineFeatures = [];
@@ -7611,13 +7881,18 @@
     }
 
     function openLandingChoice() {
+      VIEW_MODE = "landing";
+      setAppViewMode("landing");
       enteredPin = "";
       pinErrorEl.textContent = "";
       renderPinSlots();
       hideAllGateViews();
       setGateWideMode(true);
+      gateOverlayEl.classList.remove("boot-pending");
+      galleryOverlayEl.classList.remove("boot-pending");
       gateChoiceViewEl.classList.remove("hidden");
       gateOverlayEl.classList.remove("hidden");
+      ensureConfigLoaded().catch(() => {});
     }
 
     function openRunnerSubChoice() {
@@ -8019,10 +8294,16 @@
           window.history.replaceState({}, document.title, qs ? `/?${qs}` : "/");
         } catch {}
       }
+      setAppViewMode("map");
+      gateOverlayEl.classList.remove("boot-pending");
+      galleryOverlayEl.classList.remove("boot-pending");
       gateOverlayEl.classList.add("hidden");
       btnHomeOrLogout.textContent = RUNNER_TOKEN ? "🚪 Menu" : "🏠 Menu";
       activeTab = "videographer";
       sheetOpen = Boolean(autoOpenVgSheet);
+      ensureMapRealtimeStarted().then(() => {
+        refreshAllVisualsAfterModeChange();
+      });
       refreshAllVisualsAfterModeChange();
     }
 
@@ -8055,11 +8336,17 @@
       if (!localStorage.getItem(GPS_MODE_STORAGE_KEY)) {
         gpsSourceMode = "telegram";
       }
+      setAppViewMode("map");
+      gateOverlayEl.classList.remove("boot-pending");
+      galleryOverlayEl.classList.remove("boot-pending");
       gateOverlayEl.classList.add("hidden");
       btnHomeOrLogout.textContent = "🚪 Keluar";
       activeTab = "runners";
       sheetOpen = false;
       loadCommunityReports().then(() => renderSheet());
+      ensureMapRealtimeStarted().then(() => {
+        refreshAllVisualsAfterModeChange();
+      });
       refreshAllVisualsAfterModeChange();
     }
 
@@ -8077,6 +8364,7 @@
         openLandingChoice();
         showToast("Berhasil keluar dari Mode Videografer.");
       } else {
+        VIEW_MODE = "landing";
         sheetOpen = false;
         syncSheetUI();
         openLandingChoice();
@@ -8297,7 +8585,7 @@
       editVgOpen = false;
       pinPickerActive = false;
       addSpotOpen = true;
-      map.easeTo({ center: [Number(sp.lng), Number(sp.lat)], duration: 450 });
+      if (map) map.easeTo({ center: [Number(sp.lng), Number(sp.lat)], duration: 450 });
       syncPickedPinUI();
       syncSheetUI();
       syncAddSpotOverlays();
@@ -8504,7 +8792,7 @@
           clearInterval(routeBlinkInterval);
           routeBlinkInterval = null;
         }
-        if (mapStyleLoaded && map.getLayer("event-routes-main")) {
+        if (map && mapStyleLoaded && map.getLayer("event-routes-main")) {
           map.setPaintProperty("event-routes-main", "line-opacity", [
             "case", ["boolean", ["get", "highlighted"], false], 1.0, 0.28
           ]);
@@ -8517,7 +8805,7 @@
 
       if (!routeBlinkInterval) {
         routeBlinkInterval = setInterval(() => {
-          if (!mapStyleLoaded || !map.getLayer("event-routes-main")) return;
+          if (!map || !mapStyleLoaded || !map.getLayer("event-routes-main")) return;
           const phase = 0.5 + 0.5 * Math.sin(Date.now() / 190);
           const mainOp = Number((0.46 + 0.54 * phase).toFixed(3));
           const outOp = Number((0.32 + 0.46 * phase).toFixed(3));
@@ -8561,6 +8849,10 @@
     }
 
     function renderAllEventRoutes() {
+      if (!map || typeof maplibregl === "undefined") {
+        renderRoutesSheetList();
+        return;
+      }
       const activeIds = new Set();
       const routeLineFeatures = [];
       const routeArrowFeatures = [];
@@ -8917,6 +9209,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     };
 
     function startMapPinPicker() {
+      if (!map) return;
       addSpotOpen = false;
       sheetOpen = false;
       pinPickerActive = true;
@@ -8925,12 +9218,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const c = map.getCenter();
       pinPickerCoordsEl.textContent = `${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}`;
     }
-
-    map.on("move", () => {
-      if (!pinPickerActive) return;
-      const c = map.getCenter();
-      pinPickerCoordsEl.textContent = `${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}`;
-    });
 
     btnQuickAddSpot.addEventListener("click", () => window.openAddSpotModal(true));
     document.getElementById("btnCloseAddSpot").addEventListener("click", closeAddSpotAll);
@@ -8944,6 +9231,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     });
 
     document.getElementById("btnConfirmPinPicker").addEventListener("click", () => {
+      if (!map) return;
       const c = map.getCenter();
       pickedSpotLat = Number(c.lat.toFixed(6));
       pickedSpotLng = Number(c.lng.toFixed(6));
@@ -8986,7 +9274,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           pickedSpotLng = Number(pos.coords.longitude.toFixed(6));
           inputSpotGmapsEl.value = "";
           syncPickedPinUI();
-          flyToLatLng(pickedSpotLat, pickedSpotLng, Math.max(map.getZoom(), 16));
+          flyToLatLng(pickedSpotLat, pickedSpotLng, Math.max(map ? map.getZoom() : 15, 16));
           showToast("✅ Lokasi GPS kamu berhasil diambil!");
         },
         (err) => {
@@ -9040,7 +9328,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         closeAddSpotAll();
         renderAllVideographerMarkers();
         renderSheet();
-        flyToLatLng(sp.lat, sp.lng, Math.max(map.getZoom(), 16));
+        flyToLatLng(sp.lat, sp.lng, Math.max(map ? map.getZoom() : 15, 16));
         const marker = vgSpotMarkersMap.get(String(sp.id));
         if (marker) openMarkerPopup(marker);
         showToast(isEdit ? `✅ Titik stay "${sp.label}" diperbarui!` : `✅ Titik stay "${sp.label}" berhasil ditambahkan!`);
@@ -9272,7 +9560,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           }
         }
         if (targetCoord) {
-          flyToLatLng(targetCoord[0], targetCoord[1], Math.max(map.getZoom(), 15.5));
+          flyToLatLng(targetCoord[0], targetCoord[1], Math.max(map ? map.getZoom() : 15, 15.5));
         }
       });
     }
@@ -9282,18 +9570,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       syncSheetUI();
     });
 
-    map.on("click", (e) => {
-      if (e?.originalEvent?.target?.closest?.(".maplibregl-marker, .maplibregl-popup")) return;
-      if (sheetOpen) {
-        sheetOpen = false;
-        syncSheetUI();
-      }
-    });
 
-    map.on("zoomend", () => {
-      renderAllEventRoutes();
-      syncAllTrackLinesAndArrows();
-    });
 
     document.querySelectorAll(".pill-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -9476,6 +9753,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     }
 
     function renderRunnerOnMap(r, shouldPan = false) {
+      if (!map || typeof maplibregl === "undefined") return;
       const id = String(r.telegram_id);
       if (!isRunnerVisibleToViewer(r) || r.lat == null || r.lng == null) {
         removeRunnerVisuals(id);
@@ -9567,6 +9845,15 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     }
 
     function renderAllVideographerMarkers() {
+      if (!map || typeof maplibregl === "undefined") {
+        let liveCnt = 0;
+        for (const vg of videographersMap.values()) {
+          if (vg.is_live && vg.lat != null && vg.lng != null) liveCnt += 1;
+        }
+        const badgeEl = document.getElementById("vgSpotCountBadge");
+        if (badgeEl) badgeEl.textContent = String(vgSpotsMap.size + liveCnt);
+        return;
+      }
       let visibleSpotCount = 0;
       const visibleSpotIds = new Set();
 
@@ -10310,7 +10597,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             applyPovCameraToTarget(id, true);
             syncPovUI();
           } else {
-            flyToLatLng(r.lat, r.lng, Math.max(map.getZoom(), 16));
+            flyToLatLng(r.lat, r.lng, Math.max(map ? map.getZoom() : 15, 16));
             if (markersMap.has(id)) openMarkerPopup(markersMap.get(id));
           }
         });
@@ -10320,13 +10607,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     function focusFirstActiveVgOnMap() {
       for (const vg of videographersMap.values()) {
         if (vg.is_live && vg.lat != null && vg.lng != null) {
-          flyToLatLng(vg.lat, vg.lng, Math.max(map.getZoom(), 15.5));
+          flyToLatLng(vg.lat, vg.lng, Math.max(map ? map.getZoom() : 15, 15.5));
           return true;
         }
       }
       for (const sp of vgSpotsMap.values()) {
         if (sp?.lat != null && sp?.lng != null) {
-          flyToLatLng(sp.lat, sp.lng, Math.max(map.getZoom(), 15.5));
+          flyToLatLng(sp.lat, sp.lng, Math.max(map ? map.getZoom() : 15, 15.5));
           return true;
         }
       }
@@ -11035,33 +11322,79 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       );
     };
 
+    const GALLERY_CACHE_KEY = "wans_gallery_data_cache_v15";
+    let galleryOpenedFromMap = false;
+
+    function buildGallerySkeletonGridHtml(count = 6) {
+      return `
+        <div class="gd-skel-grid">
+          ${Array.from({ length: count })
+            .map(
+              () => `
+                <div class="gd-skel-card">
+                  <div class="gd-skel-thumb"></div>
+                  <div class="gd-skel-body">
+                    <div class="gd-skel-line" style="width:76%;"></div>
+                    <div class="gd-skel-line" style="width:52%;height:9px;"></div>
+                    <div class="gd-skel-line" style="width:100%;height:26px;border-radius:8px;margin-top:2px;"></div>
+                  </div>
+                </div>
+              `
+            )
+            .join("")}
+        </div>
+      `;
+    }
+
+    function applyGalleryPayload(json) {
+      galleryDailyLinks = Array.isArray(json.dailyLinks) ? json.dailyLinks : [];
+      galleryEvents = Array.isArray(json.events) ? json.events : [];
+      galleryDailyEvents = Array.isArray(json.dailyEvents) ? json.dailyEvents : [];
+      applyInitialUrlEventSelection();
+      if (urlDate && !selectedDailyDate && /^\d{4}-\d{2}-\d{2}$/.test(urlDate)) {
+        selectedDailyDate = urlDate;
+        selectedDailyYear = urlDate.slice(0, 4);
+        selectedDailyMonthNum = urlDate.slice(5, 7);
+        dailyCalViewYear = Number(selectedDailyYear);
+        dailyCalViewMonth = Number(selectedDailyMonthNum);
+      } else if (urlMonth && !selectedDailyYear && !selectedDailyMonthNum && /^\d{4}-\d{2}$/.test(urlMonth)) {
+        selectedDailyYear = urlMonth.slice(0, 4);
+        selectedDailyMonthNum = urlMonth.slice(5, 7);
+        dailyCalViewYear = Number(selectedDailyYear);
+        dailyCalViewMonth = Number(selectedDailyMonthNum);
+      }
+      if (json.socialLinks) {
+        SOCIAL_LINKS = { ...SOCIAL_LINKS, ...json.socialLinks };
+        renderLandingSocialBar();
+      }
+    }
+
+    function hydrateGalleryFromSessionCache() {
+      if (galleryEvents.length > 0 || galleryDailyEvents.length > 0) return true;
+      try {
+        const raw = sessionStorage.getItem(GALLERY_CACHE_KEY);
+        if (!raw) return false;
+        const cached = JSON.parse(raw);
+        if (cached && cached.data && Date.now() - Number(cached.ts || 0) < 10 * 60 * 1000) {
+          applyGalleryPayload(cached.data);
+          return true;
+        }
+      } catch {}
+      return false;
+    }
+
     async function loadGalleryData() {
-      galleryLoading = true;
+      const hasWarmCache = hydrateGalleryFromSessionCache();
+      galleryLoading = !hasWarmCache;
       renderGalleryBody();
       try {
         const res = await fetch("/api/app?route=gallery-data");
         const json = await res.json().catch(() => ({}));
         if (res.ok && json.ok) {
-          galleryDailyLinks = Array.isArray(json.dailyLinks) ? json.dailyLinks : [];
-          galleryEvents = Array.isArray(json.events) ? json.events : [];
-          galleryDailyEvents = Array.isArray(json.dailyEvents) ? json.dailyEvents : [];
-          applyInitialUrlEventSelection();
-          if (urlDate && !selectedDailyDate && /^\d{4}-\d{2}-\d{2}$/.test(urlDate)) {
-            selectedDailyDate = urlDate;
-            selectedDailyYear = urlDate.slice(0, 4);
-            selectedDailyMonthNum = urlDate.slice(5, 7);
-            dailyCalViewYear = Number(selectedDailyYear);
-            dailyCalViewMonth = Number(selectedDailyMonthNum);
-          } else if (urlMonth && !selectedDailyYear && !selectedDailyMonthNum && /^\d{4}-\d{2}$/.test(urlMonth)) {
-            selectedDailyYear = urlMonth.slice(0, 4);
-            selectedDailyMonthNum = urlMonth.slice(5, 7);
-            dailyCalViewYear = Number(selectedDailyYear);
-            dailyCalViewMonth = Number(selectedDailyMonthNum);
-          }
-          if (json.socialLinks) {
-            SOCIAL_LINKS = { ...SOCIAL_LINKS, ...json.socialLinks };
-            renderLandingSocialBar();
-          }
+          applyGalleryPayload(json);
+          try {
+            sessionStorage.setItem(GALLERY_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: json }));
+          } catch {}
         }
       } catch (err) {
         console.error("loadGalleryData error:", err);
@@ -11074,10 +11407,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     window.openGalleryModal = function (tab = "daily", event = null) {
       if (event) event.stopPropagation();
       galleryTab = tab === "event" ? "event" : "daily";
+      galleryOpenedFromMap = VIEW_MODE === "vg" || VIEW_MODE === "runner";
       galleryOpen = true;
       sheetOpen = false;
       closeAddSpotAll();
-      syncSheetUI();
+      if (galleryOpenedFromMap) {
+        syncSheetUI();
+      }
+
+      setAppViewMode("gallery");
+      gateOverlayEl.classList.remove("boot-pending");
+      galleryOverlayEl.classList.remove("boot-pending");
+      gateOverlayEl.classList.add("hidden");
 
       // Auto-prefill nomor BIB dari link tombol Telegram (?bib=...) atau profil pelari
       if (!lastBibQuery && urlBib) {
@@ -11088,16 +11429,27 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       tabGalleryDailyEl.classList.toggle("active", galleryTab === "daily");
       tabGalleryEventEl.classList.toggle("active", galleryTab === "event");
-      const mapEl = document.getElementById("map");
-      if (mapEl) mapEl.style.visibility = "hidden";
       galleryOverlayEl.classList.remove("hidden");
-      loadGalleryData().then(() => {
+
+      // Jalankan loadGalleryData paralel dengan katalog video agar tampilan langsung muncul
+      const galPromise = loadGalleryData();
+      if (galleryTab === "daily") {
+        if (dailySearchMode === "track") {
+          ensureTrackParserLoaded().catch(() => {});
+          ensureCatalogVideosLoaded("daily", "", "", false);
+        } else {
+          ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
+        }
+      } else if (galleryTab === "event" && eventSearchMode === "track") {
+        ensureTrackParserLoaded().catch(() => {});
+        ensureCatalogVideosLoaded("event", "", "", false);
+      } else if (galleryTab === "event" && eventSearchMode === "drive") {
+        ensureCatalogVideosLoaded("event", selectedBibEventId, "", false);
+      }
+
+      galPromise.then(() => {
         if (galleryTab === "event" && lastBibQuery && !lastBibResults) {
           window.runBibSearch();
-        } else if (galleryTab === "daily" && dailySearchMode === "track") {
-          ensureCatalogVideosLoaded("daily", "", "", false);
-        } else if (galleryTab === "daily" && dailySearchMode === "drive") {
-          ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
         }
       });
     };
@@ -11105,10 +11457,24 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     function closeGalleryModal() {
       galleryOpen = false;
       dailyCalendarOpen = false;
+      galleryOverlayEl.classList.remove("boot-pending");
       galleryOverlayEl.classList.add("hidden");
       disconnectGalleryLazyObserver();
-      const mapEl = document.getElementById("map");
-      if (mapEl) mapEl.style.visibility = "visible";
+
+      if (galleryOpenedFromMap && (VIEW_MODE === "vg" || VIEW_MODE === "runner")) {
+        setAppViewMode("map");
+        if (map) {
+          setTimeout(() => {
+            try { map.resize(); } catch {}
+          }, 30);
+        }
+        if (dataLoaded) {
+          renderAllVideographerMarkers();
+          updateTopHeader();
+        }
+      } else {
+        openLandingChoice();
+      }
     }
 
     document.getElementById("btnOpenGalleryLanding").addEventListener("click", () => {
@@ -11127,6 +11493,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       tabGalleryDailyEl.classList.add("active");
       tabGalleryEventEl.classList.remove("active");
       if (dailySearchMode === "track") {
+        ensureTrackParserLoaded().catch(() => {});
         ensureCatalogVideosLoaded("daily", "", "", false);
       } else if (dailySearchMode === "drive") {
         ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
@@ -11146,6 +11513,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       galleryTab = "event";
       tabGalleryEventEl.classList.add("active");
       tabGalleryDailyEl.classList.remove("active");
+      if (eventSearchMode === "track") {
+        ensureTrackParserLoaded().catch(() => {});
+        ensureCatalogVideosLoaded("event", "", "", false);
+      } else if (eventSearchMode === "drive") {
+        ensureCatalogVideosLoaded("event", selectedBibEventId, "", false);
+      }
       renderGalleryBody();
     });
 
@@ -12083,8 +12456,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
     window.switchEventSearchMode = async function (mode) {
       eventSearchMode = mode === "track" || mode === "drive" ? mode : "bib";
+      renderGalleryBody();
       if (eventSearchMode === "track") {
-        await ensureCatalogVideosLoaded("event", "", "", false);
+        await Promise.all([
+          ensureTrackParserLoaded().catch(() => {}),
+          ensureCatalogVideosLoaded("event", "", "", false)
+        ]);
         if (parsedRunnerTrack) {
           recomputeTrackMatches();
         }
@@ -12097,8 +12474,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     window.switchDailySearchMode = async function (mode) {
       dailyCalendarOpen = false;
       dailySearchMode = mode === "track" ? "track" : "drive";
+      renderGalleryBody();
       if (dailySearchMode === "track") {
-        await ensureCatalogVideosLoaded("daily", "", "", false);
+        await Promise.all([
+          ensureTrackParserLoaded().catch(() => {}),
+          ensureCatalogVideosLoaded("daily", "", "", false)
+        ]);
         if (parsedRunnerTrack) {
           recomputeTrackMatches();
         }
@@ -12472,6 +12853,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     window.handleTrackFileSelected = async function (inputEl) {
       const file = inputEl?.files?.[0];
       if (!file) return;
+      if (!window.WansTrackParser) {
+        try {
+          await ensureTrackParserLoaded();
+        } catch {
+          showToast("Gagal memuat parser GPX. Coba lagi.", true);
+          return;
+        }
+      }
       if (!window.WansTrackParser) {
         showToast("Parser GPX belum siap. Muat ulang halaman.", true);
         return;
@@ -13778,7 +14167,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             });
 
             if (eventVideosLoading) {
-              return `<div class="empty-state">⏳ Memuat galeri video Daily...</div>`;
+              return buildGallerySkeletonGridHtml(6);
             }
             if (vids.length > 0) {
               return `
@@ -14402,7 +14791,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           });
 
           if (eventVideosLoading) {
-            return `<div class="empty-state">⏳ Memuat galeri video Google Drive...</div>`;
+            return buildGallerySkeletonGridHtml(6);
           }
           if (vids.length === 0) {
             currentDisplayedClips = [];
@@ -14851,7 +15240,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           const r = runnersMap.get(String(liveAlertTarget.id));
           if (r && r.lat != null && r.lng != null) {
             followingId = String(liveAlertTarget.id);
-            flyToLatLng(r.lat, r.lng, Math.max(map.getZoom(), 16.5));
+            flyToLatLng(r.lat, r.lng, Math.max(map ? map.getZoom() : 15, 16.5));
             const m = markersMap.get(String(liveAlertTarget.id));
             if (m) openMarkerPopup(m);
           }
@@ -15137,6 +15526,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
     function renderBrowserGpsMarker() {
       // Anti-duplikat: JANGAN pernah tampilkan titik biru lokal bila sedang di mode Telegram atau marker live server sudah tampil!
+      if (!map || typeof maplibregl === "undefined") return;
       if (!runnerBrowserGeoPos || browserGpsState === "off" || gpsSourceMode !== "browser" || isMyServerLiveActive()) {
         removeBrowserGpsMarker();
         return;
@@ -15475,14 +15865,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (event) event.stopPropagation();
       if (gpsSourceMode === "browser" && !isMyServerLiveActive() && runnerBrowserGeoPos) {
         closeAddSpotAll();
-        flyToLatLng(runnerBrowserGeoPos.lat, runnerBrowserGeoPos.lng, Math.max(map.getZoom(), 16.5));
+        flyToLatLng(runnerBrowserGeoPos.lat, runnerBrowserGeoPos.lng, Math.max(map ? map.getZoom() : 15, 16.5));
         if (browserGpsMarker) openMarkerPopup(browserGpsMarker);
         return;
       }
       const tgInfo = getMyTelegramLiveStatus();
       if (tgInfo.active) {
         closeAddSpotAll();
-        flyToLatLng(tgInfo.lat, tgInfo.lng, Math.max(map.getZoom(), 16.5));
+        flyToLatLng(tgInfo.lat, tgInfo.lng, Math.max(map ? map.getZoom() : 15, 16.5));
         const m = tgInfo.role === "vg" ? vgLiveMarkersMap.get(tgInfo.targetId) : markersMap.get(tgInfo.targetId);
         if (m) openMarkerPopup(m);
         return;
@@ -15513,7 +15903,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (autoStartBrowser && browserGpsState === "off") {
           startRunnerBrowserGps();
         } else if (browserGpsState === "active" && runnerBrowserGeoPos) {
-          flyToLatLng(runnerBrowserGeoPos.lat, runnerBrowserGeoPos.lng, Math.max(map.getZoom(), 16.5));
+          flyToLatLng(runnerBrowserGeoPos.lat, runnerBrowserGeoPos.lng, Math.max(map ? map.getZoom() : 15, 16.5));
           showToast("🌐 Mode GPS Browser aktif.");
         }
         syncBrowserGpsButtonUI();
@@ -15571,7 +15961,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       } else {
         const tgInfo = getMyTelegramLiveStatus();
         if (tgInfo.active) {
-          flyToLatLng(tgInfo.lat, tgInfo.lng, Math.max(map.getZoom(), 16.5));
+          flyToLatLng(tgInfo.lat, tgInfo.lng, Math.max(map ? map.getZoom() : 15, 16.5));
           showToast("✈️ Mode GPS Telegram aktif — GPS Browser dimatikan.");
         } else {
           showToast("✈️ Mode GPS Telegram dipilih — gunakan Live Location di Bot Telegram.");
@@ -15680,7 +16070,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           if (action === "switch") {
             showToast("🌐 Berhasil beralih ke GPS Browser! Live Location Telegram dimatikan dari peta.");
           } else if (isStartingOrSwitching) {
-            flyToLatLng(r.lat, r.lng, Math.max(map.getZoom(), 16.5));
+            flyToLatLng(r.lat, r.lng, Math.max(map ? map.getZoom() : 15, 16.5));
             showToast("📡 Live GPS Browser aktif! Posisimu sekarang tampil realtime di server.");
           }
         }
@@ -15792,7 +16182,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       if (!browserGpsHasCentered) {
         browserGpsHasCentered = true;
-        flyToLatLng(lat, lng, Math.max(map.getZoom(), 16.5));
+        flyToLatLng(lat, lng, Math.max(map ? map.getZoom() : 15, 16.5));
         const nearest = findNearestActiveVgFrom(lat, lng);
         const nearMsg = nearest ? ` · Videografer terdekat ${formatShortDist(nearest.distM)}` : "";
         showToast(`📍 Posisimu ditemukan (±${Number.isFinite(acc) ? Math.round(acc) : "?"} m)${nearMsg}`);
@@ -16437,72 +16827,64 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     };
 
-    async function bootstrapEntryMode() {
-      // 1) Akses langsung dari tombol Telegram Videografer (?mode=vg&token=...) -> TANPA LOGIN & lewati landing page
-      if (urlMode === "vg" && urlToken) {
-        await verifyTokenLogin(urlToken, false);
-        return;
-      }
+    let appConfigCache = null;
+    let appConfigPromise = null;
+    let mapRealtimePromise = null;
+    let mapIntervalsStarted = false;
 
-      // 2) Refresh halaman Videografer yang sudah login sebelumnya di tab ini (?mode=vg)
-      if (urlMode === "vg") {
-        let saved = null;
-        try {
-          saved = sessionStorage.getItem("wans_vg_token");
-        } catch {}
-        if (saved) {
-          const ok = await verifyTokenLogin(saved, true);
-          if (ok) return;
-        }
-        openPinLogin("Masukkan PIN 6 digit untuk masuk Mode Videografer.");
-        return;
-      }
+    async function ensureConfigLoaded() {
+      if (appConfigCache) return appConfigCache;
+      if (appConfigPromise) return appConfigPromise;
 
-      // 3) Akses langsung ke Galeri Ketemu Videografer (?open=gallery | ?open=daily | ?open=bib&event=...)
-      if (urlOpen === "gallery" || urlOpen === "daily" || urlOpen === "bib" || urlEventId || urlEventName || urlDate || urlMonth) {
-        enterRunnerMode(false);
-        const openEventTab = urlOpen === "bib" || (!urlOpen && Boolean(urlEventId || urlEventName));
-        window.openGalleryModal(openEventTab ? "event" : "daily");
-        return;
-      }
+      appConfigPromise = fetch("/api/app?route=config")
+        .then(async (res) => {
+          const cfg = await res.json().catch(() => ({}));
+          if (!res.ok || !cfg.supabaseUrl || !cfg.supabaseKey) {
+            throw new Error(cfg.error || "Konfigurasi Supabase belum lengkap.");
+          }
+          appConfigCache = cfg;
+          if (cfg.botUsername) {
+            BOT_USERNAME = String(cfg.botUsername).replace(/^@/, "").trim();
+            syncRunnerRegisterButton();
+          }
+          if (cfg.socialLinks) {
+            applySocialLinks(cfg.socialLinks);
+          } else {
+            renderLandingSocialBar();
+          }
+          return cfg;
+        })
+        .catch((err) => {
+          appConfigPromise = null;
+          throw err;
+        });
 
-      // 4) Akses langsung dari tombol Telegram Runners (?mode=runner&uid=...&open=vg) -> lewati landing page & langsung info videografer
-      if (urlMode === "runner") {
-        enterRunnerMode(urlOpen === "vg");
-        return;
-      }
-
-      // 5) Akses langsung ke domain website (bukan dari Telegram) -> tampilkan Landing Page
-      VIEW_MODE = "landing";
-      openLandingChoice();
+      return appConfigPromise;
     }
 
-    async function init() {
+    async function ensureMapRealtimeStarted() {
+      if (mapRealtimePromise) {
+        await mapRealtimePromise;
+        if (map) {
+          try { map.resize(); } catch {}
+        }
+        return;
+      }
+
       const connDot = document.getElementById("connDot");
       const connText = document.getElementById("connText");
 
-      renderLandingSocialBar();
-      await bootstrapEntryMode();
+      mapRealtimePromise = (async () => {
+        const [, , cfg] = await Promise.all([
+          ensureMapEngineReady(),
+          ensureSupabaseSdkLoaded(),
+          ensureConfigLoaded()
+        ]);
 
-      try {
-        const res = await fetch("/api/app?route=config");
-        const cfg = await res.json();
-
-        if (!res.ok || !cfg.supabaseUrl || !cfg.supabaseKey) {
-          throw new Error(cfg.error || "Konfigurasi Supabase belum lengkap.");
+        if (!supabaseClient) {
+          supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
         }
 
-        if (cfg.botUsername) {
-          BOT_USERNAME = String(cfg.botUsername).replace(/^@/, "").trim();
-          syncRunnerRegisterButton();
-        }
-        if (cfg.socialLinks) {
-          applySocialLinks(cfg.socialLinks);
-        } else {
-          renderLandingSocialBar();
-        }
-
-        supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
         triggerStaleCleanup(true);
         await loadAllData();
 
@@ -16540,7 +16922,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               }
               const moved = Boolean(!prev || prev.lat !== r.lat || prev.lng !== r.lng);
               runnersMap.set(id, r);
-              renderRunnerOnMap(r, moved);
+              if (VIEW_MODE !== "landing" && !galleryOpen) renderRunnerOnMap(r, moved);
               enforceSingleGpsSourceFromServer();
               checkRunnerLiveAndProximityAlerts(r, false);
               syncBrowserGpsButtonUI();
@@ -16644,38 +17026,103 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             }
           });
 
-        setInterval(() => {
-          let hasExpiredNow = false;
-          for (const [id, r] of Array.from(runnersMap.entries())) {
-            if (isRunnerExpired(r)) {
-              hasExpiredNow = true;
-              removeRunnerCompletely(id);
-            } else {
-              renderRunnerOnMap(r);
+        if (!mapIntervalsStarted) {
+          mapIntervalsStarted = true;
+
+          // Render ulang marker/status hanya saat peta benar-benar aktif & terlihat
+          setInterval(() => {
+            if (VIEW_MODE === "landing" || galleryOpen || document.hidden || !map) return;
+            let hasExpiredNow = false;
+            for (const [id, r] of Array.from(runnersMap.entries())) {
+              if (isRunnerExpired(r)) {
+                hasExpiredNow = true;
+                removeRunnerCompletely(id);
+              } else {
+                renderRunnerOnMap(r);
+              }
             }
-          }
-          if (hasExpiredNow) {
-            triggerStaleCleanup(true);
-            syncDockLayout();
-            renderSheet();
-          } else if (sheetOpen) {
-            renderSheet();
-          }
-          renderAllVideographerMarkers();
-          checkSelfRunnerNearVideographer();
-          updateTopHeader();
-        }, 5000);
+            if (hasExpiredNow) {
+              triggerStaleCleanup(true);
+              syncDockLayout();
+              renderSheet();
+            } else if (sheetOpen) {
+              renderSheet();
+            }
+            renderAllVideographerMarkers();
+            checkSelfRunnerNearVideographer();
+            updateTopHeader();
+          }, 5000);
 
-        setInterval(() => {
-          triggerStaleCleanup(false);
-          loadAllData();
-        }, 20000);
+          // Cadangan sinkronisasi tiap 60 dtk (Realtime WebSocket sudah menangani update instan)
+          setInterval(() => {
+            if (VIEW_MODE === "landing" || galleryOpen || document.hidden || !map) return;
+            triggerStaleCleanup(false);
+            loadAllData();
+          }, 60000);
 
-      } catch (err) {
-        connDot.classList.remove("online");
-        connText.textContent = "Konfigurasi error";
+          document.addEventListener("visibilitychange", () => {
+            if (!document.hidden && VIEW_MODE !== "landing" && !galleryOpen && map && supabaseClient) {
+              loadAllData();
+            }
+          });
+        }
+      })().catch((err) => {
+        mapRealtimePromise = null;
+        if (connDot) connDot.classList.remove("online");
+        if (connText) connText.textContent = "Konfigurasi error";
         showToast(err.message, true);
+      });
+
+      return mapRealtimePromise;
+    }
+
+    async function bootstrapEntryMode() {
+      // 1) Akses langsung dari tombol Telegram Videografer (?mode=vg&token=...) -> TANPA LOGIN & lewati landing page
+      if (urlMode === "vg" && urlToken) {
+        await verifyTokenLogin(urlToken, false);
+        return;
       }
+
+      // 2) Refresh halaman Videografer yang sudah login sebelumnya di tab ini (?mode=vg)
+      if (urlMode === "vg") {
+        let saved = null;
+        try {
+          saved = sessionStorage.getItem("wans_vg_token");
+        } catch {}
+        if (saved) {
+          const ok = await verifyTokenLogin(saved, true);
+          if (ok) return;
+        }
+        setAppViewMode("landing");
+        gateOverlayEl.classList.remove("boot-pending");
+        galleryOverlayEl.classList.remove("boot-pending");
+        openPinLogin("Masukkan PIN 6 digit untuk masuk Mode Videografer.");
+        ensureConfigLoaded().catch(() => {});
+        return;
+      }
+
+      // 3) Akses langsung ke Galeri Ketemu Videografer (?open=gallery | ?open=daily | ?open=bib&event=...)
+      //    Berjalan MANDIRI tanpa memuat MapLibre GL, WebGL, maupun Supabase Realtime!
+      if (urlOpen === "gallery" || urlOpen === "daily" || urlOpen === "bib" || urlEventId || urlEventName || urlDate || urlMonth) {
+        VIEW_MODE = "landing";
+        const openEventTab = urlOpen === "bib" || (!urlOpen && Boolean(urlEventId || urlEventName));
+        window.openGalleryModal(openEventTab ? "event" : "daily");
+        return;
+      }
+
+      // 4) Akses langsung dari tombol Telegram Runners (?mode=runner&uid=...&open=vg) -> lewati landing page & langsung peta
+      if (urlMode === "runner") {
+        enterRunnerMode(urlOpen === "vg");
+        return;
+      }
+
+      // 5) Akses langsung ke domain website -> tampilkan Landing Page (Maps TIDAK dimuat sampai user memilih menu peta)
+      openLandingChoice();
+    }
+
+    async function init() {
+      renderLandingSocialBar();
+      await bootstrapEntryMode();
     }
 
     init();
