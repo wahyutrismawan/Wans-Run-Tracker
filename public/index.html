@@ -5231,7 +5231,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.21</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.22</span>
             </div>
           </div>
         </div>
@@ -11804,15 +11804,43 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       return `${m}:${String(rem).padStart(2, "0")}`;
     }
 
-    function formatRecordedWib(isoStr, fallbackClock = "") {
+    function normalizeClockHms(clockStr) {
+      const m = String(clockStr || "").trim().match(/^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/);
+      if (!m) return "";
+      return `${String(m[1]).padStart(2, "0")}:${m[2]}:${m[3] || "00"}`;
+    }
+
+    function getClipClockStr(clip) {
+      const direct = normalizeClockHms(clip?.captured_time);
+      if (direct) return direct;
+      if (clip?.recorded_at) {
+        const d = new Date(clip.recorded_at);
+        if (Number.isFinite(d.getTime())) {
+          const wib = new Date(d.getTime() + 7 * 3600 * 1000);
+          return wib.toISOString().slice(11, 19);
+        }
+      }
+      return "";
+    }
+
+    function formatRecordedWib(isoStr, fallbackClock = "", eventDateStr = "") {
+      const evDate = /^\d{4}-\d{2}-\d{2}/.test(String(eventDateStr || ""))
+        ? String(eventDateStr).slice(0, 10)
+        : "";
+      let clockStr = normalizeClockHms(fallbackClock);
+      let isoDate = "";
       if (isoStr) {
         const d = new Date(isoStr);
         if (Number.isFinite(d.getTime())) {
           const wib = new Date(d.getTime() + 7 * 3600 * 1000);
-          return `${wib.toISOString().slice(0, 10)} ${wib.toISOString().slice(11, 19)} WIB`;
+          isoDate = wib.toISOString().slice(0, 10);
+          if (!clockStr) clockStr = wib.toISOString().slice(11, 19);
         }
       }
-      return fallbackClock ? `${fallbackClock} WIB` : "-";
+      const finalDate = evDate || isoDate;
+      if (finalDate && clockStr) return `${formatIndoDate(finalDate)} · ${clockStr} WIB`;
+      if (finalDate) return formatIndoDate(finalDate);
+      return clockStr ? `${clockStr} WIB` : "-";
     }
 
     function syncGalleryCartBar() {
@@ -12228,7 +12256,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
       if (clip.spot_name) subParts.push(clip.spot_name);
       if (galleryTab !== "daily" && (clip.all_bibs || clip.bib_code)) subParts.push(`#${clip.all_bibs || clip.bib_code}`);
-      if (clip.captured_time) subParts.push(String(clip.captured_time).replace(/^(\d{2}:\d{2}):\d{2}$/, "$1"));
+      const vpClock = getClipClockStr(clip);
+      if (vpClock) subParts.push(vpClock.replace(/^(\d{2}:\d{2}):\d{2}$/, "$1"));
       vpSubEl.textContent = subParts.join(" · ") || clip.file_name || "";
 
       vpCounterEl.textContent = `${vpCurrentIndex + 1}/${vpPlaylist.length}`;
@@ -12316,7 +12345,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         }
         <div class="vp-meta-row">
           <span class="vp-meta-k">Waktu Rekam</span>
-          <span class="vp-meta-v">${escapeHtml(formatRecordedWib(clip.recorded_at, clip.captured_time))}</span>
+          <span class="vp-meta-v">${escapeHtml(formatRecordedWib(clip.recorded_at, clip.captured_time, getClipWibDateStr(clip)))}</span>
         </div>
         <div class="vp-meta-row">
           <span class="vp-meta-k">Durasi</span>
@@ -12643,6 +12672,20 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     };
 
     function getClipWibDateStr(clip) {
+      // Prioritas #1: tanggal yang diatur videografer di menu admin (event_date),
+      // bukan tanggal file dibuat / modified di Google Drive
+      if (/^\d{4}-\d{2}-\d{2}/.test(String(clip?.event_date || ""))) {
+        return String(clip.event_date).slice(0, 10);
+      }
+      if (clip?.event_id != null) {
+        const evIdStr = String(clip.event_id);
+        const evObj =
+          galleryDailyEvents.find((e) => String(e.id) === evIdStr) ||
+          galleryEvents.find((e) => String(e.id) === evIdStr);
+        if (evObj && /^\d{4}-\d{2}-\d{2}/.test(String(evObj.event_date || ""))) {
+          return String(evObj.event_date).slice(0, 10);
+        }
+      }
       if (clip?.recorded_at) {
         const d = new Date(clip.recorded_at);
         if (Number.isFinite(d.getTime())) {
@@ -12650,10 +12693,48 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           return wib.toISOString().slice(0, 10);
         }
       }
-      if (/^\d{4}-\d{2}-\d{2}/.test(String(clip?.event_date || ""))) {
-        return String(clip.event_date).slice(0, 10);
-      }
       return "";
+    }
+
+    function getClipSortTimestampMs(clip) {
+      const dateStr = getClipWibDateStr(clip);
+      const clockStr = getClipClockStr(clip) || "00:00:00";
+      if (dateStr) {
+        const ms = Date.parse(`${dateStr}T${clockStr}+07:00`);
+        if (Number.isFinite(ms)) return ms;
+      }
+      if (clip?.recorded_at) {
+        const ms = Date.parse(clip.recorded_at);
+        if (Number.isFinite(ms)) return ms;
+      }
+      return 0;
+    }
+
+    function sortGalleryVideos(vids, sortMode = "time_desc") {
+      return vids.sort((a, b) => {
+        const ta = getClipSortTimestampMs(a);
+        const tb = getClipSortTimestampMs(b);
+        const da = Number(a.duration_sec);
+        const db = Number(b.duration_sec);
+        const hasDa = Number.isFinite(da) && da > 0;
+        const hasDb = Number.isFinite(db) && db > 0;
+        const idA = Number(a.id || 0);
+        const idB = Number(b.id || 0);
+
+        if (sortMode === "time_asc") {
+          return (ta - tb) || (idA - idB);
+        }
+        if (sortMode === "dur_desc") {
+          if (hasDa !== hasDb) return hasDb ? 1 : -1;
+          return ((db || 0) - (da || 0)) || (tb - ta) || (idB - idA);
+        }
+        if (sortMode === "dur_asc") {
+          if (hasDa !== hasDb) return hasDa ? -1 : 1;
+          return ((da || 0) - (db || 0)) || (tb - ta) || (idB - idA);
+        }
+        // Default: time_desc (Terbaru)
+        return (tb - ta) || (idB - idA);
+      });
     }
 
     function collectAllDailyActiveDateInfo() {
@@ -12674,7 +12755,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (!String(k).startsWith("daily:")) continue;
         for (const v of cat?.videos || []) {
           addDate(getClipWibDateStr(v));
-          addDate(v.event_date);
         }
       }
       return { allDates, allYears };
@@ -12934,16 +13014,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     function filterDailyVideosByDateSelections(vids) {
       if (!selectedDailyYear && !selectedDailyMonthNum && !selectedDailyDate) return vids;
       return (vids || []).filter((v) => {
-        const d1 = getClipWibDateStr(v);
-        const d2 = String(v.event_date || "").slice(0, 10);
-        const cands = [d1, d2].filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(s));
-        if (cands.length === 0) return false;
-        if (selectedDailyDate) return cands.includes(selectedDailyDate);
-        return cands.some((d) => {
-          if (selectedDailyYear && !d.startsWith(`${selectedDailyYear}-`)) return false;
-          if (selectedDailyMonthNum && d.slice(5, 7) !== selectedDailyMonthNum) return false;
-          return true;
-        });
+        const d = getClipWibDateStr(v);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+        if (selectedDailyDate) return d === selectedDailyDate;
+        if (selectedDailyYear && !d.startsWith(`${selectedDailyYear}-`)) return false;
+        if (selectedDailyMonthNum && d.slice(5, 7) !== selectedDailyMonthNum) return false;
+        return true;
       });
     }
 
@@ -13842,9 +13918,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         // Info tanggal + jam (selalu tampil di mode GPX maupun album biasa) dalam 1 baris rapi
         const clipDateStr = getClipWibDateStr(clip);
         const dateLabel = clipDateStr ? formatIndoDate(clipDateStr) : "";
-        const timeShort = clip.captured_time
-          ? String(clip.captured_time).replace(/^(\d{2}:\d{2}):\d{2}$/, "$1")
-          : "";
+        const rawClock = getClipClockStr(clip);
+        const timeShort = rawClock ? rawClock.replace(/^(\d{2}:\d{2}):\d{2}$/, "$1") : "";
 
         const oneLineParts = [];
         if (dateLabel) oneLineParts.push(dateLabel);
@@ -14198,17 +14273,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   .includes(qLow)
               );
             }
-            vids.sort((a, b) => {
-              const ta = a.recorded_at ? Date.parse(a.recorded_at) : 0;
-              const tb = b.recorded_at ? Date.parse(b.recorded_at) : 0;
-              const na = (a.orig_name || a.file_name || "").toLowerCase();
-              const nb = (b.orig_name || b.file_name || "").toLowerCase();
-              if (dailyGdSortMode === "time_asc") return (ta || a.id) - (tb || b.id);
-              if (dailyGdSortMode === "name_asc") return na.localeCompare(nb);
-              if (dailyGdSortMode === "name_desc") return nb.localeCompare(na);
-              if (dailyGdSortMode === "dur_desc") return (b.duration_sec || 0) - (a.duration_sec || 0);
-              return (tb || b.id) - (ta || a.id);
-            });
+            sortGalleryVideos(vids, dailyGdSortMode);
 
             if (eventVideosLoading) {
               return buildGallerySkeletonGridHtml(6);
@@ -14303,9 +14368,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 <select class="spot-input" style="padding:8px 6px;font-size:11.5px;width:auto;" onchange="setDailyDriveGalleryFilter('sort', this.value)">
                   <option value="time_desc" ${dailyGdSortMode === "time_desc" ? "selected" : ""}>🕒 Terbaru</option>
                   <option value="time_asc" ${dailyGdSortMode === "time_asc" ? "selected" : ""}>🕒 Terlama</option>
-                  <option value="name_asc" ${dailyGdSortMode === "name_asc" ? "selected" : ""}>🔤 A–Z</option>
-                  <option value="name_desc" ${dailyGdSortMode === "name_desc" ? "selected" : ""}>🔤 Z–A</option>
-                  <option value="dur_desc" ${dailyGdSortMode === "dur_desc" ? "selected" : ""}>⏱️ Terlama (Dur)</option>
+                  <option value="dur_desc" ${dailyGdSortMode === "dur_desc" ? "selected" : ""}>⏱️ Terpanjang</option>
+                  <option value="dur_asc" ${dailyGdSortMode === "dur_asc" ? "selected" : ""}>⏱️ Terpendek</option>
                 </select>
                 <button type="button" class="vg-mini-btn" style="padding:0 10px;" title="Ubah tampilan Grid / List" onclick="setDailyDriveGalleryFilter('view', '${dailyGdViewMode === "grid" ? "list" : "grid"}')">
                   ${dailyGdViewMode === "grid" ? "☰" : "⊞"}
@@ -14821,17 +14885,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 .includes(qLow)
             );
           }
-          vids.sort((a, b) => {
-            const ta = a.recorded_at ? Date.parse(a.recorded_at) : 0;
-            const tb = b.recorded_at ? Date.parse(b.recorded_at) : 0;
-            const na = (a.orig_name || a.file_name || "").toLowerCase();
-            const nb = (b.orig_name || b.file_name || "").toLowerCase();
-            if (gdSortMode === "time_asc") return (ta || a.id) - (tb || b.id);
-            if (gdSortMode === "name_asc") return na.localeCompare(nb);
-            if (gdSortMode === "name_desc") return nb.localeCompare(na);
-            if (gdSortMode === "dur_desc") return (b.duration_sec || 0) - (a.duration_sec || 0);
-            return (tb || b.id) - (ta || a.id);
-          });
+          sortGalleryVideos(vids, gdSortMode);
 
           if (eventVideosLoading) {
             return buildGallerySkeletonGridHtml(6);
@@ -14922,9 +14976,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               <select class="spot-input" style="padding:8px 6px;font-size:11.5px;width:auto;" onchange="setDriveGalleryFilter('sort', this.value)">
                 <option value="time_desc" ${gdSortMode === "time_desc" ? "selected" : ""}>🕒 Terbaru</option>
                 <option value="time_asc" ${gdSortMode === "time_asc" ? "selected" : ""}>🕒 Terlama</option>
-                <option value="name_asc" ${gdSortMode === "name_asc" ? "selected" : ""}>🔤 A–Z</option>
-                <option value="name_desc" ${gdSortMode === "name_desc" ? "selected" : ""}>🔤 Z–A</option>
-                <option value="dur_desc" ${gdSortMode === "dur_desc" ? "selected" : ""}>⏱️ Terlama (Dur)</option>
+                <option value="dur_desc" ${gdSortMode === "dur_desc" ? "selected" : ""}>⏱️ Terpanjang</option>
+                <option value="dur_asc" ${gdSortMode === "dur_asc" ? "selected" : ""}>⏱️ Terpendek</option>
               </select>
               <button type="button" class="vg-mini-btn" style="padding:0 10px;" title="Ubah tampilan Grid / List" onclick="setDriveGalleryFilter('view', '${gdViewMode === "grid" ? "list" : "grid"}')">
                 ${gdViewMode === "grid" ? "☰" : "⊞"}
