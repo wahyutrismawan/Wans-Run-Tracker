@@ -3,8 +3,52 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Wans Run Tracker — Live Map</title>
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <title>Wans Run Tracker — Live Map &amp; Galeri Video</title>
+  <meta name="description" content="Pantau posisi live videografer dan cari preview video lari lewat No BIB, Kode Video, Galeri Daily, &amp; Search GPX." />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Wans Run" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Wans Run Tracker" />
+  <meta property="og:title" content="Wans Run Tracker — Live Map &amp; Galeri Video" />
+  <meta property="og:description" content="Pantau posisi live videografer &amp; cari preview video lari lewat No BIB, Kode Video, Galeri Daily, &amp; Search GPX." />
+  <meta property="og:image" content="/og-card.png?v=1523" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Wans Run Tracker — Live Map &amp; Galeri Video" />
+  <meta name="twitter:description" content="Live tracking pelari, posisi videografer &amp; galeri preview video lari." />
+  <meta name="twitter:image" content="/og-card.png?v=1523" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/logo.svg?v=1523" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=1523" />
+  <link rel="apple-touch-icon" href="/icon-192.png?v=1523" />
+  <link rel="preconnect" href="https://drive.google.com" crossorigin />
+  <script>
+    (function () {
+      try {
+        var p = new URLSearchParams(window.location.search);
+        var m = (p.get("mode") || "").toLowerCase();
+        var o = (p.get("open") || "").toLowerCase();
+        var isGal =
+          o === "gallery" ||
+          o === "daily" ||
+          o === "bib" ||
+          Boolean(p.get("clip") || p.get("event_id") || p.get("event") || p.get("date") || p.get("month"));
+        var hasSavedVg = false;
+        try {
+          hasSavedVg = Boolean(sessionStorage.getItem("wans_vg_token"));
+        } catch (e) {}
+        var isMap =
+          !isGal &&
+          (m === "runner" || (m === "vg" && (Boolean(p.get("token")) || hasSavedVg)));
+        document.documentElement.dataset.entry = isGal ? "gallery" : isMap ? "map" : "landing";
+      } catch (e) {
+        document.documentElement.dataset.entry = "landing";
+      }
+    })();
+  </script>
   <style>
     :root {
       --bg: #0f172a;
@@ -115,16 +159,17 @@
     }
 
     .gate-logo {
-      width: 52px;
-      height: 52px;
-      border-radius: 15px;
-      background: #182235;
-      border: 1px solid rgba(148, 163, 184, 0.22);
+      width: 58px;
+      height: 58px;
+      padding: 8px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #111b2e, #090d16);
+      border: 1px solid rgba(56, 189, 248, 0.28);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 26px;
       margin-bottom: 10px;
+      overflow: hidden;
     }
 
     .gate-title {
@@ -2914,42 +2959,7 @@
       border-radius: 9px;
     }
 
-    .gphoto-fallback-box {
-      background: linear-gradient(135deg, rgba(14, 116, 144, 0.25), rgba(30, 41, 59, 0.92));
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      border-radius: 13px;
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
 
-    .gphoto-inline-btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      width: 100%;
-      padding: 9px 12px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #0284c7, #0ea5e9);
-      color: #fff;
-      font-size: 12px;
-      font-weight: 800;
-      text-decoration: none;
-    }
-
-    .event-gphoto-btn {
-      background: rgba(14, 165, 233, 0.2);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      color: #7dd3fc;
-      border-radius: 8px;
-      padding: 5px 8px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-    }
 
     .event-link-btn {
       background: rgba(245, 158, 11, 0.2);
@@ -3231,9 +3241,69 @@
 
     .vg-album-item-top {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
+      flex-direction: column;
+      align-items: stretch;
       gap: 8px;
+    }
+
+    .vg-album-item-info {
+      min-width: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .vg-album-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      padding-top: 7px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    @media (min-width: 720px) {
+      .vg-album-item-top {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .vg-album-item-info {
+        flex: 1;
+        width: auto;
+      }
+      .vg-album-item-actions {
+        flex-shrink: 0;
+        justify-content: flex-end;
+        padding-top: 0;
+        border-top: none;
+      }
+    }
+
+    .album-sync-btn {
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(52, 211, 153, 0.48);
+      color: #6ee7b7;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .album-sync-btn:hover {
+      background: rgba(16, 185, 129, 0.34);
+    }
+
+    .album-sync-btn:active {
+      transform: scale(0.95);
     }
 
     .album-add-file-btn {
@@ -3993,6 +4063,107 @@
       color: #e0f2fe;
     }
 
+    .gd-spot-select-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .gd-spot-select {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #161f31;
+      border-color: rgba(56, 189, 248, 0.32);
+    }
+
+    /* Admin Year -> Month Accordion (Daily & Event) */
+    .vg-acc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .vg-acc-year-box {
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.56);
+      overflow: hidden;
+    }
+
+    .vg-acc-year-head {
+      width: 100%;
+      background: rgba(30, 41, 59, 0.72);
+      border: none;
+      color: #f8fafc;
+      padding: 9px 11px;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .vg-acc-year-head:hover {
+      background: rgba(51, 65, 85, 0.75);
+    }
+
+    .vg-acc-year-body {
+      padding: 7px 8px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .vg-acc-month-box {
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 10px;
+      background: rgba(10, 15, 28, 0.55);
+      overflow: hidden;
+    }
+
+    .vg-acc-month-head {
+      width: 100%;
+      background: rgba(22, 31, 49, 0.72);
+      border: none;
+      color: #bae6fd;
+      padding: 7px 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .vg-acc-month-head:hover {
+      background: rgba(30, 41, 59, 0.85);
+    }
+
+    .vg-acc-month-body {
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .vg-acc-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #94a3b8;
+    }
+
     .gd-controls-row {
       display: grid;
       grid-template-columns: 1fr auto auto;
@@ -4059,30 +4230,6 @@
 
     .gd-card:hover {
       border-color: rgba(148, 163, 184, 0.4);
-    }
-
-    .gd-load-more-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 0 4px;
-    }
-
-    .gd-load-more-btn {
-      padding: 9px 18px;
-      border-radius: 10px;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      background: #162033;
-      color: #e2e8f0;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .gd-load-more-btn:hover {
-      border-color: rgba(56, 189, 248, 0.5);
-      color: #ffffff;
     }
 
     .gd-card.in-cart {
@@ -4898,17 +5045,196 @@
       transition: width 0.25s ease;
     }
 
+    /* ==================== INDEPENDENT VIEW ISOLATION (ZERO MAP FLASH) & SKELETON ==================== */
+    html[data-entry="landing"] #map,
+    html[data-entry="landing"] .top-bar,
+    html[data-entry="landing"] .zoom-fab-stack,
+    html[data-entry="landing"] .bottom-dock,
+    html[data-entry="landing"] .vg-fab-stack,
+    html[data-entry="landing"] .runner-fab-stack,
+    html[data-entry="landing"] .pov-banner,
+    html[data-entry="gallery"] #map,
+    html[data-entry="gallery"] .top-bar,
+    html[data-entry="gallery"] .zoom-fab-stack,
+    html[data-entry="gallery"] .bottom-dock,
+    html[data-entry="gallery"] .vg-fab-stack,
+    html[data-entry="gallery"] .runner-fab-stack,
+    html[data-entry="gallery"] .pov-banner {
+      display: none !important;
+    }
+
+    html[data-entry="landing"] #gateOverlay.boot-pending {
+      display: flex !important;
+    }
+
+    html[data-entry="gallery"] #galleryOverlay.boot-pending {
+      display: flex !important;
+    }
+
+    .map-boot-pill {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 950;
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #e2e8f0;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+    }
+
+    .map-boot-pill.hidden {
+      display: none;
+    }
+
+    @keyframes gdShimmer {
+      0% { background-position: -220% 0; }
+      100% { background-position: 220% 0; }
+    }
+
+    .gd-skel-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px;
+    }
+
+    @media (min-width: 680px) {
+      .gd-skel-grid {
+        grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+        gap: 14px;
+      }
+    }
+
+    @media (min-width: 1100px) {
+      .gd-skel-grid {
+        grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+        gap: 16px;
+      }
+    }
+
+    .gd-skel-card {
+      background: #141c2c;
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 13px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .gd-skel-thumb,
+    .gd-skel-line {
+      background: linear-gradient(90deg, #162033 25%, #20304d 50%, #162033 75%);
+      background-size: 220% 100%;
+      animation: gdShimmer 1.35s ease-in-out infinite;
+    }
+
+    .gd-skel-thumb {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+    }
+
+    .gd-skel-body {
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .gd-skel-line {
+      height: 11px;
+      border-radius: 6px;
+    }
+
+
+    .gd-form-pill {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #7dd3fc;
+      font-size: 9.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .gd-form-pill.excellent {
+      background: rgba(6, 78, 59, 0.9);
+      border-color: rgba(52, 211, 153, 0.65);
+      color: #6ee7b7;
+    }
+    .gd-form-pill.good {
+      background: rgba(12, 74, 110, 0.9);
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #7dd3fc;
+    }
+    .gd-form-pill.fair {
+      background: rgba(120, 53, 15, 0.9);
+      border-color: rgba(251, 191, 36, 0.65);
+      color: #fde68a;
+    }
+    .vp-form-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 2px;
+    }
+    .vp-form-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #e0f2fe;
+    }
+    .vp-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .vp-form-metric {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 8px;
+      padding: 5px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .vp-form-metric span:first-child {
+      font-size: 9px;
+      text-transform: uppercase;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    .vp-form-metric span:last-child {
+      font-size: 11.5px;
+      color: #f8fafc;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
   </style>
 </head>
 <body>
   <div id="map"></div>
+  <div class="map-boot-pill hidden" id="mapBootPill">🗺️ Memuat peta live...</div>
 
   <!-- LANDING PAGE & LOGIN VIDEOGRAFER (Muncul saat buka domain langsung bukan dari Telegram) -->
-  <div class="gate-overlay hidden" id="gateOverlay">
+  <div class="gate-overlay hidden boot-pending" id="gateOverlay">
     <div class="gate-box landing-wide" id="gateBox">
       <!-- Header Ringkas (khusus saat masuk sub-menu PIN / Guest) -->
       <div class="gate-brand" id="gateCompactHeader" style="display:none;margin-bottom:16px;">
-        <div class="gate-logo" style="width:48px;height:48px;font-size:24px;margin-bottom:8px;">🏃</div>
+        <div class="gate-logo" style="width:52px;height:52px;padding:7px;margin-bottom:8px;"><svg viewBox="64 56 384 400" width="100%" height="100%" fill="none" aria-label="Wans Run Tracker Logo"><defs><linearGradient id="glCT" x1="112" y1="92" x2="386" y2="410" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#0EA5E9"/></linearGradient><linearGradient id="glCP" x1="322" y1="276" x2="408" y2="358" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#0284C7"/></linearGradient></defs><g transform="translate(3,0)"><path d="M 156 414 C 200 430, 272 430, 316 414" stroke="#38BDF8" stroke-opacity="0.34" stroke-width="14" stroke-linecap="round"/><circle cx="136" cy="408" r="11" fill="#22C55E"/><path d="M 352 243 A 120 120 0 1 0 138 283 C 164 326, 210 370, 236 394 C 250 381, 268 364, 283 346" stroke="url(#glCT)" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/><path d="M 322 280 C 322 271, 332 266, 340 270 L 398 304 C 406 309, 406 321, 398 326 L 340 360 C 332 364, 322 359, 322 350 Z" fill="url(#glCP)"/><circle cx="268" cy="150" r="20" fill="#F8FAFC"/><path d="M 186 204 Q 214 180, 242 188 L 270 205 L 298 186" stroke="#F8FAFC" stroke-width="19.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M 247 190 L 225 239 L 199 267 L 172 262" stroke="#F8FAFC" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/><path d="M 225 239 L 265 254 L 251 298" stroke="#F8FAFC" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
         <div class="gate-title" style="font-size:19px;">Wans Run Tracker</div>
       </div>
 
@@ -4920,7 +5246,7 @@
               <span class="gate-live-dot"></span>
               <span>Live Tracking &amp; Video Preview</span>
             </div>
-            <div class="gate-logo">🏃</div>
+            <div class="gate-logo"><svg viewBox="64 56 384 400" width="100%" height="100%" fill="none" aria-label="Wans Run Tracker Logo"><defs><linearGradient id="glMT" x1="112" y1="92" x2="386" y2="410" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#0EA5E9"/></linearGradient><linearGradient id="glMP" x1="322" y1="276" x2="408" y2="358" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#0284C7"/></linearGradient></defs><g transform="translate(3,0)"><path d="M 156 414 C 200 430, 272 430, 316 414" stroke="#38BDF8" stroke-opacity="0.34" stroke-width="14" stroke-linecap="round"/><circle cx="136" cy="408" r="11" fill="#22C55E"/><path d="M 352 243 A 120 120 0 1 0 138 283 C 164 326, 210 370, 236 394 C 250 381, 268 364, 283 346" stroke="url(#glMT)" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/><path d="M 322 280 C 322 271, 332 266, 340 270 L 398 304 C 406 309, 406 321, 398 326 L 340 360 C 332 364, 322 359, 322 350 Z" fill="url(#glMP)"/><circle cx="268" cy="150" r="20" fill="#F8FAFC"/><path d="M 186 204 Q 214 180, 242 188 L 270 205 L 298 186" stroke="#F8FAFC" stroke-width="19.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M 247 190 L 225 239 L 199 267 L 172 262" stroke="#F8FAFC" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/><path d="M 225 239 L 265 254 L 251 298" stroke="#F8FAFC" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
             <div class="gate-title">Wans Run Tracker</div>
             <div class="gate-sub">Live tracking pelari, posisi videografer &amp; galeri video</div>
 
@@ -4980,7 +5306,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.16</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.24</span>
             </div>
           </div>
         </div>
@@ -5613,7 +5939,7 @@
   </nav>
 
   <!-- MODAL: MERASA KETEMU VIDEOGRAFER? (SUB MENU: KETEMU DI DAILY & KETEMU DI EVENT CEK BIB) -->
-  <div class="gallery-overlay hidden" id="galleryOverlay">
+  <div class="gallery-overlay hidden boot-pending" id="galleryOverlay">
     <div class="gallery-modal">
       <div class="gallery-header">
         <div class="sheet-title">📸 Merasa Ketemu Videografer?</div>
@@ -5635,7 +5961,7 @@
       </div>
 
       <div class="gallery-body" id="galleryBody">
-        <div class="empty-state">Memuat galeri...</div>
+        <div class="gd-skel-grid"><div class="gd-skel-card"><div class="gd-skel-thumb"></div><div class="gd-skel-body"><div class="gd-skel-line" style="width:74%;"></div><div class="gd-skel-line" style="width:48%;height:9px;"></div></div></div><div class="gd-skel-card"><div class="gd-skel-thumb"></div><div class="gd-skel-body"><div class="gd-skel-line" style="width:74%;"></div><div class="gd-skel-line" style="width:48%;height:9px;"></div></div></div></div>
       </div>
 
       <!-- Mini Cart Floating Bar -->
@@ -5675,7 +6001,7 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                 <span class="vp-btn-txt">Info</span>
               </button>
-              <button type="button" class="vp-icon-btn" id="btnVpCopyLink" title="Salin Link Google Drive" aria-label="Salin link">
+              <button type="button" class="vp-icon-btn" id="btnVpCopyLink" title="Salin / Bagikan Link Preview Video" aria-label="Salin link preview">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
                 <span class="vp-btn-txt">Salin</span>
               </button>
@@ -5759,10 +6085,79 @@
     <button class="btn-close-lb" id="btnCloseLightbox">Tutup Foto</button>
   </div>
 
-  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="/track-parser.js"></script>
   <script>
+    // ==================== ON-DEMAND DYNAMIC LOADERS (INDEPENDENT MODES IN 1 FILE) ====================
+    const _loadedStyles = new Map();
+    const _loadedScripts = new Map();
+
+    function loadStylesheetOnce(href) {
+      if (_loadedStyles.has(href)) return _loadedStyles.get(href);
+      const p = new Promise((resolve) => {
+        const existing = document.querySelector(`link[rel="stylesheet"][href="${href}"]`);
+        if (existing) {
+          resolve();
+          return;
+        }
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = href;
+        link.onload = () => resolve();
+        link.onerror = () => resolve();
+        document.head.appendChild(link);
+      });
+      _loadedStyles.set(href, p);
+      return p;
+    }
+
+    function loadScriptOnce(src) {
+      if (_loadedScripts.has(src)) return _loadedScripts.get(src);
+      const p = new Promise((resolve, reject) => {
+        const existing = document.querySelector(`script[src="${src}"]`);
+        if (existing && existing.dataset.loaded === "1") {
+          resolve();
+          return;
+        }
+        const s = document.createElement("script");
+        s.src = src;
+        s.async = true;
+        s.onload = () => {
+          s.dataset.loaded = "1";
+          resolve();
+        };
+        s.onerror = () => {
+          _loadedScripts.delete(src);
+          reject(new Error(`Gagal memuat skrip: ${src}`));
+        };
+        document.head.appendChild(s);
+      });
+      _loadedScripts.set(src, p);
+      return p;
+    }
+
+    function ensureMapLibreLoaded() {
+      if (typeof window.maplibregl !== "undefined") return Promise.resolve();
+      return Promise.all([
+        loadStylesheetOnce("https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"),
+        loadScriptOnce("https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js")
+      ]);
+    }
+
+    function ensureSupabaseSdkLoaded() {
+      if (window.supabase && typeof window.supabase.createClient === "function") {
+        return Promise.resolve();
+      }
+      return loadScriptOnce("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js");
+    }
+
+    function ensureTrackParserLoaded() {
+      if (window.WansTrackParser) return Promise.resolve();
+      return loadScriptOnce("/track-parser.js");
+    }
+
+    function setAppViewMode(mode) {
+      const target = mode === "gallery" || mode === "map" ? mode : "landing";
+      document.documentElement.dataset.entry = target;
+    }
     const params = new URLSearchParams(window.location.search);
     const urlMode = (params.get("mode") || "").toLowerCase();
     const urlUid = params.get("uid") ? String(params.get("uid")) : null;
@@ -5773,7 +6168,77 @@
     const urlEventName = params.get("event") ? String(params.get("event")).trim() : "";
     const urlMonth = params.get("month") ? String(params.get("month")).trim() : "";
     const urlDate = params.get("date") ? String(params.get("date")).trim() : "";
+    const urlClip = params.get("clip") ? String(params.get("clip")).trim() : "";
     let urlEventApplied = false;
+
+    // ==================== ANDROID / iOS HARDWARE BACK BUTTON (HISTORY API) ====================
+    let _uiHistoryDepth = 0;
+    let _handlingPopState = false;
+
+    function pushUiHistoryLayer(layerName) {
+      if (_handlingPopState) return;
+      try {
+        window.history.pushState({ wansLayer: layerName, ts: Date.now() }, "", window.location.href);
+        _uiHistoryDepth += 1;
+      } catch {}
+    }
+
+    function popUiHistoryLayerIfPushed() {
+      if (_handlingPopState || _uiHistoryDepth <= 0) return;
+      _uiHistoryDepth -= 1;
+      try {
+        if (window.history.state && window.history.state.wansLayer) {
+          _handlingPopState = true;
+          window.history.back();
+          setTimeout(() => { _handlingPopState = false; }, 60);
+        }
+      } catch {
+        _handlingPopState = false;
+      }
+    }
+
+    window.addEventListener("popstate", () => {
+      if (_handlingPopState) return;
+      _handlingPopState = true;
+      if (_uiHistoryDepth > 0) _uiHistoryDepth -= 1;
+      try {
+        if (lightboxEl && !lightboxEl.classList.contains("hidden")) {
+          closeLightbox(true);
+          return;
+        }
+        if (typeof cartDrawerOverlayEl !== "undefined" && cartDrawerOverlayEl && !cartDrawerOverlayEl.classList.contains("hidden")) {
+          closeCartDrawer(true);
+          return;
+        }
+        if (typeof videoPlayerOverlayEl !== "undefined" && videoPlayerOverlayEl && !videoPlayerOverlayEl.classList.contains("hidden")) {
+          closeVideoPlayerModal(true);
+          return;
+        }
+        if (typeof dailyCalendarOpen !== "undefined" && dailyCalendarOpen) {
+          window.closeDailyCalendarPopover();
+          return;
+        }
+        if (typeof pinPickerActive !== "undefined" && (pinPickerActive || addSpotOpen || editVgOpen || editRunnerOpen || notifSheetOpen || gpsSheetOpen || routesSheetOpen)) {
+          closeAddSpotAll();
+          return;
+        }
+        if (typeof sheetOpen !== "undefined" && sheetOpen) {
+          sheetOpen = false;
+          syncSheetUI();
+          return;
+        }
+        if (typeof galleryOpen !== "undefined" && galleryOpen) {
+          closeGalleryModal(true);
+          return;
+        }
+        if (VIEW_MODE === "runner") {
+          openLandingChoice();
+          return;
+        }
+      } finally {
+        setTimeout(() => { _handlingPopState = false; }, 40);
+      }
+    });
     const urlRt = params.get("rt") ? String(params.get("rt")).trim() : "";
 
     // State Mode & Auth
@@ -6070,11 +6535,14 @@
       lightboxImg.src = src;
       lightboxCaption.textContent = caption || "";
       lightboxEl.classList.remove("hidden");
+      pushUiHistoryLayer("lightbox");
     }
 
-    function closeLightbox() {
+    function closeLightbox(fromPopState = false) {
+      if (lightboxEl.classList.contains("hidden")) return;
       lightboxEl.classList.add("hidden");
       lightboxImg.src = "";
+      if (!fromPopState) popUiHistoryLayerIfPushed();
     }
 
     document.getElementById("btnCloseLightbox").addEventListener("click", closeLightbox);
@@ -6098,8 +6566,12 @@
     let currentTileIdx = 0;
     let mapStyleLoaded = false;
 
+    let map = null;
+    let mapInitPromise = null;
+    let mapListenersBound = false;
+
     function applyBaseStyleVisibility() {
-      if (!mapStyleLoaded) return;
+      if (!map || !mapStyleLoaded) return;
       const activeLayers = new Set(BASE_STYLES[currentTileIdx].layers);
       for (const st of BASE_STYLES) {
         for (const lid of st.layers) {
@@ -6110,66 +6582,142 @@
       }
     }
 
-    const map = new maplibregl.Map({
-      container: "map",
-      style: {
-        version: 8,
-        sources: {
-          "src-light": {
-            type: "raster",
-            tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-            tileSize: 256,
-            maxzoom: 19
-          },
-          "src-dark-base": {
-            type: "raster",
-            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"],
-            tileSize: 256,
-            maxzoom: 16
-          },
-          "src-dark-ref": {
-            type: "raster",
-            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"],
-            tileSize: 256,
-            maxzoom: 16
-          },
-          "src-sat": {
-            type: "raster",
-            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
-            tileSize: 256,
-            maxzoom: 18
-          },
-          "src-street": {
-            type: "raster",
-            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"],
-            tileSize: 256,
-            maxzoom: 18
-          }
-        },
-        layers: [
-          { id: "base-light", type: "raster", source: "src-light", layout: { visibility: "visible" } },
-          { id: "base-dark", type: "raster", source: "src-dark-base", layout: { visibility: "none" } },
-          { id: "base-dark-labels", type: "raster", source: "src-dark-ref", layout: { visibility: "none" } },
-          { id: "base-sat", type: "raster", source: "src-sat", layout: { visibility: "none" } },
-          { id: "base-street", type: "raster", source: "src-street", layout: { visibility: "none" } }
-        ]
-      },
-      center: [106.82, -6.2],
-      zoom: 12,
-      maxZoom: 19,
-      maxPitch: 68,
-      attributionControl: false,
-      dragRotate: true,
-      touchPitch: false
-    });
+    function bindMapInstanceListeners() {
+      if (!map || mapListenersBound) return;
+      mapListenersBound = true;
 
-    if (map.touchZoomRotate) {
-      map.touchZoomRotate.enable();
-      map.touchZoomRotate.enableRotation();
+      map.on("load", () => {
+        mapStyleLoaded = true;
+        const bootPill = document.getElementById("mapBootPill");
+        if (bootPill) bootPill.classList.add("hidden");
+        applyBaseStyleVisibility();
+        initMapVectorLayers();
+        renderAllEventRoutes();
+        syncAllTrackLinesAndArrows();
+      });
+
+      map.on("rotate", () => {
+        if (povFollowMode && !isPovProgrammatic && !povOrbitActive) {
+          povBearingOffset = wrapAngle180(map.getBearing() - lastPovBaseHeading);
+        }
+        syncCompassAndTiltUI();
+      });
+
+      map.on("pitch", () => {
+        if (povFollowMode && !isPovProgrammatic && !povOrbitActive) {
+          povUserPitch = Math.max(15, Math.min(68, map.getPitch()));
+        }
+        syncCompassAndTiltUI();
+      });
+
+      map.on("move", () => {
+        if (!pinPickerActive || !map) return;
+        const c = map.getCenter();
+        pinPickerCoordsEl.textContent = `${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}`;
+      });
+
+      map.on("click", (e) => {
+        if (e?.originalEvent?.target?.closest?.(".maplibregl-marker, .maplibregl-popup")) return;
+        if (sheetOpen) {
+          sheetOpen = false;
+          syncSheetUI();
+        }
+      });
+
+      map.on("zoomend", () => {
+        renderAllEventRoutes();
+        syncAllTrackLinesAndArrows();
+      });
+
+      bindPovCanvasListeners(map.getCanvas());
     }
 
-    document.getElementById("btnZoomIn").addEventListener("click", () => map.zoomIn({ duration: 220 }));
-    document.getElementById("btnZoomOut").addEventListener("click", () => map.zoomOut({ duration: 220 }));
+    async function ensureMapEngineReady() {
+      if (map) {
+        try { map.resize(); } catch {}
+        return map;
+      }
+      if (mapInitPromise) return mapInitPromise;
+
+      const bootPill = document.getElementById("mapBootPill");
+      if (bootPill && document.documentElement.dataset.entry === "map") {
+        bootPill.classList.remove("hidden");
+      }
+
+      mapInitPromise = (async () => {
+        await ensureMapLibreLoaded();
+        if (map) return map;
+        map = new maplibregl.Map({
+          container: "map",
+          style: {
+            version: 8,
+            sources: {
+              "src-light": {
+                type: "raster",
+                tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+                tileSize: 256,
+                maxzoom: 19
+              },
+              "src-dark-base": {
+                type: "raster",
+                tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"],
+                tileSize: 256,
+                maxzoom: 16
+              },
+              "src-dark-ref": {
+                type: "raster",
+                tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"],
+                tileSize: 256,
+                maxzoom: 16
+              },
+              "src-sat": {
+                type: "raster",
+                tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+                tileSize: 256,
+                maxzoom: 18
+              },
+              "src-street": {
+                type: "raster",
+                tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"],
+                tileSize: 256,
+                maxzoom: 18
+              }
+            },
+            layers: [
+              { id: "base-light", type: "raster", source: "src-light", layout: { visibility: "visible" } },
+              { id: "base-dark", type: "raster", source: "src-dark-base", layout: { visibility: "none" } },
+              { id: "base-dark-labels", type: "raster", source: "src-dark-ref", layout: { visibility: "none" } },
+              { id: "base-sat", type: "raster", source: "src-sat", layout: { visibility: "none" } },
+              { id: "base-street", type: "raster", source: "src-street", layout: { visibility: "none" } }
+            ]
+          },
+          center: [106.82, -6.2],
+          zoom: 12,
+          maxZoom: 19,
+          maxPitch: 68,
+          attributionControl: false,
+          dragRotate: true,
+          touchPitch: false
+        });
+
+        if (map.touchZoomRotate) {
+          map.touchZoomRotate.enable();
+          map.touchZoomRotate.enableRotation();
+        }
+        bindMapInstanceListeners();
+        return map;
+      })().catch((err) => {
+        mapInitPromise = null;
+        if (bootPill) bootPill.classList.add("hidden");
+        showToast(err.message || "Gagal memuat mesin peta.", true);
+        throw err;
+      });
+
+      return mapInitPromise;
+    }
+
+    document.getElementById("btnZoomIn").addEventListener("click", () => { if (map) map.zoomIn({ duration: 220 }); });
+    document.getElementById("btnZoomOut").addEventListener("click", () => { if (map) map.zoomOut({ duration: 220 }); });
 
     document.getElementById("btnStyle").addEventListener("click", () => {
       currentTileIdx = (currentTileIdx + 1) % BASE_STYLES.length;
@@ -6325,14 +6873,7 @@
       map.on("mouseleave", "event-routes-hit", () => { map.getCanvas().style.cursor = ""; });
     }
 
-    map.on("load", () => {
-      mapStyleLoaded = true;
-      // Terapkan gaya aktif bila user sudah sempat menekan tombol gaya peta sebelum load selesai
-      applyBaseStyleVisibility();
-      initMapVectorLayers();
-      renderAllEventRoutes();
-      syncAllTrackLinesAndArrows();
-    });
+
 
     // Helper Popup & Kamera MapLibre
     function openMarkerPopup(marker) {
@@ -6352,6 +6893,7 @@
     }
 
     function flyToLatLng(lat, lng, zoom = 16, extra = {}) {
+      if (!map) return;
       map.flyTo({
         center: [Number(lng), Number(lat)],
         zoom,
@@ -6361,6 +6903,7 @@
     }
 
     function fitLatLngPoints(latLngList, extra = {}) {
+      if (!map || typeof maplibregl === "undefined") return;
       if (!Array.isArray(latLngList) || latLngList.length === 0) return;
       if (latLngList.length === 1) {
         map.easeTo({
@@ -6475,6 +7018,7 @@
     }
 
     function syncAllMarkerHeadingArrows() {
+      if (!map) return;
       const mapBearing = map.getBearing();
       document.querySelectorAll(".heading-arrow-orbit, .vg-heading-orbit, .browser-gps-heading-orbit").forEach((el) => {
         const h = Number(el.getAttribute("data-heading"));
@@ -6485,6 +7029,7 @@
     }
 
     function syncCompassAndTiltUI() {
+      if (!map) return;
       const b = map.getBearing();
       const p = map.getPitch();
       if (compassNeedleSvgEl) {
@@ -6696,6 +7241,7 @@
     }
 
     async function enableDeviceCompass() {
+      if (!map) return;
       if (povFollowMode) {
         exitPovMode(true);
       }
@@ -6796,6 +7342,7 @@
     }
 
     function applyPovCameraToTarget(targetId, animate = true) {
+      if (!map) return false;
       if (povOrbitActive || povTwoFingerActive || povUserPanned) return true;
       const info = getTargetLiveInfo(targetId);
       if (!info) return false;
@@ -6811,7 +7358,7 @@
         center: [Number(info.coord[1]), Number(info.coord[0])],
         bearing: targetBearing,
         pitch: povUserPitch,
-        zoom: Math.max(map.getZoom(), 17.5),
+        zoom: Math.max(map ? map.getZoom() : 15, 17.5),
         padding: { top: 0, bottom: 0, left: 0, right: 0 },
         duration: animate ? 750 : 420
       });
@@ -6900,13 +7447,15 @@
       povTwoFingerActive = false;
       povUserPanned = false;
       povBearingOffset = 0;
-      if (map.dragPan) map.dragPan.enable();
-      map.easeTo({
-        pitch: 0,
-        bearing: 0,
-        padding: { top: 0, bottom: 0, left: 0, right: 0 },
-        duration: 550
-      });
+      if (map) {
+        if (map.dragPan) map.dragPan.enable();
+        map.easeTo({
+          pitch: 0,
+          bearing: 0,
+          padding: { top: 0, bottom: 0, left: 0, right: 0 },
+          duration: 550
+        });
+      }
       syncPovUI();
       if (!silent) showToast("Mode POV dimatikan");
     }
@@ -6940,7 +7489,6 @@
     // Interaksi Sentuh Mode POV:
     // - 1 jari: geser orientasi 360° & kemiringan (pitch) mengelilingi pelari
     // - 2 jari: cubit luar/dalam untuk zoom in/out + geser (pan) peta bebas secara bersamaan!
-    const mapCanvasEl = map.getCanvas();
     let povDragPointerId = null;
     let povLastX = 0;
     let povLastY = 0;
@@ -6954,7 +7502,9 @@
       return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
     }
 
-    mapCanvasEl.addEventListener(
+    function bindPovCanvasListeners(mapCanvasEl) {
+      if (!mapCanvasEl) return;
+      mapCanvasEl.addEventListener(
       "touchstart",
       (e) => {
         povActiveTouches = e.touches.length;
@@ -7064,16 +7614,17 @@
     mapCanvasEl.addEventListener("touchcancel", handlePovTouchEnd, { passive: true });
 
     // Dukungan geser orientasi klik kiri mouse di desktop/laptop saat Mode POV aktif
-    mapCanvasEl.addEventListener("mousedown", (e) => {
-      if (!povFollowMode || e.button !== 0) return;
-      povDragPointerId = 1;
-      povOrbitActive = true;
-      povLastX = e.clientX;
-      povLastY = e.clientY;
-    });
+      mapCanvasEl.addEventListener("mousedown", (e) => {
+        if (!povFollowMode || e.button !== 0) return;
+        povDragPointerId = 1;
+        povOrbitActive = true;
+        povLastX = e.clientX;
+        povLastY = e.clientY;
+      });
+    }
 
     window.addEventListener("mousemove", (e) => {
-      if (!povFollowMode || !povDragPointerId) return;
+      if (!povFollowMode || !povDragPointerId || !map) return;
       const dx = e.clientX - povLastX;
       const dy = e.clientY - povLastY;
       povLastX = e.clientX;
@@ -7093,6 +7644,7 @@
     });
 
     btnCompassEl.addEventListener("click", () => {
+      if (!map) return;
       if (deviceCompassMode) {
         disableDeviceCompass(true);
         map.easeTo({ bearing: 0, pitch: 0, duration: 450 });
@@ -7114,23 +7666,10 @@
     });
 
     btnTilt3DEl.addEventListener("click", () => {
+      if (!map) return;
       const nextPitch = map.getPitch() >= 20 ? 0 : 58;
       if (povFollowMode) povUserPitch = nextPitch;
       map.easeTo({ pitch: nextPitch, duration: 450 });
-    });
-
-    map.on("rotate", () => {
-      if (povFollowMode && !isPovProgrammatic && !povOrbitActive) {
-        povBearingOffset = wrapAngle180(map.getBearing() - lastPovBaseHeading);
-      }
-      syncCompassAndTiltUI();
-    });
-
-    map.on("pitch", () => {
-      if (povFollowMode && !isPovProgrammatic && !povOrbitActive) {
-        povUserPitch = Math.max(15, Math.min(68, map.getPitch()));
-      }
-      syncCompassAndTiltUI();
     });
 
     // State Peta & Data
@@ -7314,7 +7853,7 @@
 
       if (totalLen < 12 || segs.length === 0) return features;
 
-      const zoom = map.getZoom();
+      const zoom = map ? map.getZoom() : 14;
       const baseSpacing = getAdaptiveArrowSpacingM(zoom, isEventRoute);
       const spacing = Math.max(baseSpacing, totalLen / maxArrows);
 
@@ -7350,7 +7889,7 @@
     }
 
     function syncAllTrackLinesAndArrows() {
-      if (!mapStyleLoaded) return;
+      if (!map || !mapStyleLoaded) return;
 
       const runnerLineFeatures = [];
       const vgLineFeatures = [];
@@ -7510,13 +8049,18 @@
     }
 
     function openLandingChoice() {
+      VIEW_MODE = "landing";
+      setAppViewMode("landing");
       enteredPin = "";
       pinErrorEl.textContent = "";
       renderPinSlots();
       hideAllGateViews();
       setGateWideMode(true);
+      gateOverlayEl.classList.remove("boot-pending");
+      galleryOverlayEl.classList.remove("boot-pending");
       gateChoiceViewEl.classList.remove("hidden");
       gateOverlayEl.classList.remove("hidden");
+      ensureConfigLoaded().catch(() => {});
     }
 
     function openRunnerSubChoice() {
@@ -7918,10 +8462,18 @@
           window.history.replaceState({}, document.title, qs ? `/?${qs}` : "/");
         } catch {}
       }
+      const wasLanding = VIEW_MODE === "landing" || document.documentElement.dataset.entry === "landing";
+      setAppViewMode("map");
+      if (wasLanding) pushUiHistoryLayer("map");
+      gateOverlayEl.classList.remove("boot-pending");
+      galleryOverlayEl.classList.remove("boot-pending");
       gateOverlayEl.classList.add("hidden");
       btnHomeOrLogout.textContent = RUNNER_TOKEN ? "🚪 Menu" : "🏠 Menu";
       activeTab = "videographer";
       sheetOpen = Boolean(autoOpenVgSheet);
+      ensureMapRealtimeStarted().then(() => {
+        refreshAllVisualsAfterModeChange();
+      });
       refreshAllVisualsAfterModeChange();
     }
 
@@ -7954,11 +8506,17 @@
       if (!localStorage.getItem(GPS_MODE_STORAGE_KEY)) {
         gpsSourceMode = "telegram";
       }
+      setAppViewMode("map");
+      gateOverlayEl.classList.remove("boot-pending");
+      galleryOverlayEl.classList.remove("boot-pending");
       gateOverlayEl.classList.add("hidden");
       btnHomeOrLogout.textContent = "🚪 Keluar";
       activeTab = "runners";
       sheetOpen = false;
       loadCommunityReports().then(() => renderSheet());
+      ensureMapRealtimeStarted().then(() => {
+        refreshAllVisualsAfterModeChange();
+      });
       refreshAllVisualsAfterModeChange();
     }
 
@@ -7976,6 +8534,7 @@
         openLandingChoice();
         showToast("Berhasil keluar dari Mode Videografer.");
       } else {
+        VIEW_MODE = "landing";
         sheetOpen = false;
         syncSheetUI();
         openLandingChoice();
@@ -8196,7 +8755,7 @@
       editVgOpen = false;
       pinPickerActive = false;
       addSpotOpen = true;
-      map.easeTo({ center: [Number(sp.lng), Number(sp.lat)], duration: 450 });
+      if (map) map.easeTo({ center: [Number(sp.lng), Number(sp.lat)], duration: 450 });
       syncPickedPinUI();
       syncSheetUI();
       syncAddSpotOverlays();
@@ -8403,7 +8962,7 @@
           clearInterval(routeBlinkInterval);
           routeBlinkInterval = null;
         }
-        if (mapStyleLoaded && map.getLayer("event-routes-main")) {
+        if (map && mapStyleLoaded && map.getLayer("event-routes-main")) {
           map.setPaintProperty("event-routes-main", "line-opacity", [
             "case", ["boolean", ["get", "highlighted"], false], 1.0, 0.28
           ]);
@@ -8416,7 +8975,7 @@
 
       if (!routeBlinkInterval) {
         routeBlinkInterval = setInterval(() => {
-          if (!mapStyleLoaded || !map.getLayer("event-routes-main")) return;
+          if (!map || !mapStyleLoaded || !map.getLayer("event-routes-main")) return;
           const phase = 0.5 + 0.5 * Math.sin(Date.now() / 190);
           const mainOp = Number((0.46 + 0.54 * phase).toFixed(3));
           const outOp = Number((0.32 + 0.46 * phase).toFixed(3));
@@ -8460,6 +9019,10 @@
     }
 
     function renderAllEventRoutes() {
+      if (!map || typeof maplibregl === "undefined") {
+        renderRoutesSheetList();
+        return;
+      }
       const activeIds = new Set();
       const routeLineFeatures = [];
       const routeArrowFeatures = [];
@@ -8816,6 +9379,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     };
 
     function startMapPinPicker() {
+      if (!map) return;
       addSpotOpen = false;
       sheetOpen = false;
       pinPickerActive = true;
@@ -8824,12 +9388,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const c = map.getCenter();
       pinPickerCoordsEl.textContent = `${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}`;
     }
-
-    map.on("move", () => {
-      if (!pinPickerActive) return;
-      const c = map.getCenter();
-      pinPickerCoordsEl.textContent = `${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}`;
-    });
 
     btnQuickAddSpot.addEventListener("click", () => window.openAddSpotModal(true));
     document.getElementById("btnCloseAddSpot").addEventListener("click", closeAddSpotAll);
@@ -8843,6 +9401,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     });
 
     document.getElementById("btnConfirmPinPicker").addEventListener("click", () => {
+      if (!map) return;
       const c = map.getCenter();
       pickedSpotLat = Number(c.lat.toFixed(6));
       pickedSpotLng = Number(c.lng.toFixed(6));
@@ -8885,7 +9444,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           pickedSpotLng = Number(pos.coords.longitude.toFixed(6));
           inputSpotGmapsEl.value = "";
           syncPickedPinUI();
-          flyToLatLng(pickedSpotLat, pickedSpotLng, Math.max(map.getZoom(), 16));
+          flyToLatLng(pickedSpotLat, pickedSpotLng, Math.max(map ? map.getZoom() : 15, 16));
           showToast("✅ Lokasi GPS kamu berhasil diambil!");
         },
         (err) => {
@@ -8939,7 +9498,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         closeAddSpotAll();
         renderAllVideographerMarkers();
         renderSheet();
-        flyToLatLng(sp.lat, sp.lng, Math.max(map.getZoom(), 16));
+        flyToLatLng(sp.lat, sp.lng, Math.max(map ? map.getZoom() : 15, 16));
         const marker = vgSpotMarkersMap.get(String(sp.id));
         if (marker) openMarkerPopup(marker);
         showToast(isEdit ? `✅ Titik stay "${sp.label}" diperbarui!` : `✅ Titik stay "${sp.label}" berhasil ditambahkan!`);
@@ -9171,7 +9730,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           }
         }
         if (targetCoord) {
-          flyToLatLng(targetCoord[0], targetCoord[1], Math.max(map.getZoom(), 15.5));
+          flyToLatLng(targetCoord[0], targetCoord[1], Math.max(map ? map.getZoom() : 15, 15.5));
         }
       });
     }
@@ -9181,18 +9740,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       syncSheetUI();
     });
 
-    map.on("click", (e) => {
-      if (e?.originalEvent?.target?.closest?.(".maplibregl-marker, .maplibregl-popup")) return;
-      if (sheetOpen) {
-        sheetOpen = false;
-        syncSheetUI();
-      }
-    });
 
-    map.on("zoomend", () => {
-      renderAllEventRoutes();
-      syncAllTrackLinesAndArrows();
-    });
 
     document.querySelectorAll(".pill-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -9375,6 +9923,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     }
 
     function renderRunnerOnMap(r, shouldPan = false) {
+      if (!map || typeof maplibregl === "undefined") return;
       const id = String(r.telegram_id);
       if (!isRunnerVisibleToViewer(r) || r.lat == null || r.lng == null) {
         removeRunnerVisuals(id);
@@ -9466,6 +10015,15 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     }
 
     function renderAllVideographerMarkers() {
+      if (!map || typeof maplibregl === "undefined") {
+        let liveCnt = 0;
+        for (const vg of videographersMap.values()) {
+          if (vg.is_live && vg.lat != null && vg.lng != null) liveCnt += 1;
+        }
+        const badgeEl = document.getElementById("vgSpotCountBadge");
+        if (badgeEl) badgeEl.textContent = String(vgSpotsMap.size + liveCnt);
+        return;
+      }
       let visibleSpotCount = 0;
       const visibleSpotIds = new Set();
 
@@ -10209,7 +10767,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             applyPovCameraToTarget(id, true);
             syncPovUI();
           } else {
-            flyToLatLng(r.lat, r.lng, Math.max(map.getZoom(), 16));
+            flyToLatLng(r.lat, r.lng, Math.max(map ? map.getZoom() : 15, 16));
             if (markersMap.has(id)) openMarkerPopup(markersMap.get(id));
           }
         });
@@ -10219,13 +10777,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     function focusFirstActiveVgOnMap() {
       for (const vg of videographersMap.values()) {
         if (vg.is_live && vg.lat != null && vg.lng != null) {
-          flyToLatLng(vg.lat, vg.lng, Math.max(map.getZoom(), 15.5));
+          flyToLatLng(vg.lat, vg.lng, Math.max(map ? map.getZoom() : 15, 15.5));
           return true;
         }
       }
       for (const sp of vgSpotsMap.values()) {
         if (sp?.lat != null && sp?.lng != null) {
-          flyToLatLng(sp.lat, sp.lng, Math.max(map.getZoom(), 15.5));
+          flyToLatLng(sp.lat, sp.lng, Math.max(map ? map.getZoom() : 15, 15.5));
           return true;
         }
       }
@@ -10334,9 +10892,35 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     }
 
-    async function loadAllData() {
+    let lastTrackPointId = 0;
+    let lastVgTrackPointId = 0;
+    const seenTrackPointIds = new Set();
+    const seenVgTrackPointIds = new Set();
+
+    async function loadAllData(forceFullTracks = false) {
       if (!supabaseClient) return;
       await refreshViewerProfile();
+
+      const isIncrementalTracks = !forceFullTracks && lastTrackPointId > 0;
+      const isIncrementalVgTracks = !forceFullTracks && lastVgTrackPointId > 0;
+
+      let trackPtsQuery = supabaseClient
+        .from("track_points")
+        .select("id, telegram_id, lat, lng, recorded_at")
+        .order("id", { ascending: true })
+        .limit(isIncrementalTracks ? 1500 : 5000);
+      if (isIncrementalTracks) {
+        trackPtsQuery = trackPtsQuery.gt("id", lastTrackPointId);
+      }
+
+      let vgTrackPtsQuery = supabaseClient
+        .from("vg_track_points")
+        .select("id, telegram_id, lat, lng, recorded_at")
+        .order("id", { ascending: true })
+        .limit(isIncrementalVgTracks ? 1000 : 3000);
+      if (isIncrementalVgTracks) {
+        vgTrackPtsQuery = vgTrackPtsQuery.gt("id", lastVgTrackPointId);
+      }
 
       const [
         { data: runners, error: rErr },
@@ -10347,19 +10931,29 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         { data: routes, error: rtErr }
       ] = await Promise.all([
         supabaseClient.from("runners").select("*"),
-        supabaseClient.from("track_points").select("telegram_id, lat, lng, recorded_at").order("id", { ascending: true }).limit(5000),
+        trackPtsQuery,
         supabaseClient.from("videographers").select("*"),
         supabaseClient.from("videographer_spots").select("*").order("id", { ascending: true }),
-        supabaseClient.from("vg_track_points").select("telegram_id, lat, lng, recorded_at").order("id", { ascending: true }).limit(3000),
+        vgTrackPtsQuery,
         supabaseClient.from("event_routes").select("*").order("id", { ascending: false }).limit(20)
       ]);
       await loadCommunityReports();
 
       if (rErr) console.error("Gagal memuat runners:", rErr);
 
-      tracksMap.clear();
+      if (!isIncrementalTracks) {
+        tracksMap.clear();
+        seenTrackPointIds.clear();
+        lastTrackPointId = 0;
+      }
       if (!pErr && Array.isArray(points)) {
         for (const p of points) {
+          const pid = Number(p.id || 0);
+          if (pid > 0) {
+            if (seenTrackPointIds.has(pid)) continue;
+            seenTrackPointIds.add(pid);
+            if (pid > lastTrackPointId) lastTrackPointId = pid;
+          }
           const id = String(p.telegram_id);
           if (!tracksMap.has(id)) tracksMap.set(id, []);
           tracksMap.get(id).push([p.lat, p.lng]);
@@ -10409,9 +11003,19 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         }
       }
 
-      vgTracksMap.clear();
+      if (!isIncrementalVgTracks) {
+        vgTracksMap.clear();
+        seenVgTrackPointIds.clear();
+        lastVgTrackPointId = 0;
+      }
       if (!vpErr && Array.isArray(vgPts)) {
         for (const p of vgPts) {
+          const pid = Number(p.id || 0);
+          if (pid > 0) {
+            if (seenVgTrackPointIds.has(pid)) continue;
+            seenVgTrackPointIds.add(pid);
+            if (pid > lastVgTrackPointId) lastVgTrackPointId = pid;
+          }
           const id = String(p.telegram_id);
           if (!vgTracksMap.has(id)) vgTracksMap.set(id, []);
           vgTracksMap.get(id).push([p.lat, p.lng]);
@@ -10657,7 +11261,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
     let galleryOpen = false;
     let galleryTab = "daily"; // "daily" | "event"
-    let galleryDailyLinks = [];
     let galleryEvents = [];
     let galleryDailyEvents = [];
     let galleryLoading = false;
@@ -10665,8 +11268,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let lastBibQuery = "";
     let lastBibResults = null;
     let bibSearching = false;
-    let vgShowDailyForm = false;
-    let vgEditingDailyId = null;
     let vgShowManualClipForm = false;
 
     function formatIndoDate(dateStr) {
@@ -10934,51 +11535,112 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       );
     };
 
-    async function loadGalleryData() {
-      galleryLoading = true;
+    const GALLERY_CACHE_KEY = "wans_gallery_data_cache_v15";
+    let galleryOpenedFromMap = false;
+
+    function buildGallerySkeletonGridHtml(count = 6) {
+      return `
+        <div class="gd-skel-grid">
+          ${Array.from({ length: count })
+            .map(
+              () => `
+                <div class="gd-skel-card">
+                  <div class="gd-skel-thumb"></div>
+                  <div class="gd-skel-body">
+                    <div class="gd-skel-line" style="width:76%;"></div>
+                    <div class="gd-skel-line" style="width:52%;height:9px;"></div>
+                    <div class="gd-skel-line" style="width:100%;height:26px;border-radius:8px;margin-top:2px;"></div>
+                  </div>
+                </div>
+              `
+            )
+            .join("")}
+        </div>
+      `;
+    }
+
+    function applyGalleryPayload(json) {
+      galleryEvents = Array.isArray(json.events) ? json.events : [];
+      galleryDailyEvents = Array.isArray(json.dailyEvents) ? json.dailyEvents : [];
+      applyInitialUrlEventSelection();
+      if (urlDate && !selectedDailyDate && /^\d{4}-\d{2}-\d{2}$/.test(urlDate)) {
+        selectedDailyDate = urlDate;
+        selectedDailyYear = urlDate.slice(0, 4);
+        selectedDailyMonthNum = urlDate.slice(5, 7);
+        dailyCalViewYear = Number(selectedDailyYear);
+        dailyCalViewMonth = Number(selectedDailyMonthNum);
+      } else if (urlMonth && !selectedDailyYear && !selectedDailyMonthNum && /^\d{4}-\d{2}$/.test(urlMonth)) {
+        selectedDailyYear = urlMonth.slice(0, 4);
+        selectedDailyMonthNum = urlMonth.slice(5, 7);
+        dailyCalViewYear = Number(selectedDailyYear);
+        dailyCalViewMonth = Number(selectedDailyMonthNum);
+      }
+      if (json.socialLinks) {
+        SOCIAL_LINKS = { ...SOCIAL_LINKS, ...json.socialLinks };
+        renderLandingSocialBar();
+      }
+    }
+
+    function hydrateGalleryFromSessionCache() {
+      if (galleryEvents.length > 0 || galleryDailyEvents.length > 0) return true;
+      try {
+        const raw = sessionStorage.getItem(GALLERY_CACHE_KEY);
+        if (!raw) return false;
+        const cached = JSON.parse(raw);
+        if (cached && cached.data && Date.now() - Number(cached.ts || 0) < 10 * 60 * 1000) {
+          applyGalleryPayload(cached.data);
+          return true;
+        }
+      } catch {}
+      return false;
+    }
+
+    async function loadGalleryData(forceNoCache = false) {
+      if (forceNoCache) {
+        try { sessionStorage.removeItem(GALLERY_CACHE_KEY); } catch {}
+        if (typeof eventVideosCache !== "undefined") eventVideosCache.clear();
+      }
+      const hasWarmCache = !forceNoCache && hydrateGalleryFromSessionCache();
+      galleryLoading = !hasWarmCache;
       renderGalleryBody();
       try {
-        const res = await fetch("/api/app?route=gallery-data");
+        const url = forceNoCache ? "/api/app?route=gallery-data&nocache=1" : "/api/app?route=gallery-data";
+        const res = await fetch(url);
         const json = await res.json().catch(() => ({}));
         if (res.ok && json.ok) {
-          galleryDailyLinks = Array.isArray(json.dailyLinks) ? json.dailyLinks : [];
-          galleryEvents = Array.isArray(json.events) ? json.events : [];
-          galleryDailyEvents = Array.isArray(json.dailyEvents) ? json.dailyEvents : [];
-          applyInitialUrlEventSelection();
-          if (urlDate && !selectedDailyDate && /^\d{4}-\d{2}-\d{2}$/.test(urlDate)) {
-            selectedDailyDate = urlDate;
-            selectedDailyYear = urlDate.slice(0, 4);
-            selectedDailyMonthNum = urlDate.slice(5, 7);
-            dailyCalViewYear = Number(selectedDailyYear);
-            dailyCalViewMonth = Number(selectedDailyMonthNum);
-          } else if (urlMonth && !selectedDailyYear && !selectedDailyMonthNum && /^\d{4}-\d{2}$/.test(urlMonth)) {
-            selectedDailyYear = urlMonth.slice(0, 4);
-            selectedDailyMonthNum = urlMonth.slice(5, 7);
-            dailyCalViewYear = Number(selectedDailyYear);
-            dailyCalViewMonth = Number(selectedDailyMonthNum);
-          }
-          if (json.socialLinks) {
-            SOCIAL_LINKS = { ...SOCIAL_LINKS, ...json.socialLinks };
-            renderLandingSocialBar();
-          }
+          applyGalleryPayload(json);
+          try {
+            sessionStorage.setItem(GALLERY_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: json }));
+          } catch {}
         }
       } catch (err) {
         console.error("loadGalleryData error:", err);
       } finally {
         galleryLoading = false;
         renderGalleryBody();
+        if (forceNoCache && galleryOpen && galleryTab === "daily" && dailySearchMode === "drive") {
+          ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), true);
+        }
       }
     }
 
-    window.openGalleryModal = function (tab = "daily", event = null) {
+    window.openGalleryModal = function (tab = "daily", event = null, skipPushHistory = false) {
       if (event) event.stopPropagation();
+      const wasOpen = galleryOpen;
       galleryTab = tab === "event" ? "event" : "daily";
+      galleryOpenedFromMap = VIEW_MODE === "vg" || VIEW_MODE === "runner";
       galleryOpen = true;
       sheetOpen = false;
       closeAddSpotAll();
-      syncSheetUI();
+      if (galleryOpenedFromMap) {
+        syncSheetUI();
+      }
 
-      // Auto-prefill nomor BIB dari link tombol Telegram (?bib=...) atau profil pelari
+      setAppViewMode("gallery");
+      gateOverlayEl.classList.remove("boot-pending");
+      galleryOverlayEl.classList.remove("boot-pending");
+      gateOverlayEl.classList.add("hidden");
+
       if (!lastBibQuery && urlBib) {
         lastBibQuery = urlBib;
       } else if (!lastBibQuery && viewerProfile?.bib) {
@@ -10987,27 +11649,56 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       tabGalleryDailyEl.classList.toggle("active", galleryTab === "daily");
       tabGalleryEventEl.classList.toggle("active", galleryTab === "event");
-      const mapEl = document.getElementById("map");
-      if (mapEl) mapEl.style.visibility = "hidden";
       galleryOverlayEl.classList.remove("hidden");
-      loadGalleryData().then(() => {
+      if (!wasOpen && !skipPushHistory) {
+        pushUiHistoryLayer("gallery");
+      }
+
+      const galPromise = loadGalleryData(false);
+      if (galleryTab === "daily") {
+        if (dailySearchMode === "track") {
+          ensureTrackParserLoaded().catch(() => {});
+          ensureCatalogVideosLoaded("daily", "", "", false);
+        } else {
+          ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
+        }
+      } else if (galleryTab === "event" && eventSearchMode === "track") {
+        ensureTrackParserLoaded().catch(() => {});
+        ensureCatalogVideosLoaded("event", "", "", false);
+      } else if (galleryTab === "event" && eventSearchMode === "drive") {
+        ensureCatalogVideosLoaded("event", selectedBibEventId, "", false);
+      }
+
+      galPromise.then(() => {
         if (galleryTab === "event" && lastBibQuery && !lastBibResults) {
           window.runBibSearch();
-        } else if (galleryTab === "daily" && dailySearchMode === "track") {
-          ensureCatalogVideosLoaded("daily", "", "", false);
-        } else if (galleryTab === "daily" && dailySearchMode === "drive") {
-          ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
         }
       });
     };
 
-    function closeGalleryModal() {
+    function closeGalleryModal(fromPopState = false) {
+      if (!galleryOpen) return;
       galleryOpen = false;
       dailyCalendarOpen = false;
+      galleryOverlayEl.classList.remove("boot-pending");
       galleryOverlayEl.classList.add("hidden");
-      disconnectGalleryLazyObserver();
-      const mapEl = document.getElementById("map");
-      if (mapEl) mapEl.style.visibility = "visible";
+      cancelGalleryBatchPump();
+
+      if (galleryOpenedFromMap && (VIEW_MODE === "vg" || VIEW_MODE === "runner")) {
+        setAppViewMode("map");
+        if (map) {
+          setTimeout(() => {
+            try { map.resize(); } catch {}
+          }, 30);
+        }
+        if (dataLoaded) {
+          renderAllVideographerMarkers();
+          updateTopHeader();
+        }
+      } else {
+        openLandingChoice();
+      }
+      if (!fromPopState) popUiHistoryLayerIfPushed();
     }
 
     document.getElementById("btnOpenGalleryLanding").addEventListener("click", () => {
@@ -11026,6 +11717,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       tabGalleryDailyEl.classList.add("active");
       tabGalleryEventEl.classList.remove("active");
       if (dailySearchMode === "track") {
+        ensureTrackParserLoaded().catch(() => {});
         ensureCatalogVideosLoaded("daily", "", "", false);
       } else if (dailySearchMode === "drive") {
         ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
@@ -11045,6 +11737,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       galleryTab = "event";
       tabGalleryEventEl.classList.add("active");
       tabGalleryDailyEl.classList.remove("active");
+      if (eventSearchMode === "track") {
+        ensureTrackParserLoaded().catch(() => {});
+        ensureCatalogVideosLoaded("event", "", "", false);
+      } else if (eventSearchMode === "drive") {
+        ensureCatalogVideosLoaded("event", selectedBibEventId, "", false);
+      }
       renderGalleryBody();
     });
 
@@ -11181,16 +11879,162 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       return `${m}:${String(rem).padStart(2, "0")}`;
     }
 
-    function formatRecordedWib(isoStr, fallbackClock = "") {
+    function normalizeClockHms(clockStr) {
+      const m = String(clockStr || "").trim().match(/^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/);
+      if (!m) return "";
+      return `${String(m[1]).padStart(2, "0")}:${m[2]}:${m[3] || "00"}`;
+    }
+
+    function getClipClockStr(clip) {
+      const direct = normalizeClockHms(clip?.captured_time);
+      if (direct) return direct;
+      if (clip?.recorded_at) {
+        const d = new Date(clip.recorded_at);
+        if (Number.isFinite(d.getTime())) {
+          const wib = new Date(d.getTime() + 7 * 3600 * 1000);
+          return wib.toISOString().slice(11, 19);
+        }
+      }
+      return "";
+    }
+
+    function formatRecordedWib(isoStr, fallbackClock = "", eventDateStr = "") {
+      const evDate = /^\d{4}-\d{2}-\d{2}/.test(String(eventDateStr || ""))
+        ? String(eventDateStr).slice(0, 10)
+        : "";
+      let clockStr = normalizeClockHms(fallbackClock);
+      let isoDate = "";
       if (isoStr) {
         const d = new Date(isoStr);
         if (Number.isFinite(d.getTime())) {
           const wib = new Date(d.getTime() + 7 * 3600 * 1000);
-          return `${wib.toISOString().slice(0, 10)} ${wib.toISOString().slice(11, 19)} WIB`;
+          isoDate = wib.toISOString().slice(0, 10);
+          if (!clockStr) clockStr = wib.toISOString().slice(11, 19);
         }
       }
-      return fallbackClock ? `${fallbackClock} WIB` : "-";
+      const finalDate = evDate || isoDate;
+      if (finalDate && clockStr) return `${formatIndoDate(finalDate)} · ${clockStr} WIB`;
+      if (finalDate) return formatIndoDate(finalDate);
+      return clockStr ? `${clockStr} WIB` : "-";
+    
+
+    function normalizeRunningFormClient(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      const num = (v, dec = null) => {
+        if (v === null || v === undefined || v === "") return null;
+        const n = Number(v);
+        if (!Number.isFinite(n)) return null;
+        if (dec === 0) return Math.round(n);
+        if (typeof dec === "number") {
+          const f = Math.pow(10, dec);
+          return Math.round(n * f) / f;
+        }
+        return n;
+      };
+      const winArr = Array.isArray(raw.win) && raw.win.length >= 2
+        ? [num(raw.win[0], 2), num(raw.win[1], 2)].filter((x) => x !== null)
+        : null;
+      const tWinArr = Array.isArray(raw.t_win) && raw.t_win.length >= 2
+        ? [num(raw.t_win[0], 0), num(raw.t_win[1], 0)].filter((x) => x !== null)
+        : null;
+      const out = {
+        score: num(raw.score, 0),
+        grade: String(raw.grade || "").trim().toUpperCase(),
+        view: String(raw.view || "").trim().toLowerCase(),
+        lean: num(raw.lean, 1),
+        lean_score: num(raw.lean_score, 0),
+        elbow: num(raw.elbow, 1),
+        elbow_l: num(raw.elbow_l, 1),
+        elbow_r: num(raw.elbow_r, 1),
+        elbow_score: num(raw.elbow_score, 0),
+        knee: num(raw.knee, 1),
+        knee_min: num(raw.knee_min, 1),
+        knee_max: num(raw.knee_max, 1),
+        knee_l: num(raw.knee_l, 1),
+        knee_r: num(raw.knee_r, 1),
+        knee_score: num(raw.knee_score, 0),
+        hip: num(raw.hip, 1),
+        overstride: num(raw.overstride, 1),
+        overstride_score: num(raw.overstride_score, 0),
+        sh_sym: num(raw.sh_sym, 0),
+        hip_sym: num(raw.hip_sym, 0),
+        sym: num(raw.sym, 0),
+        bounce: num(raw.bounce, 1),
+        stab: num(raw.stab, 0),
+        cadence_est: num(raw.cadence_est, 0),
+        frames: num(raw.frames, 0),
+        anchor: String(raw.anchor || "").trim().toLowerCase(),
+        win: winArr && winArr.length === 2 ? winArr : null,
+        t_win: tWinArr && tWinArr.length === 2 ? tWinArr : null,
+        runners_count: num(raw.runners_count, 0)
+      };
+      const hasAny = Object.values(out).some((v) => (Array.isArray(v) ? v.length > 0 : v !== null && v !== ""));
+      return hasAny ? out : null;
     }
+
+    function getClipRunningForm(clip) {
+      if (!clip || typeof clip !== "object") return null;
+      if (clip.form && typeof clip.form === "object") {
+        const n = normalizeRunningFormClient(clip.form);
+        if (n) return n;
+      }
+      if (clip.form_json && typeof clip.form_json === "object") {
+        const n = normalizeRunningFormClient(clip.form_json);
+        if (n) return n;
+      }
+      if (clip.raw_meta && typeof clip.raw_meta === "object" && clip.raw_meta.form) {
+        const n = normalizeRunningFormClient(clip.raw_meta.form);
+        if (n) return n;
+      }
+      if (clip.form_score != null || clip.form_grade || clip.form_cadence_est != null) {
+        return normalizeRunningFormClient({
+          score: clip.form_score,
+          grade: clip.form_grade,
+          view: clip.form_view,
+          cadence_est: clip.form_cadence_est,
+          sym: clip.form_sym
+        });
+      }
+      return null;
+    }
+
+    function buildFormBadgeHtml(clip) {
+      const f = getClipRunningForm(clip);
+      if (!f || f.score == null) return "";
+      const g = f.grade || "";
+      const cls = g.includes("EXCELLENT") || g.includes("OPTIMAL") ? "excellent" : g.includes("GOOD") ? "good" : "fair";
+      return `<span class="gd-form-pill ${cls}" title="Running Form AI${g ? ` · ${escapeHtml(g)}` : ""}">🏃 ${f.score}${g ? ` ${escapeHtml(g.slice(0, 3))}` : ""}</span>`;
+    }
+
+    function buildVpFormDrawerHtml(clip) {
+      const f = getClipRunningForm(clip);
+      if (!f) return "";
+      const metrics = [];
+      if (f.score != null) metrics.push(["Skor Form", `${f.score}/100${f.grade ? ` (${f.grade})` : ""}`]);
+      if (f.cadence_est != null) metrics.push(["Kadens Est.", `${f.cadence_est} spm`]);
+      if (f.sym != null) metrics.push(["Simetri", `${f.sym}%`]);
+      if (f.lean != null) metrics.push(["Lean", `${f.lean}°`]);
+      if (f.elbow != null) metrics.push(["Siku (L/R)", `${f.elbow}°${f.elbow_l != null && f.elbow_r != null ? ` (${f.elbow_l}°/${f.elbow_r}°)` : ""}`]);
+      if (f.knee != null) metrics.push(["Lutut", `${f.knee}°${f.knee_min != null && f.knee_max != null ? ` [${f.knee_min}°–${f.knee_max}°]` : ""}`]);
+      if (f.hip != null) metrics.push(["Pinggul", `${f.hip}°`]);
+      if (f.overstride != null) metrics.push(["Overstride", `${f.overstride}%`]);
+      if (f.bounce != null) metrics.push(["Bounce", `${f.bounce} cm`]);
+      if (f.stab != null) metrics.push(["Stabilitas", `${f.stab}%`]);
+      if (f.view) metrics.push(["Sudut", f.view]);
+      if (f.win) metrics.push(["Jendela", `${f.win[0]}s–${f.win[1]}s`]);
+      if (metrics.length === 0) return "";
+      return `
+        <div class="vp-form-card">
+          <div class="vp-form-head">
+            <span>🏃 Running Form AI</span>
+            <span>${escapeHtml(f.grade || "")}</span>
+          </div>
+          <div class="vp-form-grid">
+            ${metrics.map(([k, v]) => `<div class="vp-form-metric"><span>${escapeHtml(k)}</span><span>${escapeHtml(v)}</span></div>`).join("")}
+          </div>
+        </div>
+      `;
+    }}
 
     function syncGalleryCartBar() {
       const bar = document.getElementById("galleryCartBar");
@@ -11380,11 +12224,16 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
     window.openCartDrawer = function () {
       renderCartDrawer();
-      cartDrawerOverlayEl.classList.remove("hidden");
+      if (cartDrawerOverlayEl.classList.contains("hidden")) {
+        cartDrawerOverlayEl.classList.remove("hidden");
+        pushUiHistoryLayer("cart");
+      }
     };
 
-    function closeCartDrawer() {
+    function closeCartDrawer(fromPopState = false) {
+      if (cartDrawerOverlayEl.classList.contains("hidden")) return;
       cartDrawerOverlayEl.classList.add("hidden");
+      if (!fromPopState) popUiHistoryLayerIfPushed();
     }
 
     document.getElementById("btnCloseCartDrawer").addEventListener("click", closeCartDrawer);
@@ -11600,7 +12449,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
       if (clip.spot_name) subParts.push(clip.spot_name);
       if (galleryTab !== "daily" && (clip.all_bibs || clip.bib_code)) subParts.push(`#${clip.all_bibs || clip.bib_code}`);
-      if (clip.captured_time) subParts.push(String(clip.captured_time).replace(/^(\d{2}:\d{2}):\d{2}$/, "$1"));
+      const vpClock = getClipClockStr(clip);
+      if (vpClock) subParts.push(vpClock.replace(/^(\d{2}:\d{2}):\d{2}$/, "$1"));
       vpSubEl.textContent = subParts.join(" · ") || clip.file_name || "";
 
       vpCounterEl.textContent = `${vpCurrentIndex + 1}/${vpPlaylist.length}`;
@@ -11688,7 +12538,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         }
         <div class="vp-meta-row">
           <span class="vp-meta-k">Waktu Rekam</span>
-          <span class="vp-meta-v">${escapeHtml(formatRecordedWib(clip.recorded_at, clip.captured_time))}</span>
+          <span class="vp-meta-v">${escapeHtml(formatRecordedWib(clip.recorded_at, clip.captured_time, getClipWibDateStr(clip)))}</span>
         </div>
         <div class="vp-meta-row">
           <span class="vp-meta-k">Durasi</span>
@@ -11698,6 +12548,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           <span class="vp-meta-k">Koordinat GPS (ISO 6709)</span>
           <span class="vp-meta-v">${coordHtml}</span>
         </div>
+        ${buildVpFormDrawerHtml(clip)}
       `;
 
       // Mode Fallback Google Drive Iframe bila user pilih manual atau tidak punya gdrive_file_id
@@ -11806,11 +12657,23 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       syncCustomPlayerControlsUI();
     }
 
+    function openSingleClipDirectly(clip) {
+      if (!clip || !clip.gdrive_file_id) return;
+      vpPlaylist = [clip];
+      vpCurrentIndex = 0;
+      const wasHidden = videoPlayerOverlayEl.classList.contains("hidden");
+      videoPlayerOverlayEl.classList.remove("hidden");
+      if (wasHidden) pushUiHistoryLayer("video-player");
+      renderVideoPlayerCurrent();
+    }
+
     window.openVideoPlayerFromIndex = function (idx) {
       if (!Array.isArray(currentDisplayedClips) || currentDisplayedClips.length === 0) return;
       vpPlaylist = currentDisplayedClips.slice();
       vpCurrentIndex = Math.max(0, Math.min(vpPlaylist.length - 1, Number(idx) || 0));
+      const wasHidden = videoPlayerOverlayEl.classList.contains("hidden");
       videoPlayerOverlayEl.classList.remove("hidden");
+      if (wasHidden) pushUiHistoryLayer("video-player");
       renderVideoPlayerCurrent();
     };
 
@@ -11830,14 +12693,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         }
       ];
       vpCurrentIndex = 0;
+      const wasHidden = videoPlayerOverlayEl.classList.contains("hidden");
       videoPlayerOverlayEl.classList.remove("hidden");
+      if (wasHidden) pushUiHistoryLayer("video-player");
       renderVideoPlayerCurrent();
     };
 
-    function closeVideoPlayerModal() {
+    function closeVideoPlayerModal(fromPopState = false) {
+      if (videoPlayerOverlayEl.classList.contains("hidden")) return;
       vpRenderToken += 1;
       stopAndCleanActiveVideo();
       videoPlayerOverlayEl.classList.add("hidden");
+      if (!fromPopState) popUiHistoryLayerIfPushed();
     }
 
     btnVpPrevEl.addEventListener("click", () => {
@@ -11863,13 +12730,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     btnVpCopyLinkEl.addEventListener("click", async () => {
       const clip = vpPlaylist[vpCurrentIndex];
       if (!clip) return;
-      const link = clip.open_url || `https://drive.google.com/file/d/${encodeURIComponent(clip.gdrive_file_id)}/view`;
-      try {
-        await navigator.clipboard.writeText(link);
-        showToast("🔗 Link Google Drive video disalin!");
-      } catch {
-        window.prompt("Salin link Google Drive:", link);
-      }
+      const origin = window.location.origin.replace(/\/+$/, "");
+      const directPreviewLink = clip.gdrive_file_id
+        ? `${origin}/?clip=${encodeURIComponent(clip.gdrive_file_id)}`
+        : clip.open_url || "";
+      const titleStr = cleanVideoTitleForOrder(clip.orig_name || clip.file_name, clip.all_bibs || "");
+      await copyOrShareUrl(
+        directPreviewLink,
+        `Preview Video ${titleStr} — Wans Run Tracker`,
+        `Cek preview video lari ${titleStr}${clip.event_name ? ` (${clip.event_name})` : ""}:`,
+        "🔗 Link preview video disalin! Tinggal kirim ke teman.",
+        false
+      );
     });
 
     btnVpToggleCartEl.addEventListener("click", () => {
@@ -11904,41 +12776,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     });
 
-    window.editVgEventGphoto = async function (eventId, eventName, currentUrl) {
-      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
-      const nextUrl = window.prompt(
-        `Masukkan Link Album Google Foto untuk event "${eventName}"\n(Cadangan agar pelari yang BIB-nya tidak terdeteksi tetap bisa cari manual.\nKosongkan lalu OK jika ingin menghapus link):`,
-        currentUrl || ""
-      );
-      if (nextUrl === null) return;
-
-      try {
-        const res = await fetch("/api/app?route=vg-bib-events", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "update_event",
-            token: VG_TOKEN,
-            event_id: Number(eventId),
-            gphoto_url: nextUrl.trim()
-          })
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok || !json.ok) {
-          throw new Error(json.detail || json.error || "Gagal menyimpan link Google Foto event.");
-        }
-        showToast(nextUrl.trim() ? "✅ Link Google Foto event berhasil dipasang!" : "🗑️ Link Google Foto event dihapus.");
-        await loadGalleryData();
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    };
-
     function getCatalogCacheKey(category = "event", eventIdKey = "", monthKey = "") {
       return `${category}:${eventIdKey || "all"}:${monthKey || "all"}`;
     }
 
-    // Fetch katalog video (Event maupun Daily Bulanan) untuk Mode Track & Galeri Manual Google Drive
     async function ensureCatalogVideosLoaded(category = "event", eventIdKey = "", monthKey = "", forceRefresh = false) {
       const cat = category === "daily" ? "daily" : "event";
       const cacheKey = getCatalogCacheKey(cat, eventIdKey, monthKey);
@@ -11950,9 +12791,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       eventVideosLoading = true;
       renderGalleryBody();
       try {
-        let url = `/api/app?route=event-videos&category=${encodeURIComponent(cat)}&limit=1500`;
+        let url = `/api/app?route=event-videos&category=${encodeURIComponent(cat)}&limit=2500`;
         if (eventIdKey) url += `&event_id=${encodeURIComponent(eventIdKey)}`;
         else if (monthKey) url += `&month=${encodeURIComponent(monthKey)}`;
+        if (forceRefresh) url += "&nocache=1";
         const res = await fetch(url);
         const json = await res.json().catch(() => ({}));
         if (!res.ok || !json.ok) {
@@ -11982,8 +12824,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
     window.switchEventSearchMode = async function (mode) {
       eventSearchMode = mode === "track" || mode === "drive" ? mode : "bib";
+      renderGalleryBody();
       if (eventSearchMode === "track") {
-        await ensureCatalogVideosLoaded("event", "", "", false);
+        await Promise.all([
+          ensureTrackParserLoaded().catch(() => {}),
+          ensureCatalogVideosLoaded("event", "", "", false)
+        ]);
         if (parsedRunnerTrack) {
           recomputeTrackMatches();
         }
@@ -11996,8 +12842,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     window.switchDailySearchMode = async function (mode) {
       dailyCalendarOpen = false;
       dailySearchMode = mode === "track" ? "track" : "drive";
+      renderGalleryBody();
       if (dailySearchMode === "track") {
-        await ensureCatalogVideosLoaded("daily", "", "", false);
+        await Promise.all([
+          ensureTrackParserLoaded().catch(() => {}),
+          ensureCatalogVideosLoaded("daily", "", "", false)
+        ]);
         if (parsedRunnerTrack) {
           recomputeTrackMatches();
         }
@@ -12016,6 +12866,20 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     };
 
     function getClipWibDateStr(clip) {
+      // Prioritas #1: tanggal yang diatur videografer di menu admin (event_date),
+      // bukan tanggal file dibuat / modified di Google Drive
+      if (/^\d{4}-\d{2}-\d{2}/.test(String(clip?.event_date || ""))) {
+        return String(clip.event_date).slice(0, 10);
+      }
+      if (clip?.event_id != null) {
+        const evIdStr = String(clip.event_id);
+        const evObj =
+          galleryDailyEvents.find((e) => String(e.id) === evIdStr) ||
+          galleryEvents.find((e) => String(e.id) === evIdStr);
+        if (evObj && /^\d{4}-\d{2}-\d{2}/.test(String(evObj.event_date || ""))) {
+          return String(evObj.event_date).slice(0, 10);
+        }
+      }
       if (clip?.recorded_at) {
         const d = new Date(clip.recorded_at);
         if (Number.isFinite(d.getTime())) {
@@ -12023,10 +12887,53 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           return wib.toISOString().slice(0, 10);
         }
       }
-      if (/^\d{4}-\d{2}-\d{2}/.test(String(clip?.event_date || ""))) {
-        return String(clip.event_date).slice(0, 10);
-      }
       return "";
+    }
+
+    function getClipSortTimestampMs(clip) {
+      const dateStr = getClipWibDateStr(clip);
+      const clockStr = getClipClockStr(clip) || "00:00:00";
+      if (dateStr) {
+        const ms = Date.parse(`${dateStr}T${clockStr}+07:00`);
+        if (Number.isFinite(ms)) return ms;
+      }
+      if (clip?.recorded_at) {
+        const ms = Date.parse(clip.recorded_at);
+        if (Number.isFinite(ms)) return ms;
+      }
+      return 0;
+    }
+
+    function sortGalleryVideos(vids, sortMode = "time_desc") {
+      return vids.sort((a, b) => {
+        const ta = getClipSortTimestampMs(a);
+        const tb = getClipSortTimestampMs(b);
+        const da = Number(a.duration_sec);
+        const db = Number(b.duration_sec);
+        const hasDa = Number.isFinite(da) && da > 0;
+        const hasDb = Number.isFinite(db) && db > 0;
+        const idA = Number(a.id || 0);
+        const idB = Number(b.id || 0);
+
+        if (sortMode === "time_asc") {
+          return (ta - tb) || (idA - idB);
+        }
+        if (sortMode === "form_desc") {
+          const fa = getClipRunningForm(a)?.score ?? -1;
+          const fb = getClipRunningForm(b)?.score ?? -1;
+          return (fb - fa) || (tb - ta) || (idB - idA);
+        }
+        if (sortMode === "dur_desc") {
+          if (hasDa !== hasDb) return hasDb ? 1 : -1;
+          return ((db || 0) - (da || 0)) || (tb - ta) || (idB - idA);
+        }
+        if (sortMode === "dur_asc") {
+          if (hasDa !== hasDb) return hasDa ? -1 : 1;
+          return ((da || 0) - (db || 0)) || (tb - ta) || (idB - idA);
+        }
+        // Default: time_desc (Terbaru)
+        return (tb - ta) || (idB - idA);
+      });
     }
 
     function collectAllDailyActiveDateInfo() {
@@ -12043,14 +12950,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       for (const de of galleryDailyEvents) {
         if (Number(de.clip_count || 0) > 0) addDate(de.event_date);
       }
-      for (const dl of galleryDailyLinks) {
-        addDate(dl.run_date);
-      }
       for (const [k, cat] of eventVideosCache.entries()) {
         if (!String(k).startsWith("daily:")) continue;
         for (const v of cat?.videos || []) {
           addDate(getClipWibDateStr(v));
-          addDate(v.event_date);
         }
       }
       return { allDates, allYears };
@@ -12248,6 +13151,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       selectedDailyDate = "";
       selectedDailyEventId = "";
       dailyGdFolderFilter = "";
+      dailyGdSearchQuery = "";
       dailyCalendarOpen = false;
       dailyCalYearPickerOpen = false;
       await ensureCatalogVideosLoaded("daily", "", "", false);
@@ -12309,16 +13213,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     function filterDailyVideosByDateSelections(vids) {
       if (!selectedDailyYear && !selectedDailyMonthNum && !selectedDailyDate) return vids;
       return (vids || []).filter((v) => {
-        const d1 = getClipWibDateStr(v);
-        const d2 = String(v.event_date || "").slice(0, 10);
-        const cands = [d1, d2].filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(s));
-        if (cands.length === 0) return false;
-        if (selectedDailyDate) return cands.includes(selectedDailyDate);
-        return cands.some((d) => {
-          if (selectedDailyYear && !d.startsWith(`${selectedDailyYear}-`)) return false;
-          if (selectedDailyMonthNum && d.slice(5, 7) !== selectedDailyMonthNum) return false;
-          return true;
-        });
+        const d = getClipWibDateStr(v);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+        if (selectedDailyDate) return d === selectedDailyDate;
+        if (selectedDailyYear && !d.startsWith(`${selectedDailyYear}-`)) return false;
+        if (selectedDailyMonthNum && d.slice(5, 7) !== selectedDailyMonthNum) return false;
+        return true;
       });
     }
 
@@ -12375,6 +13275,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const file = inputEl?.files?.[0];
       if (!file) return;
       if (!window.WansTrackParser) {
+        try {
+          await ensureTrackParserLoaded();
+        } catch {
+          showToast("Gagal memuat parser GPX. Coba lagi.", true);
+          return;
+        }
+      }
+      if (!window.WansTrackParser) {
         showToast("Parser GPX belum siap. Muat ulang halaman.", true);
         return;
       }
@@ -12407,6 +13315,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         recomputeTrackMatches();
         const box = document.getElementById("trackResultsSection");
         if (box && typeof window._renderTrackResultsOnly === "function") {
+          cancelGalleryBatchPump();
           box.innerHTML = window._renderTrackResultsOnly();
         }
       }
@@ -12444,10 +13353,15 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         preset?.event_name ||
         document.getElementById(isDailySync ? "inputDailySyncName" : "inputSyncEventName")?.value.trim() ||
         "";
-      const gphotoUrl =
-        preset?.gphoto_url ||
-        document.getElementById(isDailySync ? "inputDailySyncGphotoUrl" : "inputSyncGphotoUrl")?.value.trim() ||
-        "";
+      const spotEl = document.getElementById(isDailySync ? "inputDailySyncSpot" : "inputSyncSpot");
+      const spotNameToSend =
+        preset && preset.spot_name !== undefined
+          ? String(preset.spot_name || "").trim()
+          : preset
+            ? undefined
+            : spotEl
+              ? spotEl.value.trim()
+              : undefined;
       const forceRescan =
         preset?.force_rescan ??
         Boolean(document.getElementById(isDailySync ? "chkDailySyncForceRescan" : "chkSyncForceRescan")?.checked);
@@ -12485,7 +13399,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               event_name: eventName,
               event_date: eventDate,
               gdrive_folder_url: folderUrl,
-              gphoto_url: gphotoUrl,
+              ...(spotNameToSend !== undefined ? { spot_name: spotNameToSend } : {}),
               force_rescan: forceRescan,
               offset,
               batch_size: 18
@@ -12516,7 +13430,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         }
 
         eventVideosCache.clear();
-        await loadGalleryData();
+        await loadGalleryData(true);
         if (syncedEventId) {
           if (isDailySync) {
             if (eventDate && /^\d{4}-\d{2}-\d{2}$/.test(eventDate)) {
@@ -12563,103 +13477,29 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     };
 
-    function parseDailyNoteToTitleAndLoc(rawNote) {
-      const s = String(rawNote || "").trim();
-      if (!s) return { title: "", loc: "" };
-      const parts = s.split(/\s*[·|]\s*/);
-      if (parts.length >= 2) {
-        return { title: parts[0].trim(), loc: parts.slice(1).join(" · ").trim() };
-      }
-      return { title: s, loc: "" };
-    }
-
-    window.toggleVgDailyForm = function () {
-      vgShowDailyForm = !vgShowDailyForm;
-      if (!vgShowDailyForm) vgEditingDailyId = null;
-      renderGalleryBody();
-    };
-
-    window.openEditVgDailyLink = function (linkId) {
-      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
-      const item = galleryDailyLinks.find((d) => String(d.id) === String(linkId));
-      if (!item) return;
-      vgEditingDailyId = String(item.id);
-      vgShowDailyForm = true;
-      renderGalleryBody();
-
-      const parsed = parseDailyNoteToTitleAndLoc(item.note);
-      const urlEl = document.getElementById("inputDailyUrl");
-      const titleEl = document.getElementById("inputDailyTitle");
-      const locEl = document.getElementById("inputDailyLoc");
-      const dateEl = document.getElementById("inputDailyDate");
-      if (urlEl) urlEl.value = item.url || "";
-      if (titleEl) titleEl.value = parsed.title;
-      if (locEl) locEl.value = parsed.loc;
-      if (dateEl && item.run_date) dateEl.value = String(item.run_date).slice(0, 10);
-    };
-
-    window.submitVgDailyLink = async function () {
-      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
-      const urlVal = document.getElementById("inputDailyUrl")?.value.trim() || "";
-      const titleVal = document.getElementById("inputDailyTitle")?.value.trim() || "";
-      const locVal = document.getElementById("inputDailyLoc")?.value.trim() || "";
-      const dateVal = document.getElementById("inputDailyDate")?.value.trim() || "";
-
-      if (!/^https?:\/\/\S+/i.test(urlVal)) {
-        showToast("Masukkan link Google Foto yang valid (diawali https://).", true);
-        return;
-      }
-
-      const combinedNote = [titleVal, locVal].filter(Boolean).join(" · ");
-      const isEdit = Boolean(vgEditingDailyId);
-
-      try {
-        const res = await fetch("/api/app?route=vg-daily-links", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: isEdit ? "update" : "create",
-            link_id: isEdit ? Number(vgEditingDailyId) : undefined,
-            token: VG_TOKEN,
-            url: urlVal,
-            note: combinedNote,
-            run_date: dateVal
-          })
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok || !json.ok) throw new Error(json.detail || json.error || "Gagal menyimpan link.");
-        vgShowDailyForm = false;
-        vgEditingDailyId = null;
-        showToast(isEdit ? "✅ Album Daily berhasil diperbarui!" : "✅ Link Google Foto Daily berhasil ditambahkan!");
-        await loadGalleryData();
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    };
-
-    window.deleteVgDailyLink = async function (linkId) {
-      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
-      if (!window.confirm("Hapus link Google Foto ini dari daftar Daily?")) return;
-      try {
-        const res = await fetch("/api/app?route=vg-daily-links", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "delete", token: VG_TOKEN, link_id: Number(linkId) })
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok || !json.ok) throw new Error(json.error || "Gagal menghapus link.");
-        showToast("🗑️ Link Google Foto dihapus.");
-        await loadGalleryData();
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    };
-
     let vgEditingAlbumId = null;
     let vgSavingAlbumEdit = false;
     let vgAddingClipAlbumId = null;
     let vgShowDailyManualClipForm = false;
     let vgSavingManualClip = false;
+
+    const vgAdminOpenYears = new Set();
+    const vgAdminOpenMonths = new Set();
+    const vgAdminAccordionSeeded = { daily: false, event: false };
+
+    window.toggleVgAdminYear = function (yearKey, event = null) {
+      if (event) event.stopPropagation();
+      if (vgAdminOpenYears.has(yearKey)) vgAdminOpenYears.delete(yearKey);
+      else vgAdminOpenYears.add(yearKey);
+      renderGalleryBody();
+    };
+
+    window.toggleVgAdminMonth = function (monthKey, event = null) {
+      if (event) event.stopPropagation();
+      if (vgAdminOpenMonths.has(monthKey)) vgAdminOpenMonths.delete(monthKey);
+      else vgAdminOpenMonths.add(monthKey);
+      renderGalleryBody();
+    };
 
     window.toggleVgAlbumEditForm = function (albumId, event = null) {
       if (event) event.stopPropagation();
@@ -12687,7 +13527,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const eventName = document.getElementById(`editAlbName_${idStr}`)?.value.trim() || "";
       const eventDate = document.getElementById(`editAlbDate_${idStr}`)?.value.trim() || "";
       const gdriveFolderUrl = document.getElementById(`editAlbFolder_${idStr}`)?.value.trim() || "";
-      const gphotoUrl = document.getElementById(`editAlbGphoto_${idStr}`)?.value.trim() || "";
+      const spotName = document.getElementById(`editAlbSpot_${idStr}`)?.value.trim() || "";
 
       if (!eventName) {
         showToast("Nama album / event tidak boleh kosong.", true);
@@ -12709,7 +13549,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             event_name: eventName,
             event_date: eventDate,
             gdrive_folder_url: gdriveFolderUrl,
-            gphoto_url: gphotoUrl
+            spot_name: spotName
           })
         });
         const json = await res.json().catch(() => ({}));
@@ -12719,7 +13559,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
         vgEditingAlbumId = null;
         eventVideosCache.clear();
-        await loadGalleryData();
+        await loadGalleryData(true);
         if (category === "daily") {
           await ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), true);
         } else {
@@ -12777,7 +13617,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
         vgAddingClipAlbumId = null;
         eventVideosCache.clear();
-        await loadGalleryData();
+        await loadGalleryData(true);
         if (category === "daily") {
           await ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), true);
         } else {
@@ -12797,7 +13637,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       vgShowDailyManualClipForm = !vgShowDailyManualClipForm;
       if (vgShowDailyManualClipForm) {
         vgShowDailySyncForm = false;
-        vgShowDailyForm = false;
       }
       renderGalleryBody();
     };
@@ -12846,7 +13685,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (!res.ok || !json.ok) throw new Error(json.detail || json.error || "Gagal menambahkan video Daily.");
         vgShowDailyManualClipForm = false;
         eventVideosCache.clear();
-        await loadGalleryData();
+        await loadGalleryData(true);
         await ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), true);
         const metaNote = json.auto_read_meta ? " (metadata 128 KB terbaca)" : "";
         showToast(`✅ 1 video Daily berhasil ditambahkan!${metaNote}`);
@@ -12873,7 +13712,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const bibs = document.getElementById("inputManualBibs")?.value.trim() || "";
       const fileName = document.getElementById("inputManualFileName")?.value.trim() || "";
       const spotName = document.getElementById("inputManualSpotName")?.value.trim() || "";
-      const gphotoUrl = document.getElementById("inputManualEventGphoto")?.value.trim() || "";
 
       if (!gdriveUrl) {
         showToast("Link Google Drive atau File ID video wajib diisi.", true);
@@ -12899,7 +13737,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             event_name: eventName,
             event_date: eventDate,
             gdrive_url: gdriveUrl,
-            gphoto_url: gphotoUrl,
             bibs,
             file_name: fileName,
             spot_name: spotName,
@@ -12910,7 +13747,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (!res.ok || !json.ok) throw new Error(json.detail || json.error || "Gagal menambahkan video.");
         vgShowManualClipForm = false;
         eventVideosCache.clear();
-        await loadGalleryData();
+        await loadGalleryData(true);
         await ensureCatalogVideosLoaded("event", selectedBibEventId, "", true);
         const bibNote = (json.indexed_bibs || []).length > 0 ? ` · BIB: ${json.indexed_bibs.join(", ")}` : "";
         showToast(`✅ Video berhasil ditambahkan${bibNote}!`);
@@ -12936,7 +13773,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (String(selectedBibEventId) === String(eventId)) selectedBibEventId = "";
         lastBibResults = null;
         showToast(`🗑️ Event "${eventName}" dihapus.`);
-        await loadGalleryData();
+        await loadGalleryData(true);
       } catch (err) {
         showToast(err.message, true);
       }
@@ -12954,34 +13791,46 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const json = await res.json().catch(() => ({}));
         if (!res.ok || !json.ok) throw new Error(json.error || "Gagal menghapus klip.");
         showToast("🗑️ Klip dihapus dari index.");
-        await loadGalleryData();
+        await loadGalleryData(true);
         if (lastBibQuery) await window.runBibSearch();
       } catch (err) {
         showToast(err.message, true);
       }
     };
 
-    let galleryLazyObserver = null;
+    let galleryBatchGen = 0;
+    let galleryBatchRafId = null;
+    let galleryBatchTimerId = null;
 
-    function disconnectGalleryLazyObserver() {
-      if (galleryLazyObserver) {
-        try { galleryLazyObserver.disconnect(); } catch {}
-        galleryLazyObserver = null;
+    function cancelGalleryBatchPump() {
+      galleryBatchGen += 1;
+      if (galleryBatchRafId !== null) {
+        cancelAnimationFrame(galleryBatchRafId);
+        galleryBatchRafId = null;
       }
+      if (galleryBatchTimerId !== null) {
+        clearTimeout(galleryBatchTimerId);
+        galleryBatchTimerId = null;
+      }
+      window._galleryChunkState = null;
     }
 
-    window.appendNextGalleryChunk = function () {
+    function pumpNextGalleryBatch(expectedGen) {
+      galleryBatchRafId = null;
+      galleryBatchTimerId = null;
       const st = window._galleryChunkState;
+      if (!st || st.gen !== expectedGen || expectedGen !== galleryBatchGen) return;
+
       const gridEl = document.getElementById("gdActiveVideoGrid");
-      const sentinel = document.getElementById("gdLoadMoreSentinel");
-      if (!st || !gridEl) return;
-      if (st.rendered >= st.clips.length) {
-        if (sentinel) sentinel.remove();
-        disconnectGalleryLazyObserver();
+      if (!gridEl || String(gridEl.getAttribute("data-render-gen")) !== String(expectedGen)) {
         return;
       }
 
-      const nextEnd = Math.min(st.clips.length, st.rendered + st.pageSize);
+      if (st.rendered >= st.clips.length) {
+        return;
+      }
+
+      const nextEnd = Math.min(st.clips.length, st.rendered + st.batchSize);
       const fragHtml = [];
       for (let i = st.rendered; i < nextEnd; i += 1) {
         fragHtml.push(st.buildCard(st.clips[i], i, st.hideBib));
@@ -12989,37 +13838,24 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       gridEl.insertAdjacentHTML("beforeend", fragHtml.join(""));
       st.rendered = nextEnd;
 
-      const remaining = st.clips.length - st.rendered;
-      if (remaining <= 0) {
-        if (sentinel) sentinel.remove();
-        disconnectGalleryLazyObserver();
-      } else if (sentinel) {
-        const btn = sentinel.querySelector(".gd-load-more-btn");
-        if (btn) btn.textContent = `Muat lebih banyak (${remaining} video tersisa)`;
+      if (st.rendered < st.clips.length) {
+        galleryBatchTimerId = setTimeout(() => {
+          galleryBatchTimerId = null;
+          if (expectedGen !== galleryBatchGen) return;
+          galleryBatchRafId = requestAnimationFrame(() => pumpNextGalleryBatch(expectedGen));
+        }, 16);
       }
-    };
+    }
 
-    function attachGalleryLazyObserver() {
-      disconnectGalleryLazyObserver();
-      const sentinel = document.getElementById("gdLoadMoreSentinel");
-      if (!sentinel || typeof IntersectionObserver === "undefined") return;
-      galleryLazyObserver = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting) {
-              window.appendNextGalleryChunk();
-              break;
-            }
-          }
-        },
-        { root: galleryBodyEl, rootMargin: "320px 0px" }
-      );
-      galleryLazyObserver.observe(sentinel);
+    function scheduleGalleryAutoBatchPump(expectedGen) {
+      if (expectedGen !== galleryBatchGen) return;
+      if (galleryBatchRafId !== null) cancelAnimationFrame(galleryBatchRafId);
+      galleryBatchRafId = requestAnimationFrame(() => pumpNextGalleryBatch(expectedGen));
     }
 
     function renderGalleryBody() {
       if (!galleryBodyEl) return;
-      disconnectGalleryLazyObserver();
+      cancelGalleryBatchPump();
       const isVg = VIEW_MODE === "vg" && Boolean(VG_TOKEN);
       const todayIso = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
       const currMonthIso = todayIso.slice(0, 7);
@@ -13071,8 +13907,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 <input class="spot-input" id="editAlbFolder_${idStr}" type="text" value="${escapeHtml(folderVal)}" placeholder="https://drive.google.com/drive/folders/..." style="padding:8px 9px;font-size:12px;" />
               </div>
               <div class="spot-field">
-                <label class="spot-label">Link Album Google Foto (Opsional)</label>
-                <input class="spot-input" id="editAlbGphoto_${idStr}" type="url" value="${escapeHtml(ev.gphoto_url || "")}" placeholder="https://photos.app.goo.gl/..." style="padding:8px 9px;font-size:12px;" />
+                <label class="spot-label">Lokasi / Spot (Opsional — kosongkan agar otomatis dari video)</label>
+                <input class="spot-input" id="editAlbSpot_${idStr}" type="text" value="${escapeHtml(ev.custom_spot || "")}" placeholder="Kosong = ikut metadata video · Isi untuk ganti spot album" style="padding:8px 9px;font-size:12px;" />
               </div>
               <div style="display:flex;gap:7px;">
                 <button type="button" class="btn-secondary" style="height:36px;padding:0 14px;font-size:12px;" onclick="toggleVgAlbumEditForm('${idStr}', event)">Batal</button>
@@ -13131,6 +13967,124 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         return "";
       };
 
+      const getClipEffectiveSpot = (v) => String(v?.spot_name || v?.folder_path || "").trim();
+
+      const buildSpotEntriesFromVideos = (videoList) => {
+        const counts = new Map();
+        for (const v of videoList || []) {
+          const sp = getClipEffectiveSpot(v);
+          if (!sp) continue;
+          counts.set(sp, (counts.get(sp) || 0) + 1);
+        }
+        return Array.from(counts.entries())
+          .sort((a, b) => a[0].localeCompare(b[0]))
+          .map(([name, count]) => ({ name, count }));
+      };
+
+      // Helper Akordeon Tahun -> Bulan untuk panel Admin Daily & Admin Event
+      const renderAdminAlbumsAccordionHtml = (items, category, renderItemCardFn) => {
+        if (!Array.isArray(items) || items.length === 0) return "";
+        const yearsMap = new Map();
+        for (const ev of items) {
+          const dateStr = String(ev.event_date || ev.event_month || "");
+          const y = /^\d{4}/.test(dateStr) ? dateStr.slice(0, 4) : "Lainnya";
+          const ym = /^\d{4}-\d{2}/.test(dateStr) ? dateStr.slice(0, 7) : `${y}-00`;
+          if (!yearsMap.has(y)) yearsMap.set(y, new Map());
+          const monthsMap = yearsMap.get(y);
+          if (!monthsMap.has(ym)) monthsMap.set(ym, []);
+          monthsMap.get(ym).push(ev);
+        }
+
+        const sortedYears = Array.from(yearsMap.keys()).sort((a, b) => {
+          if (a === "Lainnya") return 1;
+          if (b === "Lainnya") return -1;
+          return b.localeCompare(a);
+        });
+
+        // Auto-buka Tahun & Bulan terbaru saat pertama kali panel admin dirender
+        if (!vgAdminAccordionSeeded[category] && sortedYears.length > 0) {
+          const firstY = sortedYears[0];
+          vgAdminOpenYears.add(`${category}:${firstY}`);
+          const firstMonths = Array.from(yearsMap.get(firstY).keys()).sort((a, b) => b.localeCompare(a));
+          if (firstMonths.length > 0) {
+            vgAdminOpenMonths.add(`${category}:${firstMonths[0]}`);
+          }
+          vgAdminAccordionSeeded[category] = true;
+        }
+
+        return `
+          <div class="vg-acc-list">
+            ${sortedYears
+              .map((y) => {
+                const yKey = `${category}:${y}`;
+                const monthsMap = yearsMap.get(y);
+                const sortedMonths = Array.from(monthsMap.keys()).sort((a, b) => b.localeCompare(a));
+                let yearAlbumCount = 0;
+                let yearClipCount = 0;
+                let hasActiveEditInYear = false;
+                for (const mList of monthsMap.values()) {
+                  yearAlbumCount += mList.length;
+                  for (const ev of mList) {
+                    yearClipCount += Number(ev.clip_count || 0);
+                    if (vgEditingAlbumId === String(ev.id) || vgAddingClipAlbumId === String(ev.id)) {
+                      hasActiveEditInYear = true;
+                    }
+                  }
+                }
+                const isYearOpen = vgAdminOpenYears.has(yKey) || hasActiveEditInYear;
+                return `
+                  <div class="vg-acc-year-box">
+                    <button type="button" class="vg-acc-year-head" onclick="toggleVgAdminYear('${escapeHtml(yKey)}', event)">
+                      <span>📅 Tahun ${escapeHtml(y)}</span>
+                      <span class="vg-acc-meta">
+                        <span>${yearAlbumCount} ${category === "daily" ? "album" : "event"} · ${yearClipCount} video</span>
+                        <span>${isYearOpen ? "▾" : "▸"}</span>
+                      </span>
+                    </button>
+                    ${
+                      isYearOpen
+                        ? `
+                          <div class="vg-acc-year-body">
+                            ${sortedMonths
+                              .map((ym) => {
+                                const mKey = `${category}:${ym}`;
+                                const mList = monthsMap.get(ym) || [];
+                                const mLabel = /^\d{4}-(0[1-9]|1[0-2])$/.test(ym) ? formatIndoMonth(ym) : "Tanpa Tanggal";
+                                const hasActiveEditInMonth = mList.some(
+                                  (ev) => vgEditingAlbumId === String(ev.id) || vgAddingClipAlbumId === String(ev.id)
+                                );
+                                const isMonthOpen = vgAdminOpenMonths.has(mKey) || hasActiveEditInMonth;
+                                const mClips = mList.reduce((acc, ev) => acc + Number(ev.clip_count || 0), 0);
+                                return `
+                                  <div class="vg-acc-month-box">
+                                    <button type="button" class="vg-acc-month-head" onclick="toggleVgAdminMonth('${escapeHtml(mKey)}', event)">
+                                      <span>🗂️ ${escapeHtml(mLabel)}</span>
+                                      <span class="vg-acc-meta">
+                                        <span>${mList.length} ${category === "daily" ? "album" : "event"} · ${mClips} video</span>
+                                        <span>${isMonthOpen ? "▾" : "▸"}</span>
+                                      </span>
+                                    </button>
+                                    ${
+                                      isMonthOpen
+                                        ? `<div class="vg-acc-month-body">${mList.map(renderItemCardFn).join("")}</div>`
+                                        : ""
+                                    }
+                                  </div>
+                                `;
+                              })
+                              .join("")}
+                          </div>
+                        `
+                        : ""
+                    }
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+        `;
+      };
+
       // Helper render 1 kartu video simpel & clean:
       // - Top thumbnail: GPS sejajar dengan akurasi GPX (mis. 94% · 12m)
       // - Di atas tombol + Pesanan: cukup 1 baris ringkas berisi tanggal (+ jam / BIB / spot)
@@ -13163,9 +14117,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         // Info tanggal + jam (selalu tampil di mode GPX maupun album biasa) dalam 1 baris rapi
         const clipDateStr = getClipWibDateStr(clip);
         const dateLabel = clipDateStr ? formatIndoDate(clipDateStr) : "";
-        const timeShort = clip.captured_time
-          ? String(clip.captured_time).replace(/^(\d{2}:\d{2}):\d{2}$/, "$1")
-          : "";
+        const rawClock = getClipClockStr(clip);
+        const timeShort = rawClock ? rawClock.replace(/^(\d{2}:\d{2}):\d{2}$/, "$1") : "";
 
         const oneLineParts = [];
         if (dateLabel) oneLineParts.push(dateLabel);
@@ -13185,6 +14138,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                         ${hasGps ? `<span class="gd-gps-pill"><span class="gd-gps-dot"></span>GPS</span>` : ""}
                         ${accPillHtml}
                         ${kmPillHtml}
+                        ${buildFormBadgeHtml(clip)}
                       </div>
                       ${delClipBtn}
                     </div>
@@ -13209,42 +14163,36 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         `;
       };
 
-      // Helper: render grid secara bertahap (chunked infinite scroll) agar scroll ringan 60fps meski ratusan video!
+      // Helper: langsung muat seluruh video otomatis per-batch (tanpa batas & tanpa tombol "Muat lebih banyak")
+      // agar scroll selalu mulus 60fps dan tidak pernah tersendat menunggu pemuatan video berikutnya!
       const renderVideoCardsGrid = (clips, viewMode = "grid", opts = {}) => {
+        cancelGalleryBatchPump();
+        const gen = galleryBatchGen;
         currentDisplayedClips = clips.slice();
         const isList = viewMode === "list";
         const hideBib = Boolean(opts?.hideBib);
         const ratioCls = `ratio-${galleryThumbRatio}`;
-        const pageSize = window.innerWidth >= 960 ? 36 : 24;
-        const initialSlice = clips.slice(0, pageSize);
-        const remaining = clips.length - initialSlice.length;
+        const initialBatch = window.innerWidth >= 960 ? 30 : 18;
+        const batchSize = window.innerWidth >= 960 ? 28 : 18;
+        const initialSlice = clips.slice(0, initialBatch);
 
         window._galleryChunkState = {
+          gen,
           clips: currentDisplayedClips,
           rendered: initialSlice.length,
-          pageSize,
+          batchSize,
           hideBib,
           buildCard: buildSingleVideoCardHtml
         };
 
-        const loadMoreHtml =
-          remaining > 0
-            ? `
-              <div class="gd-load-more-wrap" id="gdLoadMoreSentinel">
-                <button type="button" class="gd-load-more-btn" onclick="appendNextGalleryChunk()">
-                  Muat lebih banyak (${remaining} video tersisa)
-                </button>
-              </div>
-            `
-            : "";
-
-        setTimeout(() => attachGalleryLazyObserver(), 0);
+        if (initialSlice.length < clips.length) {
+          scheduleGalleryAutoBatchPump(gen);
+        }
 
         return `
-          <div class="gd-grid ${ratioCls} ${isList ? "list-mode" : ""}" id="gdActiveVideoGrid">
+          <div class="gd-grid ${ratioCls} ${isList ? "list-mode" : ""}" id="gdActiveVideoGrid" data-render-gen="${gen}">
             ${initialSlice.map((clip, idx) => buildSingleVideoCardHtml(clip, idx, hideBib)).join("")}
           </div>
-          ${loadMoreHtml}
         `;
       };
 
@@ -13268,9 +14216,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
         for (const de of galleryDailyEvents) {
           registerYm(de.event_month || de.event_date);
-        }
-        for (const dl of galleryDailyLinks) {
-          registerYm(dl.run_month || dl.run_date);
         }
         for (const dStr of allActiveDailyDates) {
           registerYm(dStr);
@@ -13303,7 +14248,42 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           </div>
         `;
 
-        // Panel Admin Videografer di Tab Daily: 1-Klik Sync 128 KB Bulanan + Tambah/Edit Album Google Foto
+        // Panel Admin Videografer di Tab Daily: 1-Klik Sync 128 KB + Akordeon Tahun/Bulan
+        const renderDailyAdminAlbumCard = (ev) => {
+          const sEvName = escapeHtml(ev.event_name).replace(/'/g, "");
+          const sFolder = escapeHtml(ev.gdrive_folder_url || ev.gdrive_folder_id || "").replace(/'/g, "");
+          const ym = ev.event_month || String(ev.event_date || "").slice(0, 7);
+          const hasFolder = Boolean(ev.gdrive_folder_id || ev.gdrive_folder_url);
+          const isRowActive = vgEditingAlbumId === String(ev.id) || vgAddingClipAlbumId === String(ev.id);
+          return `
+            <div class="vg-album-item-card ${isRowActive ? "editing" : ""}">
+              <div class="vg-album-item-top">
+                <div class="vg-album-item-info">
+                  <div style="font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:5px;flex-wrap:wrap;line-height:1.35;">
+                    <span>☀️ ${escapeHtml(ev.event_name)}</span>
+                    <span class="meta-tag bib">${escapeHtml(ev.event_date ? formatIndoDate(ev.event_date) : formatIndoMonth(ym))}</span>
+                    ${ev.custom_spot ? `<span class="meta-tag met-badge">📍 ${escapeHtml(ev.custom_spot)}</span>` : ""}
+                  </div>
+                  <div style="font-size:10.5px;color:#94a3b8;">${ev.clip_count} video ter-index</div>
+                </div>
+                <div class="vg-album-item-actions">
+                  ${
+                    hasFolder
+                      ? `<button type="button" class="album-sync-btn" title="Sync ulang 128 KB" onclick="runOneClickGdriveSync({ category: 'daily', event_id: ${ev.id}, event_date: '${escapeHtml(ev.event_date || "")}', event_month: '${escapeHtml(ym)}', event_name: '${sEvName}', gdrive_folder_url: '${sFolder}' })">🔄 Sync</button>`
+                      : ""
+                  }
+                  <button type="button" class="event-link-btn" title="Salin link Daily ini" onclick="copyDailyFolderLink('${ev.id}', event)">🔗 Link</button>
+                  <button type="button" class="event-share-btn" title="Share link Daily ini" onclick="shareDailyFolderLink('${ev.id}', event)">↗ Share</button>
+                  <button type="button" class="album-add-file-btn ${vgAddingClipAlbumId === String(ev.id) ? "active" : ""}" title="Tambah 1 video manual ke album ini" onclick="toggleVgAlbumAddFileForm('${ev.id}', event)">➕ File</button>
+                  <button type="button" class="album-edit-icon-btn ${vgEditingAlbumId === String(ev.id) ? "active" : ""}" title="Edit nama, tanggal, folder Drive &amp; spot" onclick="toggleVgAlbumEditForm('${ev.id}', event)">${vgEditingAlbumId === String(ev.id) ? "✕" : ALBUM_EDIT_PENCIL_SVG}</button>
+                  <button type="button" class="spot-del-btn" title="Hapus album" onclick="deleteVgBibEvent('${ev.id}', '${sEvName}')">🗑️</button>
+                </div>
+              </div>
+              ${renderAlbumInlineFormsHtml(ev, "daily")}
+            </div>
+          `;
+        };
+
         const vgDailyAdminBlock = isVg
           ? `
             <div class="vg-admin-panel">
@@ -13319,10 +14299,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 vgAdminCollapsed
                   ? ""
                   : `
-              <div class="vg-admin-row cols-3">
+              <div class="vg-admin-row">
                 <button class="vg-mini-btn accent" onclick="toggleVgDailySyncForm()">${vgShowDailySyncForm ? "✕ Tutup Sync" : "⚡ Sync Daily"}</button>
                 <button class="vg-mini-btn" onclick="toggleVgDailyManualClipForm()">${vgShowDailyManualClipForm ? "✕ Tutup File" : "➕ Tambah 1 Video"}</button>
-                <button class="vg-mini-btn" onclick="toggleVgDailyForm()">${vgShowDailyForm ? "✕ Tutup Foto" : "+ Album GFoto"}</button>
               </div>
               ${
                 vgShowDailyManualClipForm
@@ -13362,7 +14341,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                         </div>
                         <div class="spot-field">
                           <label class="spot-label">Spot / Lokasi (Opsional)</label>
-                          <input class="spot-input" id="inputDailyManualSpot" type="text" placeholder="mis. CFD Sudirman" style="padding:8px 9px;font-size:12px;" />
+                          <input class="spot-input" id="inputDailyManualSpot" type="text" placeholder="Kosong = dari video" style="padding:8px 9px;font-size:12px;" />
                         </div>
                       </div>
                       <div class="spot-field">
@@ -13399,13 +14378,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                         <input class="spot-input" id="inputDailySyncDate" type="date" value="${selectedDailyDate || todayIso}" />
                       </div>
                       <div class="spot-field">
-                        <label class="spot-label">Nama Folder / Lokasi (Opsional)</label>
-                        <input class="spot-input" id="inputDailySyncName" type="text" placeholder="mis. CFD Sudirman" />
+                        <label class="spot-label">Nama Album (Opsional)</label>
+                        <input class="spot-input" id="inputDailySyncName" type="text" placeholder="mis. GBK 25 Des" />
                       </div>
                     </div>
                     <div class="spot-field">
-                      <label class="spot-label">Link Album Google Foto Cadangan (Opsional)</label>
-                      <input class="spot-input" id="inputDailySyncGphotoUrl" type="url" placeholder="https://photos.app.goo.gl/..." />
+                      <label class="spot-label">Lokasi / Spot (Opsional — kosongkan agar otomatis dari video)</label>
+                      <input class="spot-input" id="inputDailySyncSpot" type="text" placeholder="Kosong = ambil dari video · Isi untuk ganti spot album" />
                     </div>
                     <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:#cbd5e1;cursor:pointer;">
                       <input type="checkbox" id="chkDailySyncForceRescan" />
@@ -13418,75 +14397,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   : ""
               }
               ${
-                vgShowDailyForm
-                  ? `
-                    <div class="spot-field">
-                      <label class="spot-label">Link Album Google Foto</label>
-                      <input class="spot-input" id="inputDailyUrl" type="url" placeholder="https://photos.app.goo.gl/..." />
-                    </div>
-                    <div class="spot-field-row">
-                      <div class="spot-field">
-                        <label class="spot-label">Nama / Judul Album</label>
-                        <input class="spot-input" id="inputDailyTitle" type="text" placeholder="mis. Sesi Lari Pagi" />
-                      </div>
-                      <div class="spot-field">
-                        <label class="spot-label">Lokasi</label>
-                        <input class="spot-input" id="inputDailyLoc" type="text" placeholder="mis. CFD Sudirman" />
-                      </div>
-                    </div>
-                    <div class="spot-field">
-                      <label class="spot-label">Tanggal</label>
-                      <input class="spot-input" id="inputDailyDate" type="date" value="${todayIso}" />
-                    </div>
-                    <button class="btn-primary-vg" style="width:100%;height:40px;font-size:13px;" onclick="submitVgDailyLink()">
-                      ${vgEditingDailyId ? "💾 Simpan Perubahan Album" : "💾 Simpan ke Daftar Daily"}
-                    </button>
-                  `
-                  : ""
-              }
-              ${
                 galleryDailyEvents.length > 0
                   ? `
                     <div style="border-top:1px solid rgba(148,163,184,0.2);padding-top:8px;display:flex;flex-direction:column;gap:6px;">
                       <span class="spot-label">Album Video Daily Ter-index (${galleryDailyEvents.length})</span>
-                      ${galleryDailyEvents
-                        .map((ev) => {
-                          const sEvName = escapeHtml(ev.event_name).replace(/'/g, "");
-                          const sGphoto = escapeHtml(ev.gphoto_url || "").replace(/'/g, "");
-                          const sFolder = escapeHtml(ev.gdrive_folder_url || ev.gdrive_folder_id || "").replace(/'/g, "");
-                          const ym = ev.event_month || String(ev.event_date || "").slice(0, 7);
-                          const hasFolder = Boolean(ev.gdrive_folder_id || ev.gdrive_folder_url);
-                          const hasGphoto = Boolean(ev.gphoto_url);
-                          const isRowActive = vgEditingAlbumId === String(ev.id) || vgAddingClipAlbumId === String(ev.id);
-                          return `
-                            <div class="vg-album-item-card ${isRowActive ? "editing" : ""}">
-                              <div class="vg-album-item-top">
-                                <div style="min-width:0;flex:1;">
-                                  <div style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-                                    <span>☀️ ${escapeHtml(ev.event_name)}</span>
-                                    <span class="meta-tag bib">${escapeHtml(ev.event_date ? formatIndoDate(ev.event_date) : formatIndoMonth(ym))}</span>
-                                    ${hasGphoto ? `<span class="meta-tag met-badge">✅ GFoto</span>` : ""}
-                                  </div>
-                                  <div style="font-size:10px;color:#94a3b8;">${ev.clip_count} video ter-index</div>
-                                </div>
-                                <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;">
-                                  ${
-                                    hasFolder
-                                      ? `<button type="button" class="event-gphoto-btn" style="background:rgba(16,185,129,0.22);border-color:rgba(52,211,153,0.5);color:#6ee7b7;" title="Sync ulang 128 KB" onclick="runOneClickGdriveSync({ category: 'daily', event_id: ${ev.id}, event_date: '${escapeHtml(ev.event_date || "")}', event_month: '${escapeHtml(ym)}', event_name: '${sEvName}', gdrive_folder_url: '${sFolder}' })">🔄 Sync</button>`
-                                      : ""
-                                  }
-                                  <button type="button" class="event-link-btn" title="Salin link Daily ini" onclick="copyDailyFolderLink('${ev.id}', event)">🔗 Link</button>
-                                  <button type="button" class="event-share-btn" title="Share link Daily ini" onclick="shareDailyFolderLink('${ev.id}', event)">↗ Share</button>
-                                  <button type="button" class="album-add-file-btn ${vgAddingClipAlbumId === String(ev.id) ? "active" : ""}" title="Tambah 1 video manual ke album ini" onclick="toggleVgAlbumAddFileForm('${ev.id}', event)">➕ File</button>
-                                  <button type="button" class="album-edit-icon-btn ${vgEditingAlbumId === String(ev.id) ? "active" : ""}" title="Edit nama, tanggal, folder Drive &amp; GFoto" onclick="toggleVgAlbumEditForm('${ev.id}', event)">${vgEditingAlbumId === String(ev.id) ? "✕" : ALBUM_EDIT_PENCIL_SVG}</button>
-                                  <button type="button" class="spot-del-btn" title="Hapus album" onclick="deleteVgBibEvent('${ev.id}', '${sEvName}')">🗑️</button>
-                                </div>
-                              </div>
-                              ${renderAlbumInlineFormsHtml(ev, "daily")}
-                            </div>
-                          `;
-                        })
-                        .join("")}
+                      ${renderAdminAlbumsAccordionHtml(galleryDailyEvents, "daily", renderDailyAdminAlbumCard)}
                     </div>
                   `
                   : ""
@@ -13536,94 +14451,75 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const dailyMonthAndCalRowHtml = buildDailyFilterRowHtml();
         let dailyBodyHtml = "";
 
-        // -------- DAILY MODE 1: ALBUM BULANAN (GABUNGAN GOOGLE FOTO + GALERI VIDEO DRIVE + 3 FILTER TANGGAL) --------
+        // -------- DAILY MODE 1: ALBUM BULANAN (1-FETCH CACHE + SMOOTH CLIENT CHUNKING) --------
         if (dailySearchMode !== "track") {
           const catalog = dailyCatalogObj;
-          const folderList = Array.from(new Set([...(catalog.folders || []), ...(catalog.spots || [])])).filter(Boolean);
-
-          // 1) Album Google Foto sesuai Tahun, Bulan, & Tanggal terpilih
-          let filteredLinks = galleryDailyLinks.slice();
-          if (selectedDailyDate) {
-            filteredLinks = filteredLinks.filter((d) => String(d.run_date || "").slice(0, 10) === selectedDailyDate);
-          } else {
-            if (selectedDailyYear) {
-              filteredLinks = filteredLinks.filter((d) => String(d.run_date || d.run_month || "").startsWith(`${selectedDailyYear}-`));
-            }
-            if (selectedDailyMonthNum) {
-              filteredLinks = filteredLinks.filter((d) => String(d.run_date || d.run_month || "").slice(5, 7) === selectedDailyMonthNum);
-            }
+          const dateFilteredDailyVids = filterDailyVideosByDateSelections((catalog.videos || []).slice());
+          const spotEntries = buildSpotEntriesFromVideos(dateFilteredDailyVids);
+          if (dailyGdFolderFilter && !spotEntries.some((s) => s.name === dailyGdFolderFilter)) {
+            dailyGdFolderFilter = "";
           }
 
-          const gphotoSectionHtml =
-            filteredLinks.length > 0
-              ? `
-                <div style="display:flex;flex-direction:column;gap:8px;">
-                  <div style="font-size:12px;font-weight:800;color:#bae6fd;display:flex;align-items:center;justify-content:space-between;">
-                    <span>📸 Album Google Foto (${filteredLinks.length})</span>
-                  </div>
-                  <div class="daily-cards-grid">
-                    ${filteredLinks
-                      .map((item) => {
-                        const editBtn = isVg
-                          ? `<button class="spot-edit-btn" title="Edit link, nama & lokasi" onclick="openEditVgDailyLink('${item.id}')">✏️</button>`
-                          : "";
-                        const delBtn = isVg
-                          ? `<button class="spot-del-btn" title="Hapus link" onclick="deleteVgDailyLink('${item.id}')">🗑️</button>`
-                          : "";
-                        return `
-                          <div class="daily-card">
-                            <div class="daily-card-top">
-                              <span class="daily-date-pill">📅 ${escapeHtml(formatIndoDate(item.run_date))}</span>
-                              <div style="display:flex;align-items:center;gap:6px;">
-                                <span style="font-size:11px;color:#94a3b8;">🎥 ${escapeHtml(item.vg_name || "@wans_visual")}</span>
-                                ${editBtn}
-                                ${delBtn}
-                              </div>
-                            </div>
-                            <div style="font-size:13px;font-weight:700;color:#f8fafc;line-height:1.4;">
-                              ${escapeHtml(item.note || "Album Preview Foto & Video Lari Daily")}
-                            </div>
-                            <a class="daily-open-btn" href="${escapeHtml(item.url)}" target="_blank" rel="noopener">
-                              <span>📸</span>
-                              <span>Buka Album Google Foto ↗</span>
-                            </a>
-                          </div>
-                        `;
-                      })
+          window._renderDailyDriveResultsOnly = function () {
+            let vids = dateFilteredDailyVids.slice();
+            if (dailyGdFolderFilter) {
+              vids = vids.filter((v) => getClipEffectiveSpot(v) === dailyGdFolderFilter);
+            }
+            if (dailyGdSearchQuery.trim()) {
+              const qLow = dailyGdSearchQuery.trim().toLowerCase();
+              vids = vids.filter((v) =>
+                `${v.orig_name} ${v.file_name} ${v.spot_name} ${v.folder_path} ${v.captured_time} ${v.event_name}`
+                  .toLowerCase()
+                  .includes(qLow)
+              );
+            }
+            sortGalleryVideos(vids, dailyGdSortMode);
+
+            if (eventVideosLoading) {
+              return buildGallerySkeletonGridHtml(6);
+            }
+            if (vids.length > 0) {
+              return `
+                ${renderRatioPickerHtml(`🎬 Menampilkan <b>${vids.length}</b> video Daily`)}
+                ${renderVideoCardsGrid(vids, dailyGdViewMode, { hideBib: true })}
+              `;
+            }
+            currentDisplayedClips = [];
+            return `
+              <div class="empty-state" style="background:var(--card);border:1px solid var(--border);border-radius:14px;">
+                📂 Belum ada video Daily yang cocok pada filter ini.
+              </div>
+            `;
+          };
+
+          const spotFilterHtml =
+            spotEntries.length > 0
+              ? isVg
+                ? `
+                  <div class="gd-folder-chips">
+                    <button type="button" class="gd-folder-chip ${!dailyGdFolderFilter ? "active" : ""}" onclick="setDailyDriveGalleryFilter('folder', '')">📂 Semua Spot (${dateFilteredDailyVids.length})</button>
+                    ${spotEntries
+                      .map(
+                        (sp) =>
+                          `<button type="button" class="gd-folder-chip ${dailyGdFolderFilter === sp.name ? "active" : ""}" onclick="setDailyDriveGalleryFilter('folder', '${escapeHtml(sp.name).replace(/'/g, "")}')">📂 ${escapeHtml(sp.name)} (${sp.count})</button>`
+                      )
                       .join("")}
                   </div>
-                </div>
-              `
+                `
+                : `
+                  <div class="gd-spot-select-wrap">
+                    <select class="spot-input gd-spot-select" aria-label="Filter Spot Daily" onchange="setDailyDriveGalleryFilter('folder', this.value)">
+                      <option value="" ${!dailyGdFolderFilter ? "selected" : ""}>📍 Semua Spot (${dateFilteredDailyVids.length} video)</option>
+                      ${spotEntries
+                        .map(
+                          (sp) =>
+                            `<option value="${escapeHtml(sp.name)}" ${dailyGdFolderFilter === sp.name ? "selected" : ""}>📍 ${escapeHtml(sp.name)} (${sp.count})</option>`
+                        )
+                        .join("")}
+                    </select>
+                  </div>
+                `
               : "";
-
-          // 2) Galeri Video Google Drive (filter tahun + bulan + tanggal + spot + kode video)
-          let vids = filterDailyVideosByDateSelections((catalog.videos || []).slice());
-          if (dailyGdFolderFilter) {
-            vids = vids.filter(
-              (v) =>
-                String(v.folder_path || "") === dailyGdFolderFilter ||
-                String(v.spot_name || "") === dailyGdFolderFilter
-            );
-          }
-          if (dailyGdSearchQuery.trim()) {
-            const qLow = dailyGdSearchQuery.trim().toLowerCase();
-            vids = vids.filter((v) =>
-              `${v.orig_name} ${v.file_name} ${v.spot_name} ${v.folder_path} ${v.captured_time} ${v.event_name}`
-                .toLowerCase()
-                .includes(qLow)
-            );
-          }
-          vids.sort((a, b) => {
-            const ta = a.recorded_at ? Date.parse(a.recorded_at) : 0;
-            const tb = b.recorded_at ? Date.parse(b.recorded_at) : 0;
-            const na = (a.orig_name || a.file_name || "").toLowerCase();
-            const nb = (b.orig_name || b.file_name || "").toLowerCase();
-            if (dailyGdSortMode === "time_asc") return (ta || a.id) - (tb || b.id);
-            if (dailyGdSortMode === "name_asc") return na.localeCompare(nb);
-            if (dailyGdSortMode === "name_desc") return nb.localeCompare(na);
-            if (dailyGdSortMode === "dur_desc") return (b.duration_sec || 0) - (a.duration_sec || 0);
-            return (tb || b.id) - (ta || a.id);
-          });
 
           const toolbarHtml = `
             <div class="gd-toolbar">
@@ -13654,22 +14550,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               </div>
 
               ${dailyMonthAndCalRowHtml}
-
-              ${
-                folderList.length > 0
-                  ? `
-                    <div class="gd-folder-chips">
-                      <button type="button" class="gd-folder-chip ${!dailyGdFolderFilter ? "active" : ""}" onclick="setDailyDriveGalleryFilter('folder', '')">📂 Semua Spot (${catalog.videos.length})</button>
-                      ${folderList
-                        .map(
-                          (fl) =>
-                            `<button type="button" class="gd-folder-chip ${dailyGdFolderFilter === fl ? "active" : ""}" onclick="setDailyDriveGalleryFilter('folder', '${escapeHtml(fl).replace(/'/g, "")}')">📂 ${escapeHtml(fl)}</button>`
-                        )
-                        .join("")}
-                    </div>
-                  `
-                  : ""
-              }
+              ${spotFilterHtml}
 
               <div class="gd-controls-row">
                 <input
@@ -13678,14 +14559,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   type="text"
                   value="${escapeHtml(dailyGdSearchQuery)}"
                   placeholder="Cari kode video / nama / spot..."
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
                   style="padding:8px 10px;font-size:12px;"
                 />
                 <select class="spot-input" style="padding:8px 6px;font-size:11.5px;width:auto;" onchange="setDailyDriveGalleryFilter('sort', this.value)">
                   <option value="time_desc" ${dailyGdSortMode === "time_desc" ? "selected" : ""}>🕒 Terbaru</option>
                   <option value="time_asc" ${dailyGdSortMode === "time_asc" ? "selected" : ""}>🕒 Terlama</option>
-                  <option value="name_asc" ${dailyGdSortMode === "name_asc" ? "selected" : ""}>🔤 A–Z</option>
-                  <option value="name_desc" ${dailyGdSortMode === "name_desc" ? "selected" : ""}>🔤 Z–A</option>
-                  <option value="dur_desc" ${dailyGdSortMode === "dur_desc" ? "selected" : ""}>⏱️ Terlama (Dur)</option>
+                  <option value="dur_desc" ${dailyGdSortMode === "dur_desc" ? "selected" : ""}>⏱️ Terpanjang</option>
+                  <option value="dur_asc" ${dailyGdSortMode === "dur_asc" ? "selected" : ""}>⏱️ Terpendek</option>
+                  <option value="form_desc" ${dailyGdSortMode === "form_desc" ? "selected" : ""}>🏃 Form Terbaik</option>
                 </select>
                 <button type="button" class="vg-mini-btn" style="padding:0 10px;" title="Ubah tampilan Grid / List" onclick="setDailyDriveGalleryFilter('view', '${dailyGdViewMode === "grid" ? "list" : "grid"}')">
                   ${dailyGdViewMode === "grid" ? "☰" : "⊞"}
@@ -13694,26 +14579,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             </div>
           `;
 
-          let videosPart = "";
-          if (eventVideosLoading) {
-            videosPart = `<div class="empty-state">⏳ Memuat galeri video Daily...</div>`;
-          } else if (vids.length > 0) {
-            videosPart = `
-              ${renderRatioPickerHtml(`🎬 Menampilkan <b>${vids.length}</b> video Daily`)}
-              ${renderVideoCardsGrid(vids, dailyGdViewMode, { hideBib: true })}
-            `;
-          } else if (filteredLinks.length === 0) {
-            currentDisplayedClips = [];
-            videosPart = `
-              <div class="empty-state" style="background:var(--card);border:1px solid var(--border);border-radius:14px;">
-                📂 Belum ada album foto maupun video Daily pada bulan ini.
-              </div>
-            `;
-          } else {
-            currentDisplayedClips = [];
-          }
-
-          dailyBodyHtml = `${toolbarHtml}${gphotoSectionHtml}${videosPart}`;
+          dailyBodyHtml = `${toolbarHtml}<div id="dailyDriveResultsSlot" style="display:flex;flex-direction:column;gap:10px;">${window._renderDailyDriveResultsOnly()}</div>`;
         }
 
         // -------- DAILY MODE 2: SEARCH GPX (OTOMATIS BACA TANGGAL & KOORDINAT DARI FILE) --------
@@ -13800,7 +14666,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           ? `${vgDailyAdminBlock}${buildGallerySocialSectionHtml(true)}${dailyModeSwitcherHtml}${dailyBodyHtml}`
           : `${dailyModeSwitcherHtml}${dailyBodyHtml}${buildGallerySocialSectionHtml(false)}`;
 
-        // Bind listeners tab Daily (Tahun & Bulan)
+        // Bind listeners tab Daily (Tahun, Bulan, & Cari lokal instan)
         const yearSel = document.getElementById("selectDailyYear");
         if (yearSel) {
           yearSel.addEventListener("change", async () => {
@@ -13843,16 +14709,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (dailyGdInp) {
           dailyGdInp.addEventListener("input", () => {
             dailyGdSearchQuery = dailyGdInp.value;
-            const pos = dailyGdInp.selectionStart || dailyGdSearchQuery.length;
             clearTimeout(window._dailyGdSearchTimer);
             window._dailyGdSearchTimer = setTimeout(() => {
-              renderGalleryBody();
-              const refreshed = document.getElementById("inputDailyGdSearch");
-              if (refreshed) {
-                refreshed.focus();
-                try { refreshed.setSelectionRange(pos, pos); } catch {}
+              const slot = document.getElementById("dailyDriveResultsSlot");
+              if (slot && typeof window._renderDailyDriveResultsOnly === "function") {
+                cancelGalleryBatchPump();
+                slot.innerHTML = window._renderDailyDriveResultsOnly();
               }
-            }, 220);
+            }, 140);
           });
         }
         return;
@@ -13865,6 +14729,39 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             `<option value="${ev.id}" ${String(selectedBibEventId) === String(ev.id) ? "selected" : ""}>${escapeHtml(ev.event_name)} (${formatIndoDate(ev.event_date)} · ${ev.clip_count} klip)</option>`
         )
         .join("");
+
+      const renderEventAdminAlbumCard = (ev) => {
+        const sEvName = escapeHtml(ev.event_name).replace(/'/g, "");
+        const sFolder = escapeHtml(ev.gdrive_folder_url || ev.gdrive_folder_id || "").replace(/'/g, "");
+        const hasFolder = Boolean(ev.gdrive_folder_id || ev.gdrive_folder_url);
+        const isRowActive = vgEditingAlbumId === String(ev.id) || vgAddingClipAlbumId === String(ev.id);
+        return `
+          <div class="vg-album-item-card ${isRowActive ? "editing" : ""}">
+            <div class="vg-album-item-top">
+              <div class="vg-album-item-info">
+                <div style="font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:5px;flex-wrap:wrap;line-height:1.35;">
+                  <span>🏁 ${escapeHtml(ev.event_name)}</span>
+                  ${ev.custom_spot ? `<span class="meta-tag met-badge">📍 ${escapeHtml(ev.custom_spot)}</span>` : ""}
+                </div>
+                <div style="font-size:10.5px;color:#94a3b8;">${formatIndoDate(ev.event_date)} · ${ev.clip_count} klip · ${ev.bib_count} BIB</div>
+              </div>
+              <div class="vg-album-item-actions">
+                ${
+                  hasFolder
+                    ? `<button type="button" class="album-sync-btn" title="Sync ulang header 128 KB" onclick="runOneClickGdriveSync({ category: 'event', event_id: ${ev.id}, event_name: '${sEvName}', event_date: '${escapeHtml(ev.event_date || "")}', gdrive_folder_url: '${sFolder}' })">🔄 Sync</button>`
+                    : ""
+                }
+                <button type="button" class="event-link-btn" title="Salin link langsung Event" onclick="copyEventBibLink('${ev.id}', event)">🔗 Link</button>
+                <button type="button" class="event-share-btn" title="Bagikan link Event" onclick="shareEventBibLink('${ev.id}', event)">↗ Share</button>
+                <button type="button" class="album-add-file-btn ${vgAddingClipAlbumId === String(ev.id) ? "active" : ""}" title="Tambah 1 video manual ke event ini" onclick="toggleVgAlbumAddFileForm('${ev.id}', event)">➕ File</button>
+                <button type="button" class="album-edit-icon-btn ${vgEditingAlbumId === String(ev.id) ? "active" : ""}" title="Edit nama, tanggal, folder Drive &amp; spot" onclick="toggleVgAlbumEditForm('${ev.id}', event)">${vgEditingAlbumId === String(ev.id) ? "✕" : ALBUM_EDIT_PENCIL_SVG}</button>
+                <button type="button" class="spot-del-btn" title="Hapus event" onclick="deleteVgBibEvent('${ev.id}', '${sEvName}')">🗑️</button>
+              </div>
+            </div>
+            ${renderAlbumInlineFormsHtml(ev, "event")}
+          </div>
+        `;
+      };
 
       const vgEventAdminHtml = isVg
         ? `
@@ -13913,8 +14810,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                     </div>
                   </div>
                   <div class="spot-field">
-                    <label class="spot-label">Link Album Google Foto Event (Cadangan, Opsional)</label>
-                    <input class="spot-input" id="inputSyncGphotoUrl" type="url" placeholder="https://photos.app.goo.gl/..." />
+                    <label class="spot-label">Lokasi / Spot (Opsional — kosongkan agar otomatis dari video)</label>
+                    <input class="spot-input" id="inputSyncSpot" type="text" placeholder="Kosong = ambil dari video · Isi untuk ganti spot event" />
                   </div>
                   <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:#cbd5e1;cursor:pointer;">
                     <input type="checkbox" id="chkSyncForceRescan" />
@@ -13967,15 +14864,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                         <input class="spot-input" id="inputManualFileName" type="text" placeholder="Otomatis dari Drive" style="padding:8px 9px;font-size:12px;" />
                       </div>
                     </div>
-                    <div class="spot-field-row">
-                      <div class="spot-field">
-                        <label class="spot-label">Spot / Lokasi (Opsional)</label>
-                        <input class="spot-input" id="inputManualSpotName" type="text" placeholder="mis. KM 10 / Finish" style="padding:8px 9px;font-size:12px;" />
-                      </div>
-                      <div class="spot-field">
-                        <label class="spot-label">Link GFoto Event (Opsional)</label>
-                        <input class="spot-input" id="inputManualEventGphoto" type="url" placeholder="https://photos.app.goo.gl/..." style="padding:8px 9px;font-size:12px;" />
-                      </div>
+                    <div class="spot-field">
+                      <label class="spot-label">Spot / Lokasi (Opsional)</label>
+                      <input class="spot-input" id="inputManualSpotName" type="text" placeholder="Kosong = ambil dari video · mis. KM 10 / Finish" style="padding:8px 9px;font-size:12px;" />
                     </div>
                     <button class="btn-primary-vg" style="width:100%;height:39px;font-size:12.5px;background:linear-gradient(135deg,#7c3aed,#0284c7);" ${vgSavingManualClip ? "disabled" : ""} onclick="submitVgManualClip()">
                       ${vgSavingManualClip ? "Memproses..." : "💾 Simpan 1 Video Event"}
@@ -13989,42 +14880,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 ? `
                   <div style="border-top:1px solid rgba(148,163,184,0.2);padding-top:8px;display:flex;flex-direction:column;gap:6px;">
                     <span class="spot-label">Event Ter-index (${galleryEvents.length})</span>
-                    ${galleryEvents
-                      .map((ev) => {
-                        const sEvName = escapeHtml(ev.event_name).replace(/'/g, "");
-                        const sGphoto = escapeHtml(ev.gphoto_url || "").replace(/'/g, "");
-                        const sFolder = escapeHtml(ev.gdrive_folder_url || ev.gdrive_folder_id || "").replace(/'/g, "");
-                        const hasGphoto = Boolean(ev.gphoto_url);
-                        const hasFolder = Boolean(ev.gdrive_folder_id || ev.gdrive_folder_url);
-                        const isRowActive = vgEditingAlbumId === String(ev.id) || vgAddingClipAlbumId === String(ev.id);
-                        return `
-                          <div class="vg-album-item-card ${isRowActive ? "editing" : ""}">
-                            <div class="vg-album-item-top">
-                              <div style="min-width:0;flex:1;">
-                                <div style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-                                  <span>🏁 ${escapeHtml(ev.event_name)}</span>
-                                  ${hasGphoto ? `<span class="meta-tag met-badge">✅ GFoto</span>` : ""}
-                                </div>
-                                <div style="font-size:10px;color:#94a3b8;">${formatIndoDate(ev.event_date)} · ${ev.clip_count} klip · ${ev.bib_count} BIB</div>
-                              </div>
-                              <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;">
-                                ${
-                                  hasFolder
-                                    ? `<button type="button" class="event-gphoto-btn" style="background:rgba(16,185,129,0.22);border-color:rgba(52,211,153,0.5);color:#6ee7b7;" title="Sync ulang header 128 KB" onclick="runOneClickGdriveSync({ category: 'event', event_id: ${ev.id}, event_name: '${sEvName}', event_date: '${escapeHtml(ev.event_date || "")}', gdrive_folder_url: '${sFolder}' })">🔄 Sync</button>`
-                                    : ""
-                                }
-                                <button type="button" class="event-link-btn" title="Salin link langsung Event" onclick="copyEventBibLink('${ev.id}', event)">🔗 Link</button>
-                                <button type="button" class="event-share-btn" title="Bagikan link Event" onclick="shareEventBibLink('${ev.id}', event)">↗ Share</button>
-                                <button type="button" class="album-add-file-btn ${vgAddingClipAlbumId === String(ev.id) ? "active" : ""}" title="Tambah 1 video manual ke event ini" onclick="toggleVgAlbumAddFileForm('${ev.id}', event)">➕ File</button>
-                                <button type="button" class="album-edit-icon-btn ${vgEditingAlbumId === String(ev.id) ? "active" : ""}" title="Edit nama, tanggal, folder Drive &amp; GFoto" onclick="toggleVgAlbumEditForm('${ev.id}', event)">${vgEditingAlbumId === String(ev.id) ? "✕" : ALBUM_EDIT_PENCIL_SVG}</button>
-                                <button type="button" class="spot-del-btn" title="Hapus event" onclick="deleteVgBibEvent('${ev.id}', '${sEvName}')">🗑️</button>
-                              </div>
-                            </div>
-                            ${renderAlbumInlineFormsHtml(ev, "event")}
-                          </div>
-                        `;
-                      })
-                      .join("")}
+                    ${renderAdminAlbumsAccordionHtml(galleryEvents, "event", renderEventAdminAlbumCard)}
                   </div>
                 `
                 : ""
@@ -14038,31 +14894,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const selectedEventObj = selectedBibEventId
         ? galleryEvents.find((ev) => String(ev.id) === String(selectedBibEventId))
         : null;
-      const eventsWithGphoto = selectedEventObj
-        ? (selectedEventObj.gphoto_url ? [selectedEventObj] : [])
-        : galleryEvents.filter((ev) => Boolean(ev.gphoto_url));
-
-      const buildGphotoFallbackHtml = (headingText) => {
-        if (eventsWithGphoto.length === 0) return "";
-        return `
-          <div class="gphoto-fallback-box">
-            <div style="font-size:11.5px;color:#e0f2fe;line-height:1.4;">
-              <b>📸 ${headingText}</b><br/>
-              <span style="color:#94a3b8;font-size:11px;">Cari manual langsung di album Google Foto event:</span>
-            </div>
-            ${eventsWithGphoto
-              .map(
-                (ev) => `
-                  <a class="gphoto-inline-btn" href="${escapeHtml(ev.gphoto_url)}" target="_blank" rel="noopener">
-                    <span>📸</span>
-                    <span>Google Foto · ${escapeHtml(ev.event_name)} ↗</span>
-                  </a>
-                `
-              )
-              .join("")}
-          </div>
-        `;
-      };
+      const buildGphotoFallbackHtml = () => "";
 
       const modeSwitcherHtml = `
         <div class="event-mode-tabs">
@@ -14095,7 +14927,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               ${eventOptions}
             </select>
             <div class="filter-mini-grid">
-              <input class="spot-input" id="inputBibSpotFilter" type="text" value="${escapeHtml(bibSpotFilter)}" placeholder="Filter Spot (opsional)" style="padding:7px 9px;font-size:11.5px;" />
+              <input class="spot-input" id="inputBibSpotFilter" type="text" value="${escapeHtml(bibSpotFilter)}" placeholder="Filter Spot (opsional)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="padding:7px 9px;font-size:11.5px;" />
               <input class="spot-input" id="inputBibTimeFrom" type="time" value="${escapeHtml(bibTimeFrom)}" title="Dari jam (WIB)" style="padding:7px 6px;font-size:11.5px;" />
               <input class="spot-input" id="inputBibTimeTo" type="time" value="${escapeHtml(bibTimeTo)}" title="Sampai jam (WIB)" style="padding:7px 6px;font-size:11.5px;" />
             </div>
@@ -14107,6 +14939,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 value="${escapeHtml(lastBibQuery)}"
                 placeholder="NO BIB / KODE VIDEO (mis. A1234, C0365)"
                 autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
               />
               <button class="bib-search-btn" id="btnDoBibSearch" ${bibSearching ? "disabled" : ""} onclick="runBibSearch()">
                 ${bibSearching ? "..." : "🔍 Cari"}
@@ -14232,35 +15067,73 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       else {
         const cacheKey = getCatalogCacheKey("event", selectedBibEventId, "");
         const catalog = eventVideosCache.get(cacheKey) || { videos: [], spots: [], folders: [], gps_count: 0 };
-        const folderList = Array.from(new Set([...(catalog.folders || []), ...(catalog.spots || [])])).filter(Boolean);
+        const baseEventVids = (catalog.videos || []).slice();
+        const spotEntries = buildSpotEntriesFromVideos(baseEventVids);
+        if (gdFolderFilter && !spotEntries.some((s) => s.name === gdFolderFilter)) {
+          gdFolderFilter = "";
+        }
 
-        let vids = (catalog.videos || []).slice();
-        if (gdFolderFilter) {
-          vids = vids.filter(
-            (v) =>
-              String(v.folder_path || "") === gdFolderFilter ||
-              String(v.spot_name || "") === gdFolderFilter
-          );
-        }
-        if (gdSearchQuery.trim()) {
-          const qLow = gdSearchQuery.trim().toLowerCase();
-          vids = vids.filter((v) =>
-            `${v.orig_name} ${v.file_name} ${v.spot_name} ${v.folder_path} ${v.all_bibs} ${v.captured_time} ${v.event_name}`
-              .toLowerCase()
-              .includes(qLow)
-          );
-        }
-        vids.sort((a, b) => {
-          const ta = a.recorded_at ? Date.parse(a.recorded_at) : 0;
-          const tb = b.recorded_at ? Date.parse(b.recorded_at) : 0;
-          const na = (a.orig_name || a.file_name || "").toLowerCase();
-          const nb = (b.orig_name || b.file_name || "").toLowerCase();
-          if (gdSortMode === "time_asc") return (ta || a.id) - (tb || b.id);
-          if (gdSortMode === "name_asc") return na.localeCompare(nb);
-          if (gdSortMode === "name_desc") return nb.localeCompare(na);
-          if (gdSortMode === "dur_desc") return (b.duration_sec || 0) - (a.duration_sec || 0);
-          return (tb || b.id) - (ta || a.id);
-        });
+        window._renderEventDriveResultsOnly = function () {
+          let vids = baseEventVids.slice();
+          if (gdFolderFilter) {
+            vids = vids.filter((v) => getClipEffectiveSpot(v) === gdFolderFilter);
+          }
+          if (gdSearchQuery.trim()) {
+            const qLow = gdSearchQuery.trim().toLowerCase();
+            vids = vids.filter((v) =>
+              `${v.orig_name} ${v.file_name} ${v.spot_name} ${v.folder_path} ${v.all_bibs} ${v.captured_time} ${v.event_name}`
+                .toLowerCase()
+                .includes(qLow)
+            );
+          }
+          sortGalleryVideos(vids, gdSortMode);
+
+          if (eventVideosLoading) {
+            return buildGallerySkeletonGridHtml(6);
+          }
+          if (vids.length === 0) {
+            currentDisplayedClips = [];
+            return `
+              <div class="empty-state" style="background:var(--card);border:1px solid var(--border);border-radius:14px;">
+                📂 Tidak ada video yang cocok pada filter ini.<br/><br/>
+                <span style="font-size:11.5px;">Pastikan videografer sudah menjalankan <b>⚡ 1-Klik Sync 128 KB</b> untuk event ini.</span>
+              </div>
+            `;
+          }
+          return `
+            ${renderRatioPickerHtml(`Menampilkan <b>${vids.length}</b> video`)}
+            ${renderVideoCardsGrid(vids, gdViewMode)}
+          `;
+        };
+
+        const spotFilterHtml =
+          spotEntries.length > 0
+            ? isVg
+              ? `
+                <div class="gd-folder-chips">
+                  <button type="button" class="gd-folder-chip ${!gdFolderFilter ? "active" : ""}" onclick="setDriveGalleryFilter('folder', '')">📂 Semua Spot (${baseEventVids.length})</button>
+                  ${spotEntries
+                    .map(
+                      (sp) =>
+                        `<button type="button" class="gd-folder-chip ${gdFolderFilter === sp.name ? "active" : ""}" onclick="setDriveGalleryFilter('folder', '${escapeHtml(sp.name).replace(/'/g, "")}')">📂 ${escapeHtml(sp.name)} (${sp.count})</button>`
+                    )
+                    .join("")}
+                </div>
+              `
+              : `
+                <div class="gd-spot-select-wrap">
+                  <select class="spot-input gd-spot-select" aria-label="Filter Spot Event" onchange="setDriveGalleryFilter('folder', this.value)">
+                    <option value="" ${!gdFolderFilter ? "selected" : ""}>📍 Semua Spot (${baseEventVids.length} video)</option>
+                    ${spotEntries
+                      .map(
+                        (sp) =>
+                          `<option value="${escapeHtml(sp.name)}" ${gdFolderFilter === sp.name ? "selected" : ""}>📍 ${escapeHtml(sp.name)} (${sp.count})</option>`
+                      )
+                      .join("")}
+                  </select>
+                </div>
+              `
+            : "";
 
         const activeEvLabel = selectedEventObj ? selectedEventObj.event_name : "Semua Event";
         const toolbarHtml = `
@@ -14286,21 +15159,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               ${eventOptions}
             </select>
 
-            ${
-              folderList.length > 0
-                ? `
-                  <div class="gd-folder-chips">
-                    <button type="button" class="gd-folder-chip ${!gdFolderFilter ? "active" : ""}" onclick="setDriveGalleryFilter('folder', '')">📂 Semua Spot (${catalog.videos.length})</button>
-                    ${folderList
-                      .map(
-                        (fl) =>
-                          `<button type="button" class="gd-folder-chip ${gdFolderFilter === fl ? "active" : ""}" onclick="setDriveGalleryFilter('folder', '${escapeHtml(fl).replace(/'/g, "")}')">📂 ${escapeHtml(fl)}</button>`
-                      )
-                      .join("")}
-                  </div>
-                `
-                : ""
-            }
+            ${spotFilterHtml}
 
             <div class="gd-controls-row">
               <input
@@ -14309,14 +15168,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 type="text"
                 value="${escapeHtml(gdSearchQuery)}"
                 placeholder="Cari nama file / spot / BIB..."
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
                 style="padding:8px 10px;font-size:12px;"
               />
               <select class="spot-input" style="padding:8px 6px;font-size:11.5px;width:auto;" onchange="setDriveGalleryFilter('sort', this.value)">
                 <option value="time_desc" ${gdSortMode === "time_desc" ? "selected" : ""}>🕒 Terbaru</option>
                 <option value="time_asc" ${gdSortMode === "time_asc" ? "selected" : ""}>🕒 Terlama</option>
-                <option value="name_asc" ${gdSortMode === "name_asc" ? "selected" : ""}>🔤 A–Z</option>
-                <option value="name_desc" ${gdSortMode === "name_desc" ? "selected" : ""}>🔤 Z–A</option>
-                <option value="dur_desc" ${gdSortMode === "dur_desc" ? "selected" : ""}>⏱️ Terlama (Dur)</option>
+                <option value="dur_desc" ${gdSortMode === "dur_desc" ? "selected" : ""}>⏱️ Terpanjang</option>
+                <option value="dur_asc" ${gdSortMode === "dur_asc" ? "selected" : ""}>⏱️ Terpendek</option>
+                <option value="form_desc" ${gdSortMode === "form_desc" ? "selected" : ""}>🏃 Form Terbaik</option>
               </select>
               <button type="button" class="vg-mini-btn" style="padding:0 10px;" title="Ubah tampilan Grid / List" onclick="setDriveGalleryFilter('view', '${gdViewMode === "grid" ? "list" : "grid"}')">
                 ${gdViewMode === "grid" ? "☰" : "⊞"}
@@ -14325,25 +15188,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           </div>
         `;
 
-        let gdListHtml = "";
-        if (eventVideosLoading) {
-          gdListHtml = `<div class="empty-state">⏳ Memuat galeri video Google Drive...</div>`;
-        } else if (vids.length === 0) {
-          currentDisplayedClips = [];
-          gdListHtml = `
-            <div class="empty-state" style="background:var(--card);border:1px solid var(--border);border-radius:14px;">
-              📂 Tidak ada video yang cocok pada filter ini.<br/><br/>
-              <span style="font-size:11.5px;">Pastikan videografer sudah menjalankan <b>⚡ 1-Klik Sync 128 KB</b> untuk event ini.</span>
-            </div>
-          `;
-        } else {
-          gdListHtml = `
-            ${renderRatioPickerHtml(`Menampilkan <b>${vids.length}</b> video`)}
-            ${renderVideoCardsGrid(vids, gdViewMode)}
-          `;
-        }
-
-        modeBodyHtml = `${toolbarHtml}${gdListHtml}${buildGphotoFallbackHtml("Album Google Foto Event")}`;
+        modeBodyHtml = `${toolbarHtml}<div id="eventDriveResultsSlot" style="display:flex;flex-direction:column;gap:10px;">${window._renderEventDriveResultsOnly()}</div>`;
       }
 
       galleryBodyEl.innerHTML = isVg
@@ -14364,16 +15209,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (gdSearchEl) {
         gdSearchEl.addEventListener("input", () => {
           gdSearchQuery = gdSearchEl.value;
-          const pos = gdSearchEl.selectionStart || gdSearchQuery.length;
           clearTimeout(window._gdSearchTimer);
           window._gdSearchTimer = setTimeout(() => {
-            renderGalleryBody();
-            const refreshed = document.getElementById("inputGdSearch");
-            if (refreshed) {
-              refreshed.focus();
-              try { refreshed.setSelectionRange(pos, pos); } catch {}
+            const slot = document.getElementById("eventDriveResultsSlot");
+            if (slot && typeof window._renderEventDriveResultsOnly === "function") {
+              cancelGalleryBatchPump();
+              slot.innerHTML = window._renderEventDriveResultsOnly();
             }
-          }, 220);
+          }, 140);
         });
       }
       const evSelect = document.getElementById("selectBibEvent");
@@ -14694,7 +15537,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           const r = runnersMap.get(String(liveAlertTarget.id));
           if (r && r.lat != null && r.lng != null) {
             followingId = String(liveAlertTarget.id);
-            flyToLatLng(r.lat, r.lng, Math.max(map.getZoom(), 16.5));
+            flyToLatLng(r.lat, r.lng, Math.max(map ? map.getZoom() : 15, 16.5));
             const m = markersMap.get(String(liveAlertTarget.id));
             if (m) openMarkerPopup(m);
           }
@@ -14980,6 +15823,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
     function renderBrowserGpsMarker() {
       // Anti-duplikat: JANGAN pernah tampilkan titik biru lokal bila sedang di mode Telegram atau marker live server sudah tampil!
+      if (!map || typeof maplibregl === "undefined") return;
       if (!runnerBrowserGeoPos || browserGpsState === "off" || gpsSourceMode !== "browser" || isMyServerLiveActive()) {
         removeBrowserGpsMarker();
         return;
@@ -15318,14 +16162,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (event) event.stopPropagation();
       if (gpsSourceMode === "browser" && !isMyServerLiveActive() && runnerBrowserGeoPos) {
         closeAddSpotAll();
-        flyToLatLng(runnerBrowserGeoPos.lat, runnerBrowserGeoPos.lng, Math.max(map.getZoom(), 16.5));
+        flyToLatLng(runnerBrowserGeoPos.lat, runnerBrowserGeoPos.lng, Math.max(map ? map.getZoom() : 15, 16.5));
         if (browserGpsMarker) openMarkerPopup(browserGpsMarker);
         return;
       }
       const tgInfo = getMyTelegramLiveStatus();
       if (tgInfo.active) {
         closeAddSpotAll();
-        flyToLatLng(tgInfo.lat, tgInfo.lng, Math.max(map.getZoom(), 16.5));
+        flyToLatLng(tgInfo.lat, tgInfo.lng, Math.max(map ? map.getZoom() : 15, 16.5));
         const m = tgInfo.role === "vg" ? vgLiveMarkersMap.get(tgInfo.targetId) : markersMap.get(tgInfo.targetId);
         if (m) openMarkerPopup(m);
         return;
@@ -15356,7 +16200,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (autoStartBrowser && browserGpsState === "off") {
           startRunnerBrowserGps();
         } else if (browserGpsState === "active" && runnerBrowserGeoPos) {
-          flyToLatLng(runnerBrowserGeoPos.lat, runnerBrowserGeoPos.lng, Math.max(map.getZoom(), 16.5));
+          flyToLatLng(runnerBrowserGeoPos.lat, runnerBrowserGeoPos.lng, Math.max(map ? map.getZoom() : 15, 16.5));
           showToast("🌐 Mode GPS Browser aktif.");
         }
         syncBrowserGpsButtonUI();
@@ -15414,7 +16258,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       } else {
         const tgInfo = getMyTelegramLiveStatus();
         if (tgInfo.active) {
-          flyToLatLng(tgInfo.lat, tgInfo.lng, Math.max(map.getZoom(), 16.5));
+          flyToLatLng(tgInfo.lat, tgInfo.lng, Math.max(map ? map.getZoom() : 15, 16.5));
           showToast("✈️ Mode GPS Telegram aktif — GPS Browser dimatikan.");
         } else {
           showToast("✈️ Mode GPS Telegram dipilih — gunakan Live Location di Bot Telegram.");
@@ -15523,7 +16367,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           if (action === "switch") {
             showToast("🌐 Berhasil beralih ke GPS Browser! Live Location Telegram dimatikan dari peta.");
           } else if (isStartingOrSwitching) {
-            flyToLatLng(r.lat, r.lng, Math.max(map.getZoom(), 16.5));
+            flyToLatLng(r.lat, r.lng, Math.max(map ? map.getZoom() : 15, 16.5));
             showToast("📡 Live GPS Browser aktif! Posisimu sekarang tampil realtime di server.");
           }
         }
@@ -15635,7 +16479,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       if (!browserGpsHasCentered) {
         browserGpsHasCentered = true;
-        flyToLatLng(lat, lng, Math.max(map.getZoom(), 16.5));
+        flyToLatLng(lat, lng, Math.max(map ? map.getZoom() : 15, 16.5));
         const nearest = findNearestActiveVgFrom(lat, lng);
         const nearMsg = nearest ? ` · Videografer terdekat ${formatShortDist(nearest.distM)}` : "";
         showToast(`📍 Posisimu ditemukan (±${Number.isFinite(acc) ? Math.round(acc) : "?"} m)${nearMsg}`);
@@ -16280,72 +17124,64 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     };
 
-    async function bootstrapEntryMode() {
-      // 1) Akses langsung dari tombol Telegram Videografer (?mode=vg&token=...) -> TANPA LOGIN & lewati landing page
-      if (urlMode === "vg" && urlToken) {
-        await verifyTokenLogin(urlToken, false);
-        return;
-      }
+    let appConfigCache = null;
+    let appConfigPromise = null;
+    let mapRealtimePromise = null;
+    let mapIntervalsStarted = false;
 
-      // 2) Refresh halaman Videografer yang sudah login sebelumnya di tab ini (?mode=vg)
-      if (urlMode === "vg") {
-        let saved = null;
-        try {
-          saved = sessionStorage.getItem("wans_vg_token");
-        } catch {}
-        if (saved) {
-          const ok = await verifyTokenLogin(saved, true);
-          if (ok) return;
-        }
-        openPinLogin("Masukkan PIN 6 digit untuk masuk Mode Videografer.");
-        return;
-      }
+    async function ensureConfigLoaded() {
+      if (appConfigCache) return appConfigCache;
+      if (appConfigPromise) return appConfigPromise;
 
-      // 3) Akses langsung ke Galeri Ketemu Videografer (?open=gallery | ?open=daily | ?open=bib&event=...)
-      if (urlOpen === "gallery" || urlOpen === "daily" || urlOpen === "bib" || urlEventId || urlEventName || urlDate || urlMonth) {
-        enterRunnerMode(false);
-        const openEventTab = urlOpen === "bib" || (!urlOpen && Boolean(urlEventId || urlEventName));
-        window.openGalleryModal(openEventTab ? "event" : "daily");
-        return;
-      }
+      appConfigPromise = fetch("/api/app?route=config")
+        .then(async (res) => {
+          const cfg = await res.json().catch(() => ({}));
+          if (!res.ok || !cfg.supabaseUrl || !cfg.supabaseKey) {
+            throw new Error(cfg.error || "Konfigurasi Supabase belum lengkap.");
+          }
+          appConfigCache = cfg;
+          if (cfg.botUsername) {
+            BOT_USERNAME = String(cfg.botUsername).replace(/^@/, "").trim();
+            syncRunnerRegisterButton();
+          }
+          if (cfg.socialLinks) {
+            applySocialLinks(cfg.socialLinks);
+          } else {
+            renderLandingSocialBar();
+          }
+          return cfg;
+        })
+        .catch((err) => {
+          appConfigPromise = null;
+          throw err;
+        });
 
-      // 4) Akses langsung dari tombol Telegram Runners (?mode=runner&uid=...&open=vg) -> lewati landing page & langsung info videografer
-      if (urlMode === "runner") {
-        enterRunnerMode(urlOpen === "vg");
-        return;
-      }
-
-      // 5) Akses langsung ke domain website (bukan dari Telegram) -> tampilkan Landing Page
-      VIEW_MODE = "landing";
-      openLandingChoice();
+      return appConfigPromise;
     }
 
-    async function init() {
+    async function ensureMapRealtimeStarted() {
+      if (mapRealtimePromise) {
+        await mapRealtimePromise;
+        if (map) {
+          try { map.resize(); } catch {}
+        }
+        return;
+      }
+
       const connDot = document.getElementById("connDot");
       const connText = document.getElementById("connText");
 
-      renderLandingSocialBar();
-      await bootstrapEntryMode();
+      mapRealtimePromise = (async () => {
+        const [, , cfg] = await Promise.all([
+          ensureMapEngineReady(),
+          ensureSupabaseSdkLoaded(),
+          ensureConfigLoaded()
+        ]);
 
-      try {
-        const res = await fetch("/api/app?route=config");
-        const cfg = await res.json();
-
-        if (!res.ok || !cfg.supabaseUrl || !cfg.supabaseKey) {
-          throw new Error(cfg.error || "Konfigurasi Supabase belum lengkap.");
+        if (!supabaseClient) {
+          supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
         }
 
-        if (cfg.botUsername) {
-          BOT_USERNAME = String(cfg.botUsername).replace(/^@/, "").trim();
-          syncRunnerRegisterButton();
-        }
-        if (cfg.socialLinks) {
-          applySocialLinks(cfg.socialLinks);
-        } else {
-          renderLandingSocialBar();
-        }
-
-        supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
         triggerStaleCleanup(true);
         await loadAllData();
 
@@ -16383,7 +17219,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               }
               const moved = Boolean(!prev || prev.lat !== r.lat || prev.lng !== r.lng);
               runnersMap.set(id, r);
-              renderRunnerOnMap(r, moved);
+              if (VIEW_MODE !== "landing" && !galleryOpen) renderRunnerOnMap(r, moved);
               enforceSingleGpsSourceFromServer();
               checkRunnerLiveAndProximityAlerts(r, false);
               syncBrowserGpsButtonUI();
@@ -16398,6 +17234,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             (payload) => {
               const p = payload.new;
               if (!p) return;
+              const pid = Number(p.id || 0);
+              if (pid > 0) {
+                if (seenTrackPointIds.has(pid)) return;
+                seenTrackPointIds.add(pid);
+                if (pid > lastTrackPointId) lastTrackPointId = pid;
+              }
               const id = String(p.telegram_id);
               if (!tracksMap.has(id)) tracksMap.set(id, []);
               tracksMap.get(id).push([p.lat, p.lng]);
@@ -16456,6 +17298,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             (payload) => {
               const p = payload.new;
               if (!p) return;
+              const pid = Number(p.id || 0);
+              if (pid > 0) {
+                if (seenVgTrackPointIds.has(pid)) return;
+                seenVgTrackPointIds.add(pid);
+                if (pid > lastVgTrackPointId) lastVgTrackPointId = pid;
+              }
               const id = String(p.telegram_id);
               if (!vgTracksMap.has(id)) vgTracksMap.set(id, []);
               vgTracksMap.get(id).push([p.lat, p.lng]);
@@ -16487,41 +17335,170 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             }
           });
 
-        setInterval(() => {
-          let hasExpiredNow = false;
-          for (const [id, r] of Array.from(runnersMap.entries())) {
-            if (isRunnerExpired(r)) {
-              hasExpiredNow = true;
-              removeRunnerCompletely(id);
-            } else {
-              renderRunnerOnMap(r);
+        if (!mapIntervalsStarted) {
+          mapIntervalsStarted = true;
+
+          // Render ulang marker/status hanya saat peta benar-benar aktif & terlihat
+          setInterval(() => {
+            if (VIEW_MODE === "landing" || galleryOpen || document.hidden || !map) return;
+            let hasExpiredNow = false;
+            for (const [id, r] of Array.from(runnersMap.entries())) {
+              if (isRunnerExpired(r)) {
+                hasExpiredNow = true;
+                removeRunnerCompletely(id);
+              } else {
+                renderRunnerOnMap(r);
+              }
             }
-          }
-          if (hasExpiredNow) {
-            triggerStaleCleanup(true);
-            syncDockLayout();
-            renderSheet();
-          } else if (sheetOpen) {
-            renderSheet();
-          }
-          renderAllVideographerMarkers();
-          checkSelfRunnerNearVideographer();
-          updateTopHeader();
-        }, 5000);
+            if (hasExpiredNow) {
+              triggerStaleCleanup(true);
+              syncDockLayout();
+              renderSheet();
+            } else if (sheetOpen) {
+              renderSheet();
+            }
+            renderAllVideographerMarkers();
+            checkSelfRunnerNearVideographer();
+            updateTopHeader();
+          }, 5000);
 
-        setInterval(() => {
-          triggerStaleCleanup(false);
-          loadAllData();
-        }, 20000);
+          // Cadangan sinkronisasi tiap 60 dtk (Realtime WebSocket sudah menangani update instan)
+          setInterval(() => {
+            if (VIEW_MODE === "landing" || galleryOpen || document.hidden || !map) return;
+            triggerStaleCleanup(false);
+            loadAllData();
+          }, 60000);
 
-      } catch (err) {
-        connDot.classList.remove("online");
-        connText.textContent = "Konfigurasi error";
+          document.addEventListener("visibilitychange", () => {
+            if (!document.hidden && VIEW_MODE !== "landing" && !galleryOpen && map && supabaseClient) {
+              loadAllData();
+            }
+          });
+        }
+      })().catch((err) => {
+        mapRealtimePromise = null;
+        if (connDot) connDot.classList.remove("online");
+        if (connText) connText.textContent = "Konfigurasi error";
         showToast(err.message, true);
+      });
+
+      return mapRealtimePromise;
+    }
+
+    async function bootstrapEntryMode() {
+      // 1) Akses langsung dari tombol Telegram Videografer (?mode=vg&token=...) -> TANPA LOGIN & lewati landing page
+      if (urlMode === "vg" && urlToken) {
+        await verifyTokenLogin(urlToken, false);
+        return;
       }
+
+      // 2) Refresh halaman Videografer yang sudah login sebelumnya di tab ini (?mode=vg)
+      if (urlMode === "vg") {
+        let saved = null;
+        try {
+          saved = sessionStorage.getItem("wans_vg_token");
+        } catch {}
+        if (saved) {
+          const ok = await verifyTokenLogin(saved, true);
+          if (ok) return;
+        }
+        setAppViewMode("landing");
+        gateOverlayEl.classList.remove("boot-pending");
+        galleryOverlayEl.classList.remove("boot-pending");
+        openPinLogin("Masukkan PIN 6 digit untuk masuk Mode Videografer.");
+        ensureConfigLoaded().catch(() => {});
+        return;
+      }
+
+      // 3A) Deep link langsung ke 1 video spesifik (?clip=<gdrive_file_id>) — Mandiri tanpa Maps!
+      if (urlClip) {
+        VIEW_MODE = "landing";
+        window.openGalleryModal("daily", null, true);
+        try {
+          const res = await fetch(`/api/app?route=event-videos&clip=${encodeURIComponent(urlClip)}`);
+          const json = await res.json().catch(() => ({}));
+          if (res.ok && json.ok && json.clip) {
+            if (json.clip.event_category === "event") {
+              galleryTab = "event";
+              tabGalleryEventEl.classList.add("active");
+              tabGalleryDailyEl.classList.remove("active");
+              renderGalleryBody();
+            }
+            openSingleClipDirectly(json.clip);
+          } else {
+            showToast("Video tidak ditemukan atau sudah dihapus.", true);
+          }
+        } catch {
+          showToast("Gagal membuka video dari tautan.", true);
+        }
+        return;
+      }
+
+      // 3B) Akses langsung ke Galeri Ketemu Videografer (?open=gallery | ?open=daily | ?open=bib&event=...)
+      //     Berjalan MANDIRI tanpa memuat MapLibre GL, WebGL, maupun Supabase Realtime!
+      if (urlOpen === "gallery" || urlOpen === "daily" || urlOpen === "bib" || urlEventId || urlEventName || urlDate || urlMonth) {
+        VIEW_MODE = "landing";
+        const openEventTab = urlOpen === "bib" || (!urlOpen && Boolean(urlEventId || urlEventName));
+        window.openGalleryModal(openEventTab ? "event" : "daily", null, true);
+        return;
+      }
+
+      // 4) Akses langsung dari tombol Telegram Runners (?mode=runner&uid=...&open=vg) -> lewati landing page & langsung peta
+      if (urlMode === "runner") {
+        enterRunnerMode(urlOpen === "vg");
+        return;
+      }
+
+      // 5) Akses langsung ke domain website -> tampilkan Landing Page (Maps TIDAK dimuat sampai user memilih menu peta)
+      openLandingChoice();
+    }
+
+    async function init() {
+      renderLandingSocialBar();
+      await bootstrapEntryMode();
     }
 
     init();
+
+    // Registrasi Service Worker PWA (ringan, Network-First, tidak pernah cache /api/)
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
+
+    window.importManifestFileForGallery = async function (inputEl, category = "event", eventId = "") {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) {
+        showToast("Login Videografer diperlukan untuk impor manifest.", true);
+        return;
+      }
+      try {
+        const text = await file.text();
+        const res = await fetch("/api/app?route=vg-manifest-import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token: VG_TOKEN,
+            category,
+            event_id: eventId ? Number(eventId) : undefined,
+            manifest_text: text
+          })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) {
+          throw new Error(json.error || `HTTP ${res.status}`);
+        }
+        showToast(`✅ Manifest tersimpan: ${json.rows_updated || 0} baris Running Form AI diperbarui.`);
+        if (typeof eventVideosCache !== "undefined") eventVideosCache.clear();
+        if (typeof loadGalleryData === "function") loadGalleryData(true);
+      } catch (err) {
+        showToast(`Gagal impor manifest: ${err.message}`, true);
+      } finally {
+        inputEl.value = "";
+      }
+    };
   </script>
 </body>
 </html>

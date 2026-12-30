@@ -1,0 +1,4817 @@
+import { createClient } from "@supabase/supabase-js";
+import { cleanupInactiveRunners } from "../lib/cleanup.js";
+import { isValidLatLng, resolveCoordsAndLabel } from "../lib/gmaps.js";
+import { parseActivityFile } from "../lib/activity-parser.js";
+import { getSocialLinks, saveSocialLinks, buildTelegramSocialRows } from "../lib/social-settings.js";
+import { calcActiveElapsedSec, formatSecondsHMS, sendOverlayPngToTelegram } from "../lib/overlay-gen.js";
+import { snapPointToRoadOrSidewalk, alignSegmentToRoad, haversineMeters } from "../lib/road-snap.js";
+import {
+  BROWSER_GPS_MSG_ID,
+  isGuestRunnerId,
+  generateGuestRunnerId,
+  makeRunnerToken,
+  verifyRunnerToken,
+  parseSnapshotObj,
+  preserveRunnerSnapMeta,
+  findRunnerProfileByPin,
+  hasReusableLiveLocation,
+  findReusableLiveLocationForUser,
+  fetchActiveEventRoutes
+} from "../lib/live-auth.js";
+import {
+  notifyVideographersRunnerStartedLive,
+  checkAndNotifyRunnerNearVideographer,
+  checkAndNotifyVideographersRunnerNear,
+  checkAndNotifyRunnersNearLiveVg
+} from "../lib/proximity-alert.js";
+import {
+  extractGdriveId,
+  normalizeBibCode,
+  extractBibDigits,
+  extractBibsFromFilename,
+  extractTimeFromFilename,
+  parseManualBibList
+} from "../lib/bib-parser.js";
+import {
+  resolveDriveAuth,
+  listDriveVideosRecursive,
+  fetchAndParseDriveMp4Header,
+  buildIndexedVideoRows,
+  mapWithConcurrency
+} from "../lib/gdrive-sync.js";
+import { normalizeRunningFormObj, extractFormFromRow, parseIndexManifestPayload } from "../lib/running-form.js";
+
+let cachedBotUsername = null;
+let lastBotCheckMs = 0;
+
+function getWibDateStr() {
+  const now = new Date();
+  const wib = new Date(now.getTime() + 7 * 60 * 60 * 1000);
+  return wib.toISOString().slice(0, 10);
+}
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function normalizeUrlKey(rawUrl) {
+  const s = String(rawUrl || "").trim();
+  if (!s) return "";
+  try {
+    const u = new URL(s);
+    const cleanPath = u.pathname.replace(/\/+$/, "");
+    return `${u.hostname.toLowerCase()}${cleanPath}${u.search}`;
+  } catch {
+    return s.toLowerCase().replace(/\/+$/, "");
+  }
+}
+
+function parseJsonBody(req) {
+  if (!req.body) return {};
+  if (typeof req.body === "string") {
+    try {
+      return JSON.parse(req.body);
+    } catch {
+      return {};
+    }
+  }
+  return req.body;
+}
+
+function getSupabaseAdmin() {
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const supabaseSecretKey = process.env.SUPABASE_SECRET_KEY;
+  if (!supabaseUrl || !supabaseSecretKey) {
+    return null;
+  }
+  return createClient(supabaseUrl, supabaseSecretKey, {
+    auth: { persistSession: false }
+  });
+}
+
+async function verifyVgToken(supabase, token) {
+  if (!token) return null;
+  const { data } = await supabase
+    .from("videographer_auth")
+    .select("telegram_id, access_token")
+    .eq("access_token", token)
+    .maybeSingle();
+  return data || null;
+}
+
+async function getBotUsername() {
+  if (process.env.TELEGRAM_BOT_USERNAME) {
+    return process.env.TELEGRAM_BOT_USERNAME.replace(/^@/, "").trim();
+  }
+  if (cachedBotUsername && Date.now() - lastBotCheckMs < 3600000) {
+    return cachedBotUsername;
+  }
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) return null;
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const resp = await fetch(`https://api.telegram.org/bot${token}/getMe`, {
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+    const json = await resp.json();
+    if (json?.ok && json?.result?.username) {
+      cachedBotUsername = String(json.result.username).trim();
+      lastBotCheckMs = Date.now();
+      return cachedBotUsername;
+    }
+  } catch (err) {
+    console.error("getBotUsername error:", err?.message || err);
+  }
+  return cachedBotUsername;
+}
+
+function formatKmPrefix(rawKm) {
+  const s = String(rawKm || "").trim();
+  if (!s) return "";
+  if (/^km\b/i.test(s)) {
+    return s.replace(/^km\s*/i, "KM ").trim().slice(0, 20);
+  }
+  if (/^\d+([.,]\d+)?$/.test(s)) {
+    return `KM ${s.replace(",", ".")}`;
+  }
+  return s.slice(0, 20);
+}
+
+function buildSpotLabel(kmRaw, placeRaw, autoLabel, fallbackLabel) {
+  const kmPart = formatKmPrefix(kmRaw);
+  const placePart = String(placeRaw || "").trim().slice(0, 50);
+
+  let finalLabel = "";
+  if (kmPart && placePart) {
+    finalLabel = `${kmPart} · ${placePart}`;
+  } else if (kmPart) {
+    finalLabel = autoLabel ? `${kmPart} · ${autoLabel}` : kmPart;
+  } else if (placePart) {
+    finalLabel = placePart;
+  } else if (autoLabel) {
+    finalLabel = autoLabel;
+  } else {
+    finalLabel = fallbackLabel;
+  }
+  return finalLabel.slice(0, 68);
+}
+
+async function uploadPhotoViaTelegram(chatId, dataUrl, captionText = "📸 Foto outfit diperbarui langsung dari website.") {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token || !chatId || !dataUrl) return null;
+
+  const match = String(dataUrl).match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/i);
+  if (!match) return null;
+
+  const mime = match[1].toLowerCase() === "image/jpg" ? "image/jpeg" : match[1].toLowerCase();
+  const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
+  const buffer = Buffer.from(match[2], "base64");
+
+  if (buffer.length === 0 || buffer.length > 4 * 1024 * 1024) {
+    throw new Error("Ukuran foto terlalu besar (maksimal 4MB).");
+  }
+
+  const form = new FormData();
+  form.append("chat_id", String(chatId));
+  form.append("disable_notification", "true");
+  form.append("caption", captionText);
+  form.append("photo", new Blob([buffer], { type: mime }), `outfit.${ext}`);
+
+  const resp = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
+    method: "POST",
+    body: form
+  });
+  const json = await resp.json().catch(() => null);
+  if (!json?.ok || !Array.isArray(json.result?.photo) || json.result.photo.length === 0) {
+    throw new Error(json?.description || "Gagal mengunggah foto ke server Telegram.");
+  }
+
+  return json.result.photo[json.result.photo.length - 1].file_id;
+}
+
+async function notifyVideographersTelegram(supabase, report) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) return;
+
+  try {
+    const { data: vgs } = await supabase
+      .from("videographer_auth")
+      .select("telegram_id")
+      .limit(10);
+
+    if (!Array.isArray(vgs) || vgs.length === 0) return;
+
+    const text = [
+      "<b>🚩 Laporan Anggota Komunitas Baru</b>",
+      "",
+      `• <b>Pelari Dilaporkan:</b> ${escapeHtml(report.reported_name)}${report.reported_bib ? ` (#${escapeHtml(report.reported_bib)})` : ""}`,
+      `• <b>Komunitas:</b> ${escapeHtml(report.community)}`,
+      `• <b>Pelapor:</b> ${escapeHtml(report.reporter_name || "Anggota Komunitas")}`,
+      ...(report.reason ? [`• <b>Alasan:</b> <i>"${escapeHtml(report.reason)}"</i>`] : []),
+      "",
+      "Kamu bisa langsung mengeluarkan pelari ini dari komunitas lewat tombol di bawah atau dari Web Videografer:"
+    ].join("\n");
+
+    const replyMarkup = {
+      inline_keyboard: [
+        [
+          { text: "🚫 Keluarkan dari Komunitas", callback_data: `vg_kick_comm_${report.id}` },
+          { text: "✕ Abaikan", callback_data: `vg_dismiss_comm_${report.id}` }
+        ]
+      ]
+    };
+
+    for (const vg of vgs) {
+      await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: vg.telegram_id,
+          text,
+          parse_mode: "HTML",
+          reply_markup: replyMarkup
+        })
+      }).catch(() => null);
+    }
+  } catch (err) {
+    console.error("notifyVideographersTelegram error:", err);
+  }
+}
+
+async function notifyRunnerCommunityRemoved(telegramId, oldCommunity) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token || !telegramId || isGuestRunnerId(telegramId)) return;
+  try {
+    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: telegramId,
+        text: `ℹ️ Status komunitas <b>${escapeHtml(oldCommunity)}</b> pada profil kamu telah dihapus oleh videografer/admin. Kamu tetap bisa melakukan live tracking seperti biasa.`,
+        parse_mode: "HTML"
+      })
+    });
+  } catch {
+    // silent fail
+  }
+}
+
+function getAppBaseUrlFromReq(req) {
+  if (process.env.APP_URL) return process.env.APP_URL.replace(/\/+$/, "");
+  const host = req?.headers?.["x-forwarded-host"] || req?.headers?.host;
+  if (host) {
+    const proto = req?.headers?.["x-forwarded-proto"] || "https";
+    return `${proto}://${host}`.replace(/\/+$/, "");
+  }
+  return "https://wans-run-tracker.vercel.app";
+}
+
+function sanitizeGuestPhotoDataUrl(raw) {
+  if (typeof raw !== "string") return "";
+  const s = raw.trim();
+  if (!/^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(s)) return "";
+  if (s.length > 220000) {
+    throw new Error("Ukuran foto sementara terlalu besar (kompresi gagal). Coba pilih foto lain.");
+  }
+  return s;
+}
+
+function formatPaceStr(secPerKm) {
+  if (!secPerKm || !Number.isFinite(secPerKm) || secPerKm <= 0 || secPerKm > 3600) {
+    return "--:-- /km";
+  }
+  const mins = Math.floor(secPerKm / 60);
+  const secs = Math.round(secPerKm % 60);
+  if (secs === 60) return `${mins + 1}:00 /km`;
+  return `${mins}:${String(secs).padStart(2, "0")} /km`;
+}
+
+async function sendTgHtmlMessage(chatId, text, replyMarkup = null) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token || !chatId || isGuestRunnerId(chatId)) return false;
+  try {
+    const payload = {
+      chat_id: chatId,
+      text,
+      parse_mode: "HTML",
+      disable_web_page_preview: true
+    };
+    if (replyMarkup) payload.reply_markup = replyMarkup;
+    const resp = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const j = await resp.json().catch(() => null);
+    return Boolean(j?.ok);
+  } catch {
+    return false;
+  }
+}
+
+async function touchLastTrackPoint(supabase, tableName, telegramId, nowIso) {
+  try {
+    const { data: latest } = await supabase
+      .from(tableName)
+      .select("id")
+      .eq("telegram_id", telegramId)
+      .order("id", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (latest?.id) {
+      await supabase.from(tableName).update({ recorded_at: nowIso }).eq("id", latest.id);
+    }
+  } catch {
+    // silent fail
+  }
+}
+
+async function notifyRunnerDeletedByVg(telegramId, runnerRow, snapshot) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token || !telegramId || isGuestRunnerId(telegramId)) return;
+
+  const hasRunData = Boolean(
+    snapshot && (Number(snapshot.total_distance_m || 0) > 0 || Number(snapshot.elapsed_sec || 0) > 0)
+  );
+  const km = ((Number(snapshot?.total_distance_m) || 0) / 1000).toFixed(2);
+  const timeStr = formatSecondsHMS(Number(snapshot?.elapsed_sec || 0));
+  const hasLiveLoc = Boolean(snapshot?.session_msg_id);
+
+  const lines = [
+    "<b>ℹ️ Sesi Live Tracking Kamu Dihentikan dari Peta oleh Videografer</b>",
+    "",
+    ...(hasRunData
+      ? [
+          `📏 Jarak terakhir tersimpan: <b>${km} km</b>`,
+          `⏱️ Time terakhir tersimpan: <b>${timeStr}</b>`,
+          ""
+        ]
+      : []),
+    "Pilih tindakan selanjutnya di bawah ini:",
+    "• <b>🙋 Minta ke Videografer Lanjut Tracking</b> — kirim notifikasi ke videografer untuk mengaktifkan kembali tracking kamu",
+    ...(hasRunData
+      ? ["• <b>▶️ Lanjutkan / 🔄 Ulang Baru</b> — sambung langsung atau mulai ulang dari 0.00 km"]
+      : ["• <b>🔄 Ulang Tracking dari Awal</b> — mulai ulang pencatatan dari 0.00 km"]),
+    "• <b>🛑 Stop &amp; Selesai</b> — akhiri lari, dapatkan Overlay PNG &amp; tombol Search by BIB",
+    ...(hasLiveLoc
+      ? [
+          "",
+          "<i>⚡ Jika Live Location Telegram kamu masih aktif, pelacakan langsung tersambung otomatis tanpa share Live Location ulang!</i>"
+        ]
+      : [])
+  ];
+
+  const kb = [
+    [{ text: "🙋 Minta ke Videografer Lanjut Tracking", callback_data: "runner_req_vg_continue" }]
+  ];
+  if (hasRunData) {
+    kb.push([
+      { text: `▶️ Lanjutkan (${km} km)`, callback_data: "runner_continue_last" },
+      { text: "🔄 Ulang Baru", callback_data: "runner_restart_fresh" }
+    ]);
+  } else {
+    kb.push([{ text: "🔄 Ulang Tracking dari Awal", callback_data: "runner_restart_fresh" }]);
+  }
+  kb.push([{ text: "🛑 Stop & Selesai (Overlay + BIB)", callback_data: "runner_stop_from_snap" }]);
+  kb.push([{ text: "🏠 Menu Utama", callback_data: "menu_runner" }]);
+
+  await sendTgHtmlMessage(telegramId, lines.join("\n"), { inline_keyboard: kb });
+}
+
+export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  const route = String(req.query?.route || "").trim().toLowerCase();
+  const bypassEdgeCache = String(req.query?.nocache || "").trim() === "1";
+
+  const setPublicEdgeCache = (sMaxAge = 30, swr = 120, browserMaxAge = 15) => {
+    if (bypassEdgeCache || req.method !== "GET") {
+      res.setHeader("Cache-Control", "no-store");
+      return;
+    }
+    res.setHeader(
+      "Cache-Control",
+      `public, max-age=${browserMaxAge}, s-maxage=${sMaxAge}, stale-while-revalidate=${swr}`
+    );
+  };
+
+  try {
+    // =========================================================================
+    // 1. CONFIG (GET)
+    // =========================================================================
+    if (route === "config") {
+      const supabaseUrl = process.env.SUPABASE_URL;
+      const supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+      if (!supabaseUrl || !supabaseKey) {
+        return res.status(500).json({
+          error: "Environment variables SUPABASE_URL atau SUPABASE_PUBLISHABLE_KEY belum diatur di Vercel."
+        });
+      }
+      const supabaseOpt = getSupabaseAdmin();
+      const [botUsername, socialLinks] = await Promise.all([
+        getBotUsername(),
+        getSocialLinks(supabaseOpt)
+      ]);
+      setPublicEdgeCache(60, 300, 30);
+      return res.status(200).json({
+        supabaseUrl,
+        supabaseKey,
+        botUsername: botUsername || null,
+        socialLinks,
+        version: "15.19"
+      });
+    }
+
+    const supabase = getSupabaseAdmin();
+    if (!supabase) {
+      return res.status(500).json({
+        error: "Konfigurasi SUPABASE_URL / SUPABASE_SECRET_KEY belum lengkap di Vercel."
+      });
+    }
+
+    // =========================================================================
+    // 2. VIEWER PROFILE (GET)
+    // =========================================================================
+    if (route === "viewer") {
+      const uid = Number(req.query?.uid);
+      if (!uid || !Number.isFinite(uid)) {
+        return res.status(200).json({ profile: null });
+      }
+      const { data: profile } = await supabase
+        .from("runner_profiles")
+        .select("telegram_id, name, bib, category, community, gender")
+        .eq("telegram_id", uid)
+        .maybeSingle();
+      return res.status(200).json({ profile: profile || null });
+    }
+
+    // =========================================================================
+    // 3. CLEANUP INACTIVE / EXPIRED RUNNERS & VIDEOGRAPHERS (POST/GET)
+    // =========================================================================
+    if (route === "cleanup") {
+      const result = await cleanupInactiveRunners(supabase);
+      return res.status(200).json({ ok: !result.error, removed: result.removed });
+    }
+
+    // =========================================================================
+    // 4. VIDEOGRAPHER LOGIN (PIN / TOKEN)
+    // =========================================================================
+    if (route === "vg-auth") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+      const body = parseJsonBody(req);
+      const pin = typeof body?.pin === "string" ? body.pin.trim() : "";
+      const token = typeof body?.token === "string" ? body.token.trim() : "";
+
+      if (!pin && !token) {
+        return res.status(400).json({ error: "Masukkan PIN untuk login." });
+      }
+
+      let authRow = null;
+      if (token) {
+        const { data, error } = await supabase
+          .from("videographer_auth")
+          .select("telegram_id, access_token, login_pin")
+          .eq("access_token", token)
+          .maybeSingle();
+        if (error) return res.status(500).json({ error: "Gagal memverifikasi akses.", detail: error.message });
+        authRow = data;
+      } else {
+        if (!/^\d{6}$/.test(pin)) {
+          return res.status(400).json({ error: "PIN harus terdiri dari 6 digit angka." });
+        }
+        const { data, error } = await supabase
+          .from("videographer_auth")
+          .select("telegram_id, access_token, login_pin")
+          .eq("login_pin", pin)
+          .limit(1)
+          .maybeSingle();
+        if (error) return res.status(500).json({ error: "Gagal memeriksa PIN.", detail: error.message });
+        authRow = data;
+      }
+
+      if (!authRow) {
+        return res.status(401).json({
+          error: token
+            ? "Sesi login tidak valid atau kedaluwarsa. Silakan login ulang."
+            : "PIN salah atau belum terdaftar."
+        });
+      }
+
+      const { data: vg } = await supabase
+        .from("videographers")
+        .select("*")
+        .eq("telegram_id", authRow.telegram_id)
+        .maybeSingle();
+
+      return res.status(200).json({
+        ok: true,
+        token: authRow.access_token,
+        videographer: vg || {
+          telegram_id: authRow.telegram_id,
+          name: "Videografer",
+          is_standby: false
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. REPORT COMMUNITY IMPOSTOR (RUNNERS -> PUBLIC POST)
+    // =========================================================================
+    if (route === "report-community") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+      const body = parseJsonBody(req);
+      const reportedId = Number(body?.reported_telegram_id);
+      const reporterId = body?.reporter_telegram_id ? Number(body.reporter_telegram_id) : null;
+      const reason = String(body?.reason || "").trim().slice(0, 200);
+
+      if (!reportedId || !Number.isFinite(reportedId)) {
+        return res.status(400).json({ error: "ID pelari yang dilaporkan tidak valid." });
+      }
+      if (reporterId && reportedId === reporterId) {
+        return res.status(400).json({ error: "Kamu tidak bisa melaporkan dirimu sendiri." });
+      }
+
+      const [{ data: targetRunner }, { data: targetProfile }, { data: reporterProfile }] = await Promise.all([
+        supabase.from("runners").select("telegram_id, name, bib, community").eq("telegram_id", reportedId).maybeSingle(),
+        supabase.from("runner_profiles").select("telegram_id, name, bib, community").eq("telegram_id", reportedId).maybeSingle(),
+        reporterId
+          ? supabase.from("runner_profiles").select("telegram_id, name, community").eq("telegram_id", reporterId).maybeSingle()
+          : Promise.resolve({ data: null })
+      ]);
+
+      const target = targetRunner || targetProfile;
+      if (!target || !String(target.community || "").trim()) {
+        return res.status(404).json({ error: "Pelari ini sudah tidak terdaftar di komunitas mana pun." });
+      }
+
+      const community = String(target.community).trim();
+
+      if (reporterId) {
+        const { data: dup } = await supabase
+          .from("community_reports")
+          .select("id")
+          .eq("reported_telegram_id", reportedId)
+          .eq("reporter_telegram_id", reporterId)
+          .eq("status", "pending")
+          .maybeSingle();
+
+        if (dup) {
+          return res.status(200).json({
+            ok: true,
+            duplicate: true,
+            message: "Laporan kamu sebelumnya untuk pelari ini sudah diterima dan menunggu tinjauan videografer."
+          });
+        }
+      }
+
+      const { data: inserted, error: insErr } = await supabase
+        .from("community_reports")
+        .insert({
+          reported_telegram_id: reportedId,
+          reported_name: target.name || "Pelari",
+          reported_bib: target.bib || "",
+          community,
+          reporter_telegram_id: reporterId,
+          reporter_name: reporterProfile?.name || "Pelari Komunitas",
+          reason: reason || "Bukan anggota komunitas ini",
+          status: "pending"
+        })
+        .select()
+        .maybeSingle();
+
+      if (insErr) {
+        return res.status(500).json({ error: "Gagal mengirim laporan.", detail: insErr.message });
+      }
+
+      await notifyVideographersTelegram(supabase, inserted);
+      return res.status(200).json({
+        ok: true,
+        report: inserted,
+        message: "Laporan terkirim ke videografer untuk segera ditinjau."
+      });
+    }
+
+    function isMissingColumnError(err) {
+      if (!err) return false;
+      const code = String(err.code || "").toUpperCase();
+      const msg = String(err.message || "");
+      return (
+        code === "PGRST204" ||
+        code === "42703" ||
+        /column .* does not exist|could not find the .* column|schema cache/i.test(msg)
+      );
+    }
+
+    function resolveEventCategory(ev) {
+      const cat = String(ev?.category || "").trim().toLowerCase();
+      if (cat === "daily") return "daily";
+      if (cat === "event") return "event";
+      return /^(\[daily\]|daily\b)/i.test(String(ev?.event_name || "").trim()) ? "daily" : "event";
+    }
+
+    function resolveEventMonth(ev) {
+      const m = String(ev?.event_month || "").trim();
+      if (/^\d{4}-\d{2}$/.test(m)) return m;
+      const d = String(ev?.event_date || "").trim();
+      if (/^\d{4}-\d{2}/.test(d)) return d.slice(0, 7);
+      return "";
+    }
+
+    function formatIndoMonthLabel(ym) {
+      const m = String(ym || "").match(/^(\d{4})-(\d{2})$/);
+      if (!m) return ym || "";
+      const names = [
+        "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+        "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+      ];
+      const idx = Math.max(0, Math.min(11, Number(m[2]) - 1));
+      return `${names[idx]} ${m[1]}`;
+    }
+
+    async function resolveAllowedEventIdsByCategoryMonth(categoryParam, monthParam) {
+      const catNorm = String(categoryParam || "").trim().toLowerCase();
+      const monthNorm = /^\d{4}-\d{2}$/.test(String(monthParam || "").trim()) ? String(monthParam).trim() : "";
+      if (!catNorm && !monthNorm) return null;
+
+      const { data: allEvs } = await supabase
+        .from("bib_events")
+        .select("*")
+        .eq("is_active", true)
+        .limit(200);
+
+      const matchedIds = [];
+      for (const ev of allEvs || []) {
+        const evCat = resolveEventCategory(ev);
+        const evMonth = resolveEventMonth(ev);
+        if (catNorm && evCat !== catNorm) continue;
+        if (monthNorm && evMonth !== monthNorm) continue;
+        matchedIds.push(ev.id);
+      }
+      return matchedIds;
+    }
+
+    // =========================================================================
+    // 5B. GALLERY DATA (PUBLIC GET): Daily Google Foto + Daily Bulanan Video + Event BIB List
+    // =========================================================================
+    if (route === "gallery-data") {
+      const [
+        { data: events, error: eErr },
+        { data: vidCounts },
+        socialLinks
+      ] = await Promise.all([
+        supabase
+          .from("bib_events")
+          .select("*")
+          .eq("is_active", true)
+          .order("event_date", { ascending: false })
+          .order("id", { ascending: false })
+          .limit(120),
+        supabase
+          .from("bib_videos")
+          .select("event_id, gdrive_file_id, bib_code")
+          .limit(10000),
+        getSocialLinks(supabase)
+      ]);
+
+      const clipSets = new Map();
+      const bibSets = new Map();
+      for (const row of vidCounts || []) {
+        const key = String(row.event_id);
+        if (!clipSets.has(key)) clipSets.set(key, new Set());
+        if (!bibSets.has(key)) bibSets.set(key, new Set());
+        if (row.gdrive_file_id) clipSets.get(key).add(row.gdrive_file_id);
+        if (row.bib_code) bibSets.get(key).add(row.bib_code);
+      }
+
+      const eventList = [];
+      const dailyEvents = [];
+      for (const ev of !eErr && Array.isArray(events) ? events : []) {
+        const key = String(ev.id);
+        const cat = resolveEventCategory(ev);
+        const evMonth = resolveEventMonth(ev);
+        const customSpot = String(ev?.sync_summary?.custom_spot || "").trim();
+        const enriched = {
+          ...ev,
+          category: cat,
+          event_month: evMonth,
+          custom_spot: customSpot,
+          clip_count: clipSets.get(key)?.size || 0,
+          bib_count: bibSets.get(key)?.size || 0
+        };
+        if (cat === "daily") {
+          dailyEvents.push(enriched);
+        } else {
+          eventList.push(enriched);
+        }
+      }
+
+      dailyEvents.sort((a, b) => String(b.event_date || b.event_month || "").localeCompare(String(a.event_date || a.event_month || "")) || b.id - a.id);
+
+      setPublicEdgeCache(30, 120, 15);
+      return res.status(200).json({
+        ok: true,
+        dailyLinks: [],
+        events: eventList,
+        dailyEvents,
+        socialLinks
+      });
+    }
+
+    // Helper format video item konsisten untuk BIB Search, Track Search, & Galeri Manual
+    const VIDEO_SELECT_RICH =
+      "id, event_id, bib_code, bib_digits, all_bibs, bibs, file_name, orig_name, spot_name, folder_path, gdrive_file_id, captured_time, recorded_at, duration_sec, lat, lon, file_size_bytes, gdrive_modified_time, raw_meta, form_json, form_score, form_grade, form_cadence_est, form_sym, form_view, created_at";
+    const VIDEO_SELECT_LEGACY =
+      "id, event_id, bib_code, bib_digits, all_bibs, file_name, gdrive_file_id, captured_time, created_at";
+
+    function normalizeTimeFilterToSec(hhmm) {
+      const m = String(hhmm || "").trim().match(/^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/);
+      if (!m) return null;
+      return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3] || 0);
+    }
+
+    function getVideoWibClockSec(row) {
+      const cap = normalizeTimeFilterToSec(row?.captured_time);
+      if (cap !== null) return cap;
+      if (row?.recorded_at) {
+        const d = new Date(row.recorded_at);
+        if (Number.isFinite(d.getTime())) {
+          const wib = new Date(d.getTime() + 7 * 3600 * 1000);
+          return wib.getUTCHours() * 3600 + wib.getUTCMinutes() * 60 + wib.getUTCSeconds();
+        }
+      }
+      return null;
+    }
+
+    function mergeAndFormatVideoRows(rows, eventMap) {
+      const byClipKey = new Map();
+
+      for (const r of rows || []) {
+        if (!r?.gdrive_file_id) continue;
+        const clipKey = `${r.event_id}:${r.gdrive_file_id}`;
+        const rowBibs = Array.isArray(r.bibs) && r.bibs.length > 0
+          ? r.bibs
+          : String(r.all_bibs || r.bib_code || "")
+              .split(/[\s,;|/]+/)
+              .map((b) => normalizeBibCode(b))
+              .filter((b) => b.length >= 2);
+
+        if (byClipKey.has(clipKey)) {
+          const existing = byClipKey.get(clipKey);
+          for (const b of rowBibs) {
+            if (b && !existing._bibSet.has(b)) {
+              existing._bibSet.add(b);
+              existing.bibs.push(b);
+            }
+          }
+          if (!existing.bib_code && r.bib_code) existing.bib_code = r.bib_code;
+          if (existing.lat == null && r.lat != null) existing.lat = Number(r.lat);
+          if (existing.lon == null && r.lon != null) existing.lon = Number(r.lon);
+          if (!existing.recorded_at && r.recorded_at) existing.recorded_at = r.recorded_at;
+          if (!existing.orig_name && r.orig_name) existing.orig_name = r.orig_name;
+          if (!existing.spot_name && r.spot_name) existing.spot_name = r.spot_name;
+          if (existing.duration_sec == null && r.duration_sec != null) existing.duration_sec = Number(r.duration_sec);
+          continue;
+        }
+
+        const ev = eventMap.get(String(r.event_id));
+        const encId = encodeURIComponent(r.gdrive_file_id);
+        const bibSet = new Set(rowBibs);
+        const bibArr = Array.from(bibSet);
+
+        byClipKey.set(clipKey, {
+          id: r.id,
+          event_id: r.event_id,
+          event_name: ev?.event_name || "Event Lari",
+          event_date: ev?.event_date || "",
+          event_gphoto_url: ev?.gphoto_url || "",
+          bib_code: r.bib_code || bibArr[0] || "",
+          bibs: bibArr,
+          all_bibs: bibArr.join(", "),
+          file_name: r.file_name || "",
+          orig_name: r.orig_name || "",
+          spot_name: r.spot_name || "",
+          folder_path: r.folder_path || "",
+          gdrive_file_id: r.gdrive_file_id,
+          captured_time: r.captured_time || "",
+          recorded_at: r.recorded_at || null,
+          duration_sec: r.duration_sec != null ? Number(r.duration_sec) : null,
+          lat: r.lat != null ? Number(r.lat) : null,
+          lon: r.lon != null ? Number(r.lon) : null,
+          file_size_bytes: r.file_size_bytes != null ? Number(r.file_size_bytes) : null,
+          raw_meta: r.raw_meta || null,
+          thumbnail_url: `https://drive.google.com/thumbnail?id=${encId}&sz=w480`,
+          preview_url: `https://drive.google.com/file/d/${encId}/preview`,
+          open_url: `https://drive.google.com/file/d/${encId}/view`,
+          _bibSet: bibSet
+        });
+      }
+
+      const out = [];
+      for (const item of byClipKey.values()) {
+        item.all_bibs = item.bibs.join(", ");
+        item.form = extractFormFromRow(item);
+        delete item._bibSet;
+        out.push(item);
+      }
+      return out;
+    }
+
+    // =========================================================================
+    // 5C. BIB & KODE FILE SEARCH (PUBLIC GET): Multi-BIB, Kode File FotoYu (file_name/orig_name), Partial Match, Filter Event/Spot/Jam
+    // =========================================================================
+    if (route === "bib-search") {
+      setPublicEdgeCache(30, 120, 15);
+      const rawQ = String(req.query?.q || "").trim();
+      const eventIdParam = req.query?.event_id ? Number(req.query.event_id) : null;
+      const categoryParam = String(req.query?.category || "").trim().toLowerCase();
+      const monthParam = String(req.query?.month || "").trim();
+      const spotFilter = String(req.query?.spot || "").trim().toLowerCase();
+      const timeFromSec = normalizeTimeFilterToSec(req.query?.time_from);
+      const timeToSec = normalizeTimeFilterToSec(req.query?.time_to);
+
+      let allowedEventIds = null;
+      if (!eventIdParam && (categoryParam || monthParam)) {
+        allowedEventIds = await resolveAllowedEventIdsByCategoryMonth(categoryParam, monthParam);
+        if (Array.isArray(allowedEventIds) && allowedEventIds.length === 0) {
+          return res.status(200).json({ ok: true, query: rawQ.toUpperCase(), tokens: [], count: 0, results: [] });
+        }
+      }
+
+      function sanitizeFileCodeToken(rawTok) {
+        return String(rawTok || "")
+          .trim()
+          .replace(/^#/, "")
+          .replace(/\.(mp4|mov|m4v|avi|mkv|jpg|jpeg|png)$/i, "")
+          .replace(/[^A-Za-z0-9_-]/g, "")
+          .slice(0, 64);
+      }
+
+      function stripDateTimeForFileSearch(nameStr) {
+        return String(nameStr || "")
+          .replace(/\.[a-z0-9]{2,5}$/i, "")
+          .replace(/(^|[^0-9])20\d{2}[-_.](?:0[1-9]|1[0-2])[-_.](?:0[1-9]|[12]\d|3[01])(?=$|[^0-9])/g, "$1 ")
+          .replace(/(^|[^0-9])20\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?=$|[^0-9])/g, "$1 ")
+          .replace(/(^|[^0-9])(?:[01]\d|2[0-3])[-.:_][0-5]\d[-.:_][0-5]\d(?=$|[^0-9])/g, "$1 ")
+          .trim();
+      }
+
+      const parsedItems = [];
+      const seenItemKeys = new Set();
+      for (const piece of rawQ.split(/[\s,;|]+/)) {
+        const fileTok = sanitizeFileCodeToken(piece);
+        if (!fileTok) continue;
+        const key = fileTok.toUpperCase();
+        if (seenItemKeys.has(key)) continue;
+        seenItemKeys.add(key);
+        const bibTok = normalizeBibCode(fileTok);
+        const digitsOnly = extractBibDigits(fileTok);
+        const digitsNoZero = digitsOnly.replace(/^0+/, "");
+        const hasLetter = /[A-Z]/i.test(fileTok);
+        parsedItems.push({
+          display: fileTok.toUpperCase(),
+          fileUpper: fileTok.toUpperCase(),
+          fileCompact: fileTok.replace(/[^A-Za-z0-9]/g, "").toUpperCase(),
+          bibTok,
+          digitsOnly,
+          digitsNoZero,
+          hasLetter
+        });
+        if (parsedItems.length >= 8) break;
+      }
+
+      if (parsedItems.length === 0) {
+        return res.status(400).json({ error: "Masukkan minimal 1 nomor BIB atau kode file terlebih dahulu." });
+      }
+
+      const orClausesRich = [];
+      const orClausesLegacy = [];
+      const addClause = (clause, richOnly = false) => {
+        orClausesRich.push(clause);
+        if (!richOnly) orClausesLegacy.push(clause);
+      };
+
+      for (const it of parsedItems) {
+        // 1. Pencocokan BIB
+        if (it.bibTok) {
+          if (it.hasLetter) {
+            addClause(`bib_code.eq.${it.bibTok}`);
+            addClause(`bib_code.ilike.%${it.bibTok}%`);
+            addClause(`all_bibs.ilike.%${it.bibTok}%`);
+          } else if (it.digitsOnly) {
+            addClause(`bib_code.eq.${it.bibTok}`);
+            addClause(`bib_digits.eq.${it.digitsOnly}`);
+            addClause(`bib_code.ilike.%${it.digitsOnly}%`);
+            if (it.digitsNoZero && it.digitsNoZero !== it.digitsOnly) {
+              addClause(`bib_digits.eq.${it.digitsNoZero}`);
+            }
+            if (it.digitsOnly.length <= 4) {
+              addClause(`bib_digits.like.%${it.digitsOnly}`);
+            }
+          } else {
+            addClause(`bib_code.ilike.%${it.bibTok}%`);
+          }
+        }
+
+        // 2. Pencocokan Kode File (untuk cek full preview dari FotoYu 4 dtk: mis. C0365, DSC01234, C0365_A2003)
+        const allowFileClause = it.hasLetter ? it.fileUpper.length >= 2 : it.digitsOnly.length >= 3;
+        if (allowFileClause) {
+          addClause(`file_name.ilike.%${it.fileUpper}%`);
+          addClause(`orig_name.ilike.%${it.fileUpper}%`, true);
+          if (it.fileCompact && it.fileCompact !== it.fileUpper && it.fileCompact.length >= 3) {
+            addClause(`file_name.ilike.%${it.fileCompact}%`);
+            addClause(`orig_name.ilike.%${it.fileCompact}%`, true);
+          }
+        }
+      }
+
+      const runBibQuery = async (selectCols, clauses) => {
+        let q = supabase
+          .from("bib_videos")
+          .select(selectCols)
+          .or(Array.from(new Set(clauses)).join(","))
+          .order("id", { ascending: false })
+          .limit(250);
+        if (eventIdParam && Number.isFinite(eventIdParam)) {
+          q = q.eq("event_id", eventIdParam);
+        } else if (Array.isArray(allowedEventIds) && allowedEventIds.length > 0) {
+          q = q.in("event_id", allowedEventIds);
+        }
+        return q;
+      };
+
+      let { data: rows, error: sErr } = await runBibQuery(VIDEO_SELECT_RICH, orClausesRich);
+      if (isMissingColumnError(sErr)) {
+        const fb = await runBibQuery(VIDEO_SELECT_LEGACY, orClausesLegacy);
+        rows = fb.data;
+        sErr = fb.error;
+      }
+      if (sErr) {
+        return res.status(500).json({ error: "Gagal mencari BIB / Kode File.", detail: sErr.message });
+      }
+
+      // Filter & beri skor kecocokan (BIB + Kode File FotoYu) + filter spot & rentang jam
+      const matchMetaByClipKey = new Map();
+      const matchedRows = (rows || []).filter((r) => {
+        const rowCode = normalizeBibCode(r.bib_code || "");
+        const rowDigits = String(r.bib_digits || extractBibDigits(rowCode));
+        const rowNoZero = rowDigits.replace(/^0+/, "");
+        const allNorm = String(r.all_bibs || "").toUpperCase();
+
+        const rawFileBase = String(r.file_name || "").replace(/\.[a-z0-9]{2,5}$/i, "").toUpperCase();
+        const rawOrigBase = String(r.orig_name || "").replace(/\.[a-z0-9]{2,5}$/i, "").toUpperCase();
+        const cleanFileBase = stripDateTimeForFileSearch(r.file_name || "").toUpperCase();
+        const cleanOrigBase = stripDateTimeForFileSearch(r.orig_name || "").toUpperCase();
+        const compactFile = cleanFileBase.replace(/[^A-Z0-9]/g, "");
+        const compactOrig = cleanOrigBase.replace(/[^A-Z0-9]/g, "");
+
+        let matchedByBib = false;
+        let matchedByFile = false;
+        let rankScore = 0;
+
+        for (const it of parsedItems) {
+          // A. Cek kecocokan BIB
+          if (it.bibTok) {
+            if (it.hasLetter) {
+              if (rowCode === it.bibTok) {
+                matchedByBib = true;
+                rankScore = Math.max(rankScore, 100);
+              } else if (rowCode.includes(it.bibTok) || allNorm.includes(it.bibTok)) {
+                matchedByBib = true;
+                rankScore = Math.max(rankScore, 80);
+              }
+            } else if (it.digitsOnly) {
+              if (rowCode === it.bibTok || rowDigits === it.digitsOnly) {
+                matchedByBib = true;
+                rankScore = Math.max(rankScore, 100);
+              } else if (it.digitsNoZero && rowNoZero === it.digitsNoZero) {
+                matchedByBib = true;
+                rankScore = Math.max(rankScore, 95);
+              } else if (
+                it.digitsOnly.length >= 2 &&
+                (rowDigits.includes(it.digitsOnly) || allNorm.includes(it.digitsOnly))
+              ) {
+                matchedByBib = true;
+                rankScore = Math.max(rankScore, 75);
+              }
+            }
+          }
+
+          // B. Cek kecocokan Kode File (orig_name & file_name)
+          const canMatchFile = it.hasLetter ? it.fileUpper.length >= 2 : it.digitsOnly.length >= 3;
+          if (canMatchFile) {
+            const exactFileHit =
+              (rawOrigBase && rawOrigBase === it.fileUpper) ||
+              (rawFileBase && rawFileBase === it.fileUpper) ||
+              (cleanOrigBase && cleanOrigBase.split(/[^A-Z0-9]+/).includes(it.fileUpper)) ||
+              (cleanFileBase && cleanFileBase.split(/[^A-Z0-9]+/).includes(it.fileUpper));
+
+            const partialFileHit =
+              (cleanOrigBase && cleanOrigBase.includes(it.fileUpper)) ||
+              (cleanFileBase && cleanFileBase.includes(it.fileUpper)) ||
+              (it.fileCompact.length >= 3 &&
+                ((compactOrig && compactOrig.includes(it.fileCompact)) ||
+                  (compactFile && compactFile.includes(it.fileCompact))));
+
+            if (exactFileHit) {
+              matchedByFile = true;
+              rankScore = Math.max(rankScore, 98);
+            } else if (partialFileHit) {
+              matchedByFile = true;
+              rankScore = Math.max(rankScore, 72);
+            }
+          }
+        }
+
+        if (!matchedByBib && !matchedByFile) return false;
+
+        if (spotFilter) {
+          const spotHay = `${r.spot_name || ""} ${r.folder_path || ""}`.toLowerCase();
+          if (!spotHay.includes(spotFilter)) return false;
+        }
+
+        if (timeFromSec !== null || timeToSec !== null) {
+          const vidSec = getVideoWibClockSec(r);
+          if (vidSec === null) return false;
+          if (timeFromSec !== null && vidSec < timeFromSec) return false;
+          if (timeToSec !== null && vidSec > timeToSec) return false;
+        }
+
+        const clipKey = `${r.event_id}:${r.gdrive_file_id}`;
+        const prevMeta = matchMetaByClipKey.get(clipKey) || { byBib: false, byFile: false, score: 0 };
+        matchMetaByClipKey.set(clipKey, {
+          byBib: prevMeta.byBib || matchedByBib,
+          byFile: prevMeta.byFile || matchedByFile,
+          score: Math.max(prevMeta.score, rankScore)
+        });
+        return true;
+      });
+
+      const evIds = Array.from(new Set(matchedRows.map((r) => r.event_id).filter(Boolean)));
+      const eventMap = new Map();
+      if (evIds.length > 0) {
+        const { data: evRows } = await supabase.from("bib_events").select("*").in("id", evIds);
+        for (const ev of evRows || []) {
+          eventMap.set(String(ev.id), ev);
+        }
+      }
+
+      const results = mergeAndFormatVideoRows(matchedRows, eventMap)
+        .map((item) => {
+          const clipKey = `${item.event_id}:${item.gdrive_file_id}`;
+          const m = matchMetaByClipKey.get(clipKey) || { byBib: true, byFile: false, score: 50 };
+          return {
+            ...item,
+            match_type: m.byBib && m.byFile ? "bib_and_file" : m.byFile ? "file" : "bib",
+            _rank: m.score
+          };
+        })
+        .sort((a, b) => (b._rank || 0) - (a._rank || 0) || (b.id || 0) - (a.id || 0))
+        .map(({ _rank, ...rest }) => rest);
+
+      const displayTokens = parsedItems.map((it) => it.display);
+      return res.status(200).json({
+        ok: true,
+        query: displayTokens.join(", "),
+        tokens: displayTokens,
+        count: results.length,
+        results
+      });
+    }
+
+    // =========================================================================
+    // 5C-1. VIDEO STREAM PROXY (PUBLIC GET/HEAD): Range-chunked MP4 (<=2MB/chunk)
+    //       Memungkinkan Custom HTML5 Video Player tanpa UI iframe Google Drive
+    // =========================================================================
+    if (route === "video-stream") {
+      if (req.method !== "GET" && req.method !== "HEAD") {
+        return res.status(405).json({ error: "Method not allowed" });
+      }
+      const fileId = String(req.query?.id || "").trim();
+      if (!/^[A-Za-z0-9_-]{10,120}$/.test(fileId)) {
+        return res.status(400).json({ error: "ID video tidak valid." });
+      }
+
+      // Pastikan fileId terdaftar di indeks bib_videos (cegah penyalahgunaan open proxy)
+      const { data: indexedRow } = await supabase
+        .from("bib_videos")
+        .select("gdrive_file_id, file_name")
+        .eq("gdrive_file_id", fileId)
+        .limit(1)
+        .maybeSingle();
+
+      if (!indexedRow) {
+        return res.status(404).json({ error: "Video tidak ditemukan di katalog." });
+      }
+
+      let auth;
+      try {
+        auth = await resolveDriveAuth();
+      } catch (authErr) {
+        return res.status(503).json({ error: authErr.message || "Auth Drive belum siap." });
+      }
+
+      // Batasi 2 MB per chunk agar selalu aman di bawah limit payload 4.5 MB Serverless Vercel
+      const MAX_CHUNK_BYTES = 2 * 1024 * 1024;
+      const rawRange = String(req.headers?.range || "").trim();
+      let start = 0;
+      let reqEnd = null;
+      const rangeMatch = rawRange.match(/^bytes=(\d+)-(\d*)$/i);
+      if (rangeMatch) {
+        start = Number(rangeMatch[1]);
+        if (rangeMatch[2] !== "") {
+          reqEnd = Number(rangeMatch[2]);
+        }
+      }
+      if (!Number.isFinite(start) || start < 0) start = 0;
+      let end =
+        reqEnd !== null && Number.isFinite(reqEnd) && reqEnd >= start
+          ? Math.min(reqEnd, start + MAX_CHUNK_BYTES - 1)
+          : start + MAX_CHUNK_BYTES - 1;
+
+      const mediaUrl = new URL(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`);
+      mediaUrl.searchParams.set("alt", "media");
+      mediaUrl.searchParams.set("supportsAllDrives", "true");
+
+      const driveHeaders = {
+        Range: `bytes=${start}-${end}`
+      };
+      if (auth.mode === "service_account" && auth.accessToken) {
+        driveHeaders.Authorization = `Bearer ${auth.accessToken}`;
+      } else if (auth.apiKey) {
+        mediaUrl.searchParams.set("key", auth.apiKey);
+      }
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 16000);
+      let driveRes;
+      try {
+        driveRes = await fetch(mediaUrl.toString(), {
+          method: "GET",
+          headers: driveHeaders,
+          signal: controller.signal
+        });
+      } catch (fetchErr) {
+        clearTimeout(timer);
+        return res.status(502).json({ error: "Timeout menghubungi Google Drive.", detail: fetchErr?.message });
+      }
+      clearTimeout(timer);
+
+      if (driveRes.status === 416) {
+        const cr = driveRes.headers.get("content-range");
+        if (cr) res.setHeader("Content-Range", cr);
+        return res.status(416).end();
+      }
+
+      if (!driveRes.ok && driveRes.status !== 206) {
+        return res.status(502).json({ error: `Google Drive stream HTTP ${driveRes.status}` });
+      }
+
+      const rawCt = String(driveRes.headers.get("content-type") || "").toLowerCase();
+      const lowerName = String(indexedRow.file_name || "").toLowerCase();
+      const contentType =
+        rawCt.startsWith("video/")
+          ? rawCt
+          : lowerName.endsWith(".mov")
+            ? "video/quicktime"
+            : "video/mp4";
+
+      const contentRange = driveRes.headers.get("content-range");
+      const outStatus = contentRange ? 206 : 200;
+
+      res.setHeader("Content-Type", contentType);
+      res.setHeader("Accept-Ranges", "bytes");
+      res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=3600");
+      if (contentRange) {
+        res.setHeader("Content-Range", contentRange);
+      }
+
+      if (req.method === "HEAD") {
+        const cl = driveRes.headers.get("content-length");
+        if (cl) res.setHeader("Content-Length", cl);
+        return res.status(outStatus).end();
+      }
+
+      const buf = Buffer.from(await driveRes.arrayBuffer());
+      res.setHeader("Content-Length", String(buf.length));
+      return res.status(outStatus).send(buf);
+    }
+
+    // =========================================================================
+    // 5C-2. EVENT VIDEOS (PUBLIC GET): Katalog Video per Event (untuk Track Search & Galeri Manual GDrive)
+    // =========================================================================
+    if (route === "event-videos") {
+      setPublicEdgeCache(30, 120, 15);
+      const clipParam = String(req.query?.clip || "").trim();
+
+      if (clipParam) {
+        const runSingleClipQuery = async (selectCols) =>
+          supabase
+            .from("bib_videos")
+            .select(selectCols)
+            .eq("gdrive_file_id", clipParam)
+            .limit(20);
+
+        let { data: cRows, error: cErr } = await runSingleClipQuery(VIDEO_SELECT_RICH);
+        if (isMissingColumnError(cErr)) {
+          const fb = await runSingleClipQuery(VIDEO_SELECT_LEGACY);
+          cRows = fb.data;
+          cErr = fb.error;
+        }
+        if (cErr) {
+          return res.status(500).json({ error: "Gagal memuat detail klip.", detail: cErr.message });
+        }
+        const cEvIds = Array.from(new Set((cRows || []).map((r) => r.event_id).filter(Boolean)));
+        const cEvMap = new Map();
+        if (cEvIds.length > 0) {
+          const { data: evRows } = await supabase.from("bib_events").select("*").in("id", cEvIds);
+          for (const ev of evRows || []) {
+            cEvMap.set(String(ev.id), ev);
+          }
+        }
+        const formatted = mergeAndFormatVideoRows(cRows || [], cEvMap);
+        return res.status(200).json({
+          ok: true,
+          clip: formatted[0] || null,
+          videos: formatted
+        });
+      }
+
+      const eventIdParam = req.query?.event_id ? Number(req.query.event_id) : null;
+      const categoryParam = String(req.query?.category || "").trim().toLowerCase();
+      const monthParam = String(req.query?.month || "").trim();
+      const yearParam = String(req.query?.year || "").trim();
+      const dateParam = String(req.query?.date || "").trim();
+      const spotFilter = String(req.query?.spot || "").trim().toLowerCase();
+      const folderFilter = String(req.query?.folder || "").trim().toLowerCase();
+      const searchQ = String(req.query?.q || "").trim().toLowerCase();
+      const sortMode = String(req.query?.sort || "time_desc").trim().toLowerCase();
+      const limitParam = Math.max(20, Math.min(2500, Number(req.query?.limit || 1500)));
+      const offsetParam = Math.max(0, Number(req.query?.offset || 0) || 0);
+      const rawPageSize = req.query?.page_size !== undefined ? Number(req.query.page_size) : 0;
+      const pageSizeParam = Number.isFinite(rawPageSize) && rawPageSize > 0
+        ? Math.max(1, Math.min(200, Math.floor(rawPageSize)))
+        : 0;
+
+      let allowedEventIds = null;
+      if (!eventIdParam && (categoryParam || monthParam)) {
+        allowedEventIds = await resolveAllowedEventIdsByCategoryMonth(categoryParam, monthParam);
+        if (Array.isArray(allowedEventIds) && allowedEventIds.length === 0) {
+          return res.status(200).json({
+            ok: true,
+            total: 0,
+            total_date_scoped: 0,
+            total_unfiltered: 0,
+            gps_count: 0,
+            offset: offsetParam,
+            page_size: pageSizeParam || 0,
+            has_more: false,
+            active_dates: [],
+            spot_counts: [],
+            spots: [],
+            folders: [],
+            videos: []
+          });
+        }
+      }
+
+      const runVideosQuery = async (selectCols) => {
+        let q = supabase
+          .from("bib_videos")
+          .select(selectCols)
+          .order("id", { ascending: false })
+          .limit(limitParam);
+        if (eventIdParam && Number.isFinite(eventIdParam)) {
+          q = q.eq("event_id", eventIdParam);
+        } else if (Array.isArray(allowedEventIds) && allowedEventIds.length > 0) {
+          q = q.in("event_id", allowedEventIds);
+        }
+        return q;
+      };
+
+      let { data: rows, error: vErr } = await runVideosQuery(VIDEO_SELECT_RICH);
+      if (isMissingColumnError(vErr)) {
+        const fb = await runVideosQuery(VIDEO_SELECT_LEGACY);
+        rows = fb.data;
+        vErr = fb.error;
+      }
+      if (vErr) {
+        return res.status(500).json({ error: "Gagal memuat daftar video event.", detail: vErr.message });
+      }
+
+      const evIds = Array.from(new Set((rows || []).map((r) => r.event_id).filter(Boolean)));
+      const eventMap = new Map();
+      if (evIds.length > 0) {
+        const { data: evRows } = await supabase.from("bib_events").select("*").in("id", evIds);
+        for (const ev of evRows || []) {
+          eventMap.set(String(ev.id), ev);
+        }
+      }
+
+      const allUniqueVideos = mergeAndFormatVideoRows(rows || [], eventMap);
+      const getWibDateForVideo = (v) => {
+        if (v?.recorded_at) {
+          const d = new Date(v.recorded_at);
+          if (Number.isFinite(d.getTime())) {
+            const wib = new Date(d.getTime() + 7 * 3600 * 1000);
+            return wib.toISOString().slice(0, 10);
+          }
+        }
+        if (/^\d{4}-\d{2}-\d{2}/.test(String(v?.event_date || ""))) {
+          return String(v.event_date).slice(0, 10);
+        }
+        return "";
+      };
+
+      const getEffectiveSpotName = (v) => {
+        const direct = String(v?.spot_name || v?.folder_path || "").trim();
+        if (direct) return direct;
+        const ev = eventMap.get(String(v?.event_id));
+        const customSp = String(ev?.sync_summary?.custom_spot || "").trim();
+        return customSp || "";
+      };
+
+      const activeDateSet = new Set();
+      const spotSet = new Set();
+      const folderSet = new Set();
+      let gpsCount = 0;
+
+      for (const v of allUniqueVideos) {
+        const wd = getWibDateForVideo(v);
+        if (wd) activeDateSet.add(wd);
+        if (/^\d{4}-\d{2}-\d{2}/.test(String(v.event_date || ""))) {
+          activeDateSet.add(String(v.event_date).slice(0, 10));
+        }
+        if (v.spot_name) spotSet.add(v.spot_name);
+        if (v.folder_path) folderSet.add(v.folder_path);
+        if (v.lat != null && v.lon != null) gpsCount += 1;
+      }
+
+      let dateScoped = allUniqueVideos;
+      if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
+        dateScoped = dateScoped.filter((v) => {
+          const d1 = getWibDateForVideo(v);
+          const d2 = String(v.event_date || "").slice(0, 10);
+          return d1 === dateParam || d2 === dateParam;
+        });
+      } else if (yearParam && /^\d{4}$/.test(yearParam)) {
+        dateScoped = dateScoped.filter((v) => {
+          const d1 = getWibDateForVideo(v);
+          const d2 = String(v.event_date || "").slice(0, 10);
+          return d1.startsWith(`${yearParam}-`) || d2.startsWith(`${yearParam}-`);
+        });
+      }
+
+      const spotCountMap = new Map();
+      for (const v of dateScoped) {
+        const sp = getEffectiveSpotName(v);
+        if (!sp) continue;
+        spotCountMap.set(sp, (spotCountMap.get(sp) || 0) + 1);
+      }
+      const spotCounts = Array.from(spotCountMap.entries())
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+      let filtered = dateScoped;
+      if (spotFilter) {
+        filtered = filtered.filter((v) => getEffectiveSpotName(v).toLowerCase() === spotFilter);
+      }
+      if (folderFilter) {
+        filtered = filtered.filter((v) => String(v.folder_path || "").toLowerCase() === folderFilter);
+      }
+      if (searchQ) {
+        filtered = filtered.filter((v) => {
+          const hay = `${v.orig_name} ${v.file_name} ${v.spot_name} ${v.folder_path} ${v.all_bibs} ${v.captured_time} ${v.event_name}`.toLowerCase();
+          return hay.includes(searchQ);
+        });
+      }
+
+      filtered.sort((a, b) => {
+        const ta = a.recorded_at ? Date.parse(a.recorded_at) : 0;
+        const tb = b.recorded_at ? Date.parse(b.recorded_at) : 0;
+        const na = (a.orig_name || a.file_name || "").toLowerCase();
+        const nb = (b.orig_name || b.file_name || "").toLowerCase();
+        if (sortMode === "time_asc") return (ta || a.id) - (tb || b.id);
+        if (sortMode === "name_asc") return na.localeCompare(nb);
+        if (sortMode === "name_desc") return nb.localeCompare(na);
+        if (sortMode === "dur_desc") return (b.duration_sec || 0) - (a.duration_sec || 0);
+        return (tb || b.id) - (ta || a.id);
+      });
+
+      const outVideos = pageSizeParam > 0
+        ? filtered.slice(offsetParam, offsetParam + pageSizeParam)
+        : filtered;
+      const hasMore = pageSizeParam > 0
+        ? offsetParam + outVideos.length < filtered.length
+        : false;
+
+      return res.status(200).json({
+        ok: true,
+        total: filtered.length,
+        total_date_scoped: dateScoped.length,
+        total_unfiltered: allUniqueVideos.length,
+        offset: offsetParam,
+        page_size: pageSizeParam,
+        has_more: hasMore,
+        gps_count: gpsCount,
+        active_dates: Array.from(activeDateSet).sort(),
+        spot_counts: spotCounts,
+        spots: Array.from(spotSet).sort((a, b) => a.localeCompare(b)),
+        folders: Array.from(folderSet).sort((a, b) => a.localeCompare(b)),
+        videos: outVideos
+      });
+    }
+
+    // =========================================================================
+    // 5D-1. RUNNER AUTH (Login PIN 6 Digit Telegram / Verifikasi Token / Inisialisasi Tamu Tanpa PIN)
+    // =========================================================================
+    if (route === "runner-auth") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+      const body = parseJsonBody(req);
+      const action = String(body?.action || "pin_login").toLowerCase();
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+
+      if (action === "pin_login") {
+        const pin = typeof body?.pin === "string" ? body.pin.trim() : "";
+        if (!/^\d{6}$/.test(pin)) {
+          return res.status(400).json({ error: "PIN pelari harus terdiri dari 6 digit angka." });
+        }
+
+        const profile = await findRunnerProfileByPin(supabase, pin);
+        if (!profile || !profile.telegram_id) {
+          return res.status(401).json({
+            error: "PIN salah atau belum diatur. Atur PIN 6 digit dulu lewat menu '🔐 Atur PIN Web' di Bot Telegram."
+          });
+        }
+
+        const uid = Number(profile.telegram_id);
+        const token = makeRunnerToken(uid);
+        const { data: activeRunner } = await supabase
+          .from("runners")
+          .select("*")
+          .eq("telegram_id", uid)
+          .maybeSingle();
+
+        const snap = profile?.last_run_snapshot || null;
+        const hasSnapshot = Boolean(
+          snap &&
+            (!snap.run_date || snap.run_date === getWibDateStr()) &&
+            (Number(snap.total_distance_m || 0) > 0 || Number(snap.elapsed_sec || 0) >= 10)
+        );
+        const notifPrefs =
+          snap?.notif_prefs && typeof snap.notif_prefs === "object"
+            ? {
+                enabled: snap.notif_prefs.enabled !== false,
+                radiusM: Math.max(100, Math.min(1000, Number(snap.notif_prefs.radiusM || 300)))
+              }
+            : null;
+
+        return res.status(200).json({
+          ok: true,
+          uid,
+          token,
+          is_guest: false,
+          profile,
+          activeRunner: activeRunner || null,
+          hasSnapshot,
+          notifPrefs
+        });
+      }
+
+      if (action === "token_login") {
+        const uid = Number(body?.uid);
+        const rt = typeof body?.rt === "string" ? body.rt.trim() : "";
+        if (!uid || !Number.isFinite(uid) || !verifyRunnerToken(uid, rt)) {
+          return res.status(401).json({ error: "Sesi pelari tidak valid atau sudah berakhir." });
+        }
+
+        const isGuest = isGuestRunnerId(uid);
+        const { data: activeRunner } = await supabase
+          .from("runners")
+          .select("*")
+          .eq("telegram_id", uid)
+          .maybeSingle();
+
+        if (isGuest) {
+          const guestProf = activeRunner
+            ? {
+                telegram_id: uid,
+                name: activeRunner.name || "Pelari Tamu",
+                bib: activeRunner.bib || "",
+                category: activeRunner.category || "",
+                community: activeRunner.community || "",
+                gender: activeRunner.gender || "",
+                outfit_desc: activeRunner.outfit_desc || "",
+                outfit_photo_id: activeRunner.outfit_photo_id || ""
+              }
+            : null;
+          return res.status(200).json({
+            ok: true,
+            uid,
+            token: rt,
+            is_guest: true,
+            profile: guestProf,
+            activeRunner: activeRunner || null,
+            hasSnapshot: false
+          });
+        }
+
+        const { data: profile } = await supabase
+          .from("runner_profiles")
+          .select("*")
+          .eq("telegram_id", uid)
+          .maybeSingle();
+
+        const snap = profile?.last_run_snapshot || null;
+        const hasSnapshot = Boolean(
+          snap &&
+            (!snap.run_date || snap.run_date === getWibDateStr()) &&
+            (Number(snap.total_distance_m || 0) > 0 || Number(snap.elapsed_sec || 0) >= 10)
+        );
+        const notifPrefs =
+          snap?.notif_prefs && typeof snap.notif_prefs === "object"
+            ? {
+                enabled: snap.notif_prefs.enabled !== false,
+                radiusM: Math.max(100, Math.min(1000, Number(snap.notif_prefs.radiusM || 300)))
+              }
+            : null;
+
+        return res.status(200).json({
+          ok: true,
+          uid,
+          token: rt,
+          is_guest: false,
+          profile: profile || null,
+          activeRunner: activeRunner || null,
+          hasSnapshot,
+          notifPrefs
+        });
+      }
+
+      if (action === "guest_init") {
+        // Login Tanpa PIN: inisialisasi sesi pelari sementara (uid negatif, tidak disimpan permanen di runner_profiles)
+        let uid = Number(body?.uid);
+        let rt = typeof body?.rt === "string" ? body.rt.trim() : "";
+
+        if (!isGuestRunnerId(uid) || !verifyRunnerToken(uid, rt)) {
+          uid = generateGuestRunnerId();
+          rt = makeRunnerToken(uid);
+        }
+
+        const name = typeof body?.name === "string" && body.name.trim() ? body.name.trim().slice(0, 50) : "";
+        const bib = typeof body?.bib === "string" ? body.bib.replace(/^#/, "").trim().slice(0, 20) : "";
+        const category = typeof body?.category === "string" ? body.category.trim().slice(0, 30) : "";
+        const community = typeof body?.community === "string" ? body.community.trim().slice(0, 50) : "";
+        const gender = typeof body?.gender === "string" ? body.gender.trim().slice(0, 20) : "";
+        const outfitDesc = typeof body?.outfit_desc === "string" ? body.outfit_desc.trim().slice(0, 300) : "";
+
+        let photoVal = typeof body?.existing_photo === "string" ? body.existing_photo.trim() : "";
+        if (typeof body?.photo_data_url === "string" && body.photo_data_url.startsWith("data:image/")) {
+          photoVal = sanitizeGuestPhotoDataUrl(body.photo_data_url);
+        } else if (photoVal && photoVal.startsWith("data:image/")) {
+          photoVal = sanitizeGuestPhotoDataUrl(photoVal);
+        }
+
+        const guestProfile = {
+          telegram_id: uid,
+          name: name || "",
+          bib,
+          category,
+          community,
+          gender,
+          outfit_desc: outfitDesc,
+          outfit_photo_id: photoVal,
+          is_guest: true
+        };
+
+        // Jika tamu sudah sedang aktif di tabel runners, sinkronkan profil terbarunya juga
+        const { data: activeRunner } = await supabase
+          .from("runners")
+          .select("*")
+          .eq("telegram_id", uid)
+          .maybeSingle();
+
+        let updatedRunner = activeRunner || null;
+        if (activeRunner && name) {
+          const { data: upd } = await supabase
+            .from("runners")
+            .update({
+              name,
+              bib,
+              category,
+              community,
+              gender,
+              outfit_desc: outfitDesc,
+              outfit_photo_id: photoVal,
+              updated_at: nowIso
+            })
+            .eq("telegram_id", uid)
+            .select()
+            .maybeSingle();
+          updatedRunner = upd || activeRunner;
+        }
+
+        return res.status(200).json({
+          ok: true,
+          uid,
+          token: rt,
+          is_guest: true,
+          profile: guestProfile,
+          activeRunner: updatedRunner
+        });
+      }
+
+      return res.status(400).json({ error: `Aksi runner-auth '${action}' tidak dikenal.` });
+    }
+
+    // =========================================================================
+    // 5D-2. BROWSER GPS LIVE PUSH KE SERVER (Runner PIN, Runner Tanpa PIN, & Videografer)
+    //       Menggunakan algoritma GPX-Guided + OSRM Foot Road-Snap yang sama dengan Telegram!
+    // =========================================================================
+    if (route === "browser-gps") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+      const body = parseJsonBody(req);
+      const role = String(body?.role || "runner").toLowerCase();
+      const action = String(body?.action || "ping").toLowerCase(); // "start" | "continue" | "ping"
+      const lat = Number(body?.lat);
+      const lng = Number(body?.lng);
+      const accuracy = body?.accuracy != null ? Number(body.accuracy) : null;
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      const baseUrl = getAppBaseUrlFromReq(req);
+
+      if (!isValidLatLng(lat, lng)) {
+        return res.status(400).json({ error: "Koordinat GPS browser tidak valid." });
+      }
+
+      // Tolak ping melenceng ekstrem (akurasi > 160m saat bergerak)
+      if (action === "ping" && Number.isFinite(accuracy) && accuracy > 160) {
+        return res.status(200).json({ ok: true, skipped: true, reason: "low_accuracy" });
+      }
+
+      const routePolylines = await fetchActiveEventRoutes(supabase);
+
+      // -------------------- A. BROWSER GPS UNTUK VIDEOGRAPHER --------------------
+      if (role === "vg") {
+        const token = typeof body?.token === "string" ? body.token.trim() : "";
+        const auth = await verifyVgToken(supabase, token);
+        if (!auth) {
+          return res.status(401).json({ error: "Sesi login videografer tidak valid." });
+        }
+        const vgUid = Number(auth.telegram_id);
+        const { data: vg } = await supabase
+          .from("videographers")
+          .select("*")
+          .eq("telegram_id", vgUid)
+          .maybeSingle();
+        if (!vg) return res.status(404).json({ error: "Profil videografer tidak ditemukan." });
+
+        const isVgTeleLive = Boolean(vg.is_live && Number(vg.live_msg_id) > 0);
+
+        // Mode eksklusif: jika Live Location Telegram sedang aktif dan ini hanya ping rutin, TOLAK ping browser!
+        if (action === "ping" && isVgTeleLive) {
+          return res.status(200).json({
+            ok: true,
+            blocked_by_telegram: true,
+            active_source: "telegram",
+            videographer: vg
+          });
+        }
+
+        // Switch mulus dari Telegram Live -> GPS Browser tanpa menghapus jarak & rute yang sudah berjalan
+        if (action === "switch" && vg.is_live && vg.lat != null && vg.lng != null) {
+          const prevSnap = parseSnapshotObj(vg.last_run_snapshot);
+          const nextSnap = isVgTeleLive
+            ? {
+                ...prevSnap,
+                session_msg_id: vg.live_msg_id,
+                live_expires_at: vg.live_expires_at || null,
+                last_lat: vg.lat,
+                last_lng: vg.lng,
+                last_live_at: vg.live_updated_at || nowIso
+              }
+            : prevSnap;
+
+          const startSnapped = await snapPointToRoadOrSidewalk(lat, lng, routePolylines);
+          const { data: updated, error: uErr } = await supabase
+            .from("videographers")
+            .update({
+              lat: startSnapped.lat,
+              lng: startSnapped.lng,
+              live_msg_id: BROWSER_GPS_MSG_ID,
+              live_expires_at: null,
+              is_live: true,
+              is_paused: false,
+              paused_at: null,
+              live_updated_at: nowIso,
+              last_run_snapshot: nextSnap,
+              updated_at: nowIso
+            })
+            .eq("telegram_id", vgUid)
+            .select()
+            .maybeSingle();
+          if (uErr) return res.status(500).json({ error: "Gagal mengalihkan ke GPS Browser.", detail: uErr.message });
+
+          if (isVgTeleLive) {
+            await sendTgHtmlMessage(
+              vgUid,
+              "🌐 <b>Mode GPS Dialihkan ke GPS Browser HP</b>\n\nLive Location Telegram kamu sudah <b>dinonaktifkan dari peta</b> agar tidak duplikat titik. Silakan tekan <i>Stop Sharing</i> pada pesan Live Location di Telegram agar hemat baterai."
+            );
+          }
+          await checkAndNotifyRunnersNearLiveVg(supabase, updated || vg, startSnapped.lat, startSnapped.lng, baseUrl).catch(() => {});
+          return res.status(200).json({ ok: true, switched: true, active_source: "browser", videographer: updated });
+        }
+
+        if (action === "start" || action === "continue" || action === "switch" || !vg.is_live || vg.lat == null || vg.lng == null) {
+          const snap = parseSnapshotObj(vg.last_run_snapshot);
+          const isContinue =
+            action === "continue" &&
+            (Number(snap.total_distance_m || 0) > 0 || Number(snap.elapsed_sec || 0) > 0);
+
+          const startSnapped = await snapPointToRoadOrSidewalk(lat, lng, routePolylines);
+          const startLat = startSnapped.lat;
+          const startLng = startSnapped.lng;
+
+          const savedSnapWithOldTele = isVgTeleLive
+            ? {
+                ...snap,
+                session_msg_id: vg.live_msg_id,
+                live_expires_at: vg.live_expires_at || null,
+                last_lat: vg.lat,
+                last_lng: vg.lng,
+                last_live_at: vg.live_updated_at || nowIso
+              }
+            : null;
+
+          const patch = isContinue
+            ? {
+                lat: startLat,
+                lng: startLng,
+                total_distance_m: Math.max(0, Number(snap.total_distance_m || 0)),
+                avg_pace_sec: Number(snap.avg_pace_sec || 0),
+                started_at: new Date(nowMs - Math.max(0, Number(snap.elapsed_sec || 0)) * 1000).toISOString(),
+                is_paused: false,
+                paused_at: null,
+                total_paused_sec: 0,
+                is_live: true,
+                live_msg_id: BROWSER_GPS_MSG_ID,
+                live_expires_at: null,
+                ...(savedSnapWithOldTele ? { last_run_snapshot: savedSnapWithOldTele } : {}),
+                live_updated_at: nowIso,
+                updated_at: nowIso
+              }
+            : {
+                lat: startLat,
+                lng: startLng,
+                total_distance_m: 0,
+                avg_pace_sec: 0,
+                started_at: nowIso,
+                is_paused: false,
+                paused_at: null,
+                total_paused_sec: 0,
+                is_live: true,
+                live_msg_id: BROWSER_GPS_MSG_ID,
+                live_expires_at: null,
+                ...(savedSnapWithOldTele ? { last_run_snapshot: savedSnapWithOldTele } : {}),
+                live_updated_at: nowIso,
+                updated_at: nowIso
+              };
+
+          const { data: updated, error: uErr } = await supabase
+            .from("videographers")
+            .update(patch)
+            .eq("telegram_id", vgUid)
+            .select()
+            .maybeSingle();
+          if (uErr) return res.status(500).json({ error: "Gagal memulai live GPS videografer.", detail: uErr.message });
+
+          await supabase.from("vg_track_points").delete().eq("telegram_id", vgUid);
+          if (isContinue && Array.isArray(snap.track_points) && snap.track_points.length > 0) {
+            const rows = snap.track_points.slice(-400).map((pt) => ({
+              telegram_id: vgUid,
+              lat: Number(pt[0]),
+              lng: Number(pt[1]),
+              recorded_at: nowIso
+            }));
+            rows.push({ telegram_id: vgUid, lat: startLat, lng: startLng, recorded_at: nowIso });
+            await supabase.from("vg_track_points").insert(rows);
+          } else {
+            await supabase.from("vg_track_points").insert({
+              telegram_id: vgUid,
+              lat: startLat,
+              lng: startLng,
+              recorded_at: nowIso
+            });
+          }
+
+          if (isVgTeleLive) {
+            await sendTgHtmlMessage(
+              vgUid,
+              "🌐 <b>Mode GPS Dialihkan ke GPS Browser HP</b>\n\nLive Location Telegram kamu sudah <b>dinonaktifkan dari peta</b> agar tidak duplikat titik. Silakan tekan <i>Stop Sharing</i> di Telegram agar hemat baterai."
+            );
+          }
+
+          await checkAndNotifyRunnersNearLiveVg(supabase, updated || vg, startLat, startLng, baseUrl).catch(() => {});
+          return res.status(200).json({ ok: true, active_source: "browser", videographer: updated, started: true });
+        }
+
+        // VG Ping update (hanya jika sedang di mode Browser GPS)
+        if (vg.is_paused) {
+          return res.status(200).json({ ok: true, paused: true, active_source: "browser", videographer: vg });
+        }
+
+        const { data: recentPts } = await supabase
+          .from("vg_track_points")
+          .select("lat, lng, recorded_at")
+          .eq("telegram_id", vgUid)
+          .order("id", { ascending: false })
+          .limit(3);
+
+        const prev2 =
+          Array.isArray(recentPts) && recentPts.length >= 2
+            ? { lat: recentPts[1].lat, lng: recentPts[1].lng }
+            : null;
+        const lastMoveMs =
+          Array.isArray(recentPts) && recentPts[0]?.recorded_at
+            ? new Date(recentPts[0].recorded_at).getTime()
+            : vg.live_updated_at
+              ? new Date(vg.live_updated_at).getTime()
+              : nowMs;
+        const moveDtSec = Math.max(1, (nowMs - lastMoveMs) / 1000);
+
+        let totalDistM = Number(vg.total_distance_m || 0);
+        let totalPausedSec = Number(vg.total_paused_sec || 0);
+        let nextLat = vg.lat;
+        let nextLng = vg.lng;
+
+        const rawDistM = haversineMeters(vg.lat, vg.lng, lat, lng);
+        const speedMps = rawDistM / Math.max(1, moveDtSec);
+        if (rawDistM >= 6 && speedMps <= 16 && rawDistM <= 2500) {
+          const aligned = await alignSegmentToRoad(vg.lat, vg.lng, lat, lng, prev2, {
+            stuckSec: moveDtSec,
+            forceRecover: false,
+            routePolylines
+          });
+          if (!aligned.rejected) {
+            const segDistM = Number.isFinite(aligned.distanceM) ? aligned.distanceM : rawDistM;
+            if (segDistM >= 6) {
+              if (moveDtSec > 25 && segDistM / moveDtSec < 0.55) {
+                const estMoveSec = Math.min(moveDtSec, Math.max(4, segDistM / 2.2));
+                totalPausedSec += Math.max(0, moveDtSec - estMoveSec);
+              }
+              totalDistM += segDistM;
+              nextLat = aligned.finalLat;
+              nextLng = aligned.finalLng;
+              const rowsToInsert = aligned.points.map((pt) => ({
+                telegram_id: vgUid,
+                lat: pt.lat,
+                lng: pt.lng,
+                recorded_at: nowIso
+              }));
+              if (rowsToInsert.length > 0) {
+                await supabase.from("vg_track_points").insert(rowsToInsert);
+              }
+            }
+          }
+        }
+
+        const activeElapsedSec = Math.max(
+          1,
+          calcActiveElapsedSec({ ...vg, total_paused_sec: totalPausedSec }, nowMs)
+        );
+        const avgPaceSec = totalDistM >= 50 ? activeElapsedSec / (totalDistM / 1000) : 0;
+
+        const { data: updatedVg } = await supabase
+          .from("videographers")
+          .update({
+            lat: nextLat,
+            lng: nextLng,
+            total_distance_m: totalDistM,
+            total_paused_sec: totalPausedSec,
+            avg_pace_sec: avgPaceSec,
+            is_live: true,
+            live_msg_id: BROWSER_GPS_MSG_ID,
+            live_updated_at: nowIso,
+            updated_at: nowIso
+          })
+          .eq("telegram_id", vgUid)
+          .select()
+          .maybeSingle();
+
+        await checkAndNotifyRunnersNearLiveVg(supabase, updatedVg || vg, nextLat, nextLng, baseUrl).catch(() => {});
+        return res.status(200).json({ ok: true, videographer: updatedVg || vg });
+      }
+
+      // -------------------- B. BROWSER GPS UNTUK RUNNER (PIN TELEGRAM & TAMU TANPA PIN) --------------------
+      const uid = Number(body?.uid);
+      const rt = typeof body?.rt === "string" ? body.rt.trim() : "";
+      if (!uid || !Number.isFinite(uid) || !verifyRunnerToken(uid, rt)) {
+        return res.status(401).json({ error: "Sesi pelari tidak terverifikasi. Masuk ulang terlebih dahulu." });
+      }
+
+      const isGuest = isGuestRunnerId(uid);
+      const [{ data: existingRunner }, { data: savedProf }] = await Promise.all([
+        supabase.from("runners").select("*").eq("telegram_id", uid).maybeSingle(),
+        isGuest
+          ? Promise.resolve({ data: null })
+          : supabase.from("runner_profiles").select("*").eq("telegram_id", uid).maybeSingle()
+      ]);
+
+      const incomingProf = body?.profile && typeof body.profile === "object" ? body.profile : {};
+      const resolvedName =
+        (typeof incomingProf.name === "string" && incomingProf.name.trim().slice(0, 50)) ||
+        savedProf?.name ||
+        existingRunner?.name ||
+        (isGuest ? "Pelari Tamu" : "Runner");
+      const resolvedBib =
+        typeof incomingProf.bib === "string"
+          ? incomingProf.bib.replace(/^#/, "").trim().slice(0, 20)
+          : savedProf?.bib ?? existingRunner?.bib ?? "";
+      const resolvedCat =
+        typeof incomingProf.category === "string"
+          ? incomingProf.category.trim().slice(0, 30)
+          : savedProf?.category ?? existingRunner?.category ?? "";
+      const resolvedComm =
+        typeof incomingProf.community === "string"
+          ? incomingProf.community.trim().slice(0, 50)
+          : savedProf?.community ?? existingRunner?.community ?? "";
+      const resolvedGender =
+        typeof incomingProf.gender === "string"
+          ? incomingProf.gender.trim().slice(0, 20)
+          : savedProf?.gender ?? existingRunner?.gender ?? "";
+      const resolvedOutfit =
+        typeof incomingProf.outfit_desc === "string"
+          ? incomingProf.outfit_desc.trim().slice(0, 300)
+          : savedProf?.outfit_desc ?? existingRunner?.outfit_desc ?? "";
+
+      let resolvedPhoto = savedProf?.outfit_photo_id || existingRunner?.outfit_photo_id || "";
+      if (isGuest && typeof incomingProf.outfit_photo_id === "string" && incomingProf.outfit_photo_id.startsWith("data:image/")) {
+        resolvedPhoto = sanitizeGuestPhotoDataUrl(incomingProf.outfit_photo_id);
+      }
+
+      const isRunnerTeleLive = Boolean(
+        existingRunner &&
+          existingRunner.is_active &&
+          existingRunner.lat != null &&
+          existingRunner.lng != null &&
+          Number(existingRunner.session_msg_id) > 0
+      );
+
+      // Mode eksklusif: jika Live Location Telegram sedang aktif dan ini hanya ping browser rutin -> TOLAK!
+      if (action === "ping" && isRunnerTeleLive) {
+        return res.status(200).json({
+          ok: true,
+          blocked_by_telegram: true,
+          active_source: "telegram",
+          activeRunner: existingRunner
+        });
+      }
+
+      // Switch mulus dari Telegram Live -> GPS Browser tanpa menghapus jarak & rute yang sudah berjalan
+      if (action === "switch" && existingRunner && existingRunner.lat != null && existingRunner.lng != null) {
+        if (!isGuest && isRunnerTeleLive && savedProf) {
+          const prevSnap = parseSnapshotObj(savedProf.last_run_snapshot);
+          const nextSnap = {
+            ...prevSnap,
+            session_msg_id: existingRunner.session_msg_id,
+            live_expires_at: existingRunner.live_expires_at || null,
+            last_lat: existingRunner.lat,
+            last_lng: existingRunner.lng,
+            last_live_at: existingRunner.updated_at || nowIso
+          };
+          await supabase
+            .from("runner_profiles")
+            .update({ last_run_snapshot: nextSnap, updated_at: nowIso })
+            .eq("telegram_id", uid);
+        }
+
+        const startSnapped = await snapPointToRoadOrSidewalk(lat, lng, routePolylines);
+        const { data: switchedR, error: swErr } = await supabase
+          .from("runners")
+          .update({
+            lat: startSnapped.lat,
+            lng: startSnapped.lng,
+            session_msg_id: BROWSER_GPS_MSG_ID,
+            live_expires_at: null,
+            is_active: true,
+            is_paused: false,
+            paused_at: null,
+            updated_at: nowIso
+          })
+          .eq("telegram_id", uid)
+          .select()
+          .maybeSingle();
+        if (swErr) {
+          return res.status(500).json({ error: "Gagal beralih ke GPS Browser.", detail: swErr.message });
+        }
+
+        if (!isGuest && isRunnerTeleLive) {
+          await sendTgHtmlMessage(
+            uid,
+            "🌐 <b>Mode GPS Dialihkan ke GPS Browser HP</b>\n\nLive Location Telegram kamu sudah <b>dinonaktifkan dari peta</b> agar tidak duplikat titik. Silakan tekan <i>Stop Sharing</i> pada pesan Live Location di Telegram agar hemat baterai."
+          );
+        }
+        return res.status(200).json({
+          ok: true,
+          switched: true,
+          active_source: "browser",
+          activeRunner: switchedR || existingRunner
+        });
+      }
+
+      if (action === "start" || action === "continue" || action === "switch" || !existingRunner || existingRunner.lat == null || existingRunner.lng == null) {
+        const snap = !isGuest ? parseSnapshotObj(savedProf?.last_run_snapshot) : null;
+        const isContinue =
+          action === "continue" &&
+          snap &&
+          (Number(snap.total_distance_m || 0) > 0 || Number(snap.elapsed_sec || 0) > 0);
+
+        const startSnapped = await snapPointToRoadOrSidewalk(lat, lng, routePolylines);
+        const startLat = startSnapped.lat;
+        const startLng = startSnapped.lng;
+
+        if (!isGuest && isRunnerTeleLive && savedProf) {
+          const nextSnap = {
+            ...(snap || {}),
+            session_msg_id: existingRunner.session_msg_id,
+            live_expires_at: existingRunner.live_expires_at || null,
+            last_lat: existingRunner.lat,
+            last_lng: existingRunner.lng,
+            last_live_at: existingRunner.updated_at || nowIso
+          };
+          await supabase
+            .from("runner_profiles")
+            .update({ last_run_snapshot: nextSnap, updated_at: nowIso })
+            .eq("telegram_id", uid);
+        }
+
+        const runnerPayload = isContinue
+          ? {
+              telegram_id: uid,
+              name: resolvedName,
+              bib: resolvedBib,
+              category: resolvedCat,
+              community: resolvedComm,
+              gender: resolvedGender,
+              outfit_desc: resolvedOutfit,
+              outfit_photo_id: resolvedPhoto,
+              lat: startLat,
+              lng: startLng,
+              total_distance_m: Math.max(0, Number(snap.total_distance_m || 0)),
+              avg_pace_sec: Number(snap.avg_pace_sec || 0),
+              started_at: new Date(nowMs - Math.max(0, Number(snap.elapsed_sec || 0)) * 1000).toISOString(),
+              is_paused: false,
+              paused_at: null,
+              total_paused_sec: 0,
+              session_msg_id: BROWSER_GPS_MSG_ID,
+              live_expires_at: null,
+              is_active: true,
+              updated_at: nowIso
+            }
+          : {
+              telegram_id: uid,
+              name: resolvedName,
+              bib: resolvedBib,
+              category: resolvedCat,
+              community: resolvedComm,
+              gender: resolvedGender,
+              outfit_desc: resolvedOutfit,
+              outfit_photo_id: resolvedPhoto,
+              is_met: false,
+              met_at: null,
+              lat: startLat,
+              lng: startLng,
+              total_distance_m: 0,
+              avg_pace_sec: 0,
+              started_at: nowIso,
+              is_paused: false,
+              paused_at: null,
+              total_paused_sec: 0,
+              session_msg_id: BROWSER_GPS_MSG_ID,
+              live_expires_at: null,
+              is_active: true,
+              updated_at: nowIso
+            };
+
+        const { data: savedR, error: upErr } = await supabase
+          .from("runners")
+          .upsert(runnerPayload, { onConflict: "telegram_id" })
+          .select()
+          .maybeSingle();
+        if (upErr) {
+          return res.status(500).json({ error: "Gagal memulai live GPS browser.", detail: upErr.message });
+        }
+
+        await supabase.from("track_points").delete().eq("telegram_id", uid);
+        if (isContinue && Array.isArray(snap.track_points) && snap.track_points.length > 0) {
+          const restoreRows = snap.track_points.slice(-400).map((pt) => ({
+            telegram_id: uid,
+            lat: Number(pt[0]),
+            lng: Number(pt[1]),
+            recorded_at: nowIso
+          }));
+          restoreRows.push({ telegram_id: uid, lat: startLat, lng: startLng, recorded_at: nowIso });
+          await supabase.from("track_points").insert(restoreRows);
+        } else {
+          await supabase.from("track_points").insert({
+            telegram_id: uid,
+            lat: startLat,
+            lng: startLng,
+            recorded_at: nowIso
+          });
+        }
+
+        if (!isGuest) {
+          await supabase.from("daily_logs").upsert(
+            {
+              run_date: getWibDateStr(),
+              telegram_id: uid,
+              chat_id: uid,
+              name: resolvedName,
+              bib: resolvedBib,
+              community: resolvedComm,
+              has_tracked: true,
+              updated_at: nowIso
+            },
+            { onConflict: "run_date,telegram_id" }
+          );
+
+          if (isRunnerTeleLive) {
+            await sendTgHtmlMessage(
+              uid,
+              "🌐 <b>Mode GPS Dialihkan ke GPS Browser HP</b>\n\nLive Location Telegram kamu sudah <b>dinonaktifkan dari peta</b> agar tidak duplikat titik. Silakan tekan <i>Stop Sharing</i> di Telegram agar hemat baterai."
+            );
+          }
+        }
+
+        const runnerForAlert = savedR || runnerPayload;
+        await Promise.all([
+          notifyVideographersRunnerStartedLive(supabase, runnerForAlert, baseUrl),
+          !isGuest ? checkAndNotifyRunnerNearVideographer(supabase, runnerForAlert, startLat, startLng, baseUrl) : Promise.resolve(false),
+          checkAndNotifyVideographersRunnerNear(supabase, runnerForAlert, startLat, startLng, baseUrl)
+        ]).catch((e) => console.error("browser-gps start alerts error:", e?.message || e));
+
+        return res.status(200).json({ ok: true, active_source: "browser", activeRunner: savedR || runnerPayload, started: true });
+      }
+
+      // Runner Ping Update
+      if (existingRunner.is_paused) {
+        return res.status(200).json({ ok: true, paused: true, active_source: "browser", activeRunner: existingRunner });
+      }
+
+      const { data: recentPts } = await supabase
+        .from("track_points")
+        .select("lat, lng, recorded_at")
+        .eq("telegram_id", uid)
+        .order("id", { ascending: false })
+        .limit(3);
+
+      const prev2 =
+        Array.isArray(recentPts) && recentPts.length >= 2
+          ? { lat: recentPts[1].lat, lng: recentPts[1].lng }
+          : null;
+      const lastMoveMs =
+        Array.isArray(recentPts) && recentPts[0]?.recorded_at
+          ? new Date(recentPts[0].recorded_at).getTime()
+          : existingRunner.updated_at
+            ? new Date(existingRunner.updated_at).getTime()
+            : nowMs;
+      const moveDtSec = Math.max(1, (nowMs - lastMoveMs) / 1000);
+
+      let totalDistM = Number(existingRunner.total_distance_m || 0);
+      let totalPausedSec = Number(existingRunner.total_paused_sec || 0);
+      let nextLat = existingRunner.lat;
+      let nextLng = existingRunner.lng;
+
+      const rawDistM = haversineMeters(existingRunner.lat, existingRunner.lng, lat, lng);
+      const speedMps = rawDistM / Math.max(1, moveDtSec);
+      const forceRecover = moveDtSec >= 24;
+
+      if (rawDistM >= 6 && speedMps <= 12 && rawDistM <= 2500) {
+        const aligned = await alignSegmentToRoad(existingRunner.lat, existingRunner.lng, lat, lng, prev2, {
+          stuckSec: moveDtSec,
+          forceRecover,
+          routePolylines
+        });
+
+        if (!aligned.rejected) {
+          const segDistM = Number.isFinite(aligned.distanceM) ? aligned.distanceM : rawDistM;
+          if (segDistM >= 6) {
+            if (moveDtSec > 25 && segDistM / moveDtSec < 0.55) {
+              const estMoveSec = Math.min(moveDtSec, Math.max(4, segDistM / 2.2));
+              totalPausedSec += Math.max(0, moveDtSec - estMoveSec);
+            }
+            totalDistM += segDistM;
+            nextLat = aligned.finalLat;
+            nextLng = aligned.finalLng;
+            const rowsToInsert = aligned.points.map((pt) => ({
+              telegram_id: uid,
+              lat: pt.lat,
+              lng: pt.lng,
+              recorded_at: nowIso
+            }));
+            if (rowsToInsert.length > 0) {
+              await supabase.from("track_points").insert(rowsToInsert);
+            }
+          }
+        }
+      }
+
+      const activeElapsedSec = Math.max(
+        1,
+        calcActiveElapsedSec({ ...existingRunner, total_paused_sec: totalPausedSec }, nowMs)
+      );
+      const avgPaceSec = totalDistM >= 50 ? activeElapsedSec / (totalDistM / 1000) : 0;
+
+      const { data: updatedRunner } = await supabase
+        .from("runners")
+        .update({
+          lat: nextLat,
+          lng: nextLng,
+          total_distance_m: totalDistM,
+          total_paused_sec: totalPausedSec,
+          avg_pace_sec: avgPaceSec,
+          session_msg_id: BROWSER_GPS_MSG_ID,
+          is_active: true,
+          updated_at: nowIso
+        })
+        .eq("telegram_id", uid)
+        .select()
+        .maybeSingle();
+
+      const runnerForNear = updatedRunner || {
+        ...existingRunner,
+        lat: nextLat,
+        lng: nextLng,
+        is_active: true,
+        is_paused: false
+      };
+      await Promise.all([
+        !isGuest ? checkAndNotifyRunnerNearVideographer(supabase, runnerForNear, nextLat, nextLng, baseUrl) : Promise.resolve(false),
+        checkAndNotifyVideographersRunnerNear(supabase, runnerForNear, nextLat, nextLng, baseUrl)
+      ]).catch(() => {});
+
+      return res.status(200).json({ ok: true, activeRunner: runnerForNear });
+    }
+
+    // =========================================================================
+    // 5D. RUNNER SELF-CONTROL (Start/Stop/Pause/Resume/Continue + Edit Profil & Foto dari Web)
+    //     Mendukung Pelari Telegram (via Bot/PIN) DAN Pelari Sementara (Tanpa PIN)
+    // =========================================================================
+    if (route === "runner-self") {
+      const body = req.method === "GET" ? {} : parseJsonBody(req);
+      const uidRaw = req.method === "GET" ? req.query?.uid : body?.uid;
+      const rtRaw = req.method === "GET" ? req.query?.rt : body?.rt;
+      const uid = Number(uidRaw);
+
+      if (!uid || !Number.isFinite(uid) || !verifyRunnerToken(uid, rtRaw)) {
+        return res.status(401).json({
+          error: "Sesi pelari tidak terverifikasi. Buka Web Tracking langsung dari tombol di Bot Telegram."
+        });
+      }
+
+      const action = req.method === "GET" ? "status" : String(body?.action || "status").toLowerCase();
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      const baseUrl = getAppBaseUrlFromReq(req);
+
+      const isGuest = isGuestRunnerId(uid);
+      const [{ data: profile }, { data: activeRunner }] = await Promise.all([
+        isGuest
+          ? Promise.resolve({ data: null })
+          : supabase.from("runner_profiles").select("*").eq("telegram_id", uid).maybeSingle(),
+        supabase.from("runners").select("*").eq("telegram_id", uid).maybeSingle()
+      ]);
+
+      if (action === "status") {
+        if (isGuest) {
+          return res.status(200).json({
+            ok: true,
+            is_guest: true,
+            profile: activeRunner
+              ? {
+                  telegram_id: uid,
+                  name: activeRunner.name || "",
+                  bib: activeRunner.bib || "",
+                  category: activeRunner.category || "",
+                  community: activeRunner.community || "",
+                  gender: activeRunner.gender || "",
+                  outfit_desc: activeRunner.outfit_desc || "",
+                  outfit_photo_id: activeRunner.outfit_photo_id || ""
+                }
+              : null,
+            activeRunner: activeRunner || null,
+            hasReusableLive: false,
+            hasSnapshot: false,
+            hasWebPin: false,
+            notifPrefs: null
+          });
+        }
+
+        const reusable = await findReusableLiveLocationForUser(supabase, uid, nowMs);
+        const snap = profile?.last_run_snapshot || null;
+        const hasSnapshot = Boolean(
+          snap &&
+            (!snap.run_date || snap.run_date === getWibDateStr()) &&
+            (Number(snap.total_distance_m || 0) > 0 || Number(snap.elapsed_sec || 0) >= 10)
+        );
+        const notifPrefs =
+          snap?.notif_prefs && typeof snap.notif_prefs === "object"
+            ? {
+                enabled: snap.notif_prefs.enabled !== false,
+                radiusM: Math.max(100, Math.min(1000, Number(snap.notif_prefs.radiusM || 300)))
+              }
+            : null;
+        return res.status(200).json({
+          ok: true,
+          is_guest: false,
+          profile: profile || null,
+          activeRunner: activeRunner || null,
+          hasReusableLive: Boolean(reusable),
+          hasSnapshot,
+          hasWebPin: Boolean(snap?.web_pin && /^\d{6}$/.test(String(snap.web_pin))),
+          notifPrefs
+        });
+      }
+
+      if (action === "update_notif_prefs") {
+        if (isGuest) {
+          return res.status(200).json({ ok: true, is_guest: true });
+        }
+        const enabled = body?.enabled !== false;
+        const radiusM = Math.max(100, Math.min(1000, Math.round(Number(body?.radiusM || 300))));
+        const prevSnap =
+          profile?.last_run_snapshot && typeof profile.last_run_snapshot === "object"
+            ? profile.last_run_snapshot
+            : {};
+        const nextSnap = {
+          ...prevSnap,
+          notif_prefs: { enabled, radiusM }
+        };
+
+        await supabase.from("runner_profiles").upsert(
+          {
+            telegram_id: uid,
+            name: profile?.name || activeRunner?.name || "Runner",
+            bib: profile?.bib || activeRunner?.bib || "",
+            category: profile?.category || activeRunner?.category || "",
+            community: profile?.community || activeRunner?.community || "",
+            gender: profile?.gender || activeRunner?.gender || "",
+            outfit_desc: profile?.outfit_desc || activeRunner?.outfit_desc || "",
+            outfit_photo_id: profile?.outfit_photo_id || activeRunner?.outfit_photo_id || "",
+            profile_completed: true,
+            last_run_snapshot: nextSnap,
+            updated_at: nowIso
+          },
+          { onConflict: "telegram_id" }
+        );
+
+        return res.status(200).json({
+          ok: true,
+          notifPrefs: { enabled, radiusM }
+        });
+      }
+
+      if (action === "update_profile") {
+        const nextName =
+          typeof body?.name === "string" && body.name.trim()
+            ? body.name.trim().slice(0, 50)
+            : profile?.name || activeRunner?.name || "Runner";
+        const nextBib =
+          typeof body?.bib === "string"
+            ? body.bib.replace(/^#/, "").trim().slice(0, 20)
+            : profile?.bib || "";
+        const nextCategory =
+          typeof body?.category === "string"
+            ? body.category.trim().slice(0, 30)
+            : profile?.category || "";
+        const nextCommunity =
+          typeof body?.community === "string"
+            ? body.community.trim().slice(0, 50)
+            : profile?.community || "";
+        const nextGender =
+          typeof body?.gender === "string"
+            ? body.gender.trim().slice(0, 20)
+            : profile?.gender || "";
+        const nextOutfit =
+          typeof body?.outfit_desc === "string"
+            ? body.outfit_desc.trim().slice(0, 300)
+            : profile?.outfit_desc || "";
+
+        let nextPhotoId =
+          (typeof body?.existing_photo === "string" && body.existing_photo.trim()) ||
+          profile?.outfit_photo_id ||
+          activeRunner?.outfit_photo_id ||
+          "";
+
+        if (isGuest) {
+          if (typeof body?.photo_data_url === "string" && body.photo_data_url.startsWith("data:image/")) {
+            nextPhotoId = sanitizeGuestPhotoDataUrl(body.photo_data_url);
+          } else if (nextPhotoId.startsWith("data:image/")) {
+            nextPhotoId = sanitizeGuestPhotoDataUrl(nextPhotoId);
+          }
+
+          const guestProf = {
+            telegram_id: uid,
+            name: nextName,
+            bib: nextBib,
+            category: nextCategory,
+            community: nextCommunity,
+            gender: nextGender,
+            outfit_desc: nextOutfit,
+            outfit_photo_id: nextPhotoId,
+            is_guest: true
+          };
+
+          let updatedRunner = activeRunner || null;
+          if (activeRunner) {
+            const { data: updR } = await supabase
+              .from("runners")
+              .update({
+                name: nextName,
+                bib: nextBib,
+                category: nextCategory,
+                community: nextCommunity,
+                gender: nextGender,
+                outfit_desc: nextOutfit,
+                outfit_photo_id: nextPhotoId
+              })
+              .eq("telegram_id", uid)
+              .select()
+              .maybeSingle();
+            updatedRunner = updR || activeRunner;
+          }
+
+          return res.status(200).json({
+            ok: true,
+            is_guest: true,
+            profile: guestProf,
+            activeRunner: updatedRunner
+          });
+        }
+
+        if (typeof body?.photo_data_url === "string" && body.photo_data_url.startsWith("data:image/")) {
+          const uploadedId = await uploadPhotoViaTelegram(
+            uid,
+            body.photo_data_url,
+            "📸 Foto outfit pelari diperbarui langsung dari website."
+          );
+          if (uploadedId) nextPhotoId = uploadedId;
+        }
+
+        // Opsional: atur / ubah PIN Web 6 digit langsung dari modal Edit Profil (khusus Pelari Telegram)
+        let nextSnapObj = profile?.last_run_snapshot
+          ? { ...parseSnapshotObj(profile.last_run_snapshot) }
+          : null;
+        let pinUpdated = false;
+        if (typeof body?.web_pin === "string" && body.web_pin.trim() !== "") {
+          const cleanPin = body.web_pin.replace(/\s+/g, "");
+          if (!/^\d{6}$/.test(cleanPin)) {
+            return res.status(400).json({ error: "PIN Web harus tepat 6 digit angka (contoh: 270603)." });
+          }
+          const conflict = await findRunnerProfileByPin(supabase, cleanPin, uid);
+          if (conflict) {
+            return res.status(409).json({ error: "PIN 6 digit tersebut sudah dipakai pelari lain. Pilih kombinasi angka lain." });
+          }
+          nextSnapObj = { ...(nextSnapObj || {}), web_pin: cleanPin };
+          pinUpdated = true;
+        }
+
+        const profileRow = {
+          telegram_id: uid,
+          name: nextName,
+          bib: nextBib,
+          category: nextCategory,
+          community: nextCommunity,
+          gender: nextGender,
+          outfit_desc: nextOutfit,
+          outfit_photo_id: nextPhotoId,
+          profile_completed: true,
+          ...(nextSnapObj ? { last_run_snapshot: nextSnapObj } : {}),
+          updated_at: nowIso
+        };
+
+        const { data: savedProf, error: pErr } = await supabase
+          .from("runner_profiles")
+          .upsert(profileRow, { onConflict: "telegram_id" })
+          .select()
+          .maybeSingle();
+        if (pErr) {
+          return res.status(500).json({ error: "Gagal menyimpan profil pelari.", detail: pErr.message });
+        }
+
+        let updatedRunner = activeRunner || null;
+        if (activeRunner) {
+          const { data: updR } = await supabase
+            .from("runners")
+            .update({
+              name: nextName,
+              bib: nextBib,
+              category: nextCategory,
+              community: nextCommunity,
+              gender: nextGender,
+              outfit_desc: nextOutfit,
+              outfit_photo_id: nextPhotoId
+            })
+            .eq("telegram_id", uid)
+            .select()
+            .maybeSingle();
+          updatedRunner = updR || activeRunner;
+        }
+
+        return res.status(200).json({
+          ok: true,
+          profile: savedProf || profileRow,
+          activeRunner: updatedRunner,
+          pinUpdated
+        });
+      }
+
+      if (action === "switch_to_telegram") {
+        if (isGuest) {
+          return res.status(400).json({ error: "Pelari Tanpa PIN tidak terhubung ke Telegram." });
+        }
+        const reusable = await findReusableLiveLocationForUser(supabase, uid, nowMs);
+        if (activeRunner && activeRunner.lat != null && activeRunner.lng != null) {
+          const nextMsgId = reusable ? reusable.session_msg_id : null;
+          const { data: updatedR } = await supabase
+            .from("runners")
+            .update({
+              session_msg_id: nextMsgId,
+              live_expires_at: reusable?.live_expires_at || null,
+              updated_at: nowIso
+            })
+            .eq("telegram_id", uid)
+            .select()
+            .maybeSingle();
+
+          return res.status(200).json({
+            ok: true,
+            active_source: "telegram",
+            needs_live_loc: !reusable,
+            activeRunner: updatedR || activeRunner
+          });
+        }
+        return res.status(200).json({
+          ok: true,
+          active_source: "telegram",
+          needs_live_loc: !reusable,
+          activeRunner: activeRunner || null
+        });
+      }
+
+      if (action === "pause") {
+        if (!activeRunner || activeRunner.lat == null) {
+          return res.status(400).json({ error: "Tidak ada sesi tracking aktif untuk di-pause." });
+        }
+        const { data: updated, error: uErr } = await supabase
+          .from("runners")
+          .update({ is_paused: true, paused_at: nowIso, updated_at: nowIso })
+          .eq("telegram_id", uid)
+          .select()
+          .maybeSingle();
+        if (uErr) return res.status(500).json({ error: "Gagal pause tracking.", detail: uErr.message });
+        return res.status(200).json({ ok: true, activeRunner: updated });
+      }
+
+      if (action === "resume") {
+        if (!activeRunner || activeRunner.lat == null) {
+          return res.status(400).json({ error: "Sesi tracking tidak ditemukan." });
+        }
+        const extraPauseSec =
+          activeRunner.is_paused && activeRunner.paused_at
+            ? Math.max(0, (nowMs - new Date(activeRunner.paused_at).getTime()) / 1000)
+            : 0;
+        const nextPausedSec = Number(activeRunner.total_paused_sec || 0) + extraPauseSec;
+
+        const { data: updated, error: uErr } = await supabase
+          .from("runners")
+          .update({
+            is_paused: false,
+            paused_at: null,
+            total_paused_sec: nextPausedSec,
+            updated_at: nowIso
+          })
+          .eq("telegram_id", uid)
+          .select()
+          .maybeSingle();
+        if (uErr) return res.status(500).json({ error: "Gagal melanjutkan tracking.", detail: uErr.message });
+
+        await touchLastTrackPoint(supabase, "track_points", uid, nowIso);
+        if (!isGuest) {
+          await supabase.from("user_sessions").upsert(
+            { telegram_id: uid, role: "runner", bot_state: "just_resumed", updated_at: nowIso },
+            { onConflict: "telegram_id" }
+          );
+        }
+        return res.status(200).json({ ok: true, activeRunner: updated });
+      }
+
+      if (action === "start" || action === "continue") {
+        const reusable = await findReusableLiveLocationForUser(supabase, uid, nowMs);
+        if (!reusable) {
+          return res.status(400).json({
+            ok: false,
+            needs_live_loc: true,
+            error: "Live Location di Telegram belum aktif. Buka Bot Telegram → kirim Share My Live Location terlebih dahulu."
+          });
+        }
+
+        const routePolylines = await fetchActiveEventRoutes(supabase);
+        const snap = profile?.last_run_snapshot || null;
+        const isContinue =
+          action === "continue" &&
+          snap &&
+          (Number(snap.total_distance_m || 0) > 0 || Number(snap.elapsed_sec || 0) > 0);
+
+        const startSnapped = await snapPointToRoadOrSidewalk(reusable.last_lat, reusable.last_lng, routePolylines);
+        const startLat = startSnapped.lat;
+        const startLng = startSnapped.lng;
+
+        let runnerPayload;
+        if (isContinue) {
+          const elapsedSec = Math.max(0, Number(snap.elapsed_sec || 0));
+          const totalDistM = Math.max(0, Number(snap.total_distance_m || 0));
+          const syntheticStartIso = new Date(nowMs - elapsedSec * 1000).toISOString();
+          runnerPayload = {
+            telegram_id: uid,
+            name: profile?.name || activeRunner?.name || "Runner",
+            bib: profile?.bib || "",
+            category: profile?.category || "",
+            community: profile?.community || "",
+            gender: profile?.gender || "",
+            outfit_desc: profile?.outfit_desc || "",
+            outfit_photo_id: profile?.outfit_photo_id || "",
+            lat: startLat,
+            lng: startLng,
+            total_distance_m: totalDistM,
+            avg_pace_sec: Number(snap.avg_pace_sec || 0),
+            started_at: syntheticStartIso,
+            is_paused: false,
+            paused_at: null,
+            total_paused_sec: 0,
+            session_msg_id: reusable.session_msg_id,
+            live_expires_at: reusable.live_expires_at || null,
+            is_active: true,
+            updated_at: nowIso
+          };
+        } else {
+          runnerPayload = {
+            telegram_id: uid,
+            name: profile?.name || activeRunner?.name || "Runner",
+            bib: profile?.bib || "",
+            category: profile?.category || "",
+            community: profile?.community || "",
+            gender: profile?.gender || "",
+            outfit_desc: profile?.outfit_desc || "",
+            outfit_photo_id: profile?.outfit_photo_id || "",
+            is_met: false,
+            met_at: null,
+            lat: startLat,
+            lng: startLng,
+            total_distance_m: 0,
+            avg_pace_sec: 0,
+            started_at: nowIso,
+            is_paused: false,
+            paused_at: null,
+            total_paused_sec: 0,
+            session_msg_id: reusable.session_msg_id,
+            live_expires_at: reusable.live_expires_at || null,
+            is_active: true,
+            updated_at: nowIso
+          };
+        }
+
+        const { data: savedR, error: upErr } = await supabase
+          .from("runners")
+          .upsert(runnerPayload, { onConflict: "telegram_id" })
+          .select()
+          .maybeSingle();
+        if (upErr) return res.status(500).json({ error: "Gagal memulai tracking.", detail: upErr.message });
+
+        await supabase.from("track_points").delete().eq("telegram_id", uid);
+        if (isContinue && Array.isArray(snap.track_points) && snap.track_points.length > 0) {
+          const restoreRows = snap.track_points.slice(-400).map((pt) => ({
+            telegram_id: uid,
+            lat: Number(pt[0]),
+            lng: Number(pt[1]),
+            recorded_at: nowIso
+          }));
+          restoreRows.push({ telegram_id: uid, lat: startLat, lng: startLng, recorded_at: nowIso });
+          await supabase.from("track_points").insert(restoreRows);
+        } else {
+          await supabase.from("track_points").insert({
+            telegram_id: uid,
+            lat: startLat,
+            lng: startLng,
+            recorded_at: nowIso
+          });
+        }
+
+        await supabase.from("daily_logs").upsert(
+          {
+            run_date: getWibDateStr(),
+            telegram_id: uid,
+            chat_id: uid,
+            name: runnerPayload.name,
+            bib: runnerPayload.bib,
+            community: runnerPayload.community,
+            has_tracked: true,
+            updated_at: nowIso
+          },
+          { onConflict: "run_date,telegram_id" }
+        );
+
+        await supabase.from("user_sessions").upsert(
+          { telegram_id: uid, role: "runner", bot_state: "just_resumed", updated_at: nowIso },
+          { onConflict: "telegram_id" }
+        );
+
+        const runnerForAlert = savedR || runnerPayload;
+        await Promise.all([
+          notifyVideographersRunnerStartedLive(supabase, runnerForAlert, baseUrl),
+          checkAndNotifyRunnerNearVideographer(supabase, runnerForAlert, startLat, startLng, baseUrl),
+          checkAndNotifyVideographersRunnerNear(supabase, runnerForAlert, startLat, startLng, baseUrl)
+        ]).catch((e) => console.error("runner-self start alerts error:", e?.message || e));
+
+        return res.status(200).json({ ok: true, activeRunner: savedR, continued: Boolean(isContinue) });
+      }
+
+      if (action === "stop") {
+        const todayWib = getWibDateStr();
+        const hasLiveRun = Boolean(activeRunner && activeRunner.lat != null && activeRunner.lng != null);
+        let effEndMs = nowMs;
+        let pts = [];
+
+        if (hasLiveRun) {
+          const { data: ptRows } = await supabase
+            .from("track_points")
+            .select("lat, lng, recorded_at")
+            .eq("telegram_id", uid)
+            .order("id", { ascending: true })
+            .limit(500);
+          pts = Array.isArray(ptRows) ? ptRows : [];
+          if (!activeRunner.is_paused && pts.length > 0) {
+            const lastPtMs = pts[pts.length - 1]?.recorded_at
+              ? new Date(pts[pts.length - 1].recorded_at).getTime()
+              : 0;
+            if (Number.isFinite(lastPtMs) && lastPtMs > 0 && nowMs - lastPtMs > 25000) {
+              effEndMs = lastPtMs;
+            }
+          }
+        }
+
+        const activeSec = hasLiveRun ? calcActiveElapsedSec(activeRunner, effEndMs) : 0;
+        const totalDistM = Number(activeRunner?.total_distance_m || 0);
+        const distKmNum = totalDistM / 1000;
+        const finalPaceSec =
+          distKmNum >= 0.05 && activeSec > 0
+            ? activeSec / distKmNum
+            : Number(activeRunner?.avg_pace_sec || 0);
+
+        await supabase.from("track_points").delete().eq("telegram_id", uid);
+        await supabase.from("runners").delete().eq("telegram_id", uid);
+
+        const kmStr = distKmNum.toFixed(2);
+        const timeStr = formatSecondsHMS(activeSec);
+        const paceStr = formatPaceStr(finalPaceSec);
+
+        if (isGuest) {
+          return res.status(200).json({
+            ok: true,
+            stopped: true,
+            is_guest: true,
+            km: kmStr,
+            time: timeStr,
+            pace: paceStr
+          });
+        }
+
+        if (hasLiveRun) {
+          const preservedMeta = preserveRunnerSnapMeta(profile?.last_run_snapshot);
+          const snapshot = {
+            ...preservedMeta,
+            total_distance_m: totalDistM,
+            elapsed_sec: activeSec,
+            avg_pace_sec: finalPaceSec,
+            last_lat: activeRunner.lat,
+            last_lng: activeRunner.lng,
+            track_points: pts.map((p) => [p.lat, p.lng]),
+            session_msg_id: Number(activeRunner.session_msg_id) > 0 ? activeRunner.session_msg_id : null,
+            live_expires_at: activeRunner.live_expires_at || null,
+            last_live_at: activeRunner.updated_at || nowIso,
+            saved_at: nowIso,
+            run_date: todayWib
+          };
+
+          await supabase.from("runner_profiles").upsert(
+            {
+              telegram_id: uid,
+              name: activeRunner.name || profile?.name || "Runner",
+              bib: activeRunner.bib || profile?.bib || "",
+              category: activeRunner.category || profile?.category || "",
+              community: activeRunner.community || profile?.community || "",
+              gender: activeRunner.gender || profile?.gender || "",
+              outfit_desc: activeRunner.outfit_desc || profile?.outfit_desc || "",
+              outfit_photo_id: activeRunner.outfit_photo_id || profile?.outfit_photo_id || "",
+              profile_completed: true,
+              last_run_snapshot: snapshot,
+              updated_at: nowIso
+            },
+            { onConflict: "telegram_id" }
+          );
+
+          await supabase.from("daily_logs").upsert(
+            {
+              run_date: todayWib,
+              telegram_id: uid,
+              chat_id: uid,
+              name: activeRunner.name || "",
+              bib: activeRunner.bib || "",
+              community: activeRunner.community || "",
+              has_tracked: true,
+              vg_marked_met: Boolean(activeRunner.is_met),
+              updated_at: nowIso
+            },
+            { onConflict: "run_date,telegram_id" }
+          );
+        }
+
+        const bibParam = (activeRunner?.bib || profile?.bib)
+          ? `&bib=${encodeURIComponent(activeRunner?.bib || profile?.bib)}`
+          : "";
+        const searchBibUrl = `${baseUrl}/?open=bib&uid=${uid}${bibParam}`;
+        const socialLinks = await getSocialLinks(supabase);
+
+        const kb = [];
+        if (hasLiveRun) {
+          kb.push([{ text: "📂 Koreksi Overlay (GPX / FIT)", callback_data: "correct_overlay_gpx" }]);
+        }
+        kb.push([{ text: "🔍 Search by BIB (Web)", url: searchBibUrl }]);
+        if (hasLiveRun) {
+          kb.push([
+            { text: "▶️ Lanjutkan Lari", callback_data: "runner_continue_last" },
+            { text: "🔄 Ulang Tracking", callback_data: "runner_restart_fresh" }
+          ]);
+        }
+        kb.push([
+          { text: "✅ Ya, Ketemu Videografer", callback_data: "confirm_met_yes" },
+          { text: "❌ Tidak", callback_data: "confirm_met_no" }
+        ]);
+        kb.push(...buildTelegramSocialRows(socialLinks));
+
+        await sendTgHtmlMessage(
+          uid,
+          [
+            "<b>🏁 Tracking Dihentikan dari Web — Terima Kasih!</b>",
+            "",
+            ...(hasLiveRun
+              ? [
+                  `📏 Jarak tercatat: <b>${kmStr} km</b>`,
+                  `⏱️ Time: <b>${timeStr}</b>`,
+                  `⚡ Average Pace: <b>${paceStr}</b>`,
+                  ""
+                ]
+              : []),
+            "Data lokasi kamu di website tracking sudah <b>otomatis dihapus</b> demi privasi.",
+            "",
+            "<b>🎥 Apakah kamu tadi sempat bertemu dengan videografer di rute?</b>"
+          ].join("\n"),
+          { inline_keyboard: kb }
+        );
+
+        if (hasLiveRun) {
+          await sendOverlayPngToTelegram(
+            uid,
+            { ...activeRunner, avg_pace_sec: finalPaceSec },
+            effEndMs
+          );
+        }
+
+        return res.status(200).json({
+          ok: true,
+          stopped: true,
+          is_guest: false,
+          km: kmStr,
+          time: timeStr,
+          pace: paceStr
+        });
+      }
+
+      return res.status(400).json({ error: `Aksi runner-self '${action}' tidak dikenal.` });
+    }
+
+    // =========================================================================
+    // ROUTE KHUSUS VIDEOGRAPHER (WAJIB TOKEN VALID)
+    // =========================================================================
+    const body = req.method === "GET" ? {} : parseJsonBody(req);
+    const token =
+      req.method === "GET"
+        ? String(req.query?.token || "").trim()
+        : String(body?.token || "").trim();
+
+    const authRow = await verifyVgToken(supabase, token);
+    if (!authRow) {
+      return res.status(401).json({ error: "Sesi videografer tidak valid. Silakan login ulang." });
+    }
+    const vgId = authRow.telegram_id;
+
+    // 6. VG STANDBY ON/OFF
+    if (route === "vg-standby") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+      const isStandby = Boolean(body?.is_standby);
+      const nowIso = new Date().toISOString();
+      const { data: updated, error } = await supabase
+        .from("videographers")
+        .update({
+          is_standby: isStandby,
+          standby_updated_at: nowIso,
+          updated_at: nowIso
+        })
+        .eq("telegram_id", vgId)
+        .select()
+        .maybeSingle();
+
+      if (error) return res.status(500).json({ error: "Gagal mengubah status standby.", detail: error.message });
+      return res.status(200).json({ ok: true, videographer: updated });
+    }
+
+    // 7. MARK RUNNER MET
+    if (route === "mark-met") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+      const telegramId = Number(body?.telegram_id);
+      const isMet = Boolean(body?.is_met);
+      if (!telegramId || !Number.isFinite(telegramId)) {
+        return res.status(400).json({ error: "telegram_id tidak valid." });
+      }
+
+      const { data, error } = await supabase
+        .from("runners")
+        .update({
+          is_met: isMet,
+          met_at: isMet ? new Date().toISOString() : null
+        })
+        .eq("telegram_id", telegramId)
+        .select()
+        .maybeSingle();
+
+      if (error) return res.status(500).json({ error: "Gagal menyimpan status bertemu.", detail: error.message });
+      if (!data) return res.status(404).json({ error: "Data pelari sudah tidak ada." });
+
+      const todayWib = getWibDateStr();
+      await supabase
+        .from("daily_logs")
+        .update({ vg_marked_met: isMet, updated_at: new Date().toISOString() })
+        .eq("run_date", todayWib)
+        .eq("telegram_id", telegramId);
+
+      return res.status(200).json({ ok: true, runner: data });
+    }
+
+    // 8. VG SPOTS (CREATE / UPDATE / DELETE)
+    if (route === "vg-spots") {
+      const action = req.method === "DELETE" ? "delete" : req.method === "PUT" ? "update" : body?.action || "create";
+
+      if (action === "delete") {
+        const spotId = Number(body?.spot_id);
+        if (!spotId || !Number.isFinite(spotId)) return res.status(400).json({ error: "ID titik stay tidak valid." });
+        const { data: deleted, error: delErr } = await supabase
+          .from("videographer_spots")
+          .delete()
+          .eq("id", spotId)
+          .eq("telegram_id", vgId)
+          .select()
+          .maybeSingle();
+        if (delErr) return res.status(500).json({ error: "Gagal menghapus titik stay.", detail: delErr.message });
+        if (!deleted) return res.status(404).json({ error: "Titik stay tidak ditemukan." });
+        return res.status(200).json({ ok: true, deleted_id: deleted.id });
+      }
+
+      if (action === "update") {
+        const spotId = Number(body?.spot_id);
+        if (!spotId || !Number.isFinite(spotId)) return res.status(400).json({ error: "ID titik stay tidak valid." });
+        const { data: existingSpot, error: fetchErr } = await supabase
+          .from("videographer_spots")
+          .select("*")
+          .eq("id", spotId)
+          .eq("telegram_id", vgId)
+          .maybeSingle();
+        if (fetchErr || !existingSpot) return res.status(404).json({ error: "Titik stay tidak ditemukan." });
+
+        let lat = body?.lat !== undefined && body?.lat !== null && body?.lat !== "" ? Number(body.lat) : existingSpot.lat;
+        let lng = body?.lng !== undefined && body?.lng !== null && body?.lng !== "" ? Number(body.lng) : existingSpot.lng;
+        const gmapsInput = typeof body?.gmaps_input === "string" ? body.gmaps_input.trim() : "";
+        let autoLabel = "";
+
+        if (gmapsInput) {
+          const resolved = await resolveCoordsAndLabel(gmapsInput);
+          if (!resolved) return res.status(400).json({ error: "Link Google Maps atau koordinat tidak terbaca." });
+          lat = resolved.lat;
+          lng = resolved.lng;
+          autoLabel = resolved.label || "";
+        }
+
+        if (!isValidLatLng(lat, lng)) return res.status(400).json({ error: "Koordinat titik stay tidak valid." });
+        const finalLabel = buildSpotLabel(body?.km, body?.place_name, autoLabel, existingSpot.label);
+
+        const { data: updated, error: updErr } = await supabase
+          .from("videographer_spots")
+          .update({ label: finalLabel, lat, lng })
+          .eq("id", spotId)
+          .eq("telegram_id", vgId)
+          .select()
+          .maybeSingle();
+        if (updErr) return res.status(500).json({ error: "Gagal memperbarui titik stay.", detail: updErr.message });
+        return res.status(200).json({ ok: true, spot: updated });
+      }
+
+      // Create
+      let lat = body?.lat !== undefined && body?.lat !== null && body?.lat !== "" ? Number(body.lat) : NaN;
+      let lng = body?.lng !== undefined && body?.lng !== null && body?.lng !== "" ? Number(body.lng) : NaN;
+      const gmapsInput = typeof body?.gmaps_input === "string" ? body.gmaps_input.trim() : "";
+      let autoLabel = "";
+
+      if (gmapsInput && !isValidLatLng(lat, lng)) {
+        const resolved = await resolveCoordsAndLabel(gmapsInput);
+        if (!resolved) return res.status(400).json({ error: "Link Google Maps atau koordinat tidak terbaca." });
+        lat = resolved.lat;
+        lng = resolved.lng;
+        autoLabel = resolved.label || "";
+      }
+
+      if (!isValidLatLng(lat, lng)) {
+        return res.status(400).json({ error: "Lokasi pin belum dipilih." });
+      }
+
+      const { data: existingSpots } = await supabase
+        .from("videographer_spots")
+        .select("id")
+        .eq("telegram_id", vgId);
+      const nextNum = (existingSpots?.length || 0) + 1;
+      const finalLabel = buildSpotLabel(body?.km, body?.place_name, autoLabel, `Titik Stay #${nextNum}`);
+
+      const { data: inserted, error: insErr } = await supabase
+        .from("videographer_spots")
+        .insert({ telegram_id: vgId, label: finalLabel, lat, lng })
+        .select()
+        .maybeSingle();
+      if (insErr) return res.status(500).json({ error: "Gagal menyimpan titik stay.", detail: insErr.message });
+
+      await supabase
+        .from("videographers")
+        .update({ profile_completed: true, updated_at: new Date().toISOString() })
+        .eq("telegram_id", vgId);
+
+      return res.status(200).json({ ok: true, spot: inserted });
+    }
+
+    // 9. DELETE RUNNER FROM MAP (Simpan snapshot & kirim notifikasi Telegram ke pelari)
+    if (route === "vg-runners") {
+      const telegramId = Number(body?.telegram_id);
+      if (!telegramId || !Number.isFinite(telegramId)) {
+        return res.status(400).json({ error: "telegram_id pelari tidak valid." });
+      }
+
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      const [{ data: runnerRow }, { data: pts }] = await Promise.all([
+        supabase.from("runners").select("*").eq("telegram_id", telegramId).maybeSingle(),
+        supabase
+          .from("track_points")
+          .select("lat, lng, recorded_at")
+          .eq("telegram_id", telegramId)
+          .order("id", { ascending: true })
+          .limit(500)
+      ]);
+
+      let savedSnapshot = null;
+      if (!isGuestRunnerId(telegramId) && runnerRow && runnerRow.lat != null && runnerRow.lng != null) {
+        let effEndMs = nowMs;
+        if (!runnerRow.is_paused && Array.isArray(pts) && pts.length > 0) {
+          const lastPtMs = pts[pts.length - 1]?.recorded_at
+            ? new Date(pts[pts.length - 1].recorded_at).getTime()
+            : 0;
+          if (Number.isFinite(lastPtMs) && lastPtMs > 0 && nowMs - lastPtMs > 25000) {
+            effEndMs = lastPtMs;
+          }
+        }
+
+        const activeSec = calcActiveElapsedSec(runnerRow, effEndMs);
+        const totalDistM = Number(runnerRow.total_distance_m || 0);
+        const avgPaceSec =
+          totalDistM >= 50 && activeSec > 0
+            ? activeSec / (totalDistM / 1000)
+            : Number(runnerRow.avg_pace_sec || 0);
+
+        const { data: prevProfDel } = await supabase
+          .from("runner_profiles")
+          .select("last_run_snapshot")
+          .eq("telegram_id", telegramId)
+          .maybeSingle();
+        const preservedMeta = preserveRunnerSnapMeta(prevProfDel?.last_run_snapshot);
+
+        savedSnapshot = {
+          ...preservedMeta,
+          total_distance_m: totalDistM,
+          elapsed_sec: activeSec,
+          avg_pace_sec: avgPaceSec,
+          last_lat: runnerRow.lat,
+          last_lng: runnerRow.lng,
+          track_points: (pts || []).map((p) => [p.lat, p.lng]),
+          session_msg_id: Number(runnerRow.session_msg_id) > 0 ? runnerRow.session_msg_id : null,
+          live_expires_at: runnerRow.live_expires_at || null,
+          last_live_at: runnerRow.updated_at || nowIso,
+          saved_at: nowIso,
+          run_date: getWibDateStr(),
+          deleted_by_vg: true
+        };
+
+        await supabase.from("runner_profiles").upsert(
+          {
+            telegram_id: telegramId,
+            name: runnerRow.name || "Runner",
+            bib: runnerRow.bib || "",
+            category: runnerRow.category || "",
+            community: runnerRow.community || "",
+            gender: runnerRow.gender || "",
+            outfit_desc: runnerRow.outfit_desc || "",
+            outfit_photo_id: runnerRow.outfit_photo_id || "",
+            profile_completed: true,
+            last_run_snapshot: savedSnapshot,
+            updated_at: nowIso
+          },
+          { onConflict: "telegram_id" }
+        );
+      }
+
+      await supabase.from("track_points").delete().eq("telegram_id", telegramId);
+      const { data: deleted, error } = await supabase
+        .from("runners")
+        .delete()
+        .eq("telegram_id", telegramId)
+        .select()
+        .maybeSingle();
+      if (error) return res.status(500).json({ error: "Gagal menghapus pelari.", detail: error.message });
+
+      if (runnerRow || deleted) {
+        await notifyRunnerDeletedByVg(telegramId, runnerRow || deleted, savedSnapshot);
+      }
+
+      return res.status(200).json({
+        ok: true,
+        deleted_id: deleted?.telegram_id || telegramId,
+        notified: Boolean(runnerRow || deleted)
+      });
+    }
+
+    // 10. EDIT VG PROFILE / OUTFIT / PHOTO
+    if (route === "vg-profile") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+      const patch = {
+        profile_completed: true,
+        updated_at: new Date().toISOString()
+      };
+      if (typeof body?.name === "string" && body.name.trim()) {
+        patch.name = body.name.trim().slice(0, 50);
+      }
+      if (typeof body?.outfit_desc === "string") {
+        patch.outfit_desc = body.outfit_desc.trim().slice(0, 300);
+      }
+      if (typeof body?.photo_data_url === "string" && body.photo_data_url.startsWith("data:image/")) {
+        const fileId = await uploadPhotoViaTelegram(vgId, body.photo_data_url);
+        if (fileId) patch.outfit_photo_id = fileId;
+      }
+
+      const { data: updated, error } = await supabase
+        .from("videographers")
+        .update(patch)
+        .eq("telegram_id", vgId)
+        .select()
+        .maybeSingle();
+      if (error) return res.status(500).json({ error: "Gagal menyimpan profil.", detail: error.message });
+      return res.status(200).json({ ok: true, videographer: updated });
+    }
+
+    // 11. VG ROUTES GPX / FIT (UPLOAD / TOGGLE / DELETE)
+    if (route === "vg-routes") {
+      const action = req.method === "DELETE" ? "delete" : body?.action || "upload";
+
+      if (action === "delete") {
+        const routeId = Number(body?.route_id);
+        if (!routeId || !Number.isFinite(routeId)) return res.status(400).json({ error: "ID rute tidak valid." });
+        const { error: delErr } = await supabase.from("event_routes").delete().eq("id", routeId);
+        if (delErr) return res.status(500).json({ error: "Gagal menghapus rute.", detail: delErr.message });
+        return res.status(200).json({ ok: true, deleted_id: routeId });
+      }
+
+      if (action === "toggle") {
+        const routeId = Number(body?.route_id);
+        const isActive = Boolean(body?.is_active);
+        if (!routeId || !Number.isFinite(routeId)) return res.status(400).json({ error: "ID rute tidak valid." });
+        const { data: updated, error: updErr } = await supabase
+          .from("event_routes")
+          .update({ is_active: isActive })
+          .eq("id", routeId)
+          .select()
+          .maybeSingle();
+        if (updErr) return res.status(500).json({ error: "Gagal mengubah status rute.", detail: updErr.message });
+        return res.status(200).json({ ok: true, route: updated });
+      }
+
+      // Upload
+      const filename = String(body?.filename || "route.gpx").trim();
+      const customName = String(body?.custom_name || "").trim().slice(0, 64);
+      const fileBase64 = typeof body?.file_base64 === "string" ? body.file_base64.trim() : "";
+      if (!fileBase64) return res.status(400).json({ error: "Pilih file .GPX atau .FIT terlebih dahulu." });
+
+      const cleanB64 = fileBase64.includes(",") ? fileBase64.split(",").pop() : fileBase64;
+      const buffer = Buffer.from(cleanB64, "base64");
+      if (buffer.length === 0 || buffer.length > 4.2 * 1024 * 1024) {
+        return res.status(400).json({
+          error: "Ukuran file terlalu besar untuk upload via web (maks 4 MB). Kirim langsung lewat Bot Telegram untuk file lebih besar."
+        });
+      }
+
+      const parsed = await parseActivityFile(buffer, filename);
+      if (!parsed.points || parsed.points.length < 2) {
+        return res.status(400).json({ error: "File tidak berisi jalur koordinat GPS." });
+      }
+
+      const routeName = customName || parsed.name || "Rute Lari";
+      const { data: inserted, error: insErr } = await supabase
+        .from("event_routes")
+        .insert({
+          telegram_id: vgId,
+          name: routeName,
+          distance_m: parsed.totalDistanceM || 0,
+          points: parsed.points,
+          km_markers: parsed.kmMarkers || [],
+          is_active: true
+        })
+        .select()
+        .maybeSingle();
+      if (insErr) return res.status(500).json({ error: "Gagal menyimpan rute.", detail: insErr.message });
+      return res.status(200).json({ ok: true, route: inserted });
+    }
+
+    // 12. VG COMMUNITY REPORTS (LIST / KICK / DISMISS)
+    if (route === "vg-community") {
+      const action = req.method === "GET" ? "list" : String(body?.action || "list");
+
+      if (action === "list") {
+        const { data: reports, error } = await supabase
+          .from("community_reports")
+          .select("*")
+          .eq("status", "pending")
+          .order("created_at", { ascending: false })
+          .limit(50);
+        if (error) return res.status(500).json({ error: "Gagal memuat laporan komunitas.", detail: error.message });
+        return res.status(200).json({ ok: true, reports: reports || [] });
+      }
+
+      if (action === "kick") {
+        const telegramId = Number(body?.telegram_id);
+        const reportId = body?.report_id ? Number(body.report_id) : null;
+        if (!telegramId || !Number.isFinite(telegramId)) return res.status(400).json({ error: "ID pelari tidak valid." });
+
+        const [{ data: existingRunner }, { data: existingProfile }] = await Promise.all([
+          supabase.from("runners").select("community").eq("telegram_id", telegramId).maybeSingle(),
+          supabase.from("runner_profiles").select("community").eq("telegram_id", telegramId).maybeSingle()
+        ]);
+
+        const oldComm = existingRunner?.community || existingProfile?.community || "";
+        const nowIso = new Date().toISOString();
+
+        await Promise.all([
+          supabase.from("runners").update({ community: "" }).eq("telegram_id", telegramId),
+          supabase.from("runner_profiles").update({ community: "", updated_at: nowIso }).eq("telegram_id", telegramId),
+          supabase
+            .from("community_reports")
+            .update({ status: "removed", resolved_at: nowIso })
+            .eq("reported_telegram_id", telegramId)
+            .eq("status", "pending")
+        ]);
+
+        if (reportId) {
+          await supabase
+            .from("community_reports")
+            .update({ status: "removed", resolved_at: nowIso })
+            .eq("id", reportId);
+        }
+
+        if (oldComm) await notifyRunnerCommunityRemoved(telegramId, oldComm);
+        return res.status(200).json({ ok: true, telegram_id: telegramId, removed_community: oldComm });
+      }
+
+      if (action === "dismiss") {
+        const reportId = Number(body?.report_id);
+        if (!reportId || !Number.isFinite(reportId)) return res.status(400).json({ error: "ID laporan tidak valid." });
+        await supabase
+          .from("community_reports")
+          .update({ status: "dismissed", resolved_at: new Date().toISOString() })
+          .eq("id", reportId);
+        return res.status(200).json({ ok: true, dismissed_id: reportId });
+      }
+
+      return res.status(400).json({ error: "Aksi tidak dikenal." });
+    }
+
+    // 13. VG DAILY GOOGLE FOTO LINKS (CREATE / DELETE dari Website)
+    if (route === "vg-daily-links") {
+      if (req.method !== "POST" && req.method !== "DELETE") {
+        return res.status(405).json({ error: "Method not allowed" });
+      }
+      const action = req.method === "DELETE" ? "delete" : String(body?.action || "create");
+
+      if (action === "delete") {
+        const linkId = Number(body?.link_id);
+        if (!linkId || !Number.isFinite(linkId)) return res.status(400).json({ error: "ID link tidak valid." });
+        const { data: targetRow } = await supabase
+          .from("preview_links")
+          .select("id, url")
+          .eq("id", linkId)
+          .maybeSingle();
+
+        // Hapus sekaligus baris duplikat lama yang punya URL sama persis agar langsung bersih
+        if (targetRow?.url) {
+          const targetKey = normalizeUrlKey(targetRow.url);
+          const { data: allRows } = await supabase.from("preview_links").select("id, url").limit(200);
+          const dupIds = (allRows || [])
+            .filter((r) => normalizeUrlKey(r.url) === targetKey)
+            .map((r) => r.id);
+          if (dupIds.length > 0) {
+            await supabase.from("preview_links").delete().in("id", dupIds);
+            return res.status(200).json({ ok: true, deleted_id: linkId, deleted_count: dupIds.length });
+          }
+        }
+
+        const { error: delErr } = await supabase.from("preview_links").delete().eq("id", linkId);
+        if (delErr) return res.status(500).json({ error: "Gagal menghapus link Google Foto.", detail: delErr.message });
+        return res.status(200).json({ ok: true, deleted_id: linkId });
+      }
+
+      if (action === "update") {
+        const linkId = Number(body?.link_id);
+        if (!linkId || !Number.isFinite(linkId)) {
+          return res.status(400).json({ error: "ID album Daily tidak valid." });
+        }
+        const url = String(body?.url || "").trim();
+        const note = String(body?.note || "").trim().slice(0, 160);
+        const runDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.run_date || ""))
+          ? String(body.run_date)
+          : getWibDateStr();
+
+        if (!/^https?:\/\/\S+/i.test(url)) {
+          return res.status(400).json({ error: "URL Google Foto tidak valid (harus diawali https://)." });
+        }
+
+        const { data: updated, error: updErr } = await supabase
+          .from("preview_links")
+          .update({
+            run_date: runDate,
+            videographer_id: vgId,
+            url,
+            note
+          })
+          .eq("id", linkId)
+          .select()
+          .maybeSingle();
+
+        if (updErr) {
+          return res.status(500).json({ error: "Gagal memperbarui album Daily.", detail: updErr.message });
+        }
+        return res.status(200).json({ ok: true, link: updated });
+      }
+
+      const url = String(body?.url || "").trim();
+      const note = String(body?.note || "").trim().slice(0, 160);
+      const runDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.run_date || ""))
+        ? String(body.run_date)
+        : getWibDateStr();
+
+      if (!/^https?:\/\/\S+/i.test(url)) {
+        return res.status(400).json({ error: "URL Google Foto tidak valid (harus diawali https://)." });
+      }
+
+      // Cek apakah link Google Foto yang sama sudah ada -> update agar tidak dobel
+      const targetKey = normalizeUrlKey(url);
+      const { data: recentLinks } = await supabase
+        .from("preview_links")
+        .select("id, url, note")
+        .order("id", { ascending: false })
+        .limit(100);
+      const existingDup = (recentLinks || []).find((r) => normalizeUrlKey(r.url) === targetKey);
+
+      if (existingDup) {
+        const { data: updated, error: updErr } = await supabase
+          .from("preview_links")
+          .update({
+            run_date: runDate,
+            videographer_id: vgId,
+            url,
+            note: note || existingDup.note || ""
+          })
+          .eq("id", existingDup.id)
+          .select()
+          .maybeSingle();
+        if (updErr) return res.status(500).json({ error: "Gagal memperbarui link Google Foto.", detail: updErr.message });
+        return res.status(200).json({ ok: true, link: updated, updated_existing: true });
+      }
+
+      const { data: inserted, error: insErr } = await supabase
+        .from("preview_links")
+        .insert({
+          run_date: runDate,
+          videographer_id: vgId,
+          url,
+          note
+        })
+        .select()
+        .maybeSingle();
+
+      if (insErr) return res.status(500).json({ error: "Gagal menyimpan link Google Foto.", detail: insErr.message });
+      return res.status(200).json({ ok: true, link: inserted });
+    }
+
+    // 14. VG BIB EVENTS MANAGER (MANUAL ADD CLIP / DELETE EVENT / DELETE CLIP)
+    if (route === "vg-bib-events") {
+      if (req.method !== "POST" && req.method !== "DELETE") {
+        return res.status(405).json({ error: "Method not allowed" });
+      }
+      const action = req.method === "DELETE" ? "delete_event" : String(body?.action || "add_clip");
+
+      if (action === "delete_event") {
+        const eventId = Number(body?.event_id);
+        if (!eventId || !Number.isFinite(eventId)) return res.status(400).json({ error: "ID event tidak valid." });
+        const { error: delErr } = await supabase.from("bib_events").delete().eq("id", eventId);
+        if (delErr) return res.status(500).json({ error: "Gagal menghapus event.", detail: delErr.message });
+        return res.status(200).json({ ok: true, deleted_id: eventId });
+      }
+
+      if (action === "delete_clip") {
+        const gdriveId = String(body?.gdrive_file_id || "").trim();
+        const eventId = Number(body?.event_id);
+        if (!gdriveId) return res.status(400).json({ error: "gdrive_file_id tidak valid." });
+        let q = supabase.from("bib_videos").delete().eq("gdrive_file_id", gdriveId);
+        if (eventId && Number.isFinite(eventId)) q = q.eq("event_id", eventId);
+        const { error: delErr } = await q;
+        if (delErr) return res.status(500).json({ error: "Gagal menghapus klip.", detail: delErr.message });
+        return res.status(200).json({ ok: true, deleted_gdrive_id: gdriveId });
+      }
+
+      if (action === "update_event") {
+        const eventId = Number(body?.event_id);
+        if (!eventId || !Number.isFinite(eventId)) {
+          return res.status(400).json({ error: "ID album/event tidak valid." });
+        }
+
+        const { data: existingEvRow } = await supabase
+          .from("bib_events")
+          .select("id, sync_summary")
+          .eq("id", eventId)
+          .maybeSingle();
+
+        const patch = {
+          updated_at: new Date().toISOString()
+        };
+
+        if (body?.gphoto_url !== undefined) {
+          const gphotoUrl = String(body.gphoto_url || "").trim().slice(0, 300);
+          if (gphotoUrl && !/^https?:\/\/\S+/i.test(gphotoUrl)) {
+            return res.status(400).json({ error: "Link Google Foto harus diawali https:// (atau kosongkan untuk menghapus)." });
+          }
+          patch.gphoto_url = gphotoUrl;
+        }
+
+        if (typeof body?.event_name === "string" && body.event_name.trim()) {
+          patch.event_name = body.event_name.trim().slice(0, 80);
+        }
+
+        if (/^\d{4}-\d{2}-\d{2}$/.test(String(body?.event_date || "").trim())) {
+          const cleanDate = String(body.event_date).trim();
+          patch.event_date = cleanDate;
+          patch.event_month = cleanDate.slice(0, 7);
+        }
+
+        if (body?.gdrive_folder_url !== undefined || body?.gdrive_folder_id !== undefined) {
+          const rawFolder = String(body?.gdrive_folder_url ?? body?.gdrive_folder_id ?? "").trim();
+          if (!rawFolder) {
+            patch.gdrive_folder_id = "";
+            patch.gdrive_folder_url = "";
+          } else {
+            const fId = extractGdriveId(rawFolder);
+            if (!fId) {
+              return res.status(400).json({ error: "Link atau ID Folder Google Drive tidak valid." });
+            }
+            patch.gdrive_folder_id = fId;
+            patch.gdrive_folder_url = `https://drive.google.com/drive/folders/${fId}`;
+          }
+        }
+
+        if (body?.category === "daily" || body?.category === "event") {
+          patch.category = body.category;
+        }
+
+        const hasSpotUpdate = body?.spot_name !== undefined || body?.custom_spot !== undefined;
+        const cleanSpot = hasSpotUpdate
+          ? String(body?.spot_name ?? body?.custom_spot ?? "").trim().slice(0, 100)
+          : undefined;
+        if (hasSpotUpdate) {
+          const prevSummary =
+            existingEvRow?.sync_summary && typeof existingEvRow.sync_summary === "object"
+              ? existingEvRow.sync_summary
+              : {};
+          patch.sync_summary = {
+            ...prevSummary,
+            custom_spot: cleanSpot
+          };
+        }
+
+        let { data: updatedEv, error: updErr } = await supabase
+          .from("bib_events")
+          .update(patch)
+          .eq("id", eventId)
+          .select()
+          .maybeSingle();
+
+        if (isMissingColumnError(updErr)) {
+          delete patch.event_month;
+          delete patch.category;
+          delete patch.sync_summary;
+          const fb = await supabase
+            .from("bib_events")
+            .update(patch)
+            .eq("id", eventId)
+            .select()
+            .maybeSingle();
+          updatedEv = fb.data;
+          updErr = fb.error;
+        }
+
+        if (updErr) {
+          return res.status(500).json({
+            error: "Gagal menyimpan perubahan album/event.",
+            detail: updErr.message
+          });
+        }
+
+        if (hasSpotUpdate) {
+          try {
+            if (cleanSpot) {
+              await supabase
+                .from("bib_videos")
+                .update({ spot_name: cleanSpot })
+                .eq("event_id", eventId);
+            } else {
+              const { data: vidRows } = await supabase
+                .from("bib_videos")
+                .select("id, raw_meta, folder_path")
+                .eq("event_id", eventId)
+                .limit(5000);
+              if (Array.isArray(vidRows) && vidRows.length > 0) {
+                const groups = new Map();
+                for (const vr of vidRows) {
+                  const origSpot = String(vr?.raw_meta?.spot || vr?.folder_path || "").trim().slice(0, 100) || null;
+                  const gKey = origSpot === null ? "__NULL__" : origSpot;
+                  if (!groups.has(gKey)) groups.set(gKey, { val: origSpot, ids: [] });
+                  groups.get(gKey).ids.push(vr.id);
+                }
+                for (const { val, ids } of groups.values()) {
+                  for (let i = 0; i < ids.length; i += 200) {
+                    await supabase
+                      .from("bib_videos")
+                      .update({ spot_name: val })
+                      .in("id", ids.slice(i, i + 200));
+                  }
+                }
+              }
+            }
+          } catch (spotSyncErr) {
+            console.error("update_event spot sync warning:", spotSyncErr?.message);
+          }
+        }
+
+        return res.status(200).json({
+          ok: true,
+          event: updatedEv
+            ? {
+                ...updatedEv,
+                custom_spot: String(updatedEv?.sync_summary?.custom_spot || cleanSpot || "").trim()
+              }
+            : updatedEv
+        });
+      }
+
+      // Manual add 1 Google Drive video clip (mendukung Daily tanpa BIB & Event, + auto baca header MP4 128 KB)
+      const targetEventId = body?.event_id ? Number(body.event_id) : null;
+      const categoryInput = String(body?.category || "event").trim().toLowerCase() === "daily" ? "daily" : "event";
+      const eventName = String(body?.event_name || "").trim().slice(0, 80);
+      const eventDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.event_date || "").trim())
+        ? String(body.event_date).trim()
+        : getWibDateStr();
+      const eventMonth = eventDate.slice(0, 7);
+      const gdriveInput = String(body?.gdrive_url || body?.gdrive_file_id || "").trim();
+      const gdriveFileId = extractGdriveId(gdriveInput);
+      const manualFileName = String(body?.file_name || "").trim().slice(0, 140);
+      const manualSpot = String(body?.spot_name || "").trim().slice(0, 100);
+      const manualCapturedTime = String(body?.captured_time || "").trim().slice(0, 16);
+      const manualBibs = parseManualBibList(body?.bibs || "");
+
+      if (!gdriveFileId) {
+        return res.status(400).json({ error: "Link Google Drive atau File ID tidak valid." });
+      }
+
+      // 1. Cari album/event berdasarkan event_id dulu, lalu (event_name + event_date), atau buat baru
+      let eventRow = null;
+      if (targetEventId && Number.isFinite(targetEventId)) {
+        const { data: byId } = await supabase
+          .from("bib_events")
+          .select("*")
+          .eq("id", targetEventId)
+          .maybeSingle();
+        if (byId) eventRow = byId;
+      }
+
+      if (!eventRow) {
+        if (!eventName) {
+          return res.status(400).json({ error: "Pilih album/event yang ada atau isi Nama Album terlebih dahulu." });
+        }
+        const { data: existingEv } = await supabase
+          .from("bib_events")
+          .select("*")
+          .ilike("event_name", eventName)
+          .eq("event_date", eventDate)
+          .limit(1)
+          .maybeSingle();
+
+        const gphotoUrlManual = String(body?.gphoto_url || "").trim().slice(0, 300);
+        if (existingEv) {
+          eventRow = existingEv;
+          if (gphotoUrlManual && /^https?:\/\/\S+/i.test(gphotoUrlManual)) {
+            const { data: updEv } = await supabase
+              .from("bib_events")
+              .update({ gphoto_url: gphotoUrlManual, updated_at: new Date().toISOString() })
+              .eq("id", existingEv.id)
+              .select()
+              .maybeSingle();
+            if (updEv) eventRow = updEv;
+          }
+        } else {
+          const insertEvObj = {
+            telegram_id: vgId,
+            event_name: eventName,
+            event_date: eventDate,
+            category: categoryInput,
+            event_month: eventMonth,
+            is_active: true,
+            updated_at: new Date().toISOString()
+          };
+          if (gphotoUrlManual && /^https?:\/\/\S+/i.test(gphotoUrlManual)) {
+            insertEvObj.gphoto_url = gphotoUrlManual;
+          }
+          let { data: createdEv, error: evErr } = await supabase
+            .from("bib_events")
+            .insert(insertEvObj)
+            .select()
+            .maybeSingle();
+          if (isMissingColumnError(evErr)) {
+            delete insertEvObj.category;
+            delete insertEvObj.event_month;
+            if (categoryInput === "daily" && !/^(\[daily\]|daily\b)/i.test(insertEvObj.event_name)) {
+              insertEvObj.event_name = `Daily ${insertEvObj.event_name}`.slice(0, 80);
+            }
+            const fb = await supabase.from("bib_events").insert(insertEvObj).select().maybeSingle();
+            createdEv = fb.data;
+            evErr = fb.error;
+          }
+          if (evErr) return res.status(500).json({ error: "Gagal membuat album/event.", detail: evErr.message });
+          eventRow = createdEv;
+        }
+      }
+
+      // 2. Opsional: coba baca metadata Drive + 128 KB MP4 header secara otomatis (graceful fallback ke input manual)
+      let driveFileObj = {
+        id: gdriveFileId,
+        name: manualFileName || `${gdriveFileId.slice(0, 12)}.mp4`,
+        size: 0,
+        modifiedTime: null,
+        createdTime: null,
+        driveDurationSec: null,
+        folderPath: manualSpot
+      };
+      let mp4Meta = null;
+      let autoReadSuccess = false;
+
+      if (body?.auto_read_meta !== false) {
+        try {
+          const auth = await resolveDriveAuth();
+          const metaUrl = new URL(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(gdriveFileId)}`);
+          metaUrl.searchParams.set("fields", "id,name,mimeType,size,modifiedTime,createdTime,videoMediaMetadata(durationMillis)");
+          metaUrl.searchParams.set("supportsAllDrives", "true");
+          const headers = {};
+          if (auth.mode === "service_account" && auth.accessToken) {
+            headers.Authorization = `Bearer ${auth.accessToken}`;
+          } else if (auth.apiKey) {
+            metaUrl.searchParams.set("key", auth.apiKey);
+          }
+
+          const metaRes = await fetch(metaUrl.toString(), { headers });
+          if (metaRes.ok) {
+            const fJson = await metaRes.json().catch(() => null);
+            if (fJson?.id) {
+              driveFileObj = {
+                id: gdriveFileId,
+                name: manualFileName || String(fJson.name || "").trim() || driveFileObj.name,
+                size: Number(fJson.size) || 0,
+                modifiedTime: fJson.modifiedTime || null,
+                createdTime: fJson.createdTime || null,
+                driveDurationSec: fJson.videoMediaMetadata?.durationMillis
+                  ? Math.round((Number(fJson.videoMediaMetadata.durationMillis) / 1000) * 100) / 100
+                  : null,
+                folderPath: manualSpot
+              };
+            }
+          }
+
+          mp4Meta = await fetchAndParseDriveMp4Header(driveFileObj, auth);
+          if (mp4Meta && (mp4Meta.has_moov || mp4Meta.lat != null || mp4Meta.orig || mp4Meta.bibs?.length > 0)) {
+            autoReadSuccess = true;
+          }
+        } catch {
+          // Abaikan error auto-scan: tetap lanjut menyimpan pakai input manual
+        }
+      }
+
+      // Gabungkan hasil auto-scan + override manual dari form / spot default album videografer
+      const albumCustomSpot = String(eventRow?.sync_summary?.custom_spot || "").trim().slice(0, 100);
+      const mergedMp4Meta = {
+        ...(mp4Meta || {}),
+        orig: manualFileName || mp4Meta?.orig || driveFileObj.name,
+        spot: manualSpot || albumCustomSpot || mp4Meta?.spot || "",
+        bibs: Array.from(new Set([...(mp4Meta?.bibs || []), ...manualBibs]))
+      };
+
+      const built = buildIndexedVideoRows(eventRow.id, driveFileObj, mergedMp4Meta);
+      const rowsToUpsert = built.rows.map((r) => ({
+        ...r,
+        captured_time: manualCapturedTime || r.captured_time || ""
+      }));
+
+      // Hapus baris lama untuk file_id ini di event ini sebelum upsert agar tidak tersisa baris kosong/BIB lama
+      await supabase
+        .from("bib_videos")
+        .delete()
+        .eq("event_id", eventRow.id)
+        .eq("gdrive_file_id", gdriveFileId);
+
+      let { error: upErr } = await supabase
+        .from("bib_videos")
+        .upsert(rowsToUpsert, { onConflict: "event_id,bib_code,gdrive_file_id" });
+
+      if (isMissingColumnError(upErr)) {
+        const legacyRows = rowsToUpsert.map((r) => ({
+          event_id: r.event_id,
+          bib_code: r.bib_code,
+          bib_digits: r.bib_digits,
+          all_bibs: r.all_bibs,
+          file_name: r.file_name,
+          gdrive_file_id: r.gdrive_file_id,
+          captured_time: r.captured_time
+        }));
+        const fbUp = await supabase
+          .from("bib_videos")
+          .upsert(legacyRows, { onConflict: "event_id,bib_code,gdrive_file_id" });
+        upErr = fbUp.error;
+      }
+
+      if (upErr) return res.status(500).json({ error: "Gagal menyimpan video manual.", detail: upErr.message });
+
+      return res.status(200).json({
+        ok: true,
+        event: eventRow,
+        file_name: driveFileObj.name,
+        indexed_bibs: built.mergedBibs,
+        has_gps: built.hasGps,
+        auto_read_meta: autoReadSuccess,
+        gdrive_file_id: gdriveFileId
+      });
+    }
+
+    // 14B. VG MANIFEST IMPORT (index_manifest.json / index_manifest.csv dari Wans Preview Studio)
+    if (route === "vg-manifest-import") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+
+      const token = String(body?.token || "").trim();
+      const vgAuth = await verifyVgToken(supabase, token);
+      if (!vgAuth) return res.status(401).json({ error: "Sesi videografer tidak valid." });
+
+      const targetEventId = body?.event_id ? Number(body.event_id) : null;
+      const categoryInput = String(body?.category || "event").trim().toLowerCase() === "daily" ? "daily" : "event";
+      const eventName = String(body?.event_name || "").trim().slice(0, 80);
+      const eventDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.event_date || "").trim())
+        ? String(body.event_date).trim()
+        : getWibDateStr();
+      const eventMonth = eventDate.slice(0, 7);
+      const manifestRaw = body?.manifest ?? body?.manifest_text ?? body?.csv_text ?? body?.items ?? null;
+      const parsedItems = parseIndexManifestPayload(manifestRaw);
+
+      if (!Array.isArray(parsedItems) || parsedItems.length === 0) {
+        return res.status(400).json({ error: "Manifest kosong atau format JSON/CSV tidak dikenali." });
+      }
+
+      let eventRow = null;
+      if (targetEventId && Number.isFinite(targetEventId)) {
+        const { data: byId } = await supabase.from("bib_events").select("*").eq("id", targetEventId).maybeSingle();
+        if (byId) eventRow = byId;
+      }
+      if (!eventRow) {
+        if (!eventName) {
+          return res.status(400).json({ error: "Pilih album/event atau isi Nama Album terlebih dahulu." });
+        }
+        const { data: existingEv } = await supabase
+          .from("bib_events")
+          .select("*")
+          .ilike("event_name", eventName)
+          .eq("event_date", eventDate)
+          .limit(1)
+          .maybeSingle();
+        if (existingEv) {
+          eventRow = existingEv;
+        } else {
+          const { data: createdEv, error: evErr } = await supabase
+            .from("bib_events")
+            .insert({
+              telegram_id: vgAuth.telegram_id,
+              event_name: eventName,
+              event_date: eventDate,
+              category: categoryInput,
+              event_month: eventMonth,
+              is_active: true,
+              updated_at: new Date().toISOString()
+            })
+            .select()
+            .maybeSingle();
+          if (evErr || !createdEv) {
+            return res.status(500).json({ error: "Gagal membuat album baru.", detail: evErr?.message });
+          }
+          eventRow = createdEv;
+        }
+      }
+
+      const { data: existingRows } = await supabase
+        .from("bib_videos")
+        .select("*")
+        .eq("event_id", eventRow.id)
+        .limit(5000);
+
+      const byFileId = new Map();
+      const byFileName = new Map();
+      for (const r of existingRows || []) {
+        if (r.gdrive_file_id) {
+          const k = String(r.gdrive_file_id);
+          if (!byFileId.has(k)) byFileId.set(k, []);
+          byFileId.get(k).push(r);
+        }
+        const fn = String(r.file_name || r.orig_name || "").trim().toLowerCase();
+        if (fn) {
+          if (!byFileName.has(fn)) byFileName.set(fn, []);
+          byFileName.get(fn).push(r);
+        }
+      }
+
+      let matchedCount = 0;
+      let formSavedCount = 0;
+      const upsertRows = [];
+
+      for (const item of parsedItems) {
+        const formObj = normalizeRunningFormObj(item?.form);
+        if (!formObj) continue;
+
+        const fid = String(item?.gdrive_file_id || "").trim();
+        const fn = String(item?.file_name || item?.orig_name || "").trim().toLowerCase();
+        const targets = (fid && byFileId.get(fid)) || (fn && byFileName.get(fn)) || [];
+
+        if (targets.length === 0) continue;
+        matchedCount += 1;
+
+        for (const tr of targets) {
+          const nextRawMeta = {
+            ...(tr.raw_meta && typeof tr.raw_meta === "object" ? tr.raw_meta : {}),
+            form: formObj
+          };
+          upsertRows.push({
+            id: tr.id,
+            event_id: tr.event_id,
+            bib_code: tr.bib_code,
+            bib_digits: tr.bib_digits,
+            all_bibs: tr.all_bibs,
+            bibs: tr.bibs,
+            file_name: tr.file_name,
+            orig_name: tr.orig_name,
+            spot_name: item.spot_name || tr.spot_name,
+            folder_path: tr.folder_path,
+            gdrive_file_id: tr.gdrive_file_id,
+            captured_time: item.captured_time || tr.captured_time,
+            recorded_at: item.recorded_at || tr.recorded_at,
+            duration_sec: item.duration_sec ?? tr.duration_sec,
+            lat: item.lat ?? tr.lat,
+            lon: item.lon ?? tr.lon,
+            raw_meta: nextRawMeta,
+            form_json: formObj,
+            form_score: formObj.score,
+            form_grade: formObj.grade || null,
+            form_cadence_est: formObj.cadence_est,
+            form_sym: formObj.sym,
+            form_view: formObj.view || null
+          });
+          formSavedCount += 1;
+        }
+      }
+
+      if (upsertRows.length > 0) {
+        for (let i = 0; i < upsertRows.length; i += 150) {
+          const chunk = upsertRows.slice(i, i + 150);
+          let { error: upErr } = await supabase
+            .from("bib_videos")
+            .upsert(chunk, { onConflict: "event_id,bib_code,gdrive_file_id" });
+          if (isMissingColumnError(upErr)) {
+            const metaOnlyChunk = chunk.map((r) => {
+              const copy = { ...r };
+              delete copy.form_json;
+              delete copy.form_score;
+              delete copy.form_grade;
+              delete copy.form_cadence_est;
+              delete copy.form_sym;
+              delete copy.form_view;
+              return copy;
+            });
+            const fb = await supabase
+              .from("bib_videos")
+              .upsert(metaOnlyChunk, { onConflict: "event_id,bib_code,gdrive_file_id" });
+            upErr = fb.error;
+          }
+          if (upErr) {
+            return res.status(500).json({ error: "Gagal menyimpan data Running Form AI.", detail: upErr.message });
+          }
+        }
+      }
+
+      return res.status(200).json({
+        ok: true,
+        event_id: eventRow.id,
+        parsed_total: parsedItems.length,
+        matched_videos: matchedCount,
+        rows_updated: formSavedCount
+      });
+    }
+
+    // 15. VG BIB BATCH SYNC (Dipanggil oleh Google Apps Script untuk 1-Klik Sync Folder Google Drive)
+    if (route === "vg-bib-sync") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+
+      const eventName = String(body?.event_name || "").trim().slice(0, 80);
+      const eventDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.event_date || ""))
+        ? String(body.event_date)
+        : getWibDateStr();
+      const folderId = extractGdriveId(body?.gdrive_folder_id || body?.gdrive_folder_url || "");
+      const folderUrl = folderId
+        ? `https://drive.google.com/drive/folders/${folderId}`
+        : String(body?.gdrive_folder_url || "").trim().slice(0, 240);
+      const note = String(body?.note || "").trim().slice(0, 200);
+      const gphotoUrlSync = String(body?.gphoto_url || "").trim().slice(0, 300);
+      const validGphotoSync = /^https?:\/\/\S+/i.test(gphotoUrlSync) ? gphotoUrlSync : "";
+      const replaceExisting = Boolean(body?.replace_existing);
+      const files = Array.isArray(body?.files) ? body.files : [];
+
+      if (!eventName) {
+        return res.status(400).json({ error: "event_name wajib diisi." });
+      }
+
+      // Cari event berdasarkan gdrive_folder_id dulu, lalu (event_name + event_date)
+      let eventRow = null;
+      if (folderId) {
+        const { data: byFolder } = await supabase
+          .from("bib_events")
+          .select("*")
+          .eq("gdrive_folder_id", folderId)
+          .limit(1)
+          .maybeSingle();
+        if (byFolder) eventRow = byFolder;
+      }
+      if (!eventRow) {
+        const { data: byName } = await supabase
+          .from("bib_events")
+          .select("*")
+          .ilike("event_name", eventName)
+          .eq("event_date", eventDate)
+          .limit(1)
+          .maybeSingle();
+        if (byName) eventRow = byName;
+      }
+
+      const nowIso = new Date().toISOString();
+      if (eventRow) {
+        const updPayload = {
+          event_name: eventName,
+          event_date: eventDate,
+          gdrive_folder_id: folderId || eventRow.gdrive_folder_id,
+          gdrive_folder_url: folderUrl || eventRow.gdrive_folder_url,
+          note: note || eventRow.note,
+          is_active: true,
+          updated_at: nowIso
+        };
+        if (validGphotoSync) updPayload.gphoto_url = validGphotoSync;
+        const { data: updEv } = await supabase
+          .from("bib_events")
+          .update(updPayload)
+          .eq("id", eventRow.id)
+          .select()
+          .maybeSingle();
+        if (updEv) eventRow = updEv;
+      } else {
+        const insPayload = {
+          telegram_id: vgId,
+          event_name: eventName,
+          event_date: eventDate,
+          gdrive_folder_id: folderId,
+          gdrive_folder_url: folderUrl,
+          note,
+          is_active: true,
+          updated_at: nowIso
+        };
+        if (validGphotoSync) insPayload.gphoto_url = validGphotoSync;
+        const { data: newEv, error: evErr } = await supabase
+          .from("bib_events")
+          .insert(insPayload)
+          .select()
+          .maybeSingle();
+        if (evErr) return res.status(500).json({ error: "Gagal membuat event BIB.", detail: evErr.message });
+        eventRow = newEv;
+      }
+
+      if (replaceExisting) {
+        await supabase.from("bib_videos").delete().eq("event_id", eventRow.id);
+      }
+
+      const upsertRows = [];
+      let skippedFiles = 0;
+      let syncedFileCount = 0;
+
+      for (const item of files) {
+        const fileId = extractGdriveId(item?.file_id || item?.gdrive_file_id || item?.url || "");
+        const fileName = String(item?.file_name || item?.name || "").trim().slice(0, 140);
+        if (!fileId || !fileName) {
+          skippedFiles += 1;
+          continue;
+        }
+
+        const providedBibs = Array.isArray(item?.bibs)
+          ? item.bibs.map((b) => normalizeBibCode(b)).filter((b) => b.length >= 2)
+          : [];
+        const bibs = providedBibs.length > 0 ? Array.from(new Set(providedBibs)) : extractBibsFromFilename(fileName);
+
+        if (bibs.length === 0) {
+          skippedFiles += 1;
+          continue;
+        }
+
+        syncedFileCount += 1;
+        const allBibsStr = bibs.join(", ");
+        const capturedTime = String(item?.captured_time || "").trim() || extractTimeFromFilename(fileName);
+
+        for (const code of bibs) {
+          upsertRows.push({
+            event_id: eventRow.id,
+            bib_code: code,
+            bib_digits: extractBibDigits(code),
+            all_bibs: allBibsStr,
+            file_name: fileName,
+            gdrive_file_id: fileId,
+            captured_time: capturedTime
+          });
+        }
+      }
+
+      if (upsertRows.length > 0) {
+        // Chunk upsert per 200 baris agar selalu stabil
+        for (let i = 0; i < upsertRows.length; i += 200) {
+          const chunk = upsertRows.slice(i, i + 200);
+          const { error: upErr } = await supabase
+            .from("bib_videos")
+            .upsert(chunk, { onConflict: "event_id,bib_code,gdrive_file_id" });
+          if (upErr) {
+            return res.status(500).json({ error: "Gagal menyimpan batch video BIB.", detail: upErr.message });
+          }
+        }
+      }
+
+      let socialSynced = false;
+      if (body?.social_links && typeof body.social_links === "object") {
+        try {
+          await saveSocialLinks(supabase, body.social_links);
+          socialSynced = true;
+        } catch (sErr) {
+          console.error("Optional social sync inside vg-bib-sync skipped:", sErr?.message);
+        }
+      }
+
+      return res.status(200).json({
+        ok: true,
+        event_id: eventRow.id,
+        event_name: eventRow.event_name,
+        synced_files: syncedFileCount,
+        indexed_bib_rows: upsertRows.length,
+        skipped_no_bib: skippedFiles,
+        social_synced: socialSynced
+      });
+    }
+
+    // 15B. VG 1-KLIK SYNC GOOGLE DRIVE (HEADER MP4 128 KB — POLA 2, TANPA GOOGLE APPS SCRIPT)
+    if (route === "vg-gdrive-sync") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+
+      const eventIdInput = body?.event_id ? Number(body.event_id) : null;
+      const categoryInput = String(body?.category || "event").trim().toLowerCase() === "daily" ? "daily" : "event";
+      const hasExplicitDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.event_date || "").trim());
+      const rawMonthInput = String(body?.event_month || "").trim();
+      const eventDateInput = hasExplicitDate
+        ? String(body.event_date).trim()
+        : /^\d{4}-\d{2}$/.test(rawMonthInput)
+          ? `${rawMonthInput}-01`
+          : getWibDateStr();
+      const eventMonthInput = hasExplicitDate
+        ? eventDateInput.slice(0, 7)
+        : /^\d{4}-\d{2}$/.test(rawMonthInput)
+          ? rawMonthInput
+          : eventDateInput.slice(0, 7);
+      const eventNameInput = String(body?.event_name || "").trim().slice(0, 80);
+      const folderIdInput = extractGdriveId(body?.gdrive_folder_id || body?.gdrive_folder_url || "");
+      const gphotoUrlInput = String(body?.gphoto_url || "").trim().slice(0, 300);
+      const validGphoto = /^https?:\/\/\S+/i.test(gphotoUrlInput) ? gphotoUrlInput : "";
+      const hasSpotInput = body?.spot_name !== undefined || body?.custom_spot !== undefined;
+      const spotInputClean = hasSpotInput
+        ? String(body?.spot_name ?? body?.custom_spot ?? "").trim().slice(0, 100)
+        : "";
+      const forceRescan = Boolean(body?.force_rescan);
+      const offset = Math.max(0, Number(body?.offset || 0));
+      const batchSize = Math.max(5, Math.min(25, Number(body?.batch_size || 18)));
+
+      // 1. Cari atau buat baris bib_events
+      let eventRow = null;
+      if (eventIdInput && Number.isFinite(eventIdInput)) {
+        const { data: byId } = await supabase
+          .from("bib_events")
+          .select("*")
+          .eq("id", eventIdInput)
+          .maybeSingle();
+        if (byId) eventRow = byId;
+      }
+
+      const folderId = folderIdInput || extractGdriveId(eventRow?.gdrive_folder_id || eventRow?.gdrive_folder_url || "");
+      if (!folderId) {
+        return res.status(400).json({ error: "Link atau ID Folder Google Drive wajib diisi." });
+      }
+
+      if (!eventRow) {
+        const { data: byFolder } = await supabase
+          .from("bib_events")
+          .select("*")
+          .eq("gdrive_folder_id", folderId)
+          .limit(1)
+          .maybeSingle();
+        if (byFolder) eventRow = byFolder;
+      }
+
+      if (!eventRow && eventNameInput) {
+        const { data: byName } = await supabase
+          .from("bib_events")
+          .select("*")
+          .ilike("event_name", eventNameInput)
+          .eq("event_date", eventDateInput)
+          .limit(1)
+          .maybeSingle();
+        if (byName) eventRow = byName;
+      }
+
+      const formatShortIndoDate = (ymd) => {
+        const m = String(ymd || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) return ymd || "";
+        const mon = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+        return `${Number(m[3])} ${mon[Math.max(0, Math.min(11, Number(m[2]) - 1))]} ${m[1]}`;
+      };
+      const defaultTitle =
+        categoryInput === "daily"
+          ? hasExplicitDate
+            ? `Daily ${formatShortIndoDate(eventDateInput)}`
+            : `Daily ${formatIndoMonthLabel(eventMonthInput)}`
+          : `Event ${eventDateInput}`;
+      const finalEventName = eventNameInput || eventRow?.event_name || defaultTitle;
+      const folderUrl = `https://drive.google.com/drive/folders/${folderId}`;
+      const nowIso = new Date().toISOString();
+
+      const existingCustomSpot = String(eventRow?.sync_summary?.custom_spot || "").trim().slice(0, 100);
+      const effectiveCustomSpot = hasSpotInput ? spotInputClean : existingCustomSpot;
+
+      if (eventRow) {
+        const prevSyncSummary =
+          eventRow?.sync_summary && typeof eventRow.sync_summary === "object"
+            ? eventRow.sync_summary
+            : {};
+        const updEvPayload = {
+          event_name: finalEventName,
+          event_date: eventDateInput || eventRow.event_date,
+          category: categoryInput,
+          event_month: eventMonthInput,
+          gdrive_folder_id: folderId,
+          gdrive_folder_url: folderUrl,
+          sync_summary: {
+            ...prevSyncSummary,
+            custom_spot: effectiveCustomSpot
+          },
+          is_active: true,
+          updated_at: nowIso
+        };
+        if (validGphoto) updEvPayload.gphoto_url = validGphoto;
+        let { data: updEv, error: updErr } = await supabase
+          .from("bib_events")
+          .update(updEvPayload)
+          .eq("id", eventRow.id)
+          .select()
+          .maybeSingle();
+        if (isMissingColumnError(updErr)) {
+          delete updEvPayload.category;
+          delete updEvPayload.event_month;
+          if (categoryInput === "daily" && !/^(\[daily\]|daily\b)/i.test(updEvPayload.event_name)) {
+            updEvPayload.event_name = `Daily ${updEvPayload.event_name}`.slice(0, 80);
+          }
+          const fb = await supabase.from("bib_events").update(updEvPayload).eq("id", eventRow.id).select().maybeSingle();
+          updEv = fb.data;
+        }
+        if (updEv) eventRow = updEv;
+      } else {
+        const insEvPayload = {
+          telegram_id: vgId,
+          event_name: finalEventName,
+          event_date: eventDateInput,
+          category: categoryInput,
+          event_month: eventMonthInput,
+          gdrive_folder_id: folderId,
+          gdrive_folder_url: folderUrl,
+          ...(effectiveCustomSpot ? { sync_summary: { custom_spot: effectiveCustomSpot } } : {}),
+          is_active: true,
+          updated_at: nowIso
+        };
+        if (validGphoto) insEvPayload.gphoto_url = validGphoto;
+        let { data: newEv, error: evErr } = await supabase
+          .from("bib_events")
+          .insert(insEvPayload)
+          .select()
+          .maybeSingle();
+        if (isMissingColumnError(evErr)) {
+          delete insEvPayload.category;
+          delete insEvPayload.event_month;
+          if (categoryInput === "daily" && !/^(\[daily\]|daily\b)/i.test(insEvPayload.event_name)) {
+            insEvPayload.event_name = `Daily ${insEvPayload.event_name}`.slice(0, 80);
+          }
+          const fb = await supabase.from("bib_events").insert(insEvPayload).select().maybeSingle();
+          newEv = fb.data;
+          evErr = fb.error;
+        }
+        if (evErr) {
+          return res.status(500).json({ error: "Gagal membuat folder event/daily.", detail: evErr.message });
+        }
+        eventRow = newEv;
+      }
+
+      // 2. Autentikasi Google Drive API v3 & ambil daftar video MP4 di folder (termasuk subfolder Spot)
+      let auth;
+      try {
+        auth = await resolveDriveAuth();
+      } catch (authErr) {
+        return res.status(400).json({ error: authErr.message });
+      }
+
+      let driveFiles;
+      try {
+        driveFiles = await listDriveVideosRecursive(folderId, auth, 3);
+      } catch (listErr) {
+        return res.status(502).json({ error: listErr.message });
+      }
+
+      // 3. Cek file yang sudah ter-index di Supabase agar file yang tidak berubah bisa di-skip (incremental sync)
+      const existingModMap = new Map();
+      if (!forceRescan) {
+        const { data: existingRows, error: exErr } = await supabase
+          .from("bib_videos")
+          .select("gdrive_file_id, gdrive_modified_time")
+          .eq("event_id", eventRow.id)
+          .limit(5000);
+        if (!exErr && Array.isArray(existingRows)) {
+          for (const row of existingRows) {
+            if (row.gdrive_file_id && row.gdrive_modified_time) {
+              existingModMap.set(String(row.gdrive_file_id), new Date(row.gdrive_modified_time).getTime());
+            }
+          }
+        }
+      }
+
+      const pendingFiles = [];
+      let skippedUnchanged = 0;
+
+      for (const f of driveFiles) {
+        if (!forceRescan && existingModMap.has(f.id) && f.modifiedTime) {
+          const prevMs = existingModMap.get(f.id);
+          const currMs = new Date(f.modifiedTime).getTime();
+          if (Number.isFinite(prevMs) && Number.isFinite(currMs) && currMs <= prevMs + 1000) {
+            skippedUnchanged += 1;
+            continue;
+          }
+        }
+        pendingFiles.push(f);
+      }
+
+      const batch = pendingFiles.slice(offset, offset + batchSize);
+      const errors = [];
+      const rowsToUpsert = [];
+      const updatedFileIds = [];
+      let syncedWithBib = 0;
+      let syncedNoBib = 0;
+      let syncedWithGps = 0;
+
+      // 4. Fetch 128 KB pertama (Range: bytes=0-131071) per MP4 dengan concurrency 5
+      await mapWithConcurrency(batch, 5, async (file) => {
+        let mp4Meta = null;
+        try {
+          mp4Meta = await fetchAndParseDriveMp4Header(file, auth);
+        } catch (err) {
+          errors.push(`${file.name}: ${err.message}`);
+          // Tetap fallback ke nama file agar video tidak hilang dari galeri
+          mp4Meta = null;
+        }
+
+        const built = buildIndexedVideoRows(eventRow.id, file, mp4Meta);
+        if (effectiveCustomSpot) {
+          for (const r of built.rows) {
+            r.spot_name = effectiveCustomSpot;
+          }
+        }
+        if (built.mergedBibs.length > 0) syncedWithBib += 1;
+        else syncedNoBib += 1;
+        if (built.hasGps) syncedWithGps += 1;
+
+        updatedFileIds.push(file.id);
+        for (const r of built.rows) {
+          const fObj = normalizeRunningFormObj(r?.raw_meta?.form || null);
+          if (fObj) {
+            r.form_json = fObj;
+            r.form_score = fObj.score;
+            r.form_grade = fObj.grade || null;
+            r.form_cadence_est = fObj.cadence_est;
+            r.form_sym = fObj.sym;
+            r.form_view = fObj.view || null;
+          }
+          rowsToUpsert.push(r);
+        }
+      });
+
+      // 5. Hapus baris lama untuk file yang di-resync dalam batch ini, lalu upsert baris terbaru
+      if (updatedFileIds.length > 0) {
+        await supabase
+          .from("bib_videos")
+          .delete()
+          .eq("event_id", eventRow.id)
+          .in("gdrive_file_id", updatedFileIds);
+      }
+
+      let usedLegacyVideoSchema = false;
+      if (rowsToUpsert.length > 0) {
+        for (let i = 0; i < rowsToUpsert.length; i += 150) {
+          const chunk = rowsToUpsert.slice(i, i + 150);
+          let { error: upErr } = await supabase
+            .from("bib_videos")
+            .upsert(chunk, { onConflict: "event_id,bib_code,gdrive_file_id" });
+          if (isMissingColumnError(upErr)) {
+            usedLegacyVideoSchema = true;
+            const legacyChunk = chunk.map((r) => ({
+              event_id: r.event_id,
+              bib_code: r.bib_code,
+              bib_digits: r.bib_digits,
+              all_bibs: r.all_bibs,
+              file_name: r.file_name,
+              gdrive_file_id: r.gdrive_file_id,
+              captured_time: r.captured_time,
+              raw_meta: r.raw_meta
+            }));
+            const fbUp = await supabase
+              .from("bib_videos")
+              .upsert(legacyChunk, { onConflict: "event_id,bib_code,gdrive_file_id" });
+            upErr = fbUp.error;
+          }
+          if (upErr) {
+            return res.status(500).json({
+              error:
+                "Gagal upsert metadata video ke Supabase. Pastikan migrasi SQL terbaru sudah dijalankan beserta NOTIFY pgrst, 'reload schema'.",
+              detail: upErr.message
+            });
+          }
+        }
+      }
+
+      const nextOffset = offset + batch.length;
+      const hasMore = nextOffset < pendingFiles.length;
+
+      if (!hasMore) {
+        await supabase
+          .from("bib_events")
+          .update({
+            last_synced_at: nowIso,
+            sync_summary: {
+              total_drive_files: driveFiles.length,
+              skipped_unchanged: skippedUnchanged,
+              pending_total: pendingFiles.length,
+              auth_mode: auth.mode,
+              last_batch_errors: errors.length,
+              custom_spot: effectiveCustomSpot
+            },
+            updated_at: nowIso
+          })
+          .eq("id", eventRow.id)
+          .then(() => {})
+          .catch(() => {});
+      }
+
+      return res.status(200).json({
+        ok: true,
+        event_id: eventRow.id,
+        event_name: eventRow.event_name,
+        auth_mode: auth.mode,
+        total_drive_files: driveFiles.length,
+        pending_total: pendingFiles.length,
+        skipped_unchanged: skippedUnchanged,
+        processed_in_batch: batch.length,
+        synced_with_bib: syncedWithBib,
+        synced_no_bib: syncedNoBib,
+        synced_with_gps: syncedWithGps,
+        upserted_rows: rowsToUpsert.length,
+        next_offset: nextOffset,
+        has_more: hasMore,
+        legacy_schema_fallback: usedLegacyVideoSchema,
+        errors: errors.slice(0, 10)
+      });
+    }
+
+    // 16. VG SOCIAL & CP LINKS SYNC (Dari Google Apps Script -> Website & Bot Telegram)
+    if (route === "vg-social-sync") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+      const rawSocial = body?.social_links && typeof body.social_links === "object" ? body.social_links : body;
+      const savedSocial = await saveSocialLinks(supabase, rawSocial);
+      return res.status(200).json({
+        ok: true,
+        social_links: savedSocial
+      });
+    }
+
+    // 17. VG LIVE TRACKING CONTROL (Start / Continue / Pause / Resume / Stop dari Website)
+    if (route === "vg-live-ctrl") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+      const action = String(body?.action || "").toLowerCase();
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+
+      const { data: vg } = await supabase
+        .from("videographers")
+        .select("*")
+        .eq("telegram_id", vgId)
+        .maybeSingle();
+
+      if (!vg) {
+        return res.status(404).json({ error: "Profil videografer tidak ditemukan." });
+      }
+
+      if (action === "update_notif_prefs") {
+        const enabled = body?.enabled !== false;
+        const radiusM = Math.max(100, Math.min(1000, Math.round(Number(body?.radiusM || 300))));
+        const prevSnap =
+          vg.last_run_snapshot && typeof vg.last_run_snapshot === "object"
+            ? vg.last_run_snapshot
+            : {};
+        const nextSnap = {
+          ...prevSnap,
+          notif_prefs: { enabled, radiusM }
+        };
+
+        const { data: updated, error: uErr } = await supabase
+          .from("videographers")
+          .update({ last_run_snapshot: nextSnap, updated_at: nowIso })
+          .eq("telegram_id", vgId)
+          .select()
+          .maybeSingle();
+        if (uErr) return res.status(500).json({ error: "Gagal menyimpan pengaturan notifikasi.", detail: uErr.message });
+        return res.status(200).json({
+          ok: true,
+          videographer: updated,
+          notifPrefs: { enabled, radiusM }
+        });
+      }
+
+      if (action === "switch_to_telegram") {
+        const reusable = await findReusableLiveLocationForUser(supabase, vgId, nowMs);
+        if (vg.is_live) {
+          const nextMsgId = reusable ? reusable.session_msg_id : null;
+          const { data: updatedVg } = await supabase
+            .from("videographers")
+            .update({
+              live_msg_id: nextMsgId,
+              live_expires_at: reusable?.live_expires_at || null,
+              live_updated_at: nowIso,
+              updated_at: nowIso
+            })
+            .eq("telegram_id", vgId)
+            .select()
+            .maybeSingle();
+
+          return res.status(200).json({
+            ok: true,
+            active_source: "telegram",
+            needs_live_loc: !reusable,
+            videographer: updatedVg || vg
+          });
+        }
+        return res.status(200).json({
+          ok: true,
+          active_source: "telegram",
+          needs_live_loc: !reusable,
+          videographer: vg
+        });
+      }
+
+      if (action === "pause") {
+        if (!vg.is_live) return res.status(400).json({ error: "Live Tracking videografer belum aktif." });
+        const { data: updated, error: uErr } = await supabase
+          .from("videographers")
+          .update({ is_paused: true, paused_at: nowIso, live_updated_at: nowIso, updated_at: nowIso })
+          .eq("telegram_id", vgId)
+          .select()
+          .maybeSingle();
+        if (uErr) return res.status(500).json({ error: "Gagal pause live tracking.", detail: uErr.message });
+        return res.status(200).json({ ok: true, videographer: updated });
+      }
+
+      if (action === "resume") {
+        if (!vg.is_live) return res.status(400).json({ error: "Live Tracking videografer belum aktif." });
+        const extraPauseSec =
+          vg.is_paused && vg.paused_at
+            ? Math.max(0, (nowMs - new Date(vg.paused_at).getTime()) / 1000)
+            : 0;
+        const nextTotalPaused = Number(vg.total_paused_sec || 0) + extraPauseSec;
+
+        const { data: updated, error: uErr } = await supabase
+          .from("videographers")
+          .update({
+            is_paused: false,
+            paused_at: null,
+            total_paused_sec: nextTotalPaused,
+            live_updated_at: nowIso,
+            updated_at: nowIso
+          })
+          .eq("telegram_id", vgId)
+          .select()
+          .maybeSingle();
+        if (uErr) return res.status(500).json({ error: "Gagal melanjutkan live tracking.", detail: uErr.message });
+
+        await touchLastTrackPoint(supabase, "vg_track_points", vgId, nowIso);
+        await supabase.from("user_sessions").upsert(
+          { telegram_id: vgId, role: "videographer", bot_state: "vg_just_resumed", updated_at: nowIso },
+          { onConflict: "telegram_id" }
+        );
+        return res.status(200).json({ ok: true, videographer: updated });
+      }
+
+      if (action === "start" || action === "continue") {
+        const reusable = await findReusableLiveLocationForUser(supabase, vgId, nowMs);
+        if (!reusable) {
+          return res.status(400).json({
+            ok: false,
+            needs_live_loc: true,
+            error: "Live Location Telegram kamu belum aktif. Kirim Share My Live Location sekali di Bot Telegram dulu."
+          });
+        }
+
+        const routePolylines = await fetchActiveEventRoutes(supabase);
+        const snap = vg.last_run_snapshot || null;
+        const isContinue =
+          action === "continue" &&
+          snap &&
+          (Number(snap.total_distance_m || 0) > 0 || Number(snap.elapsed_sec || 0) > 0);
+
+        const startSnapped = await snapPointToRoadOrSidewalk(reusable.last_lat, reusable.last_lng, routePolylines);
+        const startLat = startSnapped.lat;
+        const startLng = startSnapped.lng;
+
+        let patch;
+        if (isContinue) {
+          const elapsedSec = Math.max(0, Number(snap.elapsed_sec || 0));
+          const totalDistM = Math.max(0, Number(snap.total_distance_m || 0));
+          patch = {
+            lat: startLat,
+            lng: startLng,
+            total_distance_m: totalDistM,
+            avg_pace_sec: Number(snap.avg_pace_sec || 0),
+            started_at: new Date(nowMs - elapsedSec * 1000).toISOString(),
+            is_paused: false,
+            paused_at: null,
+            total_paused_sec: 0,
+            is_live: true,
+            live_msg_id: reusable.session_msg_id,
+            live_expires_at: reusable.live_expires_at || null,
+            live_updated_at: nowIso,
+            updated_at: nowIso
+          };
+        } else {
+          patch = {
+            lat: startLat,
+            lng: startLng,
+            total_distance_m: 0,
+            avg_pace_sec: 0,
+            started_at: nowIso,
+            is_paused: false,
+            paused_at: null,
+            total_paused_sec: 0,
+            is_live: true,
+            live_msg_id: reusable.session_msg_id,
+            live_expires_at: reusable.live_expires_at || null,
+            live_updated_at: nowIso,
+            updated_at: nowIso
+          };
+        }
+
+        const { data: updated, error: uErr } = await supabase
+          .from("videographers")
+          .update(patch)
+          .eq("telegram_id", vgId)
+          .select()
+          .maybeSingle();
+        if (uErr) return res.status(500).json({ error: "Gagal memulai live tracking.", detail: uErr.message });
+
+        await supabase.from("vg_track_points").delete().eq("telegram_id", vgId);
+        if (isContinue && Array.isArray(snap.track_points) && snap.track_points.length > 0) {
+          const rows = snap.track_points.slice(-400).map((pt) => ({
+            telegram_id: vgId,
+            lat: Number(pt[0]),
+            lng: Number(pt[1]),
+            recorded_at: nowIso
+          }));
+          rows.push({ telegram_id: vgId, lat: startLat, lng: startLng, recorded_at: nowIso });
+          await supabase.from("vg_track_points").insert(rows);
+        } else {
+          await supabase.from("vg_track_points").insert({
+            telegram_id: vgId,
+            lat: startLat,
+            lng: startLng,
+            recorded_at: nowIso
+          });
+        }
+
+        await supabase.from("user_sessions").upsert(
+          { telegram_id: vgId, role: "videographer", bot_state: "vg_just_resumed", updated_at: nowIso },
+          { onConflict: "telegram_id" }
+        );
+
+        return res.status(200).json({ ok: true, videographer: updated, continued: Boolean(isContinue) });
+      }
+
+      if (action === "stop") {
+        const hadLive = Boolean(vg.is_live || vg.lat != null);
+        const { data: pts } = await supabase
+          .from("vg_track_points")
+          .select("lat, lng, recorded_at")
+          .eq("telegram_id", vgId)
+          .order("id", { ascending: true })
+          .limit(500);
+        const vgPts = Array.isArray(pts) ? pts : [];
+
+        let effEndMs = nowMs;
+        if (hadLive && !vg.is_paused && vgPts.length > 0) {
+          const lastPtMs = vgPts[vgPts.length - 1]?.recorded_at
+            ? new Date(vgPts[vgPts.length - 1].recorded_at).getTime()
+            : 0;
+          if (Number.isFinite(lastPtMs) && lastPtMs > 0 && nowMs - lastPtMs > 25000) {
+            effEndMs = lastPtMs;
+          }
+        }
+
+        const totalDistM = Number(vg.total_distance_m || 0);
+        const activeSec = hadLive ? calcActiveElapsedSec(vg, effEndMs) : 0;
+        const distKmNum = totalDistM / 1000;
+        const finalPaceSec =
+          distKmNum >= 0.05 && activeSec > 0 ? activeSec / distKmNum : Number(vg.avg_pace_sec || 0);
+
+        let snapshot = vg.last_run_snapshot || null;
+        const prevVgNotifPrefs = vg?.last_run_snapshot?.notif_prefs || null;
+        if (hadLive) {
+          snapshot = {
+            total_distance_m: totalDistM,
+            elapsed_sec: activeSec,
+            avg_pace_sec: finalPaceSec,
+            last_lat: vg.lat,
+            last_lng: vg.lng,
+            track_points: vgPts.map((p) => [p.lat, p.lng]),
+            session_msg_id: Number(vg.live_msg_id) > 0 ? vg.live_msg_id : null,
+            live_expires_at: vg.live_expires_at || null,
+            last_live_at: vg.live_updated_at || nowIso,
+            ...(prevVgNotifPrefs ? { notif_prefs: prevVgNotifPrefs } : {}),
+            saved_at: nowIso,
+            run_date: getWibDateStr()
+          };
+        }
+
+        await supabase.from("vg_track_points").delete().eq("telegram_id", vgId);
+
+        const { data: updated, error: uErr } = await supabase
+          .from("videographers")
+          .update({
+            is_live: false,
+            lat: null,
+            lng: null,
+            live_msg_id: null,
+            live_expires_at: null,
+            is_paused: false,
+            paused_at: null,
+            live_updated_at: nowIso,
+            last_run_snapshot: snapshot,
+            updated_at: nowIso
+          })
+          .eq("telegram_id", vgId)
+          .select()
+          .maybeSingle();
+        if (uErr) return res.status(500).json({ error: "Gagal stop live tracking.", detail: uErr.message });
+
+        const kmStr = distKmNum.toFixed(2);
+        const timeStr = formatSecondsHMS(activeSec);
+        const paceStr = formatPaceStr(finalPaceSec);
+
+        await sendTgHtmlMessage(
+          vgId,
+          [
+            "<b>🏁 Live Tracking Videografer Dihentikan dari Web!</b>",
+            "",
+            ...(hadLive
+              ? [
+                  `📏 Jarak tercatat: <b>${kmStr} km</b>`,
+                  `⏱️ Time: <b>${timeStr}</b>`,
+                  `⚡ Average Pace: <b>${paceStr}</b>`,
+                  ""
+                ]
+              : []),
+            "Pin live &amp; rute kamu sudah dihapus dari peta."
+          ].join("\n"),
+          {
+            inline_keyboard: [
+              ...(hadLive ? [[{ text: "📂 Koreksi Overlay (GPX / FIT)", callback_data: "correct_overlay_gpx" }]] : []),
+              ...(hadLive ? [[{ text: "▶️ Lanjutkan Live Sebelumnya", callback_data: "vg_continue_last" }]] : []),
+              [{ text: "🎥 Menu Videografer", callback_data: "menu_videografer" }]
+            ]
+          }
+        );
+
+        if (hadLive) {
+          await sendOverlayPngToTelegram(
+            vgId,
+            {
+              name: vg.name || "VIDEOGRAPHER",
+              bib: "",
+              community: "",
+              total_distance_m: totalDistM,
+              started_at: vg.started_at,
+              is_paused: vg.is_paused,
+              paused_at: vg.paused_at,
+              total_paused_sec: vg.total_paused_sec,
+              avg_pace_sec: finalPaceSec
+            },
+            effEndMs
+          );
+        }
+
+        return res.status(200).json({
+          ok: true,
+          videographer: updated,
+          km: kmStr,
+          time: timeStr,
+          pace: paceStr
+        });
+      }
+
+      return res.status(400).json({ error: `Aksi vg-live-ctrl '${action}' tidak dikenal.` });
+    }
+
+    return res.status(404).json({ error: `Route '${route}' tidak ditemukan.` });
+  } catch (err) {
+    console.error(`api/app [${route}] error:`, err);
+    return res.status(500).json({ error: err?.message || "Terjadi kesalahan server." });
+  }
+}
