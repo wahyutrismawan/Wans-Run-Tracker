@@ -5150,6 +5150,177 @@
       border-radius: 6px;
     }
 
+
+    .gd-form-pill {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #7dd3fc;
+      font-size: 9.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .gd-form-pill.excellent {
+      background: rgba(6, 78, 59, 0.9);
+      border-color: rgba(52, 211, 153, 0.65);
+      color: #6ee7b7;
+    }
+    .gd-form-pill.good {
+      background: rgba(12, 74, 110, 0.9);
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #7dd3fc;
+    }
+    .gd-form-pill.fair {
+      background: rgba(120, 53, 15, 0.9);
+      border-color: rgba(251, 191, 36, 0.65);
+      color: #fde68a;
+    }
+    .vp-form-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 2px;
+    }
+    .vp-form-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #e0f2fe;
+    }
+    .vp-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .vp-form-metric {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 8px;
+      padding: 5px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .vp-form-metric span:first-child {
+      font-size: 9px;
+      text-transform: uppercase;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    .vp-form-metric span:last-child {
+      font-size: 11.5px;
+      color: #f8fafc;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .form-dash-card {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.92));
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      border-radius: 15px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .form-dash-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .form-dash-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #e0f2fe;
+    }
+    .form-dash-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px;
+    }
+    @media (max-width: 640px) {
+      .form-dash-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    .form-kpi-box {
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 11px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .form-kpi-lbl {
+      font-size: 10px;
+      color: #94a3b8;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .form-kpi-val {
+      font-size: 14px;
+      font-weight: 800;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+    }
+    .form-dash-bars {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 640px) {
+      .form-dash-bars {
+        grid-template-columns: 1fr;
+      }
+    }
+    .form-bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: rgba(2, 6, 23, 0.42);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 10px;
+      padding: 8px 9px;
+    }
+    .form-bar-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    .form-bar-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+    }
+    .form-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0ea5e9, #22c55e);
+    }
+    .form-dash-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
   </style>
 </head>
 <body>
@@ -5233,7 +5404,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.23</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.25</span>
             </div>
           </div>
         </div>
@@ -11843,7 +12014,218 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (finalDate && clockStr) return `${formatIndoDate(finalDate)} · ${clockStr} WIB`;
       if (finalDate) return formatIndoDate(finalDate);
       return clockStr ? `${clockStr} WIB` : "-";
+    
+
+    function normalizeRunningFormClient(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      const num = (v, dec = null) => {
+        if (v === null || v === undefined || v === "") return null;
+        const n = Number(v);
+        if (!Number.isFinite(n)) return null;
+        if (dec === 0) return Math.round(n);
+        if (typeof dec === "number") {
+          const f = Math.pow(10, dec);
+          return Math.round(n * f) / f;
+        }
+        return n;
+      };
+      const winArr = Array.isArray(raw.win) && raw.win.length >= 2
+        ? [num(raw.win[0], 2), num(raw.win[1], 2)].filter((x) => x !== null)
+        : null;
+      const tWinArr = Array.isArray(raw.t_win) && raw.t_win.length >= 2
+        ? [num(raw.t_win[0], 0), num(raw.t_win[1], 0)].filter((x) => x !== null)
+        : null;
+      const out = {
+        score: num(raw.score, 0),
+        grade: String(raw.grade || "").trim().toUpperCase(),
+        view: String(raw.view || "").trim().toLowerCase(),
+        lean: num(raw.lean, 1),
+        lean_score: num(raw.lean_score, 0),
+        elbow: num(raw.elbow, 1),
+        elbow_l: num(raw.elbow_l, 1),
+        elbow_r: num(raw.elbow_r, 1),
+        elbow_score: num(raw.elbow_score, 0),
+        knee: num(raw.knee, 1),
+        knee_min: num(raw.knee_min, 1),
+        knee_max: num(raw.knee_max, 1),
+        knee_l: num(raw.knee_l, 1),
+        knee_r: num(raw.knee_r, 1),
+        knee_score: num(raw.knee_score, 0),
+        hip: num(raw.hip, 1),
+        overstride: num(raw.overstride, 1),
+        overstride_score: num(raw.overstride_score, 0),
+        sh_sym: num(raw.sh_sym, 0),
+        hip_sym: num(raw.hip_sym, 0),
+        sym: num(raw.sym, 0),
+        bounce: num(raw.bounce, 1),
+        stab: num(raw.stab, 0),
+        cadence_est: num(raw.cadence_est, 0),
+        frames: num(raw.frames, 0),
+        anchor: String(raw.anchor || "").trim().toLowerCase(),
+        win: winArr && winArr.length === 2 ? winArr : null,
+        t_win: tWinArr && tWinArr.length === 2 ? tWinArr : null,
+        runners_count: num(raw.runners_count, 0)
+      };
+      const hasAny = Object.values(out).some((v) => (Array.isArray(v) ? v.length > 0 : v !== null && v !== ""));
+      return hasAny ? out : null;
     }
+
+    function getClipRunningForm(clip) {
+      if (!clip || typeof clip !== "object") return null;
+      if (clip.form && typeof clip.form === "object") {
+        const n = normalizeRunningFormClient(clip.form);
+        if (n) return n;
+      }
+      if (clip.form_json && typeof clip.form_json === "object") {
+        const n = normalizeRunningFormClient(clip.form_json);
+        if (n) return n;
+      }
+      if (clip.raw_meta && typeof clip.raw_meta === "object" && clip.raw_meta.form) {
+        const n = normalizeRunningFormClient(clip.raw_meta.form);
+        if (n) return n;
+      }
+      if (clip.form_score != null || clip.form_grade || clip.form_cadence_est != null) {
+        return normalizeRunningFormClient({
+          score: clip.form_score,
+          grade: clip.form_grade,
+          view: clip.form_view,
+          cadence_est: clip.form_cadence_est,
+          sym: clip.form_sym
+        });
+      }
+      return null;
+    }
+
+    const RUNNER_MINI_SVG = `<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg>`;
+
+    function buildFormBadgeHtml(clip) {
+      const f = getClipRunningForm(clip);
+      if (!f || f.score == null) return "";
+      const g = f.grade || "";
+      const cls = g.includes("EXCELLENT") || g.includes("OPTIMAL") ? "excellent" : g.includes("GOOD") ? "good" : "fair";
+      return `<span class="gd-form-pill ${cls}" style="display:inline-flex;align-items:center;gap:3px;" title="Running Form AI${g ? ` · ${escapeHtml(g)}` : ""}">${RUNNER_MINI_SVG}<span>${f.score}</span></span>`;
+    }
+
+    function buildPerformanceDashboardHtml(clips, opts = {}) {
+      const list = Array.isArray(clips) ? clips : [];
+      const items = list
+        .map((c) => ({ clip: c, form: getClipRunningForm(c) }))
+        .filter((x) => x.form && (x.form.score != null || x.form.cadence_est != null || x.form.sym != null));
+      if (items.length === 0) return "";
+
+      const avg = (arr) => (arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null);
+      const avg1 = (arr) => (arr.length ? Math.round((arr.reduce((a, b) => a + b, 0) / arr.length) * 10) / 10 : null);
+
+      const scores = items.map((x) => x.form.score).filter((v) => v != null);
+      const cadences = items.map((x) => x.form.cadence_est).filter((v) => v != null);
+      const syms = items.map((x) => x.form.sym).filter((v) => v != null);
+      const leans = items.map((x) => x.form.lean).filter((v) => v != null);
+      const knees = items.map((x) => x.form.knee).filter((v) => v != null);
+      const bounces = items.map((x) => x.form.bounce).filter((v) => v != null);
+      const stabs = items.map((x) => x.form.stab).filter((v) => v != null);
+
+      const avgScore = avg(scores);
+      const maxScore = scores.length ? Math.max(...scores) : null;
+      const avgCad = avg(cadences);
+      const avgSym = avg(syms);
+      const avgLean = avg1(leans);
+      const avgKnee = avg1(knees);
+      const avgBounce = avg1(bounces);
+      const avgStab = avg(stabs);
+
+      const gradeCounts = { EXCELLENT: 0, GOOD: 0, FAIR: 0, OTHER: 0 };
+      for (const { form } of items) {
+        const g = String(form.grade || "").toUpperCase();
+        if (g.includes("EXCELLENT") || g.includes("OPTIMAL")) gradeCounts.EXCELLENT += 1;
+        else if (g.includes("GOOD")) gradeCounts.GOOD += 1;
+        else if (g.includes("FAIR")) gradeCounts.FAIR += 1;
+        else gradeCounts.OTHER += 1;
+      }
+
+      const barRow = (label, valText, pct) => {
+        if (pct == null) return "";
+        const safePct = Math.max(4, Math.min(100, Number(pct)));
+        return `
+          <div class="form-bar-row">
+            <div class="form-bar-top"><span>${escapeHtml(label)}</span><span>${escapeHtml(valText)}</span></div>
+            <div class="form-bar-track"><div class="form-bar-fill" style="width:${safePct}%;"></div></div>
+          </div>
+        `;
+      };
+
+      const sortHandler = opts.sortHandler || "setDriveGalleryFilter";
+      const isVg = VIEW_MODE === "vg" && Boolean(VG_TOKEN);
+      const cat = opts.category || "event";
+      const evId = opts.eventId || "";
+
+      return `
+        <div class="form-dash-card">
+          <div class="form-dash-head">
+            <div class="form-dash-title">
+              ${RUNNER_MINI_SVG}
+              <span>Dasbor Performa Running Form AI</span>
+              <span class="meta-tag bib">${items.length} klip teranalisis</span>
+            </div>
+            <div class="form-dash-actions">
+              <button type="button" class="gd-crumb-btn" onclick="${sortHandler}('sort', 'form_desc')">Urutkan Skor Tertinggi</button>
+              ${
+                isVg
+                  ? `<label class="album-add-file-btn" style="cursor:pointer;">📥 Impor Manifest<input type="file" accept=".json,.csv,application/json,text/csv" style="display:none;" onchange="importManifestFileForGallery(this, '${cat}', '${evId}')" /></label>`
+                  : ""
+              }
+            </div>
+          </div>
+          <div class="form-dash-kpis">
+            <div class="form-kpi-box"><span class="form-kpi-lbl">Skor Rata-rata</span><span class="form-kpi-val">${avgScore != null ? `${avgScore}/100` : "-"}</span></div>
+            <div class="form-kpi-box"><span class="form-kpi-lbl">Skor Terbaik</span><span class="form-kpi-val">${maxScore != null ? `${maxScore}/100` : "-"}</span></div>
+            <div class="form-kpi-box"><span class="form-kpi-lbl">Kadens Est.</span><span class="form-kpi-val">${avgCad != null ? `${avgCad} spm` : "-"}</span></div>
+            <div class="form-kpi-box"><span class="form-kpi-lbl">Simetri</span><span class="form-kpi-val">${avgSym != null ? `${avgSym}%` : "-"}</span></div>
+          </div>
+          <div class="form-dash-bars">
+            ${barRow("Skor Form", avgScore != null ? `${avgScore}%` : "-", avgScore)}
+            ${barRow("Stabilitas", avgStab != null ? `${avgStab}%` : "-", avgStab)}
+            ${barRow("Sudut Lutut", avgKnee != null ? `${avgKnee}°` : "-", avgKnee != null ? (avgKnee / 160) * 100 : null)}
+            ${barRow("Lean / Bounce", `${avgLean != null ? `${avgLean}°` : "-"} · ${avgBounce != null ? `${avgBounce}cm` : "-"}`, avgLean != null ? Math.min(100, (avgLean / 20) * 100) : null)}
+          </div>
+          <div style="font-size:10.5px;color:#94a3b8;display:flex;gap:10px;flex-wrap:wrap;">
+            <span>Distribusi Grade:</span>
+            <span style="color:#6ee7b7;font-weight:700;">Excellent: ${gradeCounts.EXCELLENT}</span>
+            <span style="color:#7dd3fc;font-weight:700;">Good: ${gradeCounts.GOOD}</span>
+            <span style="color:#fde68a;font-weight:700;">Fair: ${gradeCounts.FAIR}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildVpFormDrawerHtml(clip) {
+      const f = getClipRunningForm(clip);
+      if (!f) return "";
+      const metrics = [];
+      if (f.score != null) metrics.push(["Skor Form", `${f.score}/100${f.grade ? ` (${f.grade})` : ""}`]);
+      if (f.cadence_est != null) metrics.push(["Kadens Est.", `${f.cadence_est} spm`]);
+      if (f.sym != null) metrics.push(["Simetri", `${f.sym}%`]);
+      if (f.lean != null) metrics.push(["Lean", `${f.lean}°`]);
+      if (f.elbow != null) metrics.push(["Siku (L/R)", `${f.elbow}°${f.elbow_l != null && f.elbow_r != null ? ` (${f.elbow_l}°/${f.elbow_r}°)` : ""}`]);
+      if (f.knee != null) metrics.push(["Lutut", `${f.knee}°${f.knee_min != null && f.knee_max != null ? ` [${f.knee_min}°–${f.knee_max}°]` : ""}`]);
+      if (f.hip != null) metrics.push(["Pinggul", `${f.hip}°`]);
+      if (f.overstride != null) metrics.push(["Overstride", `${f.overstride}%`]);
+      if (f.bounce != null) metrics.push(["Bounce", `${f.bounce} cm`]);
+      if (f.stab != null) metrics.push(["Stabilitas", `${f.stab}%`]);
+      if (f.view) metrics.push(["Sudut", f.view]);
+      if (f.win) metrics.push(["Jendela", `${f.win[0]}s–${f.win[1]}s`]);
+      if (metrics.length === 0) return "";
+      return `
+        <div class="vp-form-card">
+          <div class="vp-form-head">
+            <span>🏃 Running Form AI</span>
+            <span>${escapeHtml(f.grade || "")}</span>
+          </div>
+          <div class="vp-form-grid">
+            ${metrics.map(([k, v]) => `<div class="vp-form-metric"><span>${escapeHtml(k)}</span><span>${escapeHtml(v)}</span></div>`).join("")}
+          </div>
+        </div>
+      `;
+    }}
 
     function syncGalleryCartBar() {
       const bar = document.getElementById("galleryCartBar");
@@ -12357,6 +12739,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           <span class="vp-meta-k">Koordinat GPS (ISO 6709)</span>
           <span class="vp-meta-v">${coordHtml}</span>
         </div>
+        ${buildVpFormDrawerHtml(clip)}
       `;
 
       // Mode Fallback Google Drive Iframe bila user pilih manual atau tidak punya gdrive_file_id
@@ -12725,6 +13108,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
         if (sortMode === "time_asc") {
           return (ta - tb) || (idA - idB);
+        }
+        if (sortMode === "form_desc") {
+          const fa = getClipRunningForm(a)?.score ?? -1;
+          const fb = getClipRunningForm(b)?.score ?? -1;
+          return (fb - fa) || (tb - ta) || (idB - idA);
         }
         if (sortMode === "dur_desc") {
           if (hasDa !== hasDb) return hasDb ? 1 : -1;
@@ -13941,6 +14329,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                         ${hasGps ? `<span class="gd-gps-pill"><span class="gd-gps-dot"></span>GPS</span>` : ""}
                         ${accPillHtml}
                         ${kmPillHtml}
+                        ${buildFormBadgeHtml(clip)}
                       </div>
                       ${delClipBtn}
                     </div>
@@ -14282,6 +14671,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             }
             if (vids.length > 0) {
               return `
+                ${buildPerformanceDashboardHtml(vids, { sortHandler: "setDailyDriveGalleryFilter", category: "daily", eventId: selectedDailyEventId })}
                 ${renderRatioPickerHtml(`🎬 Menampilkan <b>${vids.length}</b> video Daily`)}
                 ${renderVideoCardsGrid(vids, dailyGdViewMode, { hideBib: true })}
               `;
@@ -14372,6 +14762,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   <option value="time_asc" ${dailyGdSortMode === "time_asc" ? "selected" : ""}>🕒 Terlama</option>
                   <option value="dur_desc" ${dailyGdSortMode === "dur_desc" ? "selected" : ""}>⏱️ Terpanjang</option>
                   <option value="dur_asc" ${dailyGdSortMode === "dur_asc" ? "selected" : ""}>⏱️ Terpendek</option>
+                  <option value="form_desc" ${dailyGdSortMode === "form_desc" ? "selected" : ""}>🏃 Form Terbaik</option>
                 </select>
                 <button type="button" class="vg-mini-btn" style="padding:0 10px;" title="Ubah tampilan Grid / List" onclick="setDailyDriveGalleryFilter('view', '${dailyGdViewMode === "grid" ? "list" : "grid"}')">
                   ${dailyGdViewMode === "grid" ? "☰" : "⊞"}
@@ -14770,6 +15161,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             `;
           } else {
             resultsHtml = `
+              ${buildPerformanceDashboardHtml(clips, { sortHandler: "setDriveGalleryFilter", category: "event", eventId: selectedBibEventId })}
               ${renderRatioPickerHtml(`<span style="color:#4ade80;font-weight:800;">✅ Ditemukan ${clips.length} video untuk "${escapeHtml(lastBibResults.query)}"</span>`)}
               ${renderVideoCardsGrid(clips, "grid")}
               ${buildGphotoFallbackHtml("Ingin cek klip lain yang BIB-nya tertutup?")}
@@ -14902,6 +15294,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             `;
           }
           return `
+            ${buildPerformanceDashboardHtml(vids, { sortHandler: "setDriveGalleryFilter", category: "event", eventId: selectedBibEventId })}
             ${renderRatioPickerHtml(`Menampilkan <b>${vids.length}</b> video`)}
             ${renderVideoCardsGrid(vids, gdViewMode)}
           `;
@@ -14980,6 +15373,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 <option value="time_asc" ${gdSortMode === "time_asc" ? "selected" : ""}>🕒 Terlama</option>
                 <option value="dur_desc" ${gdSortMode === "dur_desc" ? "selected" : ""}>⏱️ Terpanjang</option>
                 <option value="dur_asc" ${gdSortMode === "dur_asc" ? "selected" : ""}>⏱️ Terpendek</option>
+                <option value="form_desc" ${gdSortMode === "form_desc" ? "selected" : ""}>🏃 Form Terbaik</option>
               </select>
               <button type="button" class="vg-mini-btn" style="padding:0 10px;" title="Ubah tampilan Grid / List" onclick="setDriveGalleryFilter('view', '${gdViewMode === "grid" ? "list" : "grid"}')">
                 ${gdViewMode === "grid" ? "☰" : "⊞"}
@@ -17266,6 +17660,39 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         navigator.serviceWorker.register("/sw.js").catch(() => {});
       });
     }
+
+    window.importManifestFileForGallery = async function (inputEl, category = "event", eventId = "") {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) {
+        showToast("Login Videografer diperlukan untuk impor manifest.", true);
+        return;
+      }
+      try {
+        const text = await file.text();
+        const res = await fetch("/api/app?route=vg-manifest-import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token: VG_TOKEN,
+            category,
+            event_id: eventId ? Number(eventId) : undefined,
+            manifest_text: text
+          })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) {
+          throw new Error(json.error || `HTTP ${res.status}`);
+        }
+        showToast(`✅ Manifest tersimpan: ${json.rows_updated || 0} baris Running Form AI diperbarui.`);
+        if (typeof eventVideosCache !== "undefined") eventVideosCache.clear();
+        if (typeof loadGalleryData === "function") loadGalleryData(true);
+      } catch (err) {
+        showToast(`Gagal impor manifest: ${err.message}`, true);
+      } finally {
+        inputEl.value = "";
+      }
+    };
   </script>
 </body>
 </html>
