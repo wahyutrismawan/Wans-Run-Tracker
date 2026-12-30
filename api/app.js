@@ -409,7 +409,7 @@ export default async function handler(req, res) {
         supabaseKey,
         botUsername: botUsername || null,
         socialLinks,
-        version: "15.13"
+        version: "15.17"
       });
     }
 
@@ -715,10 +715,12 @@ export default async function handler(req, res) {
         const key = String(ev.id);
         const cat = resolveEventCategory(ev);
         const evMonth = resolveEventMonth(ev);
+        const customSpot = String(ev?.sync_summary?.custom_spot || "").trim();
         const enriched = {
           ...ev,
           category: cat,
           event_month: evMonth,
+          custom_spot: customSpot,
           clip_count: clipSets.get(key)?.size || 0,
           bib_count: bibSets.get(key)?.size || 0
         };
@@ -3372,6 +3374,12 @@ export default async function handler(req, res) {
           return res.status(400).json({ error: "ID album/event tidak valid." });
         }
 
+        const { data: existingEvRow } = await supabase
+          .from("bib_events")
+          .select("id, sync_summary")
+          .eq("id", eventId)
+          .maybeSingle();
+
         const patch = {
           updated_at: new Date().toISOString()
         };
@@ -3413,6 +3421,21 @@ export default async function handler(req, res) {
           patch.category = body.category;
         }
 
+        const hasSpotUpdate = body?.spot_name !== undefined || body?.custom_spot !== undefined;
+        const cleanSpot = hasSpotUpdate
+          ? String(body?.spot_name ?? body?.custom_spot ?? "").trim().slice(0, 100)
+          : undefined;
+        if (hasSpotUpdate) {
+          const prevSummary =
+            existingEvRow?.sync_summary && typeof existingEvRow.sync_summary === "object"
+              ? existingEvRow.sync_summary
+              : {};
+          patch.sync_summary = {
+            ...prevSummary,
+            custom_spot: cleanSpot
+          };
+        }
+
         let { data: updatedEv, error: updErr } = await supabase
           .from("bib_events")
           .update(patch)
@@ -3423,6 +3446,7 @@ export default async function handler(req, res) {
         if (isMissingColumnError(updErr)) {
           delete patch.event_month;
           delete patch.category;
+          delete patch.sync_summary;
           const fb = await supabase
             .from("bib_events")
             .update(patch)
@@ -3439,7 +3463,52 @@ export default async function handler(req, res) {
             detail: updErr.message
           });
         }
-        return res.status(200).json({ ok: true, event: updatedEv });
+
+        if (hasSpotUpdate) {
+          try {
+            if (cleanSpot) {
+              await supabase
+                .from("bib_videos")
+                .update({ spot_name: cleanSpot })
+                .eq("event_id", eventId);
+            } else {
+              const { data: vidRows } = await supabase
+                .from("bib_videos")
+                .select("id, raw_meta, folder_path")
+                .eq("event_id", eventId)
+                .limit(5000);
+              if (Array.isArray(vidRows) && vidRows.length > 0) {
+                const groups = new Map();
+                for (const vr of vidRows) {
+                  const origSpot = String(vr?.raw_meta?.spot || vr?.folder_path || "").trim().slice(0, 100) || null;
+                  const gKey = origSpot === null ? "__NULL__" : origSpot;
+                  if (!groups.has(gKey)) groups.set(gKey, { val: origSpot, ids: [] });
+                  groups.get(gKey).ids.push(vr.id);
+                }
+                for (const { val, ids } of groups.values()) {
+                  for (let i = 0; i < ids.length; i += 200) {
+                    await supabase
+                      .from("bib_videos")
+                      .update({ spot_name: val })
+                      .in("id", ids.slice(i, i + 200));
+                  }
+                }
+              }
+            }
+          } catch (spotSyncErr) {
+            console.error("update_event spot sync warning:", spotSyncErr?.message);
+          }
+        }
+
+        return res.status(200).json({
+          ok: true,
+          event: updatedEv
+            ? {
+                ...updatedEv,
+                custom_spot: String(updatedEv?.sync_summary?.custom_spot || cleanSpot || "").trim()
+              }
+            : updatedEv
+        });
       }
 
       // Manual add 1 Google Drive video clip (mendukung Daily tanpa BIB & Event, + auto baca header MP4 128 KB)
@@ -3582,11 +3651,12 @@ export default async function handler(req, res) {
         }
       }
 
-      // Gabungkan hasil auto-scan + override manual dari form
+      // Gabungkan hasil auto-scan + override manual dari form / spot default album videografer
+      const albumCustomSpot = String(eventRow?.sync_summary?.custom_spot || "").trim().slice(0, 100);
       const mergedMp4Meta = {
         ...(mp4Meta || {}),
         orig: manualFileName || mp4Meta?.orig || driveFileObj.name,
-        spot: manualSpot || mp4Meta?.spot || "",
+        spot: manualSpot || albumCustomSpot || mp4Meta?.spot || "",
         bibs: Array.from(new Set([...(mp4Meta?.bibs || []), ...manualBibs]))
       };
 
@@ -3819,6 +3889,10 @@ export default async function handler(req, res) {
       const folderIdInput = extractGdriveId(body?.gdrive_folder_id || body?.gdrive_folder_url || "");
       const gphotoUrlInput = String(body?.gphoto_url || "").trim().slice(0, 300);
       const validGphoto = /^https?:\/\/\S+/i.test(gphotoUrlInput) ? gphotoUrlInput : "";
+      const hasSpotInput = body?.spot_name !== undefined || body?.custom_spot !== undefined;
+      const spotInputClean = hasSpotInput
+        ? String(body?.spot_name ?? body?.custom_spot ?? "").trim().slice(0, 100)
+        : "";
       const forceRescan = Boolean(body?.force_rescan);
       const offset = Math.max(0, Number(body?.offset || 0));
       const batchSize = Math.max(5, Math.min(25, Number(body?.batch_size || 18)));
@@ -3876,7 +3950,14 @@ export default async function handler(req, res) {
       const folderUrl = `https://drive.google.com/drive/folders/${folderId}`;
       const nowIso = new Date().toISOString();
 
+      const existingCustomSpot = String(eventRow?.sync_summary?.custom_spot || "").trim().slice(0, 100);
+      const effectiveCustomSpot = hasSpotInput ? spotInputClean : existingCustomSpot;
+
       if (eventRow) {
+        const prevSyncSummary =
+          eventRow?.sync_summary && typeof eventRow.sync_summary === "object"
+            ? eventRow.sync_summary
+            : {};
         const updEvPayload = {
           event_name: finalEventName,
           event_date: eventDateInput || eventRow.event_date,
@@ -3884,6 +3965,10 @@ export default async function handler(req, res) {
           event_month: eventMonthInput,
           gdrive_folder_id: folderId,
           gdrive_folder_url: folderUrl,
+          sync_summary: {
+            ...prevSyncSummary,
+            custom_spot: effectiveCustomSpot
+          },
           is_active: true,
           updated_at: nowIso
         };
@@ -3913,6 +3998,7 @@ export default async function handler(req, res) {
           event_month: eventMonthInput,
           gdrive_folder_id: folderId,
           gdrive_folder_url: folderUrl,
+          ...(effectiveCustomSpot ? { sync_summary: { custom_spot: effectiveCustomSpot } } : {}),
           is_active: true,
           updated_at: nowIso
         };
@@ -4005,6 +4091,11 @@ export default async function handler(req, res) {
         }
 
         const built = buildIndexedVideoRows(eventRow.id, file, mp4Meta);
+        if (effectiveCustomSpot) {
+          for (const r of built.rows) {
+            r.spot_name = effectiveCustomSpot;
+          }
+        }
         if (built.mergedBibs.length > 0) syncedWithBib += 1;
         else syncedNoBib += 1;
         if (built.hasGps) syncedWithGps += 1;
@@ -4068,7 +4159,8 @@ export default async function handler(req, res) {
               skipped_unchanged: skippedUnchanged,
               pending_total: pendingFiles.length,
               auth_mode: auth.mode,
-              last_batch_errors: errors.length
+              last_batch_errors: errors.length,
+              custom_spot: effectiveCustomSpot
             },
             updated_at: nowIso
           })
