@@ -5614,7 +5614,7 @@
     }
     .rfa-preview-canvas {
       max-width: 100%;
-      max-height: 360px;
+      max-height: 440px;
       width: auto;
       height: auto;
       display: block;
@@ -5702,7 +5702,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.31</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.32</span>
             </div>
           </div>
         </div>
@@ -6418,11 +6418,11 @@
 
           <div class="vp-buffering-pill hidden" id="vpBufferingPill">⏳ Memuat video...</div>
 
-          <button type="button" class="vp-form-fab hidden" id="btnVpFormAnalyzerFab" title="Buka Running Form Analyzer untuk video ini">
+          <button type="button" class="vp-form-fab hidden" id="btnVpFormAnalyzerFab" title="Buka Wans Form Analyzer untuk video ini">
             <span class="vp-form-fab-ico">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg>
             </span>
-            <span>Form Analyzer</span>
+            <span>Wans Form</span>
             <span class="vp-form-fab-score" id="vpFormFabScore">-</span>
           </button>
 
@@ -6492,7 +6492,7 @@
             <span class="gd-form-icon-pill excellent" style="padding:3px 6px;">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg>
             </span>
-            <span>Running Form Analyzer</span>
+            <span>Wans Form Analyzer</span>
           </div>
           <div id="rfaClipSub" style="font-size:11px;color:#94a3b8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">-</div>
         </div>
@@ -13220,7 +13220,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         ${buildVpFormDrawerHtml(clip)}
         ${
           getClipRunningForm(clip)
-            ? `<button type="button" class="btn-primary-vg" style="width:100%;height:38px;font-size:12px;margin-top:6px;background:linear-gradient(135deg,#0284c7,#10b981);" onclick="openRunningFormAnalyzerModal()">🏃 Buka Running Form Analyzer &amp; Ekspor PNG</button>`
+            ? `<button type="button" class="btn-primary-vg" style="width:100%;height:38px;font-size:12px;margin-top:6px;background:linear-gradient(135deg,#0284c7,#10b981);" onclick="openRunningFormAnalyzerModal()">🏃 Buka Wans Form Analyzer &amp; Ekspor PNG</button>`
             : ""
         }
         ${
@@ -18909,21 +18909,52 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       const pal = buildRfaExportPalette(rfaPngTheme, f.grade);
       const trackInfo = rfaIncludeTrack && rfaTrackSyncResult ? rfaTrackSyncResult : null;
+      const FONT_SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
-      // Kumpulkan metrik biomekanik yang tersedia
-      const kpiMetrics = [];
-      if (f.cadence_est != null) kpiMetrics.push({ lbl: "CADENCE", val: `${f.cadence_est}`, unit: "spm" });
-      if (f.sym != null) kpiMetrics.push({ lbl: "SYMMETRY", val: `${f.sym}`, unit: "%" });
-      if (f.lean != null) kpiMetrics.push({ lbl: "LEAN", val: `${f.lean}°`, unit: "" });
-      if (f.knee != null) kpiMetrics.push({ lbl: "KNEE", val: `${f.knee}°`, unit: "" });
-      if (f.elbow != null) kpiMetrics.push({ lbl: "ELBOW", val: `${f.elbow}°`, unit: "" });
-      if (f.stab != null) kpiMetrics.push({ lbl: "STABILITY", val: `${f.stab}`, unit: "%" });
-      if (f.bounce != null) kpiMetrics.push({ lbl: "BOUNCE", val: `${f.bounce}`, unit: "cm" });
-      if (f.hip != null) kpiMetrics.push({ lbl: "HIP", val: `${f.hip}°`, unit: "" });
-      if (f.overstride != null) kpiMetrics.push({ lbl: "OVERSTRIDE", val: `${f.overstride}`, unit: "%" });
+      // Sub-bars kanan Hero (prioritas: Symmetry, Stability, Knee / Arm / Lean score)
+      const subBars = [];
+      const usedInBars = new Set();
+      if (f.sym != null) {
+        subBars.push({ label: "Symmetry", text: `${f.sym}%`, pct: f.sym });
+        usedInBars.add("sym");
+      }
+      if (f.stab != null) {
+        subBars.push({ label: "Stability", text: `${f.stab}%`, pct: f.stab });
+        usedInBars.add("stab");
+      }
+      if (f.knee_score != null) {
+        subBars.push({ label: "Knee Mechanics", text: `${f.knee_score}%`, pct: f.knee_score });
+      } else if (f.elbow_score != null) {
+        subBars.push({ label: "Arm Swing", text: `${f.elbow_score}%`, pct: f.elbow_score });
+      } else if (f.lean_score != null) {
+        subBars.push({ label: "Posture Lean", text: `${f.lean_score}%`, pct: f.lean_score });
+      }
+      if (subBars.length === 0 && f.score != null) {
+        subBars.push({ label: "Overall Form", text: `${f.score}%`, pct: f.score });
+      }
+      const barsToDraw = subBars.slice(0, 3);
 
-      const displayMetrics = kpiMetrics.slice(0, 6);
-      const metricRows = Math.ceil(displayMetrics.length / 3);
+      // Kumpulkan metrik biomekanik tanpa duplikasi dengan bar Hero
+      const primaryMetrics = [];
+      const fallbackMetrics = [];
+      if (f.cadence_est != null) primaryMetrics.push({ lbl: "CADENCE", val: `${f.cadence_est}`, unit: "spm" });
+      if (f.lean != null) primaryMetrics.push({ lbl: "BODY LEAN", val: `${f.lean}°`, unit: "" });
+      if (f.knee != null) primaryMetrics.push({ lbl: "KNEE ANGLE", val: `${f.knee}°`, unit: "" });
+      if (f.elbow != null) primaryMetrics.push({ lbl: "ELBOW ANGLE", val: `${f.elbow}°`, unit: "" });
+      if (f.hip != null) primaryMetrics.push({ lbl: "HIP ANGLE", val: `${f.hip}°`, unit: "" });
+      if (f.bounce != null) primaryMetrics.push({ lbl: "BOUNCE", val: `${f.bounce}`, unit: "cm" });
+      if (f.overstride != null) primaryMetrics.push({ lbl: "OVERSTRIDE", val: `${f.overstride}`, unit: "%" });
+
+      if (f.sym != null) fallbackMetrics.push({ lbl: "SYMMETRY", val: `${f.sym}`, unit: "%" });
+      if (f.stab != null) fallbackMetrics.push({ lbl: "STABILITY", val: `${f.stab}`, unit: "%" });
+
+      const displayMetrics = [...primaryMetrics];
+      for (const fm of fallbackMetrics) {
+        if (displayMetrics.length >= 6) break;
+        displayMetrics.push(fm);
+      }
+      const finalMetrics = displayMetrics.slice(0, 6);
+      const metricRows = Math.ceil(finalMetrics.length / 3);
 
       // Kumpulkan metrik GPX/FIT jika tersinkronisasi
       const trackCells = [];
@@ -18943,21 +18974,28 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         }
       }
 
-      // Hitung tinggi dinamis agar pas & tidak ada ruang kosong berlebih
+      // Dimensi & kalkulasi tinggi presisi (tanpa overlap antar elemen)
       const W = 1080;
-      const padX = 72;
-      const padY = 64;
-      const headerH = 84;
-      const heroH = 220;
-      const metricsBlockH = metricRows > 0 ? (metricRows * 126 + 34) : 0;
-      const trackBlockH = trackCells.length > 0 ? 170 : 0;
-      const footerH = 74;
-      const H = padY * 2 + headerH + heroH + metricsBlockH + trackBlockH + footerH;
+      const padX = 68;
+      const padY = 58;
+      const innerW = W - padX * 2;
+
+      const headerBlockH = 92;    // judul + subjudul + jarak ke divider
+      const heroTopGap = 32;
+      const heroBlockH = 212;     // score ring (r=84) sejajar 3 bar (3 * 66)
+      const metricRowH = 114;
+      const metricsSectionH = metricRows > 0 ? (30 + metricRows * metricRowH + 8) : 0;
+      const trackSectionH = trackCells.length > 0 ? (28 + 38 + 86) : 0;
+      const footerSectionH = 24 + 34; // divider + gap + baris credit
+
+      const H = padY + headerBlockH + heroTopGap + heroBlockH + metricsSectionH + trackSectionH + footerSectionH + padY;
 
       canvasEl.width = W;
       canvasEl.height = H;
       const ctx = canvasEl.getContext("2d");
       ctx.clearRect(0, 0, W, H); // 100% Transparan
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
 
       const setShadow = (enabled = true, mult = 1) => {
         if (enabled && pal.useShadow) {
@@ -18973,11 +19011,23 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         }
       };
 
-      // Mode Kartu Transparan Tipis (jika layout === "glass")
+      const drawDivider = (yPos) => {
+        ctx.save();
+        setShadow(false);
+        ctx.strokeStyle = pal.divider;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padX, yPos);
+        ctx.lineTo(W - padX, yPos);
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      // Mode Panel Tipis (opsional)
       if (rfaPngLayout === "glass") {
         ctx.save();
         setShadow(false);
-        canvasRoundRect(ctx, 28, 28, W - 56, H - 56, 42);
+        canvasRoundRect(ctx, 26, 26, W - 52, H - 52, 40);
         ctx.fillStyle = pal.glassFill;
         ctx.fill();
         ctx.lineWidth = 2.5;
@@ -18988,38 +19038,39 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       let curY = padY;
 
-      // ---- 1. HEADER: Ikon Pelari + Judul + Grade Pill ----
+      // ---- 1. HEADER: Logo Pelari + "Wans Form Analyzer" + Grade Pill ----
       ctx.save();
-      setShadow(true, 1);
-      drawRunnerIconOnCanvas(ctx, padX, curY + 4, 48, pal.accent);
-
-      ctx.font = '800 32px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillStyle = pal.textPrimary;
+      ctx.textAlign = "left";
       ctx.textBaseline = "top";
-      ctx.fillText("RUNNING FORM AI", padX + 62, curY + 6);
+      setShadow(true, 1);
+      drawRunnerIconOnCanvas(ctx, padX, curY + 8, 52, pal.accent);
+
+      ctx.font = `800 36px ${FONT_SANS}`;
+      ctx.fillStyle = pal.textPrimary;
+      ctx.fillText("Wans Form Analyzer", padX + 68, curY + 2);
 
       const evMetaParts = [];
       if (rfaCurrentClip.event_name) evMetaParts.push(rfaCurrentClip.event_name);
       if (rfaCurrentClip.spot_name) evMetaParts.push(rfaCurrentClip.spot_name);
       const dStr = getClipWibDateStr(rfaCurrentClip);
       if (dStr) evMetaParts.push(formatIndoDate(dStr));
-      ctx.font = '600 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.font = `600 21px ${FONT_SANS}`;
       ctx.fillStyle = pal.textMuted;
-      ctx.fillText(evMetaParts.join(" · ") || (rfaCurrentClip.orig_name || rfaCurrentClip.file_name || "Run Clip"), padX + 62, curY + 44);
+      const subTitleStr = evMetaParts.join(" · ") || (rfaCurrentClip.orig_name || rfaCurrentClip.file_name || "Run Clip");
+      ctx.fillText(subTitleStr, padX + 68, curY + 48);
 
-      // Grade Pill kanan atas
       if (f.grade) {
-        ctx.font = '800 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.font = `800 21px ${FONT_SANS}`;
         const gTxt = String(f.grade).toUpperCase();
         const tw = ctx.measureText(gTxt).width;
-        const pillW = tw + 44;
-        const pillH = 48;
+        const pillW = Math.max(150, tw + 46);
+        const pillH = 46;
         const pillX = W - padX - pillW;
-        const pillY = curY + 8;
+        const pillY = curY + 12;
 
         ctx.save();
         setShadow(false);
-        canvasRoundRect(ctx, pillX, pillY, pillW, pillH, 24);
+        canvasRoundRect(ctx, pillX, pillY, pillW, pillH, 23);
         ctx.fillStyle = pal.chipFill;
         ctx.fill();
         ctx.lineWidth = 2.5;
@@ -19032,34 +19083,20 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(gTxt, pillX + pillW / 2, pillY + pillH / 2 + 1);
-        ctx.textAlign = "left";
-        ctx.textBaseline = "top";
       }
       ctx.restore();
 
-      curY += headerH + 14;
+      curY += headerBlockH;
+      drawDivider(curY);
+      curY += heroTopGap;
 
-      // Garis pemisah tipis
-      ctx.save();
-      setShadow(false);
-      ctx.strokeStyle = pal.divider;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(padX, curY);
-      ctx.lineTo(W - padX, curY);
-      ctx.stroke();
-      ctx.restore();
-
-      curY += 28;
-
-      // ---- 2. HERO: Score Ring + Bar Ringkasan Sub-Skor ----
-      const ringR = 78;
-      const ringCx = padX + ringR + 8;
-      const ringCy = curY + ringR + 6;
+      // ---- 2. HERO: Score Ring (kiri) + 3 Progress Bars (kanan) ----
+      const ringR = 84;
+      const ringCx = padX + ringR + 10;
+      const ringCy = curY + 94;
       const scoreVal = f.score != null ? Math.max(0, Math.min(100, Number(f.score))) : 0;
 
       ctx.save();
-      // Track lingkaran
       setShadow(false);
       ctx.beginPath();
       ctx.arc(ringCx, ringCy, ringR, 0, Math.PI * 2);
@@ -19067,8 +19104,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       ctx.lineWidth = 16;
       ctx.stroke();
 
-      // Arc progres skor
-      setShadow(true, 1.1);
+      setShadow(true, 1.05);
       ctx.beginPath();
       ctx.arc(ringCx, ringCy, ringR, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * scoreVal) / 100);
       ctx.strokeStyle = pal.accent;
@@ -19076,162 +19112,167 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       ctx.lineCap = "round";
       ctx.stroke();
 
-      // Angka skor tengah
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = '900 56px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.font = `900 58px ${FONT_SANS}`;
       ctx.fillStyle = pal.textPrimary;
-      ctx.fillText(f.score != null ? String(f.score) : "-", ringCx, ringCy - 8);
-      ctx.font = '700 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(f.score != null ? String(f.score) : "-", ringCx, ringCy - 12);
+      ctx.font = `700 20px ${FONT_SANS}`;
       ctx.fillStyle = pal.textMuted;
       ctx.fillText("/ 100", ringCx, ringCy + 34);
-      ctx.textAlign = "left";
-      ctx.textBaseline = "top";
       ctx.restore();
 
-      // Sisi kanan Hero: Sub-bars (Form / Symmetry / Stability / Knee or Lean)
-      const rightX = padX + ringR * 2 + 54;
+      // Sisi kanan Hero: 3 progress bar dengan jarak presisi (66px per slot, nol tumpang tindih)
+      const rightX = padX + ringR * 2 + 60;
       const rightW = W - padX - rightX;
-      const subBars = [];
-      if (f.sym != null) subBars.push({ label: "Symmetry", text: `${f.sym}%`, pct: f.sym });
-      if (f.stab != null) subBars.push({ label: "Stability", text: `${f.stab}%`, pct: f.stab });
-      if (f.knee_score != null) subBars.push({ label: "Knee Mechanics", text: `${f.knee_score}%`, pct: f.knee_score });
-      else if (f.elbow_score != null) subBars.push({ label: "Arm Swing", text: `${f.elbow_score}%`, pct: f.elbow_score });
-      if (subBars.length < 3 && f.lean_score != null) subBars.push({ label: "Posture Lean", text: `${f.lean_score}%`, pct: f.lean_score });
-      if (subBars.length === 0 && f.score != null) subBars.push({ label: "Overall Form", text: `${f.score}%`, pct: f.score });
+      const totalBarsH = barsToDraw.length > 0 ? ((barsToDraw.length - 1) * 66 + 46) : 0;
+      let barY = curY + Math.max(4, Math.round((188 - totalBarsH) / 2));
 
-      const barsToDraw = subBars.slice(0, 3);
-      let barY = curY + 12;
       barsToDraw.forEach((b, bIdx) => {
         ctx.save();
+        ctx.textBaseline = "top";
         setShadow(true, 0.9);
-        ctx.font = '700 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.font = `700 22px ${FONT_SANS}`;
         ctx.fillStyle = pal.textSecondary;
-        ctx.fillText(b.label, rightX, barY);
-        ctx.textAlign = "right";
-        ctx.fillStyle = pal.textPrimary;
-        ctx.fillText(b.text, rightX + rightW, barY);
         ctx.textAlign = "left";
+        ctx.fillText(b.label, rightX, barY);
 
-        // Track bar
+        ctx.font = `800 22px ${FONT_SANS}`;
+        ctx.fillStyle = pal.textPrimary;
+        ctx.textAlign = "right";
+        ctx.fillText(b.text, rightX + rightW, barY);
+
+        const trackY = barY + 34;
         setShadow(false);
-        const trackY = barY + 32;
         canvasRoundRect(ctx, rightX, trackY, rightW, 12, 6);
         ctx.fillStyle = pal.barTrack;
         ctx.fill();
 
-        // Fill bar
         const fillW = Math.max(16, (rightW * Math.max(0, Math.min(100, Number(b.pct)))) / 100);
-        setShadow(true, 0.6);
+        setShadow(true, 0.55);
         canvasRoundRect(ctx, rightX, trackY, fillW, 12, 6);
         ctx.fillStyle = pal.barColors[bIdx % pal.barColors.length];
         ctx.fill();
         ctx.restore();
-        barY += 56;
+        barY += 66;
       });
 
-      curY += heroH;
+      curY += heroBlockH;
 
-      // ---- 3. GRID METRIK BIOMEKANIK (3 kolom) ----
-      if (displayMetrics.length > 0) {
-        ctx.save();
-        setShadow(false);
-        ctx.strokeStyle = pal.divider;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(padX, curY);
-        ctx.lineTo(W - padX, curY);
-        ctx.stroke();
-        ctx.restore();
-        curY += 28;
+      // ---- 3. GRID METRIK BIOMEKANIK (3 kolom, baseline nilai & satuan rata sempurna) ----
+      if (finalMetrics.length > 0) {
+        drawDivider(curY);
+        curY += 30;
 
-        const colW = (W - padX * 2) / 3;
-        displayMetrics.forEach((m, idx) => {
+        const colW = innerW / 3;
+        finalMetrics.forEach((m, idx) => {
           const col = idx % 3;
           const row = Math.floor(idx / 3);
           const mx = padX + col * colW;
-          const my = curY + row * 124;
+          const my = curY + row * metricRowH;
 
           ctx.save();
           setShadow(true, 0.9);
-          ctx.font = '800 19px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          // Label atas (top baseline: my .. my + 20)
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+          ctx.font = `800 18px ${FONT_SANS}`;
           ctx.fillStyle = pal.textMuted;
           ctx.fillText(m.lbl, mx, my);
 
-          ctx.font = '900 44px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          // Nilai + satuan duduk pada 1 garis baseline optis yang sama (my + 70)
+          const valBaseY = my + 70;
+          ctx.textBaseline = "alphabetic";
+          ctx.font = `900 44px ${FONT_SANS}`;
           ctx.fillStyle = pal.textPrimary;
-          ctx.fillText(m.val, mx, my + 28);
+          ctx.fillText(m.val, mx, valBaseY);
 
           if (m.unit) {
             const valW = ctx.measureText(m.val).width;
-            ctx.font = '700 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            ctx.font = `700 22px ${FONT_SANS}`;
             ctx.fillStyle = pal.accentAlt;
-            ctx.fillText(` ${m.unit}`, mx + valW + 2, my + 46);
+            ctx.fillText(` ${m.unit}`, mx + valW + 3, valBaseY);
           }
           ctx.restore();
         });
 
-        curY += metricRows * 124 + 6;
+        curY += metricRows * metricRowH + 8;
       }
 
       // ---- 4. BLOK SINKRONISASI GPX / FIT (jika aktif) ----
       if (trackCells.length > 0) {
-        ctx.save();
-        setShadow(false);
-        ctx.strokeStyle = pal.divider;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(padX, curY);
-        ctx.lineTo(W - padX, curY);
-        ctx.stroke();
-        ctx.restore();
-        curY += 24;
+        drawDivider(curY);
+        curY += 28;
 
         ctx.save();
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
         setShadow(true, 0.85);
-        ctx.font = '800 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.font = `800 19px ${FONT_SANS}`;
         ctx.fillStyle = pal.accent;
         ctx.fillText(`TELEMETRY SYNC · ${trackInfo.format}`, padX, curY);
         ctx.restore();
-        curY += 36;
+
+        curY += 38;
 
         const tCols = trackCells.length;
-        const tColW = (W - padX * 2) / Math.max(1, tCols);
+        const tColW = innerW / Math.max(1, tCols);
         trackCells.forEach((tc, idx) => {
           const tx = padX + idx * tColW;
           ctx.save();
           setShadow(true, 0.9);
-          ctx.font = '700 18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+          ctx.font = `700 17px ${FONT_SANS}`;
           ctx.fillStyle = pal.textMuted;
           ctx.fillText(tc.lbl, tx, curY);
-          ctx.font = '900 34px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
+          ctx.textBaseline = "alphabetic";
+          ctx.font = `900 34px ${FONT_SANS}`;
           ctx.fillStyle = pal.textPrimary;
-          ctx.fillText(tc.val, tx, curY + 26);
+          ctx.fillText(tc.val, tx, curY + 58);
           ctx.restore();
         });
 
-        curY += 106;
+        curY += 86;
       }
 
-      // ---- 5. FOOTER ----
+      // ---- 5. FOOTER + CREDIT WANS STUDIO ----
+      drawDivider(curY);
+      curY += 24;
+
       ctx.save();
-      setShadow(true, 0.8);
+      ctx.textBaseline = "top";
+      setShadow(true, 0.85);
+
       const footLeftParts = [];
-      if (f.view) footLeftParts.push(`VIEW: ${String(f.view).toUpperCase()}`);
+      if (f.view) footLeftParts.push(`${String(f.view).toUpperCase()} VIEW`);
       if (f.frames) footLeftParts.push(`${f.frames} FRAMES`);
-      if (rfaCurrentClip.all_bibs || rfaCurrentClip.bib_code) {
-        footLeftParts.push(`BIB #${rfaCurrentClip.all_bibs || rfaCurrentClip.bib_code}`);
+
+      // Tampilkan BIB hanya jika bukan kode nama file kamera (mis. C0504)
+      const rawBib = String(rfaCurrentClip.all_bibs || rfaCurrentClip.bib_code || "").trim();
+      const origStem = String(rfaCurrentClip.orig_name || rfaCurrentClip.file_name || "")
+        .replace(/\.[^.]+$/, "")
+        .trim()
+        .toUpperCase();
+      const isFakeClipBib =
+        !rawBib ||
+        rawBib.toUpperCase() === origStem ||
+        /^C\d{4}$/i.test(rawBib);
+      if (!isFakeClipBib && galleryTab !== "daily") {
+        footLeftParts.push(`BIB #${rawBib}`);
       }
-      ctx.font = '700 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
+      ctx.textAlign = "left";
+      ctx.font = `700 19px ${FONT_SANS}`;
       ctx.fillStyle = pal.textMuted;
-      ctx.fillText(footLeftParts.join(" · "), padX, curY + 14);
+      ctx.fillText(footLeftParts.join(" · "), padX, curY + 3);
 
       if (rfaIncludeWatermark) {
         ctx.textAlign = "right";
-        ctx.font = '800 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.font = `800 22px ${FONT_SANS}`;
         ctx.fillStyle = pal.accent;
-        ctx.fillText("@wans_visual · Wans Run Tracker", W - padX, curY + 12);
-        ctx.textAlign = "left";
+        ctx.fillText("Wans Studio", W - padX, curY);
       }
       ctx.restore();
     }
@@ -19244,7 +19285,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         .replace(/\.[^.]+$/, "")
         .replace(/[^A-Za-z0-9_-]+/g, "_")
         .slice(0, 40);
-      const fileName = `running-form_${rawName}_${rfaPngTheme}.png`;
+      const fileName = `wans-form-analyzer_${rawName}_${rfaPngTheme}.png`;
       canvas.toBlob((blob) => {
         if (!blob) {
           showToast("Gagal membuat file PNG.", true);
@@ -19430,7 +19471,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   ? `<label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" ${rfaIncludeTrack ? "checked" : ""} onchange="setRfaExportOption('includeTrack', this.checked)" /><span>Sertakan GPX/FIT</span></label>`
                   : ""
               }
-              <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" ${rfaIncludeWatermark ? "checked" : ""} onchange="setRfaExportOption('includeWatermark', this.checked)" /><span>Watermark @wans_visual</span></label>
+              <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" ${rfaIncludeWatermark ? "checked" : ""} onchange="setRfaExportOption('includeWatermark', this.checked)" /><span>Credit Wans Studio</span></label>
             </div>
             <div class="ratio-pills-group">
               <button type="button" class="ratio-pill-btn ${rfaPreviewBg === "checker" ? "active" : ""}" onclick="setRfaExportOption('previewBg', 'checker')">Transparan</button>
