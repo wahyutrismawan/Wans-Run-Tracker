@@ -3239,9 +3239,69 @@
 
     .vg-album-item-top {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
+      flex-direction: column;
+      align-items: stretch;
       gap: 8px;
+    }
+
+    .vg-album-item-info {
+      min-width: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .vg-album-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      padding-top: 7px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    @media (min-width: 720px) {
+      .vg-album-item-top {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .vg-album-item-info {
+        flex: 1;
+        width: auto;
+      }
+      .vg-album-item-actions {
+        flex-shrink: 0;
+        justify-content: flex-end;
+        padding-top: 0;
+        border-top: none;
+      }
+    }
+
+    .album-sync-btn {
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(52, 211, 153, 0.48);
+      color: #6ee7b7;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .album-sync-btn:hover {
+      background: rgba(16, 185, 129, 0.34);
+    }
+
+    .album-sync-btn:active {
+      transform: scale(0.95);
     }
 
     .album-add-file-btn {
@@ -5195,7 +5255,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.19</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.20</span>
             </div>
           </div>
         </div>
@@ -11448,10 +11508,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       `;
     }
 
-    function getGalleryBatchSize() {
-      return window.innerWidth >= 960 ? 15 : 6;
-    }
-
     function applyGalleryPayload(json) {
       galleryEvents = Array.isArray(json.events) ? json.events : [];
       galleryDailyEvents = Array.isArray(json.dailyEvents) ? json.dailyEvents : [];
@@ -11492,7 +11548,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (forceNoCache) {
         try { sessionStorage.removeItem(GALLERY_CACHE_KEY); } catch {}
         if (typeof eventVideosCache !== "undefined") eventVideosCache.clear();
-        if (typeof resetDailyPagedCache === "function") resetDailyPagedCache();
       }
       const hasWarmCache = !forceNoCache && hydrateGalleryFromSessionCache();
       galleryLoading = !hasWarmCache;
@@ -11512,8 +11567,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       } finally {
         galleryLoading = false;
         renderGalleryBody();
-        if (forceNoCache && galleryOpen && galleryTab === "daily" && dailySearchMode === "drive" && typeof fetchDailyDrivePage === "function") {
-          fetchDailyDrivePage(true, true);
+        if (forceNoCache && galleryOpen && galleryTab === "daily" && dailySearchMode === "drive") {
+          ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), true);
         }
       }
     }
@@ -11554,7 +11609,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           ensureTrackParserLoaded().catch(() => {});
           ensureCatalogVideosLoaded("daily", "", "", false);
         } else {
-          fetchDailyDrivePage(true, false);
+          ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
         }
       } else if (galleryTab === "event" && eventSearchMode === "track") {
         ensureTrackParserLoaded().catch(() => {});
@@ -11614,7 +11669,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         ensureTrackParserLoaded().catch(() => {});
         ensureCatalogVideosLoaded("daily", "", "", false);
       } else if (dailySearchMode === "drive") {
-        fetchDailyDrivePage(true, false);
+        ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
       }
       renderGalleryBody();
     });
@@ -12526,160 +12581,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       return `${category}:${eventIdKey || "all"}:${monthKey || "all"}`;
     }
 
-    // State Paging Ringan Khusus Galeri Daily: hanya load 6 video (Mobile) / 15 video (Desktop) di awal!
-    let dailyPagedState = {
-      key: "",
-      videos: [],
-      total: 0,
-      totalDateScoped: 0,
-      hasMore: false,
-      loading: false,
-      loadingMore: false,
-      spotCounts: [],
-      activeDates: [],
-      fetchedAt: 0
-    };
-    let dailyPagedReqSeq = 0;
-
-    function resetDailyPagedCache() {
-      dailyPagedState = {
-        key: "",
-        videos: [],
-        total: 0,
-        totalDateScoped: 0,
-        hasMore: false,
-        loading: false,
-        loadingMore: false,
-        spotCounts: [],
-        activeDates: dailyPagedState.activeDates || [],
-        fetchedAt: 0
-      };
-    }
-
-    function buildDailyPagedKey() {
-      return JSON.stringify([
-        selectedDailyEventId || "",
-        selectedDailyYear || "",
-        selectedDailyMonthNum || "",
-        selectedDailyDate || "",
-        dailyGdFolderFilter || "",
-        dailyGdSearchQuery.trim().toLowerCase(),
-        dailyGdSortMode || "time_desc",
-        getGalleryBatchSize()
-      ]);
-    }
-
-    async function fetchDailyDrivePage(reset = true, forceNoCache = false) {
-      const reqKey = buildDailyPagedKey();
-      const pageSize = getGalleryBatchSize();
-
-      if (reset && !forceNoCache && dailyPagedState.key === reqKey && dailyPagedState.videos.length > 0 && Date.now() - dailyPagedState.fetchedAt < 60000) {
-        return dailyPagedState;
-      }
-      if (!reset && (dailyPagedState.loadingMore || dailyPagedState.loading || !dailyPagedState.hasMore)) {
-        return dailyPagedState;
-      }
-
-      const seq = ++dailyPagedReqSeq;
-      const offset = reset ? 0 : dailyPagedState.videos.length;
-
-      if (reset) {
-        dailyPagedState.key = reqKey;
-        dailyPagedState.loading = true;
-        dailyPagedState.loadingMore = false;
-        dailyPagedState.videos = [];
-        dailyPagedState.hasMore = false;
-        renderGalleryBody();
-      } else {
-        dailyPagedState.loadingMore = true;
-        const btn = document.querySelector("#gdLoadMoreSentinel .gd-load-more-btn");
-        if (btn) {
-          btn.disabled = true;
-          btn.textContent = "⏳ Memuat video berikutnya...";
-        }
-      }
-
-      try {
-        const qs = new URLSearchParams();
-        qs.set("route", "event-videos");
-        qs.set("category", "daily");
-        qs.set("page_size", String(pageSize));
-        qs.set("offset", String(offset));
-        qs.set("sort", dailyGdSortMode || "time_desc");
-        if (selectedDailyEventId) qs.set("event_id", selectedDailyEventId);
-        const ym = getSelectedDailyYm();
-        if (selectedDailyDate) qs.set("date", selectedDailyDate);
-        else if (ym) qs.set("month", ym);
-        else if (selectedDailyYear) qs.set("year", selectedDailyYear);
-        if (dailyGdFolderFilter) qs.set("spot", dailyGdFolderFilter);
-        if (dailyGdSearchQuery.trim()) qs.set("q", dailyGdSearchQuery.trim());
-        if (forceNoCache) qs.set("nocache", "1");
-
-        const res = await fetch(`/api/app?${qs.toString()}`);
-        const json = await res.json().catch(() => ({}));
-        if (seq !== dailyPagedReqSeq) return dailyPagedState;
-        if (!res.ok || !json.ok) {
-          throw new Error(json.detail || json.error || "Gagal memuat video Daily.");
-        }
-
-        const incoming = Array.isArray(json.videos) ? json.videos : [];
-        if (Array.isArray(json.active_dates) && json.active_dates.length > 0) {
-          const mergedDates = new Set([...(dailyPagedState.activeDates || []), ...json.active_dates]);
-          dailyPagedState.activeDates = Array.from(mergedDates).sort();
-        }
-        if (Array.isArray(json.spot_counts)) {
-          dailyPagedState.spotCounts = json.spot_counts;
-        }
-        dailyPagedState.total = Number(json.total || incoming.length);
-        dailyPagedState.totalDateScoped = Number(json.total_date_scoped ?? dailyPagedState.total);
-        dailyPagedState.hasMore = Boolean(json.has_more);
-        dailyPagedState.fetchedAt = Date.now();
-
-        if (reset) {
-          dailyPagedState.videos = incoming;
-          dailyPagedState.loading = false;
-          renderGalleryBody();
-        } else {
-          const startIdx = dailyPagedState.videos.length;
-          dailyPagedState.videos = dailyPagedState.videos.concat(incoming);
-          currentDisplayedClips = dailyPagedState.videos.slice();
-          dailyPagedState.loadingMore = false;
-
-          const gridEl = document.getElementById("gdActiveVideoGrid");
-          const sentinel = document.getElementById("gdLoadMoreSentinel");
-          const st = window._galleryChunkState;
-          if (gridEl && st && typeof st.buildCard === "function") {
-            const fragHtml = incoming.map((clip, i) => st.buildCard(clip, startIdx + i, true));
-            gridEl.insertAdjacentHTML("beforeend", fragHtml.join(""));
-            st.clips = currentDisplayedClips;
-            st.rendered = dailyPagedState.videos.length;
-            const remaining = Math.max(0, dailyPagedState.total - dailyPagedState.videos.length);
-            if (!dailyPagedState.hasMore || remaining <= 0) {
-              if (sentinel) sentinel.remove();
-              disconnectGalleryLazyObserver();
-            } else if (sentinel) {
-              const btn = sentinel.querySelector(".gd-load-more-btn");
-              if (btn) {
-                btn.disabled = false;
-                btn.textContent = `Muat lebih banyak (${remaining} video tersisa)`;
-              }
-            }
-          } else {
-            renderGalleryBody();
-          }
-        }
-        return dailyPagedState;
-      } catch (err) {
-        if (seq === dailyPagedReqSeq) {
-          dailyPagedState.loading = false;
-          dailyPagedState.loadingMore = false;
-          showToast(err.message, true);
-          renderGalleryBody();
-        }
-        return dailyPagedState;
-      }
-    }
-
     async function ensureCatalogVideosLoaded(category = "event", eventIdKey = "", monthKey = "", forceRefresh = false) {
       const cat = category === "daily" ? "daily" : "event";
       const cacheKey = getCatalogCacheKey(cat, eventIdKey, monthKey);
@@ -12751,22 +12652,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (parsedRunnerTrack) {
           recomputeTrackMatches();
         }
-        renderGalleryBody();
       } else {
-        await fetchDailyDrivePage(true, false);
+        await ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
       }
+      renderGalleryBody();
     };
 
     window.setDailyDriveGalleryFilter = function (key, val) {
-      if (key === "view") {
-        dailyGdViewMode = val === "list" ? "list" : "grid";
-        renderGalleryBody();
-        return;
-      }
       if (key === "folder") dailyGdFolderFilter = String(val || "");
       else if (key === "q") dailyGdSearchQuery = String(val || "");
       else if (key === "sort") dailyGdSortMode = String(val || "time_desc");
-      fetchDailyDrivePage(true, false);
+      else if (key === "view") dailyGdViewMode = val === "list" ? "list" : "grid";
+      renderGalleryBody();
     };
 
     function getClipWibDateStr(clip) {
@@ -12796,9 +12693,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       for (const de of galleryDailyEvents) {
         if (Number(de.clip_count || 0) > 0) addDate(de.event_date);
-      }
-      for (const dStr of dailyPagedState.activeDates || []) {
-        addDate(dStr);
       }
       for (const [k, cat] of eventVideosCache.entries()) {
         if (!String(k).startsWith("daily:")) continue;
@@ -12989,13 +12883,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
       dailyCalendarOpen = false;
       dailyCalYearPickerOpen = false;
-      if (dailySearchMode === "track") {
-        await ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
-        if (parsedRunnerTrack) recomputeTrackMatches();
-        renderGalleryBody();
-      } else {
-        await fetchDailyDrivePage(true, false);
+      await ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
+      if (dailySearchMode === "track" && parsedRunnerTrack) {
+        recomputeTrackMatches();
       }
+      renderGalleryBody();
     };
 
     window.resetAllDailyFilters = async function () {
@@ -13007,13 +12899,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       dailyGdSearchQuery = "";
       dailyCalendarOpen = false;
       dailyCalYearPickerOpen = false;
-      if (dailySearchMode === "track") {
-        await ensureCatalogVideosLoaded("daily", "", "", false);
-        if (parsedRunnerTrack) recomputeTrackMatches();
-        renderGalleryBody();
-      } else {
-        await fetchDailyDrivePage(true, false);
+      await ensureCatalogVideosLoaded("daily", "", "", false);
+      if (dailySearchMode === "track" && parsedRunnerTrack) {
+        recomputeTrackMatches();
       }
+      renderGalleryBody();
     };
 
     window.toggleVgDailySyncForm = function () {
@@ -13671,16 +13561,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const sentinel = document.getElementById("gdLoadMoreSentinel");
       if (!st || !gridEl) return;
 
-      if (st.serverPagedDaily) {
-        if (!dailyPagedState.hasMore) {
-          if (sentinel) sentinel.remove();
-          disconnectGalleryLazyObserver();
-          return;
-        }
-        fetchDailyDrivePage(false, false);
-        return;
-      }
-
       if (st.rendered >= st.clips.length) {
         if (sentinel) sentinel.remove();
         disconnectGalleryLazyObserver();
@@ -14038,23 +13918,16 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         currentDisplayedClips = clips.slice();
         const isList = viewMode === "list";
         const hideBib = Boolean(opts?.hideBib);
-        const serverPagedDaily = Boolean(opts?.serverPagedDaily);
         const ratioCls = `ratio-${galleryThumbRatio}`;
-        const pageSize = getGalleryBatchSize();
-        const initialSlice = serverPagedDaily ? clips : clips.slice(0, pageSize);
-        const totalAvailable = serverPagedDaily
-          ? Math.max(clips.length, Number(opts?.totalCount || clips.length))
-          : clips.length;
-        const remaining = serverPagedDaily
-          ? (opts?.hasMore ? Math.max(1, totalAvailable - initialSlice.length) : 0)
-          : Math.max(0, clips.length - initialSlice.length);
+        const pageSize = window.innerWidth >= 960 ? 36 : 24;
+        const initialSlice = clips.slice(0, pageSize);
+        const remaining = Math.max(0, clips.length - initialSlice.length);
 
         window._galleryChunkState = {
           clips: currentDisplayedClips,
           rendered: initialSlice.length,
           pageSize,
           hideBib,
-          serverPagedDaily,
           buildCard: buildSingleVideoCardHtml
         };
 
@@ -14141,18 +14014,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           return `
             <div class="vg-album-item-card ${isRowActive ? "editing" : ""}">
               <div class="vg-album-item-top">
-                <div style="min-width:0;flex:1;">
-                  <div style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                <div class="vg-album-item-info">
+                  <div style="font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:5px;flex-wrap:wrap;line-height:1.35;">
                     <span>☀️ ${escapeHtml(ev.event_name)}</span>
                     <span class="meta-tag bib">${escapeHtml(ev.event_date ? formatIndoDate(ev.event_date) : formatIndoMonth(ym))}</span>
                     ${ev.custom_spot ? `<span class="meta-tag met-badge">📍 ${escapeHtml(ev.custom_spot)}</span>` : ""}
                   </div>
-                  <div style="font-size:10px;color:#94a3b8;">${ev.clip_count} video ter-index</div>
+                  <div style="font-size:10.5px;color:#94a3b8;">${ev.clip_count} video ter-index</div>
                 </div>
-                <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;">
+                <div class="vg-album-item-actions">
                   ${
                     hasFolder
-                      ? `<button type="button" class="event-gphoto-btn" style="background:rgba(16,185,129,0.22);border-color:rgba(52,211,153,0.5);color:#6ee7b7;" title="Sync ulang 128 KB" onclick="runOneClickGdriveSync({ category: 'daily', event_id: ${ev.id}, event_date: '${escapeHtml(ev.event_date || "")}', event_month: '${escapeHtml(ym)}', event_name: '${sEvName}', gdrive_folder_url: '${sFolder}' })">🔄 Sync</button>`
+                      ? `<button type="button" class="album-sync-btn" title="Sync ulang 128 KB" onclick="runOneClickGdriveSync({ category: 'daily', event_id: ${ev.id}, event_date: '${escapeHtml(ev.event_date || "")}', event_month: '${escapeHtml(ym)}', event_name: '${sEvName}', gdrive_folder_url: '${sFolder}' })">🔄 Sync</button>`
                       : ""
                   }
                   <button type="button" class="event-link-btn" title="Salin link Daily ini" onclick="copyDailyFolderLink('${ev.id}', event)">🔗 Link</button>
@@ -14334,28 +14207,47 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const dailyMonthAndCalRowHtml = buildDailyFilterRowHtml();
         let dailyBodyHtml = "";
 
-        // -------- DAILY MODE 1: ALBUM BULANAN (SERVER-PAGED RINGAN: 6 MOBILE / 15 DESKTOP) --------
+        // -------- DAILY MODE 1: ALBUM BULANAN (1-FETCH CACHE + SMOOTH CLIENT CHUNKING) --------
         if (dailySearchMode !== "track") {
-          const spotEntries = Array.isArray(dailyPagedState.spotCounts) ? dailyPagedState.spotCounts : [];
-          const totalScopedCount = Number(dailyPagedState.totalDateScoped || dailyPagedState.total || dailyPagedState.videos.length);
+          const catalog = dailyCatalogObj;
+          const dateFilteredDailyVids = filterDailyVideosByDateSelections((catalog.videos || []).slice());
+          const spotEntries = buildSpotEntriesFromVideos(dateFilteredDailyVids);
+          if (dailyGdFolderFilter && !spotEntries.some((s) => s.name === dailyGdFolderFilter)) {
+            dailyGdFolderFilter = "";
+          }
 
           window._renderDailyDriveResultsOnly = function () {
-            if (dailyPagedState.loading) {
-              return buildGallerySkeletonGridHtml(getGalleryBatchSize() >= 15 ? 8 : 6);
+            let vids = dateFilteredDailyVids.slice();
+            if (dailyGdFolderFilter) {
+              vids = vids.filter((v) => getClipEffectiveSpot(v) === dailyGdFolderFilter);
             }
-            const vids = Array.isArray(dailyPagedState.videos) ? dailyPagedState.videos : [];
+            if (dailyGdSearchQuery.trim()) {
+              const qLow = dailyGdSearchQuery.trim().toLowerCase();
+              vids = vids.filter((v) =>
+                `${v.orig_name} ${v.file_name} ${v.spot_name} ${v.folder_path} ${v.captured_time} ${v.event_name}`
+                  .toLowerCase()
+                  .includes(qLow)
+              );
+            }
+            vids.sort((a, b) => {
+              const ta = a.recorded_at ? Date.parse(a.recorded_at) : 0;
+              const tb = b.recorded_at ? Date.parse(b.recorded_at) : 0;
+              const na = (a.orig_name || a.file_name || "").toLowerCase();
+              const nb = (b.orig_name || b.file_name || "").toLowerCase();
+              if (dailyGdSortMode === "time_asc") return (ta || a.id) - (tb || b.id);
+              if (dailyGdSortMode === "name_asc") return na.localeCompare(nb);
+              if (dailyGdSortMode === "name_desc") return nb.localeCompare(na);
+              if (dailyGdSortMode === "dur_desc") return (b.duration_sec || 0) - (a.duration_sec || 0);
+              return (tb || b.id) - (ta || a.id);
+            });
+
+            if (eventVideosLoading) {
+              return buildGallerySkeletonGridHtml(6);
+            }
             if (vids.length > 0) {
-              const totalLabel = dailyPagedState.total > vids.length
-                ? `🎬 Menampilkan <b>${vids.length}</b> dari <b>${dailyPagedState.total}</b> video Daily`
-                : `🎬 Menampilkan <b>${vids.length}</b> video Daily`;
               return `
-                ${renderRatioPickerHtml(totalLabel)}
-                ${renderVideoCardsGrid(vids, dailyGdViewMode, {
-                  hideBib: true,
-                  serverPagedDaily: true,
-                  totalCount: dailyPagedState.total,
-                  hasMore: dailyPagedState.hasMore
-                })}
+                ${renderRatioPickerHtml(`🎬 Menampilkan <b>${vids.length}</b> video Daily`)}
+                ${renderVideoCardsGrid(vids, dailyGdViewMode, { hideBib: true })}
               `;
             }
             currentDisplayedClips = [];
@@ -14371,7 +14263,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               ? isVg
                 ? `
                   <div class="gd-folder-chips">
-                    <button type="button" class="gd-folder-chip ${!dailyGdFolderFilter ? "active" : ""}" onclick="setDailyDriveGalleryFilter('folder', '')">📂 Semua Spot (${totalScopedCount})</button>
+                    <button type="button" class="gd-folder-chip ${!dailyGdFolderFilter ? "active" : ""}" onclick="setDailyDriveGalleryFilter('folder', '')">📂 Semua Spot (${dateFilteredDailyVids.length})</button>
                     ${spotEntries
                       .map(
                         (sp) =>
@@ -14383,7 +14275,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 : `
                   <div class="gd-spot-select-wrap">
                     <select class="spot-input gd-spot-select" aria-label="Filter Spot Daily" onchange="setDailyDriveGalleryFilter('folder', this.value)">
-                      <option value="" ${!dailyGdFolderFilter ? "selected" : ""}>📍 Semua Spot (${totalScopedCount} video)</option>
+                      <option value="" ${!dailyGdFolderFilter ? "selected" : ""}>📍 Semua Spot (${dateFilteredDailyVids.length} video)</option>
                       ${spotEntries
                         .map(
                           (sp) =>
@@ -14403,7 +14295,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 </button>
                 ${
                   selectedDailyYear
-                    ? `<span>›</span><button type="button" class="gd-crumb-btn ${!selectedDailyMonthNum && !selectedDailyDate && !dailyGdFolderFilter ? "current" : ""}" onclick="selectedDailyMonthNum=''; selectedDailyDate=''; dailyGdFolderFilter=''; fetchDailyDrivePage(true, false)">${escapeHtml(selectedDailyYear)}</button>`
+                    ? `<span>›</span><button type="button" class="gd-crumb-btn ${!selectedDailyMonthNum && !selectedDailyDate && !dailyGdFolderFilter ? "current" : ""}" onclick="selectedDailyMonthNum=''; selectedDailyDate=''; dailyGdFolderFilter=''; ensureCatalogVideosLoaded('daily', '', '', false)">${escapeHtml(selectedDailyYear)}</button>`
                     : ""
                 }
                 ${
@@ -14540,7 +14432,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           ? `${vgDailyAdminBlock}${buildGallerySocialSectionHtml(true)}${dailyModeSwitcherHtml}${dailyBodyHtml}`
           : `${dailyModeSwitcherHtml}${dailyBodyHtml}${buildGallerySocialSectionHtml(false)}`;
 
-        // Bind listeners tab Daily (Tahun, Bulan, & Cari)
+        // Bind listeners tab Daily (Tahun, Bulan, & Cari lokal instan)
         const yearSel = document.getElementById("selectDailyYear");
         if (yearSel) {
           yearSel.addEventListener("change", async () => {
@@ -14553,13 +14445,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             if (selectedDailyYear) {
               dailyCalViewYear = Number(selectedDailyYear);
             }
-            if (dailySearchMode === "track") {
-              await ensureCatalogVideosLoaded("daily", "", getSelectedDailyYm(), false);
-              if (parsedRunnerTrack) recomputeTrackMatches();
-              renderGalleryBody();
-            } else {
-              await fetchDailyDrivePage(true, false);
+            await ensureCatalogVideosLoaded("daily", "", getSelectedDailyYm(), false);
+            if (dailySearchMode === "track" && parsedRunnerTrack) {
+              recomputeTrackMatches();
             }
+            renderGalleryBody();
           });
         }
         const monthSel = document.getElementById("selectDailyMonthNum");
@@ -14574,13 +14464,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             if (selectedDailyMonthNum) {
               dailyCalViewMonth = Number(selectedDailyMonthNum);
             }
-            if (dailySearchMode === "track") {
-              await ensureCatalogVideosLoaded("daily", "", getSelectedDailyYm(), false);
-              if (parsedRunnerTrack) recomputeTrackMatches();
-              renderGalleryBody();
-            } else {
-              await fetchDailyDrivePage(true, false);
+            await ensureCatalogVideosLoaded("daily", "", getSelectedDailyYm(), false);
+            if (dailySearchMode === "track" && parsedRunnerTrack) {
+              recomputeTrackMatches();
             }
+            renderGalleryBody();
           });
         }
         const dailyGdInp = document.getElementById("inputDailyGdSearch");
@@ -14589,8 +14477,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             dailyGdSearchQuery = dailyGdInp.value;
             clearTimeout(window._dailyGdSearchTimer);
             window._dailyGdSearchTimer = setTimeout(() => {
-              fetchDailyDrivePage(true, false);
-            }, 260);
+              const slot = document.getElementById("dailyDriveResultsSlot");
+              if (slot && typeof window._renderDailyDriveResultsOnly === "function") {
+                disconnectGalleryLazyObserver();
+                slot.innerHTML = window._renderDailyDriveResultsOnly();
+                attachGalleryLazyObserver();
+              }
+            }, 140);
           });
         }
         return;
@@ -14612,17 +14505,17 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         return `
           <div class="vg-album-item-card ${isRowActive ? "editing" : ""}">
             <div class="vg-album-item-top">
-              <div style="min-width:0;flex:1;">
-                <div style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+              <div class="vg-album-item-info">
+                <div style="font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:5px;flex-wrap:wrap;line-height:1.35;">
                   <span>🏁 ${escapeHtml(ev.event_name)}</span>
                   ${ev.custom_spot ? `<span class="meta-tag met-badge">📍 ${escapeHtml(ev.custom_spot)}</span>` : ""}
                 </div>
-                <div style="font-size:10px;color:#94a3b8;">${formatIndoDate(ev.event_date)} · ${ev.clip_count} klip · ${ev.bib_count} BIB</div>
+                <div style="font-size:10.5px;color:#94a3b8;">${formatIndoDate(ev.event_date)} · ${ev.clip_count} klip · ${ev.bib_count} BIB</div>
               </div>
-              <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;">
+              <div class="vg-album-item-actions">
                 ${
                   hasFolder
-                    ? `<button type="button" class="event-gphoto-btn" style="background:rgba(16,185,129,0.22);border-color:rgba(52,211,153,0.5);color:#6ee7b7;" title="Sync ulang header 128 KB" onclick="runOneClickGdriveSync({ category: 'event', event_id: ${ev.id}, event_name: '${sEvName}', event_date: '${escapeHtml(ev.event_date || "")}', gdrive_folder_url: '${sFolder}' })">🔄 Sync</button>`
+                    ? `<button type="button" class="album-sync-btn" title="Sync ulang header 128 KB" onclick="runOneClickGdriveSync({ category: 'event', event_id: ${ev.id}, event_name: '${sEvName}', event_date: '${escapeHtml(ev.event_date || "")}', gdrive_folder_url: '${sFolder}' })">🔄 Sync</button>`
                     : ""
                 }
                 <button type="button" class="event-link-btn" title="Salin link langsung Event" onclick="copyEventBibLink('${ev.id}', event)">🔗 Link</button>
