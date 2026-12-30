@@ -5322,6 +5322,303 @@
       gap: 6px;
       flex-wrap: wrap;
     }
+
+    /* Badge Running Form di Kartu Video: Logo Pelari Saja (Minimalis, Sejajar GPS) */
+    .gd-form-icon-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 5px;
+      min-height: 18px;
+      border-radius: 5px;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      background: rgba(15, 23, 42, 0.86);
+      color: #7dd3fc;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+    .gd-form-icon-pill.excellent {
+      background: rgba(6, 78, 59, 0.9);
+      border-color: rgba(52, 211, 153, 0.72);
+      color: #6ee7b7;
+    }
+    .gd-form-icon-pill.good {
+      background: rgba(12, 74, 110, 0.9);
+      border-color: rgba(56, 189, 248, 0.72);
+      color: #7dd3fc;
+    }
+    .gd-form-icon-pill.fair {
+      background: rgba(120, 53, 15, 0.9);
+      border-color: rgba(251, 191, 36, 0.72);
+      color: #fde68a;
+    }
+
+    /* Floating Button Running Form Analyzer di dalam Video Player */
+    .vp-form-fab {
+      position: absolute;
+      right: 12px;
+      bottom: 74px;
+      z-index: 24;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(52, 211, 153, 0.68);
+      background: rgba(9, 15, 28, 0.84);
+      backdrop-filter: blur(10px);
+      color: #f8fafc;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(52, 211, 153, 0.2);
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .vp-form-fab:hover {
+      background: rgba(15, 23, 42, 0.96);
+      transform: translateY(-1px);
+    }
+    .vp-form-fab:active {
+      transform: scale(0.96);
+    }
+    .vp-form-fab.hidden {
+      display: none;
+    }
+    .vp-form-fab.good {
+      border-color: rgba(56, 189, 248, 0.72);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(56, 189, 248, 0.22);
+    }
+    .vp-form-fab.fair {
+      border-color: rgba(251, 191, 36, 0.72);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(251, 191, 36, 0.22);
+    }
+    .vp-form-fab-ico {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      flex-shrink: 0;
+    }
+    .vp-form-fab.good .vp-form-fab-ico {
+      background: rgba(14, 165, 233, 0.24);
+      color: #7dd3fc;
+    }
+    .vp-form-fab.fair .vp-form-fab-ico {
+      background: rgba(245, 158, 11, 0.24);
+      color: #fde68a;
+    }
+    .vp-form-fab-score {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      font-size: 11px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .vp-form-fab.good .vp-form-fab-score {
+      background: rgba(14, 165, 233, 0.22);
+      color: #7dd3fc;
+    }
+    .vp-form-fab.fair .vp-form-fab-score {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fde68a;
+    }
+    @media (max-width: 460px) {
+      .vp-form-fab {
+        right: 10px;
+        bottom: 70px;
+        padding: 7px 10px;
+        font-size: 11px;
+      }
+    }
+
+    /* Modal Per-Video Running Form Analyzer */
+    .rfa-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2968;
+      background: rgba(2, 6, 23, 0.88);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 8px 8px calc(8px + var(--safe-bottom));
+    }
+    .rfa-overlay.hidden {
+      display: none;
+    }
+    @media (min-width: 760px) {
+      .rfa-overlay {
+        align-items: center;
+        padding: 18px;
+      }
+    }
+    .rfa-shell {
+      width: 100%;
+      max-width: 680px;
+      max-height: 92dvh;
+      background: #0d1424;
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
+    }
+    .rfa-header {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.92);
+      flex-shrink: 0;
+    }
+    .rfa-body {
+      padding: 14px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+      min-height: 0;
+    }
+    .rfa-hero {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.98), rgba(22, 33, 56, 0.94));
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 16px;
+      padding: 13px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .rfa-score-ring {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      flex-shrink: 0;
+      background: radial-gradient(circle, #0b1220 58%, transparent 59%), conic-gradient(var(--rfa-ring-col, #34d399) calc(var(--rfa-pct, 0) * 1%), rgba(148, 163, 184, 0.18) 0);
+    }
+    .rfa-score-num {
+      font-size: 24px;
+      font-weight: 900;
+      line-height: 1;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+    }
+    .rfa-score-denom {
+      font-size: 9.5px;
+      color: #94a3b8;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .rfa-section-box {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 15px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .rfa-section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #e0f2fe;
+      flex-wrap: wrap;
+    }
+    .rfa-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+    @media (max-width: 520px) {
+      .rfa-metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    .rfa-theme-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .rfa-theme-btn {
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(148, 163, 184, 0.25);
+      background: rgba(15, 23, 42, 0.88);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.14s ease;
+    }
+    .rfa-theme-btn.active {
+      border-color: #38bdf8;
+      background: rgba(14, 165, 233, 0.2);
+      color: #ffffff;
+    }
+    .rfa-swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+    }
+    .rfa-preview-stage {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      min-height: 180px;
+    }
+    .rfa-preview-stage.bg-checker {
+      background-color: #1e293b;
+      background-image:
+        linear-gradient(45deg, #334155 25%, transparent 25%),
+        linear-gradient(-45deg, #334155 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #334155 75%),
+        linear-gradient(-45deg, transparent 75%, #334155 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+    }
+    .rfa-preview-stage.bg-dark {
+      background: linear-gradient(135deg, #0b1120, #1e293b);
+    }
+    .rfa-preview-stage.bg-light {
+      background: linear-gradient(135deg, #e2e8f0, #f8fafc);
+    }
+    .rfa-preview-canvas {
+      max-width: 100%;
+      max-height: 360px;
+      width: auto;
+      height: auto;
+      display: block;
+    }
   </style>
 </head>
 <body>
@@ -5405,7 +5702,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.30</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.31</span>
             </div>
           </div>
         </div>
@@ -6121,6 +6418,14 @@
 
           <div class="vp-buffering-pill hidden" id="vpBufferingPill">⏳ Memuat video...</div>
 
+          <button type="button" class="vp-form-fab hidden" id="btnVpFormAnalyzerFab" title="Buka Running Form Analyzer untuk video ini">
+            <span class="vp-form-fab-ico">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg>
+            </span>
+            <span>Form Analyzer</span>
+            <span class="vp-form-fab-score" id="vpFormFabScore">-</span>
+          </button>
+
           <div class="vp-custom-controls hidden" id="vpCustomControls">
             <div class="vp-seek-wrap">
               <input type="range" class="vp-seek-range" id="vpSeekRange" min="0" max="1000" value="0" step="1" aria-label="Posisi video" />
@@ -6177,6 +6482,25 @@
     </div>
   </div>
 
+
+  <!-- MODAL PER-VIDEO RUNNING FORM ANALYZER + SYNC GPX/FIT + EKSPOR PNG TRANSPARAN -->
+  <div class="rfa-overlay hidden" id="runningFormAnalyzerOverlay">
+    <div class="rfa-shell" onclick="event.stopPropagation()">
+      <div class="rfa-header">
+        <div style="min-width:0;">
+          <div style="font-size:15px;font-weight:800;color:#f8fafc;display:inline-flex;align-items:center;gap:7px;">
+            <span class="gd-form-icon-pill excellent" style="padding:3px 6px;">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg>
+            </span>
+            <span>Running Form Analyzer</span>
+          </div>
+          <div id="rfaClipSub" style="font-size:11px;color:#94a3b8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">-</div>
+        </div>
+        <button type="button" class="close-btn" id="btnCloseRfaModal" aria-label="Tutup">✕</button>
+      </div>
+      <div class="rfa-body" id="rfaModalBody"></div>
+    </div>
+  </div>
 
   <!-- MODAL KONFIRMASI DATA VIDEO & METADATA TERTANAM (MP4) -->
   <div class="video-player-overlay hidden" id="videoEmbedConfirmOverlay" style="z-index:2960;">
@@ -6384,6 +6708,10 @@
         }
         if (typeof cartDrawerOverlayEl !== "undefined" && cartDrawerOverlayEl && !cartDrawerOverlayEl.classList.contains("hidden")) {
           closeCartDrawer(true);
+          return;
+        }
+        if (typeof rfaOverlayEl !== "undefined" && rfaOverlayEl && !rfaOverlayEl.classList.contains("hidden")) {
+          closeRunningFormAnalyzerModal(true);
           return;
         }
         if (typeof videoPlayerOverlayEl !== "undefined" && videoPlayerOverlayEl && !videoPlayerOverlayEl.classList.contains("hidden")) {
@@ -12206,19 +12534,20 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
     const RUNNER_MINI_SVG = `<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg>`;
 
+    function getFormGradeClass(grade) {
+      const g = String(grade || "").toUpperCase();
+      if (g.includes("IMPRESSIVE") || g.includes("EXCELLENT") || g.includes("OPTIMAL") || g.includes("GREAT")) return "excellent";
+      if (g.includes("GOOD")) return "good";
+      return "fair";
+    }
+
     function buildFormBadgeHtml(clip) {
       const f = getClipRunningForm(clip);
       if (!f) return "";
       const g = String(f.grade || "").toUpperCase();
-      const cls =
-        g.includes("IMPRESSIVE") || g.includes("EXCELLENT") || g.includes("OPTIMAL") || g.includes("GREAT")
-          ? "excellent"
-          : g.includes("GOOD")
-            ? "good"
-            : "fair";
-      const label = f.score != null ? `Form ${f.score}` : "Form";
+      const cls = getFormGradeClass(g);
       const title = `Running Form AI terindeks${f.score != null ? ` · Skor ${f.score}` : ""}${g ? ` · ${escapeHtml(g)}` : ""}`;
-      return `<span class="gd-form-pill ${cls}" style="display:inline-flex;align-items:center;gap:3px;" title="${title}">${RUNNER_MINI_SVG}<span>${escapeHtml(label)}</span></span>`;
+      return `<span class="gd-form-icon-pill ${cls}" title="${title}" aria-label="${title}">${RUNNER_MINI_SVG}</span>`;
     }
 
     function buildPerformanceDashboardHtml(clips, opts = {}) {
@@ -12822,6 +13151,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
 
       syncVideoPlayerCartBtn();
+      if (typeof syncVpFormAnalyzerFab === "function") {
+        syncVpFormAnalyzerFab(clip);
+      }
 
       // Render Panel Info Metadata (event, spot, bibs, dur, creation_time, lat/lon, skor track + tombol switch mode player)
       const durText = clip.duration_sec ? `${Number(clip.duration_sec).toFixed(1)} dtk (${formatDurationShort(clip.duration_sec)})` : "-";
@@ -12886,6 +13218,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           <span class="vp-meta-v">${coordHtml}</span>
         </div>
         ${buildVpFormDrawerHtml(clip)}
+        ${
+          getClipRunningForm(clip)
+            ? `<button type="button" class="btn-primary-vg" style="width:100%;height:38px;font-size:12px;margin-top:6px;background:linear-gradient(135deg,#0284c7,#10b981);" onclick="openRunningFormAnalyzerModal()">🏃 Buka Running Form Analyzer &amp; Ekspor PNG</button>`
+            : ""
+        }
         ${
           (VIEW_MODE === "vg" && VG_TOKEN) || getClipRunningForm(clip)
             ? `<button type="button" class="vg-mini-btn accent" style="width:100%;margin-top:6px;" onclick="openEmbedConfirmModal()">📋 Konfirmasi &amp; Detail Metadata MP4</button>`
@@ -13104,6 +13441,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     });
 
     document.addEventListener("keydown", (e) => {
+      if (typeof rfaOverlayEl !== "undefined" && rfaOverlayEl && !rfaOverlayEl.classList.contains("hidden")) {
+        if (e.key === "Escape") closeRunningFormAnalyzerModal();
+        return;
+      }
       if (videoPlayerOverlayEl.classList.contains("hidden")) return;
       if (e.key === "Escape") closeVideoPlayerModal();
       else if (e.key === " " && vpActiveVideoEl) {
@@ -14873,22 +15214,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             if (eventVideosLoading) {
               return buildGallerySkeletonGridHtml(6);
             }
-            const dashHtml = buildPerformanceDashboardHtml(vids, {
-              sortHandler: "setDailyDriveGalleryFilter",
-              category: "daily",
-              eventId: selectedDailyEventId,
-              formOnly: dailyGdFormOnly
-            });
             if (vids.length > 0) {
               return `
-                ${dashHtml}
                 ${renderRatioPickerHtml(`🎬 Menampilkan <b>${vids.length}</b> video Daily${dailyGdFormOnly ? " (Hanya Running Form AI)" : ""}`)}
                 ${renderVideoCardsGrid(vids, dailyGdViewMode, { hideBib: true })}
               `;
             }
             currentDisplayedClips = [];
             return `
-              ${dashHtml}
               <div class="empty-state" style="background:var(--card);border:1px solid var(--border);border-radius:14px;">
                 📂 ${dailyGdFormOnly ? "Belum ada video Daily yang terindeks Running Form AI pada filter ini." : "Belum ada video Daily yang cocok pada filter ini."}
               </div>
@@ -14979,11 +15312,16 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   ${dailyGdViewMode === "grid" ? "☰" : "⊞"}
                 </button>
               </div>
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
                 <button type="button" class="gd-folder-chip ${dailyGdFormOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:11px;" onclick="setDailyDriveGalleryFilter('form_only', ${dailyGdFormOnly ? "false" : "true"})">
                   ${RUNNER_MINI_SVG}
                   <span>${dailyGdFormOnly ? "✓ Hanya Running Form" : "Hanya Running Form"} (${dailyFormIndexedCount})</span>
                 </button>
+                ${
+                  isVg
+                    ? `<label class="album-add-file-btn" style="cursor:pointer;">📥 Impor Manifest<input type="file" accept=".json,.csv,application/json,text/csv" style="display:none;" onchange="importManifestFileForGallery(this, 'daily', '${selectedDailyEventId || ""}')" /></label>`
+                    : ""
+                }
               </div>
             </div>
           `;
@@ -15378,7 +15716,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             `;
           } else {
             resultsHtml = `
-              ${buildPerformanceDashboardHtml(clips, { sortHandler: "setDriveGalleryFilter", category: "event", eventId: selectedBibEventId })}
               ${renderRatioPickerHtml(`<span style="color:#4ade80;font-weight:800;">✅ Ditemukan ${clips.length} video untuk "${escapeHtml(lastBibResults.query)}"</span>`)}
               ${renderVideoCardsGrid(clips, "grid")}
               ${buildGphotoFallbackHtml("Ingin cek klip lain yang BIB-nya tertutup?")}
@@ -15505,16 +15842,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           if (eventVideosLoading) {
             return buildGallerySkeletonGridHtml(6);
           }
-          const dashHtml = buildPerformanceDashboardHtml(vids, {
-            sortHandler: "setDriveGalleryFilter",
-            category: "event",
-            eventId: selectedBibEventId,
-            formOnly: gdFormOnly
-          });
           if (vids.length === 0) {
             currentDisplayedClips = [];
             return `
-              ${dashHtml}
               <div class="empty-state" style="background:var(--card);border:1px solid var(--border);border-radius:14px;">
                 📂 ${gdFormOnly ? "Belum ada video Event yang terindeks Running Form AI pada filter ini." : "Tidak ada video yang cocok pada filter ini."}<br/><br/>
                 <span style="font-size:11.5px;">Pastikan videografer sudah menjalankan <b>⚡ 1-Klik Sync 128 KB</b> untuk event ini.</span>
@@ -15522,7 +15852,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             `;
           }
           return `
-            ${dashHtml}
             ${renderRatioPickerHtml(`Menampilkan <b>${vids.length}</b> video${gdFormOnly ? " (Hanya Running Form AI)" : ""}`)}
             ${renderVideoCardsGrid(vids, gdViewMode)}
           `;
@@ -15607,11 +15936,16 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 ${gdViewMode === "grid" ? "☰" : "⊞"}
               </button>
             </div>
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
               <button type="button" class="gd-folder-chip ${gdFormOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:11px;" onclick="setDriveGalleryFilter('form_only', ${gdFormOnly ? "false" : "true"})">
                 ${RUNNER_MINI_SVG}
                 <span>${gdFormOnly ? "✓ Hanya Running Form" : "Hanya Running Form"} (${eventFormIndexedCount})</span>
               </button>
+              ${
+                isVg
+                  ? `<label class="album-add-file-btn" style="cursor:pointer;">📥 Impor Manifest<input type="file" accept=".json,.csv,application/json,text/csv" style="display:none;" onchange="importManifestFileForGallery(this, 'event', '${selectedBibEventId || ""}')" /></label>`
+                  : ""
+              }
             </div>
           </div>
         `;
@@ -17954,7 +18288,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     window.openEmbedConfirmModal = function (clip) {
       const ov = document.getElementById("videoEmbedConfirmOverlay");
       if (!ov) return;
-      window.hydrateWansConfirmForm(clip || currentPlayerClip || null);
+      window.hydrateWansConfirmForm(clip || (typeof vpPlaylist !== 'undefined' ? vpPlaylist[vpCurrentIndex] : null) || null);
       ov.classList.remove("hidden");
     };
 
@@ -18048,6 +18382,1122 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (typeof loadGalleryData === "function") loadGalleryData(true);
       });
     })();
+
+
+    // ==================== PER-VIDEO RUNNING FORM ANALYZER + GPX/FIT SYNC + PNG TRANSPARAN ====================
+    const rfaOverlayEl = document.getElementById("runningFormAnalyzerOverlay");
+    const rfaModalBodyEl = document.getElementById("rfaModalBody");
+    const rfaClipSubEl = document.getElementById("rfaClipSub");
+    const btnVpFormAnalyzerFabEl = document.getElementById("btnVpFormAnalyzerFab");
+    const vpFormFabScoreEl = document.getElementById("vpFormFabScore");
+
+    let rfaCurrentClip = null;
+    let rfaPngTheme = "white";       // "dark" | "light" | "white" | "color"
+    let rfaPngLayout = "hud";        // "hud" (100% transparan murni) | "glass" (kartu transparan tipis)
+    let rfaPreviewBg = "checker";    // "checker" | "dark" | "light"
+    let rfaIncludeTrack = true;
+    let rfaIncludeWatermark = true;
+    let rfaTrackSyncResult = null;
+    let rfaExtraTelemetryPts = null; // [{lat, lon, timeMs, ele, hr, cad}] hasil parse tambahan GPX/TCX
+    let rfaTrackSyncLoading = false;
+
+    function syncVpFormAnalyzerFab(clip) {
+      if (!btnVpFormAnalyzerFabEl) return;
+      const f = getClipRunningForm(clip);
+      if (!f) {
+        btnVpFormAnalyzerFabEl.classList.add("hidden");
+        return;
+      }
+      const cls = getFormGradeClass(f.grade);
+      btnVpFormAnalyzerFabEl.classList.remove("hidden", "excellent", "good", "fair");
+      btnVpFormAnalyzerFabEl.classList.add(cls);
+      if (vpFormFabScoreEl) {
+        vpFormFabScoreEl.textContent = f.score != null ? String(f.score) : "AI";
+      }
+    }
+
+    if (btnVpFormAnalyzerFabEl) {
+      btnVpFormAnalyzerFabEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        window.openRunningFormAnalyzerModal();
+      });
+    }
+
+    // Parser ringan tambahan untuk membaca HR (bpm), Elevasi (m), dan Cadence (spm) dari GPX / TCX
+    async function extractExtraTelemetryFromFile(file) {
+      try {
+        const name = String(file?.name || "").toLowerCase();
+        if (!name.endsWith(".gpx") && !name.endsWith(".tcx")) return null;
+        const text = await file.text();
+        const doc = new DOMParser().parseFromString(text, "application/xml");
+        const pts = [];
+        if (name.endsWith(".gpx")) {
+          const nodes = doc.querySelectorAll("trkpt");
+          nodes.forEach((pt) => {
+            const lat = Number(pt.getAttribute("lat"));
+            const lon = Number(pt.getAttribute("lon"));
+            if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+            const timeEl = pt.querySelector("time");
+            const timeMs = timeEl ? Date.parse(timeEl.textContent.trim()) : NaN;
+            const eleEl = pt.querySelector("ele");
+            const ele = eleEl ? Number(eleEl.textContent.trim()) : null;
+            let hr = null;
+            let cad = null;
+            const extEls = pt.getElementsByTagName("*");
+            for (let i = 0; i < extEls.length; i += 1) {
+              const tag = (extEls[i].localName || extEls[i].nodeName || "").toLowerCase();
+              const val = Number((extEls[i].textContent || "").trim());
+              if (!Number.isFinite(val)) continue;
+              if (hr == null && (tag === "hr" || tag === "heartrate")) hr = Math.round(val);
+              if (cad == null && (tag === "cad" || tag === "cadence" || tag === "runcadence")) {
+                cad = val > 0 && val < 120 ? Math.round(val * 2) : Math.round(val);
+              }
+            }
+            pts.push({
+              lat,
+              lon,
+              timeMs: Number.isFinite(timeMs) ? timeMs : null,
+              ele: Number.isFinite(ele) ? Math.round(ele * 10) / 10 : null,
+              hr,
+              cad
+            });
+          });
+        } else if (name.endsWith(".tcx")) {
+          const nodes = doc.querySelectorAll("Trackpoint");
+          nodes.forEach((tp) => {
+            const latEl = tp.querySelector("Position > LatitudeDegrees");
+            const lonEl = tp.querySelector("Position > LongitudeDegrees");
+            const lat = latEl ? Number(latEl.textContent.trim()) : NaN;
+            const lon = lonEl ? Number(lonEl.textContent.trim()) : NaN;
+            if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+            const timeEl = tp.querySelector("Time");
+            const timeMs = timeEl ? Date.parse(timeEl.textContent.trim()) : NaN;
+            const altEl = tp.querySelector("AltitudeMeters");
+            const ele = altEl ? Number(altEl.textContent.trim()) : null;
+            const hrEl = tp.querySelector("HeartRateBpm > Value");
+            const hr = hrEl ? Number(hrEl.textContent.trim()) : null;
+            let cad = null;
+            const allTags = tp.getElementsByTagName("*");
+            for (let i = 0; i < allTags.length; i += 1) {
+              const tag = (allTags[i].localName || "").toLowerCase();
+              if (tag === "runcadence" || tag === "cadence") {
+                const v = Number((allTags[i].textContent || "").trim());
+                if (Number.isFinite(v) && v > 0) {
+                  cad = v < 120 ? Math.round(v * 2) : Math.round(v);
+                  break;
+                }
+              }
+            }
+            pts.push({
+              lat,
+              lon,
+              timeMs: Number.isFinite(timeMs) ? timeMs : null,
+              ele: Number.isFinite(ele) ? Math.round(ele * 10) / 10 : null,
+              hr: Number.isFinite(hr) ? Math.round(hr) : null,
+              cad
+            });
+          });
+        }
+        return pts.length > 0 ? pts : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function computeTrackTelemetryForClip(track, clip, extraPts = null) {
+      if (!track || !clip) return null;
+
+      // 1. Kumpulkan titik mentah dari track (mendukung berbagai bentuk array point dari WansTrackParser)
+      const rawPts = Array.isArray(track.points) ? track.points : [];
+      const normPts = [];
+      let cumDistM = 0;
+      for (let i = 0; i < rawPts.length; i += 1) {
+        const p = rawPts[i];
+        let lat, lon, timeMs = null, ele = null, hr = null, cad = null, distM = null;
+        if (Array.isArray(p)) {
+          lat = Number(p[0]);
+          lon = Number(p[1]);
+          if (p[2] != null && Number.isFinite(Number(p[2]))) timeMs = Number(p[2]);
+        } else if (p && typeof p === "object") {
+          lat = Number(p.lat ?? p.latitude);
+          lon = Number(p.lon ?? p.lng ?? p.longitude);
+          const rawT = p.timeMs ?? p.ts ?? p.t ?? (p.time ? Date.parse(p.time) : null);
+          if (rawT != null && Number.isFinite(Number(rawT))) {
+            timeMs = Number(rawT) < 1e12 ? Number(rawT) * 1000 : Number(rawT);
+          }
+          if (p.ele != null && Number.isFinite(Number(p.ele))) ele = Number(p.ele);
+          else if (p.alt != null && Number.isFinite(Number(p.alt))) ele = Number(p.alt);
+          else if (p.altitude != null && Number.isFinite(Number(p.altitude))) ele = Number(p.altitude);
+          if (p.hr != null && Number.isFinite(Number(p.hr))) hr = Math.round(Number(p.hr));
+          else if (p.heartRate != null && Number.isFinite(Number(p.heartRate))) hr = Math.round(Number(p.heartRate));
+          if (p.cad != null && Number.isFinite(Number(p.cad))) cad = Math.round(Number(p.cad));
+          else if (p.cadence != null && Number.isFinite(Number(p.cadence))) cad = Math.round(Number(p.cadence));
+          if (p.cumDistM != null && Number.isFinite(Number(p.cumDistM))) distM = Number(p.cumDistM);
+          else if (p.distM != null && Number.isFinite(Number(p.distM))) distM = Number(p.distM);
+        }
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+        if (normPts.length > 0) {
+          const prev = normPts[normPts.length - 1];
+          const seg = calcDistMeters(prev.lat, prev.lon, lat, lon);
+          if (Number.isFinite(seg) && seg < 500) cumDistM += seg;
+        }
+        normPts.push({
+          lat,
+          lon,
+          timeMs,
+          ele,
+          hr,
+          cad: cad != null && cad > 0 && cad < 120 ? cad * 2 : cad,
+          cumDistM: distM != null ? distM : cumDistM
+        });
+      }
+
+      // 2. Cek kecocokan melalui WansTrackParser jika tersedia
+      let parserMatch = null;
+      if (window.WansTrackParser && typeof window.WansTrackParser.matchTrackWithVideos === "function") {
+        let mList = window.WansTrackParser.matchTrackWithVideos(track, [clip], {
+          radiusM: Math.max(trackRadiusM || 150, 400),
+          timeDeltaSec: 3600,
+          ignoreTime: !track.hasTimestamps
+        });
+        if (!mList || mList.length === 0) {
+          mList = window.WansTrackParser.matchTrackWithVideos(track, [clip], {
+            radiusM: 2500,
+            ignoreTime: true
+          });
+        }
+        if (mList && mList.length > 0) parserMatch = mList[0];
+      }
+
+      // 3. Tentukan waktu rekam klip & koordinat GPS klip
+      const clipLat = clip.lat != null ? Number(clip.lat) : (clip.raw_meta?.comment?.lat != null ? Number(clip.raw_meta.comment.lat) : null);
+      const clipLon = clip.lon != null ? Number(clip.lon) : (clip.raw_meta?.comment?.lon != null ? Number(clip.raw_meta.comment.lon) : null);
+      let clipTimeMs = null;
+      if (clip.recorded_at) {
+        const ms = Date.parse(clip.recorded_at);
+        if (Number.isFinite(ms)) clipTimeMs = ms;
+      }
+      if (clipTimeMs == null && clip.raw_meta?.comment?.t) {
+        const tVal = Number(clip.raw_meta.comment.t);
+        if (Number.isFinite(tVal) && tVal > 0) clipTimeMs = tVal < 1e12 ? tVal * 1000 : tVal;
+      }
+
+      // 4. Cari indeks titik terbaik pada normPts (berdasar GPS + waktu, atau waktu saja jika tanpa GPS)
+      let bestIdx = -1;
+      let bestDistM = Infinity;
+      let bestTimeDiffSec = null;
+      let matchMethod = "gps";
+
+      if (normPts.length > 0) {
+        if (Number.isFinite(clipLat) && Number.isFinite(clipLon)) {
+          let bestCombined = Infinity;
+          for (let i = 0; i < normPts.length; i += 1) {
+            const pt = normPts[i];
+            const dM = calcDistMeters(clipLat, clipLon, pt.lat, pt.lon);
+            let combined = dM;
+            let tDiff = null;
+            if (clipTimeMs != null && pt.timeMs != null) {
+              tDiff = Math.abs(pt.timeMs - clipTimeMs) / 1000;
+              // Beri penalti waktu ringan agar pada rute loop (UI Loop / GBK) terpilih lap yang paling sesuai waktunya
+              if (tDiff <= 1800) combined = dM + tDiff * 0.6;
+              else combined = dM + 1200 + Math.min(tDiff, 7200) * 0.1;
+            }
+            if (combined < bestCombined) {
+              bestCombined = combined;
+              bestIdx = i;
+              bestDistM = dM;
+              bestTimeDiffSec = tDiff != null ? Math.round(tDiff) : null;
+            }
+          }
+          matchMethod = bestTimeDiffSec != null && bestTimeDiffSec <= 1800 ? "gps_time" : "gps";
+        } else if (clipTimeMs != null) {
+          let minTd = Infinity;
+          for (let i = 0; i < normPts.length; i += 1) {
+            if (normPts[i].timeMs == null) continue;
+            const td = Math.abs(normPts[i].timeMs - clipTimeMs) / 1000;
+            if (td < minTd) {
+              minTd = td;
+              bestIdx = i;
+              bestTimeDiffSec = Math.round(td);
+            }
+          }
+          if (bestIdx >= 0) {
+            bestDistM = null;
+            matchMethod = "time";
+          }
+        }
+      }
+
+      // 5. Hitung pace lokal (±12 detik atau ±50m di sekitar bestIdx) & pace rata-rata sesi
+      let spotPaceSec = null;
+      let avgPaceSec = null;
+      let estKm = parserMatch?.match_est_km != null ? Number(parserMatch.match_est_km) : null;
+      let spotEle = null;
+      let spotHr = null;
+      let spotCad = null;
+      let spotTimeStr = "";
+
+      const totalDistM = normPts.length > 0 ? normPts[normPts.length - 1].cumDistM : (Number(track.totalKm || 0) * 1000);
+      if (normPts.length >= 2) {
+        const firstT = normPts.find((p) => p.timeMs != null)?.timeMs ?? null;
+        const lastT = [...normPts].reverse().find((p) => p.timeMs != null)?.timeMs ?? null;
+        if (firstT != null && lastT != null && lastT > firstT && totalDistM > 50) {
+          avgPaceSec = ((lastT - firstT) / 1000) / (totalDistM / 1000);
+        }
+      }
+
+      if (bestIdx >= 0 && normPts[bestIdx]) {
+        const centerPt = normPts[bestIdx];
+        if (estKm == null) estKm = Math.round((centerPt.cumDistM / 1000) * 100) / 100;
+        if (centerPt.ele != null) spotEle = Math.round(centerPt.ele * 10) / 10;
+        if (centerPt.hr != null) spotHr = centerPt.hr;
+        if (centerPt.cad != null) spotCad = centerPt.cad;
+        if (centerPt.timeMs != null) {
+          const wib = new Date(centerPt.timeMs + 7 * 3600 * 1000);
+          if (Number.isFinite(wib.getTime())) spotTimeStr = wib.toISOString().slice(11, 19) + " WIB";
+        }
+
+        // Hitung pace jendela lokal di sekitar titik video
+        let i0 = bestIdx;
+        let i1 = bestIdx;
+        while (i0 > 0 && (centerPt.cumDistM - normPts[i0].cumDistM) < 45) i0 -= 1;
+        while (i1 < normPts.length - 1 && (normPts[i1].cumDistM - centerPt.cumDistM) < 45) i1 += 1;
+        const dWin = normPts[i1].cumDistM - normPts[i0].cumDistM;
+        if (dWin >= 20 && normPts[i0].timeMs != null && normPts[i1].timeMs != null && normPts[i1].timeMs > normPts[i0].timeMs) {
+          const dtSec = (normPts[i1].timeMs - normPts[i0].timeMs) / 1000;
+          const pSec = dtSec / (dWin / 1000);
+          if (pSec >= 120 && pSec <= 1800) spotPaceSec = pSec;
+        }
+      }
+
+      // 6. Enrich HR / Elevasi / Cadence dari extraPts (XML GPX/TCX) jika belum terbaca
+      if (Array.isArray(extraPts) && extraPts.length > 0 && bestIdx >= 0 && normPts[bestIdx]) {
+        const ref = normPts[bestIdx];
+        let nearest = null;
+        let minD = Infinity;
+        for (const ep of extraPts) {
+          const d = calcDistMeters(ref.lat, ref.lon, ep.lat, ep.lon);
+          if (d < minD) {
+            minD = d;
+            nearest = ep;
+          }
+        }
+        if (nearest && minD <= 150) {
+          if (spotEle == null && nearest.ele != null) spotEle = nearest.ele;
+          if (spotHr == null && nearest.hr != null) spotHr = nearest.hr;
+          if (spotCad == null && nearest.cad != null) spotCad = nearest.cad;
+        }
+      }
+
+      const finalDistM = parserMatch?.match_dist_m != null
+        ? Math.round(Number(parserMatch.match_dist_m))
+        : (Number.isFinite(bestDistM) ? Math.round(bestDistM) : null);
+
+      const finalMatchScore = parserMatch?.match_score != null
+        ? Math.round(Number(parserMatch.match_score))
+        : (finalDistM != null ? Math.max(20, Math.min(100, Math.round(100 - finalDistM * 0.15))) : null);
+
+      return {
+        fileName: track.fileName || "Track.gpx",
+        format: String(track.format || "gpx").toUpperCase(),
+        totalKm: Number(track.totalKm || (totalDistM / 1000)).toFixed(2),
+        trackDate: getTrackWibDateStr(track),
+        estKm: estKm != null && Number.isFinite(estKm) ? Number(estKm).toFixed(2) : null,
+        spotPaceText: spotPaceSec != null ? `${formatPace(spotPaceSec)} /km` : null,
+        avgPaceText: avgPaceSec != null ? `${formatPace(avgPaceSec)} /km` : null,
+        spotHr,
+        spotEle,
+        spotCad,
+        spotTimeStr,
+        matchDistM: finalDistM,
+        matchScore: finalMatchScore,
+        timeDiffSec: bestTimeDiffSec,
+        matchMethod
+      };
+    }
+
+    window.handleRfaTrackFileSelected = async function (inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      rfaTrackSyncLoading = true;
+      renderRunningFormAnalyzerModal();
+      try {
+        if (!window.WansTrackParser) {
+          await ensureTrackParserLoaded();
+        }
+        if (!window.WansTrackParser) {
+          throw new Error("Parser GPX/FIT belum tersedia.");
+        }
+        const [parsed, extraPts] = await Promise.all([
+          window.WansTrackParser.parseTrackFile(file),
+          extractExtraTelemetryFromFile(file)
+        ]);
+        parsedRunnerTrack = parsed;
+        rfaExtraTelemetryPts = extraPts;
+        rfaIncludeTrack = true;
+        rfaTrackSyncResult = computeTrackTelemetryForClip(parsedRunnerTrack, rfaCurrentClip, rfaExtraTelemetryPts);
+        showToast(`✅ Tersinkronisasi dengan ${parsed.fileName} (${parsed.format.toUpperCase()} · ${parsed.totalKm} km)`);
+      } catch (err) {
+        showToast(err.message || "Gagal membaca file GPX/FIT/TCX/KML.", true);
+      } finally {
+        rfaTrackSyncLoading = false;
+        if (inputEl) inputEl.value = "";
+        renderRunningFormAnalyzerModal();
+      }
+    };
+
+    window.clearRfaTrackSync = function () {
+      parsedRunnerTrack = null;
+      rfaExtraTelemetryPts = null;
+      rfaTrackSyncResult = null;
+      renderRunningFormAnalyzerModal();
+      showToast("Sinkronisasi file GPX/FIT dilepas.");
+    };
+
+    window.setRfaExportOption = function (key, val) {
+      if (key === "theme") rfaPngTheme = String(val || "white");
+      else if (key === "layout") rfaPngLayout = val === "glass" ? "glass" : "hud";
+      else if (key === "previewBg") rfaPreviewBg = String(val || "checker");
+      else if (key === "includeTrack") rfaIncludeTrack = Boolean(val);
+      else if (key === "includeWatermark") rfaIncludeWatermark = Boolean(val);
+      renderRunningFormAnalyzerModal();
+    };
+
+    // Helper gambar rounded rect pada Canvas 2D
+    function canvasRoundRect(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    // Gambar ikon pelari minimalis langsung di Canvas 2D (crisp vector)
+    function drawRunnerIconOnCanvas(ctx, x, y, size, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      const s = size / 24;
+      ctx.scale(s, s);
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      // Kepala
+      ctx.beginPath();
+      ctx.arc(15, 4.5, 2.0, 0, Math.PI * 2);
+      ctx.fill();
+      // Kaki
+      ctx.beginPath();
+      ctx.moveTo(6.5, 19.5);
+      ctx.lineTo(9.7, 14.3);
+      ctx.lineTo(12.1, 15.9);
+      ctx.lineTo(13.8, 19.5);
+      ctx.stroke();
+      // Badan & lengan kanan
+      ctx.beginPath();
+      ctx.moveTo(9.7, 14.3);
+      ctx.lineTo(11.3, 9.2);
+      ctx.lineTo(15.5, 11.0);
+      ctx.lineTo(18.3, 8.6);
+      ctx.stroke();
+      // Lengan kiri
+      ctx.beginPath();
+      ctx.moveTo(6.0, 10.5);
+      ctx.lineTo(9.1, 8.9);
+      ctx.lineTo(11.3, 9.2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function buildRfaExportPalette(theme, grade) {
+      const gradeCls = getFormGradeClass(grade);
+      const gradeAccent = gradeCls === "excellent" ? "#34d399" : gradeCls === "good" ? "#38bdf8" : "#fbbf24";
+
+      if (theme === "dark") {
+        return {
+          textPrimary: "#0f172a",
+          textSecondary: "#334155",
+          textMuted: "#475569",
+          accent: "#0f172a",
+          accentAlt: "#1e293b",
+          ringTrack: "rgba(15, 23, 42, 0.2)",
+          barTrack: "rgba(15, 23, 42, 0.18)",
+          divider: "rgba(15, 23, 42, 0.22)",
+          glassFill: "rgba(255, 255, 255, 0.42)",
+          glassBorder: "rgba(15, 23, 42, 0.25)",
+          chipFill: "rgba(15, 23, 42, 0.12)",
+          chipBorder: "rgba(15, 23, 42, 0.35)",
+          useShadow: false,
+          shadowColor: "transparent",
+          shadowBlur: 0,
+          shadowOffsetY: 0,
+          barColors: ["#0f172a", "#1e293b", "#334155", "#0f172a"]
+        };
+      }
+      if (theme === "light") {
+        return {
+          textPrimary: "#f1f5f9",
+          textSecondary: "#e2e8f0",
+          textMuted: "#cbd5e1",
+          accent: "#e2e8f0",
+          accentAlt: "#cbd5e1",
+          ringTrack: "rgba(241, 245, 249, 0.26)",
+          barTrack: "rgba(241, 245, 249, 0.22)",
+          divider: "rgba(241, 245, 249, 0.28)",
+          glassFill: "rgba(15, 23, 42, 0.38)",
+          glassBorder: "rgba(241, 245, 249, 0.34)",
+          chipFill: "rgba(241, 245, 249, 0.16)",
+          chipBorder: "rgba(241, 245, 249, 0.42)",
+          useShadow: true,
+          shadowColor: "rgba(2, 6, 23, 0.82)",
+          shadowBlur: 14,
+          shadowOffsetY: 4,
+          barColors: ["#f1f5f9", "#e2e8f0", "#cbd5e1", "#f8fafc"]
+        };
+      }
+      if (theme === "white") {
+        return {
+          textPrimary: "#ffffff",
+          textSecondary: "#ffffff",
+          textMuted: "rgba(255, 255, 255, 0.86)",
+          accent: "#ffffff",
+          accentAlt: "#ffffff",
+          ringTrack: "rgba(255, 255, 255, 0.28)",
+          barTrack: "rgba(255, 255, 255, 0.24)",
+          divider: "rgba(255, 255, 255, 0.34)",
+          glassFill: "rgba(0, 0, 0, 0.34)",
+          glassBorder: "rgba(255, 255, 255, 0.42)",
+          chipFill: "rgba(255, 255, 255, 0.16)",
+          chipBorder: "rgba(255, 255, 255, 0.52)",
+          useShadow: true,
+          shadowColor: "rgba(0, 0, 0, 0.9)",
+          shadowBlur: 16,
+          shadowOffsetY: 4,
+          barColors: ["#ffffff", "#ffffff", "#ffffff", "#ffffff"]
+        };
+      }
+      // "color" — Warna vibran + shadow agar tajam di atas video/foto
+      return {
+        textPrimary: "#f8fafc",
+        textSecondary: "#e0f2fe",
+        textMuted: "#cbd5e1",
+        accent: gradeAccent,
+        accentAlt: "#38bdf8",
+        ringTrack: "rgba(148, 163, 184, 0.28)",
+        barTrack: "rgba(148, 163, 184, 0.25)",
+        divider: "rgba(56, 189, 248, 0.32)",
+        glassFill: "rgba(9, 15, 28, 0.58)",
+        glassBorder: "rgba(56, 189, 248, 0.45)",
+        chipFill: gradeCls === "excellent" ? "rgba(16, 185, 129, 0.24)" : gradeCls === "good" ? "rgba(14, 165, 233, 0.24)" : "rgba(245, 158, 11, 0.24)",
+        chipBorder: gradeAccent,
+        useShadow: true,
+        shadowColor: "rgba(2, 6, 23, 0.85)",
+        shadowBlur: 14,
+        shadowOffsetY: 4,
+        barColors: [gradeAccent, "#38bdf8", "#a78bfa", "#fbbf24"]
+      };
+    }
+
+    function renderRfaPngCanvas(canvasEl) {
+      if (!canvasEl || !rfaCurrentClip) return;
+      const f = getClipRunningForm(rfaCurrentClip);
+      if (!f) return;
+
+      const pal = buildRfaExportPalette(rfaPngTheme, f.grade);
+      const trackInfo = rfaIncludeTrack && rfaTrackSyncResult ? rfaTrackSyncResult : null;
+
+      // Kumpulkan metrik biomekanik yang tersedia
+      const kpiMetrics = [];
+      if (f.cadence_est != null) kpiMetrics.push({ lbl: "CADENCE", val: `${f.cadence_est}`, unit: "spm" });
+      if (f.sym != null) kpiMetrics.push({ lbl: "SYMMETRY", val: `${f.sym}`, unit: "%" });
+      if (f.lean != null) kpiMetrics.push({ lbl: "LEAN", val: `${f.lean}°`, unit: "" });
+      if (f.knee != null) kpiMetrics.push({ lbl: "KNEE", val: `${f.knee}°`, unit: "" });
+      if (f.elbow != null) kpiMetrics.push({ lbl: "ELBOW", val: `${f.elbow}°`, unit: "" });
+      if (f.stab != null) kpiMetrics.push({ lbl: "STABILITY", val: `${f.stab}`, unit: "%" });
+      if (f.bounce != null) kpiMetrics.push({ lbl: "BOUNCE", val: `${f.bounce}`, unit: "cm" });
+      if (f.hip != null) kpiMetrics.push({ lbl: "HIP", val: `${f.hip}°`, unit: "" });
+      if (f.overstride != null) kpiMetrics.push({ lbl: "OVERSTRIDE", val: `${f.overstride}`, unit: "%" });
+
+      const displayMetrics = kpiMetrics.slice(0, 6);
+      const metricRows = Math.ceil(displayMetrics.length / 3);
+
+      // Kumpulkan metrik GPX/FIT jika tersinkronisasi
+      const trackCells = [];
+      if (trackInfo) {
+        if (trackInfo.estKm != null) trackCells.push({ lbl: "SPOT KM", val: `KM ${trackInfo.estKm}` });
+        if (trackInfo.spotPaceText || trackInfo.avgPaceText) {
+          trackCells.push({
+            lbl: trackInfo.spotPaceText ? "SPOT PACE" : "AVG PACE",
+            val: trackInfo.spotPaceText || trackInfo.avgPaceText
+          });
+        }
+        if (trackInfo.spotHr != null) trackCells.push({ lbl: "HEART RATE", val: `${trackInfo.spotHr} bpm` });
+        else if (trackInfo.spotEle != null) trackCells.push({ lbl: "ELEVATION", val: `${trackInfo.spotEle} m` });
+        else if (trackInfo.totalKm) trackCells.push({ lbl: "DISTANCE", val: `${trackInfo.totalKm} km` });
+        if (trackCells.length < 4 && trackInfo.spotCad != null) {
+          trackCells.push({ lbl: "WATCH CAD", val: `${trackInfo.spotCad} spm` });
+        }
+      }
+
+      // Hitung tinggi dinamis agar pas & tidak ada ruang kosong berlebih
+      const W = 1080;
+      const padX = 72;
+      const padY = 64;
+      const headerH = 84;
+      const heroH = 220;
+      const metricsBlockH = metricRows > 0 ? (metricRows * 126 + 34) : 0;
+      const trackBlockH = trackCells.length > 0 ? 170 : 0;
+      const footerH = 74;
+      const H = padY * 2 + headerH + heroH + metricsBlockH + trackBlockH + footerH;
+
+      canvasEl.width = W;
+      canvasEl.height = H;
+      const ctx = canvasEl.getContext("2d");
+      ctx.clearRect(0, 0, W, H); // 100% Transparan
+
+      const setShadow = (enabled = true, mult = 1) => {
+        if (enabled && pal.useShadow) {
+          ctx.shadowColor = pal.shadowColor;
+          ctx.shadowBlur = pal.shadowBlur * mult;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = pal.shadowOffsetY * mult;
+        } else {
+          ctx.shadowColor = "transparent";
+          ctx.shadowBlur = 0;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 0;
+        }
+      };
+
+      // Mode Kartu Transparan Tipis (jika layout === "glass")
+      if (rfaPngLayout === "glass") {
+        ctx.save();
+        setShadow(false);
+        canvasRoundRect(ctx, 28, 28, W - 56, H - 56, 42);
+        ctx.fillStyle = pal.glassFill;
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = pal.glassBorder;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      let curY = padY;
+
+      // ---- 1. HEADER: Ikon Pelari + Judul + Grade Pill ----
+      ctx.save();
+      setShadow(true, 1);
+      drawRunnerIconOnCanvas(ctx, padX, curY + 4, 48, pal.accent);
+
+      ctx.font = '800 32px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillStyle = pal.textPrimary;
+      ctx.textBaseline = "top";
+      ctx.fillText("RUNNING FORM AI", padX + 62, curY + 6);
+
+      const evMetaParts = [];
+      if (rfaCurrentClip.event_name) evMetaParts.push(rfaCurrentClip.event_name);
+      if (rfaCurrentClip.spot_name) evMetaParts.push(rfaCurrentClip.spot_name);
+      const dStr = getClipWibDateStr(rfaCurrentClip);
+      if (dStr) evMetaParts.push(formatIndoDate(dStr));
+      ctx.font = '600 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillStyle = pal.textMuted;
+      ctx.fillText(evMetaParts.join(" · ") || (rfaCurrentClip.orig_name || rfaCurrentClip.file_name || "Run Clip"), padX + 62, curY + 44);
+
+      // Grade Pill kanan atas
+      if (f.grade) {
+        ctx.font = '800 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        const gTxt = String(f.grade).toUpperCase();
+        const tw = ctx.measureText(gTxt).width;
+        const pillW = tw + 44;
+        const pillH = 48;
+        const pillX = W - padX - pillW;
+        const pillY = curY + 8;
+
+        ctx.save();
+        setShadow(false);
+        canvasRoundRect(ctx, pillX, pillY, pillW, pillH, 24);
+        ctx.fillStyle = pal.chipFill;
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = pal.chipBorder;
+        ctx.stroke();
+        ctx.restore();
+
+        setShadow(true, 0.8);
+        ctx.fillStyle = pal.accent;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(gTxt, pillX + pillW / 2, pillY + pillH / 2 + 1);
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+      }
+      ctx.restore();
+
+      curY += headerH + 14;
+
+      // Garis pemisah tipis
+      ctx.save();
+      setShadow(false);
+      ctx.strokeStyle = pal.divider;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(padX, curY);
+      ctx.lineTo(W - padX, curY);
+      ctx.stroke();
+      ctx.restore();
+
+      curY += 28;
+
+      // ---- 2. HERO: Score Ring + Bar Ringkasan Sub-Skor ----
+      const ringR = 78;
+      const ringCx = padX + ringR + 8;
+      const ringCy = curY + ringR + 6;
+      const scoreVal = f.score != null ? Math.max(0, Math.min(100, Number(f.score))) : 0;
+
+      ctx.save();
+      // Track lingkaran
+      setShadow(false);
+      ctx.beginPath();
+      ctx.arc(ringCx, ringCy, ringR, 0, Math.PI * 2);
+      ctx.strokeStyle = pal.ringTrack;
+      ctx.lineWidth = 16;
+      ctx.stroke();
+
+      // Arc progres skor
+      setShadow(true, 1.1);
+      ctx.beginPath();
+      ctx.arc(ringCx, ringCy, ringR, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * scoreVal) / 100);
+      ctx.strokeStyle = pal.accent;
+      ctx.lineWidth = 16;
+      ctx.lineCap = "round";
+      ctx.stroke();
+
+      // Angka skor tengah
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = '900 56px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillStyle = pal.textPrimary;
+      ctx.fillText(f.score != null ? String(f.score) : "-", ringCx, ringCy - 8);
+      ctx.font = '700 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillStyle = pal.textMuted;
+      ctx.fillText("/ 100", ringCx, ringCy + 34);
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.restore();
+
+      // Sisi kanan Hero: Sub-bars (Form / Symmetry / Stability / Knee or Lean)
+      const rightX = padX + ringR * 2 + 54;
+      const rightW = W - padX - rightX;
+      const subBars = [];
+      if (f.sym != null) subBars.push({ label: "Symmetry", text: `${f.sym}%`, pct: f.sym });
+      if (f.stab != null) subBars.push({ label: "Stability", text: `${f.stab}%`, pct: f.stab });
+      if (f.knee_score != null) subBars.push({ label: "Knee Mechanics", text: `${f.knee_score}%`, pct: f.knee_score });
+      else if (f.elbow_score != null) subBars.push({ label: "Arm Swing", text: `${f.elbow_score}%`, pct: f.elbow_score });
+      if (subBars.length < 3 && f.lean_score != null) subBars.push({ label: "Posture Lean", text: `${f.lean_score}%`, pct: f.lean_score });
+      if (subBars.length === 0 && f.score != null) subBars.push({ label: "Overall Form", text: `${f.score}%`, pct: f.score });
+
+      const barsToDraw = subBars.slice(0, 3);
+      let barY = curY + 12;
+      barsToDraw.forEach((b, bIdx) => {
+        ctx.save();
+        setShadow(true, 0.9);
+        ctx.font = '700 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillStyle = pal.textSecondary;
+        ctx.fillText(b.label, rightX, barY);
+        ctx.textAlign = "right";
+        ctx.fillStyle = pal.textPrimary;
+        ctx.fillText(b.text, rightX + rightW, barY);
+        ctx.textAlign = "left";
+
+        // Track bar
+        setShadow(false);
+        const trackY = barY + 32;
+        canvasRoundRect(ctx, rightX, trackY, rightW, 12, 6);
+        ctx.fillStyle = pal.barTrack;
+        ctx.fill();
+
+        // Fill bar
+        const fillW = Math.max(16, (rightW * Math.max(0, Math.min(100, Number(b.pct)))) / 100);
+        setShadow(true, 0.6);
+        canvasRoundRect(ctx, rightX, trackY, fillW, 12, 6);
+        ctx.fillStyle = pal.barColors[bIdx % pal.barColors.length];
+        ctx.fill();
+        ctx.restore();
+        barY += 56;
+      });
+
+      curY += heroH;
+
+      // ---- 3. GRID METRIK BIOMEKANIK (3 kolom) ----
+      if (displayMetrics.length > 0) {
+        ctx.save();
+        setShadow(false);
+        ctx.strokeStyle = pal.divider;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padX, curY);
+        ctx.lineTo(W - padX, curY);
+        ctx.stroke();
+        ctx.restore();
+        curY += 28;
+
+        const colW = (W - padX * 2) / 3;
+        displayMetrics.forEach((m, idx) => {
+          const col = idx % 3;
+          const row = Math.floor(idx / 3);
+          const mx = padX + col * colW;
+          const my = curY + row * 124;
+
+          ctx.save();
+          setShadow(true, 0.9);
+          ctx.font = '800 19px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          ctx.fillStyle = pal.textMuted;
+          ctx.fillText(m.lbl, mx, my);
+
+          ctx.font = '900 44px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          ctx.fillStyle = pal.textPrimary;
+          ctx.fillText(m.val, mx, my + 28);
+
+          if (m.unit) {
+            const valW = ctx.measureText(m.val).width;
+            ctx.font = '700 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            ctx.fillStyle = pal.accentAlt;
+            ctx.fillText(` ${m.unit}`, mx + valW + 2, my + 46);
+          }
+          ctx.restore();
+        });
+
+        curY += metricRows * 124 + 6;
+      }
+
+      // ---- 4. BLOK SINKRONISASI GPX / FIT (jika aktif) ----
+      if (trackCells.length > 0) {
+        ctx.save();
+        setShadow(false);
+        ctx.strokeStyle = pal.divider;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padX, curY);
+        ctx.lineTo(W - padX, curY);
+        ctx.stroke();
+        ctx.restore();
+        curY += 24;
+
+        ctx.save();
+        setShadow(true, 0.85);
+        ctx.font = '800 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillStyle = pal.accent;
+        ctx.fillText(`TELEMETRY SYNC · ${trackInfo.format}`, padX, curY);
+        ctx.restore();
+        curY += 36;
+
+        const tCols = trackCells.length;
+        const tColW = (W - padX * 2) / Math.max(1, tCols);
+        trackCells.forEach((tc, idx) => {
+          const tx = padX + idx * tColW;
+          ctx.save();
+          setShadow(true, 0.9);
+          ctx.font = '700 18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          ctx.fillStyle = pal.textMuted;
+          ctx.fillText(tc.lbl, tx, curY);
+          ctx.font = '900 34px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          ctx.fillStyle = pal.textPrimary;
+          ctx.fillText(tc.val, tx, curY + 26);
+          ctx.restore();
+        });
+
+        curY += 106;
+      }
+
+      // ---- 5. FOOTER ----
+      ctx.save();
+      setShadow(true, 0.8);
+      const footLeftParts = [];
+      if (f.view) footLeftParts.push(`VIEW: ${String(f.view).toUpperCase()}`);
+      if (f.frames) footLeftParts.push(`${f.frames} FRAMES`);
+      if (rfaCurrentClip.all_bibs || rfaCurrentClip.bib_code) {
+        footLeftParts.push(`BIB #${rfaCurrentClip.all_bibs || rfaCurrentClip.bib_code}`);
+      }
+      ctx.font = '700 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillStyle = pal.textMuted;
+      ctx.fillText(footLeftParts.join(" · "), padX, curY + 14);
+
+      if (rfaIncludeWatermark) {
+        ctx.textAlign = "right";
+        ctx.font = '800 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillStyle = pal.accent;
+        ctx.fillText("@wans_visual · Wans Run Tracker", W - padX, curY + 12);
+        ctx.textAlign = "left";
+      }
+      ctx.restore();
+    }
+
+    window.downloadRfaTransparentPng = function () {
+      const canvas = document.getElementById("rfaExportCanvas");
+      if (!canvas || !rfaCurrentClip) return;
+      renderRfaPngCanvas(canvas);
+      const rawName = String(rfaCurrentClip.orig_name || rfaCurrentClip.file_name || "clip")
+        .replace(/\.[^.]+$/, "")
+        .replace(/[^A-Za-z0-9_-]+/g, "_")
+        .slice(0, 40);
+      const fileName = `running-form_${rawName}_${rfaPngTheme}.png`;
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          showToast("Gagal membuat file PNG.", true);
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast(`✅ PNG Transparan (${rfaPngTheme}) berhasil diunduh!`);
+      }, "image/png");
+    };
+
+    window.copyRfaTransparentPng = async function () {
+      const canvas = document.getElementById("rfaExportCanvas");
+      if (!canvas || !rfaCurrentClip) return;
+      renderRfaPngCanvas(canvas);
+      if (!navigator.clipboard || typeof window.ClipboardItem === "undefined") {
+        showToast("Browser tidak mendukung salin gambar langsung — gunakan Download PNG.", true);
+        return;
+      }
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          showToast("Gagal membuat gambar PNG.", true);
+          return;
+        }
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+          showToast("📋 PNG Transparan disalin ke clipboard! Siap tempel di Story/CapCut/Figma.");
+        } catch {
+          showToast("Izin salin gambar ditolak browser — gunakan tombol Download PNG.", true);
+        }
+      }, "image/png");
+    };
+
+    function renderRunningFormAnalyzerModal() {
+      if (!rfaModalBodyEl || !rfaCurrentClip) return;
+      const clip = rfaCurrentClip;
+      const f = getClipRunningForm(clip);
+      const cleanName = cleanVideoTitleForOrder(clip.orig_name || clip.file_name || "Video", clip.all_bibs || clip.bib_code);
+      const subBits = [cleanName];
+      if (clip.event_name) subBits.push(clip.event_name);
+      if (clip.spot_name) subBits.push(clip.spot_name);
+      if (rfaClipSubEl) rfaClipSubEl.textContent = subBits.join(" · ");
+
+      if (!f) {
+        rfaModalBodyEl.innerHTML = `<div class="empty-state">Video ini belum memiliki metadata Running Form AI.</div>`;
+        return;
+      }
+
+      const gradeCls = getFormGradeClass(f.grade);
+      const ringCol = gradeCls === "excellent" ? "#34d399" : gradeCls === "good" ? "#38bdf8" : "#fbbf24";
+      const scorePct = f.score != null ? Math.max(0, Math.min(100, Number(f.score))) : 0;
+
+      const metricCards = [];
+      const addMetric = (lbl, val) => metricCards.push(`<div class="vp-form-metric"><span>${escapeHtml(lbl)}</span><span>${escapeHtml(val)}</span></div>`);
+      if (f.cadence_est != null) addMetric("Cadence Est.", `${f.cadence_est} spm`);
+      if (f.sym != null) addMetric("Symmetry", `${f.sym}%`);
+      if (f.stab != null) addMetric("Stability", `${f.stab}%`);
+      if (f.lean != null) addMetric("Body Lean", `${f.lean}°${f.lean_score != null ? ` (${f.lean_score}%)` : ""}`);
+      if (f.knee != null) addMetric("Knee Angle", `${f.knee}°${f.knee_min != null && f.knee_max != null ? ` [${f.knee_min}–${f.knee_max}°]` : ""}`);
+      if (f.elbow != null) addMetric("Elbow (L/R)", `${f.elbow}°${f.elbow_l != null && f.elbow_r != null ? ` (${f.elbow_l}°/${f.elbow_r}°)` : ""}`);
+      if (f.hip != null) addMetric("Hip Angle", `${f.hip}°`);
+      if (f.bounce != null) addMetric("Vertical Bounce", `${f.bounce} cm`);
+      if (f.overstride != null) addMetric("Overstride", `${f.overstride}%${f.overstride_score != null ? ` (${f.overstride_score}%)` : ""}`);
+      if (f.sh_sym != null || f.hip_sym != null) addMetric("Shoulder / Hip Sym", `${f.sh_sym ?? "-"}% / ${f.hip_sym ?? "-"}%`);
+      if (f.view) addMetric("Camera View", String(f.view).toUpperCase());
+      if (f.win) addMetric("Window", `${f.win[0]}s–${f.win[1]}s`);
+
+      const barRow = (label, valText, pct) => {
+        if (pct == null) return "";
+        const safePct = Math.max(4, Math.min(100, Number(pct)));
+        return `
+          <div class="form-bar-row">
+            <div class="form-bar-top"><span>${escapeHtml(label)}</span><span>${escapeHtml(valText)}</span></div>
+            <div class="form-bar-track"><div class="form-bar-fill" style="width:${safePct}%;"></div></div>
+          </div>
+        `;
+      };
+
+      const trackBoxHtml = rfaTrackSyncResult
+        ? `
+          <div style="background:rgba(20,83,45,0.28);border:1px solid rgba(52,211,153,0.45);border-radius:12px;padding:9px 11px;display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div style="font-size:11.5px;color:#dcfce7;font-weight:800;">
+                ✅ ${escapeHtml(rfaTrackSyncResult.fileName)} (${escapeHtml(rfaTrackSyncResult.format)} · ${escapeHtml(rfaTrackSyncResult.totalKm)} km)
+              </div>
+              <button type="button" class="daily-cal-reset" style="color:#fca5a5;" onclick="clearRfaTrackSync()">✕ Lepas</button>
+            </div>
+            <div class="rfa-metrics-grid">
+              ${rfaTrackSyncResult.estKm != null ? `<div class="vp-form-metric"><span>Posisi Spot</span><span>KM ${escapeHtml(rfaTrackSyncResult.estKm)}</span></div>` : ""}
+              ${rfaTrackSyncResult.spotPaceText ? `<div class="vp-form-metric"><span>Pace di Klip</span><span>${escapeHtml(rfaTrackSyncResult.spotPaceText)}</span></div>` : ""}
+              ${rfaTrackSyncResult.avgPaceText ? `<div class="vp-form-metric"><span>Avg Pace Sesi</span><span>${escapeHtml(rfaTrackSyncResult.avgPaceText)}</span></div>` : ""}
+              ${rfaTrackSyncResult.spotHr != null ? `<div class="vp-form-metric"><span>Heart Rate</span><span>${rfaTrackSyncResult.spotHr} bpm</span></div>` : ""}
+              ${rfaTrackSyncResult.spotEle != null ? `<div class="vp-form-metric"><span>Elevasi</span><span>${rfaTrackSyncResult.spotEle} m</span></div>` : ""}
+              ${rfaTrackSyncResult.spotCad != null ? `<div class="vp-form-metric"><span>Kadens Jam</span><span>${rfaTrackSyncResult.spotCad} spm</span></div>` : ""}
+              ${rfaTrackSyncResult.matchDistM != null ? `<div class="vp-form-metric"><span>Akurasi GPS</span><span>±${rfaTrackSyncResult.matchDistM} m${rfaTrackSyncResult.matchScore != null ? ` (${rfaTrackSyncResult.matchScore}%)` : ""}</span></div>` : ""}
+            </div>
+          </div>
+        `
+        : `
+          <div style="font-size:11.5px;color:#94a3b8;line-height:1.45;">
+            Upload file lari <b>.GPX, .FIT, .TCX, atau .KML</b> untuk menyinkronkan posisi KM, pace aktual, elevasi, dan heart rate tepat di momen klip ini. File diproses lokal di browser &amp; tidak disimpan di server.
+          </div>
+        `;
+
+      rfaModalBodyEl.innerHTML = `
+        <div class="rfa-hero">
+          <div class="rfa-score-ring" style="--rfa-pct:${scorePct};--rfa-ring-col:${ringCol};">
+            <span class="rfa-score-num">${f.score != null ? f.score : "-"}</span>
+            <span class="rfa-score-denom">/ 100</span>
+          </div>
+          <div style="flex:1;min-width:190px;display:flex;flex-direction:column;gap:6px;">
+            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+              <span class="gd-form-pill ${gradeCls}" style="font-size:11px;padding:3px 9px;">${escapeHtml(f.grade || "ANALYZED")}</span>
+              ${f.view ? `<span class="meta-tag">${escapeHtml(String(f.view).toUpperCase())} VIEW</span>` : ""}
+              ${f.frames ? `<span class="meta-tag">${f.frames} frames</span>` : ""}
+            </div>
+            <div class="form-dash-bars" style="grid-template-columns:1fr;gap:5px;">
+              ${barRow("Symmetry", f.sym != null ? `${f.sym}%` : "-", f.sym)}
+              ${barRow("Stability", f.stab != null ? `${f.stab}%` : "-", f.stab)}
+            </div>
+          </div>
+        </div>
+
+        <div class="rfa-section-box">
+          <div class="rfa-section-title">
+            <span>📊 Detail Biomekanik Video</span>
+            <span style="font-size:10.5px;color:#94a3b8;font-weight:600;">${escapeHtml(formatRecordedWib(clip.recorded_at, clip.captured_time, getClipWibDateStr(clip)))}</span>
+          </div>
+          <div class="rfa-metrics-grid">
+            ${metricCards.join("")}
+          </div>
+        </div>
+
+        <div class="rfa-section-box">
+          <div class="rfa-section-title">
+            <span>📍 Sinkronisasi GPX / FIT / TCX / KML</span>
+            <label class="album-add-file-btn" style="cursor:pointer;">
+              ${rfaTrackSyncLoading ? "⏳ Memproses..." : (rfaTrackSyncResult ? "🔄 Ganti File Track" : "📂 Pilih File GPX / FIT")}
+              <input type="file" accept=".gpx,.fit,.tcx,.kml,application/gpx+xml" style="display:none;" onchange="handleRfaTrackFileSelected(this)" ${rfaTrackSyncLoading ? "disabled" : ""} />
+            </label>
+          </div>
+          ${trackBoxHtml}
+        </div>
+
+        <div class="rfa-section-box">
+          <div class="rfa-section-title">
+            <span>🖼️ Ekspor PNG Transparan</span>
+            <div class="ratio-pills-group">
+              <button type="button" class="ratio-pill-btn ${rfaPngLayout === "hud" ? "active" : ""}" onclick="setRfaExportOption('layout', 'hud')">HUD Transparan</button>
+              <button type="button" class="ratio-pill-btn ${rfaPngLayout === "glass" ? "active" : ""}" onclick="setRfaExportOption('layout', 'glass')">Panel Tipis</button>
+            </div>
+          </div>
+
+          <div class="rfa-theme-row">
+            <button type="button" class="rfa-theme-btn ${rfaPngTheme === "dark" ? "active" : ""}" onclick="setRfaExportOption('theme', 'dark')">
+              <span class="rfa-swatch" style="background:#0f172a;border-color:#64748b;"></span>
+              <span>Gelap</span>
+            </button>
+            <button type="button" class="rfa-theme-btn ${rfaPngTheme === "light" ? "active" : ""}" onclick="setRfaExportOption('theme', 'light')">
+              <span class="rfa-swatch" style="background:#cbd5e1;box-shadow:0 2px 6px rgba(0,0,0,0.75);"></span>
+              <span>Terang</span>
+            </button>
+            <button type="button" class="rfa-theme-btn ${rfaPngTheme === "white" ? "active" : ""}" onclick="setRfaExportOption('theme', 'white')">
+              <span class="rfa-swatch" style="background:#ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.9);"></span>
+              <span>Putih</span>
+            </button>
+            <button type="button" class="rfa-theme-btn ${rfaPngTheme === "color" ? "active" : ""}" onclick="setRfaExportOption('theme', 'color')">
+              <span class="rfa-swatch" style="background:linear-gradient(135deg,#34d399,#38bdf8,#fbbf24);"></span>
+              <span>Warna</span>
+            </button>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11px;color:#cbd5e1;">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              ${
+                rfaTrackSyncResult
+                  ? `<label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" ${rfaIncludeTrack ? "checked" : ""} onchange="setRfaExportOption('includeTrack', this.checked)" /><span>Sertakan GPX/FIT</span></label>`
+                  : ""
+              }
+              <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" ${rfaIncludeWatermark ? "checked" : ""} onchange="setRfaExportOption('includeWatermark', this.checked)" /><span>Watermark @wans_visual</span></label>
+            </div>
+            <div class="ratio-pills-group">
+              <button type="button" class="ratio-pill-btn ${rfaPreviewBg === "checker" ? "active" : ""}" onclick="setRfaExportOption('previewBg', 'checker')">Transparan</button>
+              <button type="button" class="ratio-pill-btn ${rfaPreviewBg === "dark" ? "active" : ""}" onclick="setRfaExportOption('previewBg', 'dark')">Bg Gelap</button>
+              <button type="button" class="ratio-pill-btn ${rfaPreviewBg === "light" ? "active" : ""}" onclick="setRfaExportOption('previewBg', 'light')">Bg Terang</button>
+            </div>
+          </div>
+
+          <div class="rfa-preview-stage bg-${rfaPreviewBg}">
+            <canvas id="rfaExportCanvas" class="rfa-preview-canvas"></canvas>
+          </div>
+
+          <div style="font-size:10.5px;color:#94a3b8;">
+            ${
+              rfaPngTheme === "light" || rfaPngTheme === "white"
+                ? "✨ Tema Terang & Putih otomatis menggunakan drop shadow agar tetap tajam di atas foto/video."
+                : rfaPngTheme === "dark"
+                  ? "🌑 Tema Gelap tanpa background — cocok ditempel pada area foto/video yang cerah."
+                  : "🎨 Tema Warna vibran dengan aksen skor & drop shadow untuk Reels / Story / CapCut."
+            }
+          </div>
+
+          <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:8px;">
+            <button type="button" class="btn-primary-vg" style="height:42px;font-size:12.5px;background:linear-gradient(135deg,#0284c7,#10b981);" onclick="downloadRfaTransparentPng()">
+              ⬇️ Download PNG Transparan
+            </button>
+            <button type="button" class="btn-secondary" style="height:42px;font-size:12px;" onclick="copyRfaTransparentPng()">
+              📋 Salin PNG
+            </button>
+          </div>
+        </div>
+      `;
+
+      requestAnimationFrame(() => {
+        const canvas = document.getElementById("rfaExportCanvas");
+        if (canvas) renderRfaPngCanvas(canvas);
+      });
+    }
+
+    window.openRunningFormAnalyzerModal = function (clipOverride = null) {
+      const clip = clipOverride || (Array.isArray(vpPlaylist) ? vpPlaylist[vpCurrentIndex] : null);
+      if (!clip || !getClipRunningForm(clip)) {
+        showToast("Video ini belum memiliki data Running Form AI.", true);
+        return;
+      }
+      rfaCurrentClip = clip;
+      if (parsedRunnerTrack) {
+        rfaTrackSyncResult = computeTrackTelemetryForClip(parsedRunnerTrack, clip, rfaExtraTelemetryPts);
+      } else {
+        rfaTrackSyncResult = null;
+      }
+      const wasHidden = rfaOverlayEl.classList.contains("hidden");
+      renderRunningFormAnalyzerModal();
+      rfaOverlayEl.classList.remove("hidden");
+      if (wasHidden) pushUiHistoryLayer("rfa-modal");
+    };
+
+    function closeRunningFormAnalyzerModal(fromPopState = false) {
+      if (!rfaOverlayEl || rfaOverlayEl.classList.contains("hidden")) return;
+      rfaOverlayEl.classList.add("hidden");
+      if (!fromPopState) popUiHistoryLayerIfPushed();
+    }
+
+    document.getElementById("btnCloseRfaModal")?.addEventListener("click", () => closeRunningFormAnalyzerModal(false));
+    rfaOverlayEl?.addEventListener("click", (e) => {
+      if (e.target === rfaOverlayEl) closeRunningFormAnalyzerModal(false);
+    });
 
   </script>
 </body>
