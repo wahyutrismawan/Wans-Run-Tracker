@@ -6,6 +6,7 @@
   <title>Wans Run Tracker — Live Map &amp; Galeri Video</title>
   <meta name="description" content="Pantau posisi live videografer dan cari preview video lari lewat No BIB, Kode Video, Galeri Daily, &amp; Search GPX." />
   <meta name="theme-color" content="#090d16" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Wans Run" />
@@ -5223,6 +5224,104 @@
       font-weight: 800;
       font-variant-numeric: tabular-nums;
     }
+    .form-dash-card {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.92));
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      border-radius: 15px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .form-dash-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .form-dash-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #e0f2fe;
+    }
+    .form-dash-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px;
+    }
+    @media (max-width: 640px) {
+      .form-dash-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    .form-kpi-box {
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 11px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .form-kpi-lbl {
+      font-size: 10px;
+      color: #94a3b8;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .form-kpi-val {
+      font-size: 14px;
+      font-weight: 800;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+    }
+    .form-dash-bars {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 640px) {
+      .form-dash-bars {
+        grid-template-columns: 1fr;
+      }
+    }
+    .form-bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: rgba(2, 6, 23, 0.42);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 10px;
+      padding: 8px 9px;
+    }
+    .form-bar-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    .form-bar-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+    }
+    .form-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0ea5e9, #22c55e);
+    }
+    .form-dash-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
   </style>
 </head>
 <body>
@@ -5306,7 +5405,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.24</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.30</span>
             </div>
           </div>
         </div>
@@ -6074,6 +6173,83 @@
           <button type="button" class="vg-mini-btn" onclick="copyCartOrderTextOnly()">📋 Salin Format Pesanan</button>
           <button type="button" class="vg-mini-btn" style="color:#fca5a5;border-color:rgba(248,113,113,0.4);" onclick="clearVideoCart()">🗑️ Kosongkan</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MODAL KONFIRMASI DATA VIDEO & METADATA TERTANAM (MP4) -->
+  <div class="video-player-overlay hidden" id="videoEmbedConfirmOverlay" style="z-index:2960;">
+    <div class="video-player-shell" style="max-width:560px;height:auto;max-height:92dvh;background:#0f172a;border-radius:18px;border:1px solid rgba(56,189,248,0.35);padding:16px;overflow-y:auto;gap:12px;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border-bottom:1px solid var(--border);padding-bottom:10px;">
+        <div>
+          <div style="font-size:15px;font-weight:800;color:#f8fafc;">Konfirmasi Data Video &amp; Metadata Tertanam</div>
+          <div style="font-size:11.5px;color:#94a3b8;margin-top:3px;">Seluruh hasil analisis sudah dikemas langsung di dalam file video MP4—tidak perlu mengunggah file JSON/CSV terpisah.</div>
+        </div>
+        <button type="button" class="close-btn" id="btnCloseEmbedConfirm" aria-label="Tutup">✕</button>
+      </div>
+
+      <form id="video-embed-confirm-form" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="vp-form-card" style="margin-top:0;">
+          <div class="vp-form-head">
+            <span>Status Paket Video</span>
+            <span class="meta-tag bib">Embedded MP4</span>
+          </div>
+          <div class="vp-form-grid">
+            <div class="vp-form-metric"><span>File Video</span><span id="cf-filename">-</span></div>
+            <div class="vp-form-metric"><span>Mode Data</span><span>Embedded MP4 (Visual + Metadata)</span></div>
+            <div class="vp-form-metric"><span>Form AI</span><span id="cf-form-summary">-</span></div>
+            <div class="vp-form-metric"><span>BIB &amp; GPS</span><span id="cf-bib-gps">-</span></div>
+          </div>
+          <div style="font-size:10.5px;color:#94a3b8;">File terpisah wajib: <b>Tidak ada</b> (<code>index_manifest.json</code> / <code>index_manifest.csv</code> hanya opsional / cadangan bila metadata MP4 terhapus).</div>
+        </div>
+
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:#e2e8f0;cursor:pointer;">
+          <input type="checkbox" id="cf-verify-visual" required style="margin-top:2px;" />
+          <span>Overlay skeleton, watermark &amp; skor Running Form AI sudah sesuai dengan klip.</span>
+        </label>
+
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:#e2e8f0;cursor:pointer;">
+          <input type="checkbox" id="cf-allow-parse" required style="margin-top:2px;" />
+          <span>Izinkan pembacaan metadata internal MP4 untuk indeks &amp; sinkronisasi track di website.</span>
+        </label>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+          <button type="button" class="btn-secondary" id="cf-back-btn" style="flex:1;height:40px;font-size:12px;">Kembali Cek Video</button>
+          <button type="button" class="vg-mini-btn accent" id="cf-manifest-fallback-btn" style="height:40px;padding:0 12px;">📥 Manifest Cadangan</button>
+          <button type="submit" class="btn-primary-vg" id="cf-submit-btn" style="flex:1.4;height:40px;font-size:12px;background:linear-gradient(135deg,#0284c7,#10b981);">Konfirmasi &amp; Publikasikan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- POPUP HASIL INDEKS RUNNING FORM AI (MANIFEST / MP4) -->
+  <div class="video-player-overlay hidden" id="formIndexResultOverlay" style="z-index:2970;">
+    <div class="video-player-shell" style="max-width:560px;height:auto;max-height:92dvh;background:#0f172a;border-radius:18px;border:1px solid rgba(52,211,153,0.42);padding:16px;overflow-y:auto;gap:12px;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border-bottom:1px solid var(--border);padding-bottom:10px;">
+        <div>
+          <div style="font-size:15px;font-weight:800;color:#f8fafc;display:inline-flex;align-items:center;gap:7px;">
+            <span class="gd-form-pill excellent" style="display:inline-flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg><span>Form</span></span>
+            <span>Hasil Indeks Running Form AI</span>
+          </div>
+          <div id="firSub" style="font-size:11.5px;color:#94a3b8;margin-top:3px;">Ringkasan pencocokan metadata form &amp; pembaruan galeri.</div>
+        </div>
+        <button type="button" class="close-btn" id="btnCloseFormIndexResult" aria-label="Tutup">✕</button>
+      </div>
+
+      <div class="form-dash-kpis" id="firStatsGrid">
+        <div class="form-kpi-box"><span class="form-kpi-lbl">Item Manifest</span><span class="form-kpi-val" id="firParsed">0</span></div>
+        <div class="form-kpi-box"><span class="form-kpi-lbl">Video Cocok</span><span class="form-kpi-val" id="firMatched">0</span></div>
+        <div class="form-kpi-box"><span class="form-kpi-lbl">Baris Terupdate</span><span class="form-kpi-val" id="firUpdated">0</span></div>
+        <div class="form-kpi-box"><span class="form-kpi-lbl">Album ID</span><span class="form-kpi-val" id="firEventId">-</span></div>
+      </div>
+
+      <div id="firPreviewList" style="display:flex;flex-direction:column;gap:6px;"></div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+        <button type="button" class="btn-secondary" id="btnFirClose" style="flex:1;height:40px;font-size:12px;">Tutup</button>
+        <button type="button" class="btn-primary-vg" id="btnFirSortForm" style="flex:1.4;height:40px;font-size:12px;background:linear-gradient(135deg,#0284c7,#10b981);">🏃 Urutkan Form Terbaik &amp; Refresh</button>
       </div>
     </div>
   </div>
@@ -11782,6 +11958,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let dailyGdFolderFilter = "";
     let dailyGdSearchQuery = "";
     let dailyGdSortMode = "time_desc";
+    let dailyGdFormOnly = false;
     let dailyGdViewMode = "grid";
     let vgShowDailySyncForm = false;
 
@@ -11828,6 +12005,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let gdFolderFilter = "";
     let gdSearchQuery = "";
     let gdSortMode = "time_desc";
+    let gdFormOnly = false;
     let gdViewMode = "grid"; // "grid" | "list"
 
     // State Admin 1-Klik Sync 128 KB
@@ -11916,7 +12094,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (finalDate && clockStr) return `${formatIndoDate(finalDate)} · ${clockStr} WIB`;
       if (finalDate) return formatIndoDate(finalDate);
       return clockStr ? `${clockStr} WIB` : "-";
-    
+    }
 
     function normalizeRunningFormClient(raw) {
       if (!raw || typeof raw !== "object") return null;
@@ -11972,21 +12150,49 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       return hasAny ? out : null;
     }
 
+    function parseJsonObjClient(val) {
+      if (!val) return null;
+      if (typeof val === "object" && !Array.isArray(val)) return val;
+      if (typeof val === "string") {
+        const s = val.trim();
+        if (!s || !s.startsWith("{")) return null;
+        try {
+          const p = JSON.parse(s);
+          return p && typeof p === "object" && !Array.isArray(p) ? p : null;
+        } catch {
+          return null;
+        }
+      }
+      return null;
+    }
+
     function getClipRunningForm(clip) {
       if (!clip || typeof clip !== "object") return null;
-      if (clip.form && typeof clip.form === "object") {
-        const n = normalizeRunningFormClient(clip.form);
+      const cands = [];
+      const fDirect = parseJsonObjClient(clip.form);
+      if (fDirect) cands.push(fDirect);
+      const fJson = parseJsonObjClient(clip.form_json);
+      if (fJson) cands.push(fJson);
+      const rm = parseJsonObjClient(clip.raw_meta);
+      if (rm) {
+        const rmForm = parseJsonObjClient(rm.form);
+        if (rmForm) cands.push(rmForm);
+        const rmComment = parseJsonObjClient(rm.comment);
+        if (rmComment) {
+          const cForm = parseJsonObjClient(rmComment.form);
+          if (cForm) cands.push(cForm);
+        }
+      }
+      const topComment = parseJsonObjClient(clip.comment);
+      if (topComment) {
+        const tcForm = parseJsonObjClient(topComment.form);
+        if (tcForm) cands.push(tcForm);
+      }
+      for (const cand of cands) {
+        const n = normalizeRunningFormClient(cand);
         if (n) return n;
       }
-      if (clip.form_json && typeof clip.form_json === "object") {
-        const n = normalizeRunningFormClient(clip.form_json);
-        if (n) return n;
-      }
-      if (clip.raw_meta && typeof clip.raw_meta === "object" && clip.raw_meta.form) {
-        const n = normalizeRunningFormClient(clip.raw_meta.form);
-        if (n) return n;
-      }
-      if (clip.form_score != null || clip.form_grade || clip.form_cadence_est != null) {
+      if (clip.form_score != null || clip.form_grade || clip.form_cadence_est != null || clip.form_sym != null) {
         return normalizeRunningFormClient({
           score: clip.form_score,
           grade: clip.form_grade,
@@ -11998,12 +12204,143 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       return null;
     }
 
+    const RUNNER_MINI_SVG = `<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg>`;
+
     function buildFormBadgeHtml(clip) {
       const f = getClipRunningForm(clip);
-      if (!f || f.score == null) return "";
-      const g = f.grade || "";
-      const cls = g.includes("EXCELLENT") || g.includes("OPTIMAL") ? "excellent" : g.includes("GOOD") ? "good" : "fair";
-      return `<span class="gd-form-pill ${cls}" title="Running Form AI${g ? ` · ${escapeHtml(g)}` : ""}">🏃 ${f.score}${g ? ` ${escapeHtml(g.slice(0, 3))}` : ""}</span>`;
+      if (!f) return "";
+      const g = String(f.grade || "").toUpperCase();
+      const cls =
+        g.includes("IMPRESSIVE") || g.includes("EXCELLENT") || g.includes("OPTIMAL") || g.includes("GREAT")
+          ? "excellent"
+          : g.includes("GOOD")
+            ? "good"
+            : "fair";
+      const label = f.score != null ? `Form ${f.score}` : "Form";
+      const title = `Running Form AI terindeks${f.score != null ? ` · Skor ${f.score}` : ""}${g ? ` · ${escapeHtml(g)}` : ""}`;
+      return `<span class="gd-form-pill ${cls}" style="display:inline-flex;align-items:center;gap:3px;" title="${title}">${RUNNER_MINI_SVG}<span>${escapeHtml(label)}</span></span>`;
+    }
+
+    function buildPerformanceDashboardHtml(clips, opts = {}) {
+      const list = Array.isArray(clips) ? clips : [];
+      const sortHandler = opts.sortHandler || "setDriveGalleryFilter";
+      const isVg = VIEW_MODE === "vg" && Boolean(VG_TOKEN);
+      const cat = opts.category || "event";
+      const evId = opts.eventId || "";
+      const isFormOnly = Boolean(opts.formOnly);
+      const items = list
+        .map((c) => ({ clip: c, form: getClipRunningForm(c) }))
+        .filter((x) => x.form && (x.form.score != null || x.form.cadence_est != null || x.form.sym != null));
+      if (items.length === 0) {
+        if (!isVg && !isFormOnly) return "";
+        return `
+          <div class="form-dash-card" style="border-style:dashed;border-color:rgba(148,163,184,0.32);">
+            <div class="form-dash-head">
+              <div class="form-dash-title">
+                ${RUNNER_MINI_SVG}
+                <span>Dasbor Performa Running Form AI</span>
+                <span class="meta-tag">0 klip terindeks</span>
+              </div>
+              <div class="form-dash-actions">
+                ${
+                  isFormOnly
+                    ? `<button type="button" class="gd-crumb-btn" onclick="${sortHandler}('form_only', false)">Tampilkan Semua Video</button>`
+                    : ""
+                }
+                ${
+                  isVg
+                    ? `<label class="album-add-file-btn" style="cursor:pointer;">📥 Impor Manifest<input type="file" accept=".json,.csv,application/json,text/csv" style="display:none;" onchange="importManifestFileForGallery(this, '${cat}', '${evId}')" /></label>`
+                    : ""
+                }
+              </div>
+            </div>
+            <div style="font-size:11px;color:#94a3b8;line-height:1.45;">
+              Belum ada video dengan metadata <b>Running Form AI</b> di tampilan ini. Pastikan MP4 diekspor dengan metadata <code>comment.form</code> lalu jalankan <b>1-Klik Sync (centang Paksa scan ulang)</b>, atau unggah <code>index_manifest.json/.csv</code> cadangan.
+            </div>
+          </div>
+        `;
+      }
+
+      const avg = (arr) => (arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null);
+      const avg1 = (arr) => (arr.length ? Math.round((arr.reduce((a, b) => a + b, 0) / arr.length) * 10) / 10 : null);
+
+      const scores = items.map((x) => x.form.score).filter((v) => v != null);
+      const cadences = items.map((x) => x.form.cadence_est).filter((v) => v != null);
+      const syms = items.map((x) => x.form.sym).filter((v) => v != null);
+      const leans = items.map((x) => x.form.lean).filter((v) => v != null);
+      const knees = items.map((x) => x.form.knee).filter((v) => v != null);
+      const bounces = items.map((x) => x.form.bounce).filter((v) => v != null);
+      const stabs = items.map((x) => x.form.stab).filter((v) => v != null);
+
+      const avgScore = avg(scores);
+      const maxScore = scores.length ? Math.max(...scores) : null;
+      const avgCad = avg(cadences);
+      const avgSym = avg(syms);
+      const avgLean = avg1(leans);
+      const avgKnee = avg1(knees);
+      const avgBounce = avg1(bounces);
+      const avgStab = avg(stabs);
+
+      const gradeCounts = { EXCELLENT: 0, GOOD: 0, FAIR: 0, OTHER: 0 };
+      for (const { form } of items) {
+        const g = String(form.grade || "").toUpperCase();
+        if (g.includes("IMPRESSIVE") || g.includes("EXCELLENT") || g.includes("OPTIMAL") || g.includes("GREAT")) gradeCounts.EXCELLENT += 1;
+        else if (g.includes("GOOD")) gradeCounts.GOOD += 1;
+        else if (g.includes("FAIR")) gradeCounts.FAIR += 1;
+        else gradeCounts.OTHER += 1;
+      }
+
+      const barRow = (label, valText, pct) => {
+        if (pct == null) return "";
+        const safePct = Math.max(4, Math.min(100, Number(pct)));
+        return `
+          <div class="form-bar-row">
+            <div class="form-bar-top"><span>${escapeHtml(label)}</span><span>${escapeHtml(valText)}</span></div>
+            <div class="form-bar-track"><div class="form-bar-fill" style="width:${safePct}%;"></div></div>
+          </div>
+        `;
+      };
+
+      return `
+        <div class="form-dash-card">
+          <div class="form-dash-head">
+            <div class="form-dash-title">
+              ${RUNNER_MINI_SVG}
+              <span>Dasbor Performa Running Form AI</span>
+              <span class="meta-tag bib">${items.length} klip teranalisis</span>
+            </div>
+            <div class="form-dash-actions">
+              <button type="button" class="gd-folder-chip ${isFormOnly ? "active" : ""}" style="padding:4px 9px;font-size:11px;" onclick="${sortHandler}('form_only', ${isFormOnly ? "false" : "true"})">
+                ${isFormOnly ? "✓ Hanya Form" : "🏃 Filter Hanya Form"}
+              </button>
+              <button type="button" class="gd-crumb-btn" onclick="${sortHandler}('sort', 'form_desc')">Urutkan Skor Tertinggi</button>
+              ${
+                isVg
+                  ? `<label class="album-add-file-btn" style="cursor:pointer;">📥 Impor Manifest<input type="file" accept=".json,.csv,application/json,text/csv" style="display:none;" onchange="importManifestFileForGallery(this, '${cat}', '${evId}')" /></label>`
+                  : ""
+              }
+            </div>
+          </div>
+          <div class="form-dash-kpis">
+            <div class="form-kpi-box"><span class="form-kpi-lbl">Skor Rata-rata</span><span class="form-kpi-val">${avgScore != null ? `${avgScore}/100` : "-"}</span></div>
+            <div class="form-kpi-box"><span class="form-kpi-lbl">Skor Terbaik</span><span class="form-kpi-val">${maxScore != null ? `${maxScore}/100` : "-"}</span></div>
+            <div class="form-kpi-box"><span class="form-kpi-lbl">Kadens Est.</span><span class="form-kpi-val">${avgCad != null ? `${avgCad} spm` : "-"}</span></div>
+            <div class="form-kpi-box"><span class="form-kpi-lbl">Simetri</span><span class="form-kpi-val">${avgSym != null ? `${avgSym}%` : "-"}</span></div>
+          </div>
+          <div class="form-dash-bars">
+            ${barRow("Skor Form", avgScore != null ? `${avgScore}%` : "-", avgScore)}
+            ${barRow("Stabilitas", avgStab != null ? `${avgStab}%` : "-", avgStab)}
+            ${barRow("Sudut Lutut", avgKnee != null ? `${avgKnee}°` : "-", avgKnee != null ? (avgKnee / 160) * 100 : null)}
+            ${barRow("Lean / Bounce", `${avgLean != null ? `${avgLean}°` : "-"} · ${avgBounce != null ? `${avgBounce}cm` : "-"}`, avgLean != null ? Math.min(100, (avgLean / 20) * 100) : null)}
+          </div>
+          <div style="font-size:10.5px;color:#94a3b8;display:flex;gap:10px;flex-wrap:wrap;">
+            <span>Distribusi Grade:</span>
+            <span style="color:#6ee7b7;font-weight:700;">Excellent: ${gradeCounts.EXCELLENT}</span>
+            <span style="color:#7dd3fc;font-weight:700;">Good: ${gradeCounts.GOOD}</span>
+            <span style="color:#fde68a;font-weight:700;">Fair: ${gradeCounts.FAIR}</span>
+          </div>
+        </div>
+      `;
     }
 
     function buildVpFormDrawerHtml(clip) {
@@ -12034,7 +12371,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           </div>
         </div>
       `;
-    }}
+    }
 
     function syncGalleryCartBar() {
       const bar = document.getElementById("galleryCartBar");
@@ -12549,6 +12886,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           <span class="vp-meta-v">${coordHtml}</span>
         </div>
         ${buildVpFormDrawerHtml(clip)}
+        ${
+          (VIEW_MODE === "vg" && VG_TOKEN) || getClipRunningForm(clip)
+            ? `<button type="button" class="vg-mini-btn accent" style="width:100%;margin-top:6px;" onclick="openEmbedConfirmModal()">📋 Konfirmasi &amp; Detail Metadata MP4</button>`
+            : ""
+        }
       `;
 
       // Mode Fallback Google Drive Iframe bila user pilih manual atau tidak punya gdrive_file_id
@@ -12861,6 +13203,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (key === "folder") dailyGdFolderFilter = String(val || "");
       else if (key === "q") dailyGdSearchQuery = String(val || "");
       else if (key === "sort") dailyGdSortMode = String(val || "time_desc");
+      else if (key === "form_only") dailyGdFormOnly = Boolean(val);
       else if (key === "view") dailyGdViewMode = val === "list" ? "list" : "grid";
       renderGalleryBody();
     };
@@ -13152,6 +13495,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       selectedDailyEventId = "";
       dailyGdFolderFilter = "";
       dailyGdSearchQuery = "";
+      dailyGdFormOnly = false;
       dailyCalendarOpen = false;
       dailyCalYearPickerOpen = false;
       await ensureCatalogVideosLoaded("daily", "", "", false);
@@ -13325,6 +13669,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (key === "folder") gdFolderFilter = String(val || "");
       else if (key === "q") gdSearchQuery = String(val || "");
       else if (key === "sort") gdSortMode = String(val || "time_desc");
+      else if (key === "form_only") gdFormOnly = Boolean(val);
       else if (key === "view") gdViewMode = val === "list" ? "list" : "grid";
       renderGalleryBody();
     };
@@ -13383,6 +13728,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       let totalWithBib = 0;
       let totalNoBib = 0;
       let totalWithGps = 0;
+      let totalWithForm = 0;
       let allErrors = [];
       let syncedEventId = eventId;
 
@@ -13416,6 +13762,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           totalWithBib += Number(json.synced_with_bib || 0);
           totalNoBib += Number(json.synced_no_bib || 0);
           totalWithGps += Number(json.synced_with_gps || 0);
+          totalWithForm += Number(json.synced_with_form || 0);
           if (Array.isArray(json.errors)) allErrors.push(...json.errors);
 
           const pendingTotal = Math.max(1, Number(json.pending_total || totalProcessed || 1));
@@ -13449,9 +13796,19 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         }
 
         const errNote = allErrors.length > 0 ? ` (${allErrors.length} file fallback nama)` : "";
+        const formNote = totalWithForm > 0 ? `, ${totalWithForm} Running Form AI` : "";
         showToast(
-          `✅ 1-Klik Sync selesai! ${totalProcessed} diproses (${totalWithBib} ber-BIB, ${totalNoBib} galeri, ${totalWithGps} ber-GPS), ${totalSkipped} unchanged.${errNote}`
+          `✅ 1-Klik Sync selesai! ${totalProcessed} diproses (${totalWithBib} ber-BIB, ${totalNoBib} galeri, ${totalWithGps} ber-GPS${formNote}), ${totalSkipped} unchanged.${errNote}`
         );
+        if (totalWithForm > 0 && typeof window.openFormIndexResultPopup === "function") {
+          window.openFormIndexResultPopup({
+            source: "mp4_sync",
+            event_id: syncedEventId,
+            parsed_total: totalProcessed,
+            matched_videos: totalWithForm,
+            rows_updated: totalWithForm
+          });
+        }
       } catch (err) {
         showToast(`Sync gagal: ${err.message}`, true);
       } finally {
@@ -13623,8 +13980,19 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         } else {
           await ensureCatalogVideosLoaded("event", selectedBibEventId, "", true);
         }
+        const formTag = json.has_form ? ` · Running Form ${json.form?.score ?? ""}` : "";
         const metaNote = json.auto_read_meta ? " (metadata 128 KB terbaca otomatis)" : "";
-        showToast(`✅ Video "${json.file_name || "baru"}" ditambahkan ke album!${metaNote}`);
+        showToast(`✅ Video "${json.file_name || "baru"}" ditambahkan ke album!${metaNote}${formTag}`);
+        if (json.has_form && typeof window.openFormIndexResultPopup === "function") {
+          window.openFormIndexResultPopup({
+            source: "mp4_single",
+            event_id: json.event?.id || Number(idStr),
+            parsed_total: 1,
+            matched_videos: 1,
+            rows_updated: 1,
+            single_clip: { file_name: json.file_name, form: json.form }
+          });
+        }
       } catch (err) {
         showToast(err.message, true);
       } finally {
@@ -13687,8 +14055,19 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         eventVideosCache.clear();
         await loadGalleryData(true);
         await ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), true);
+        const formTag = json.has_form ? ` · Running Form ${json.form?.score ?? ""}` : "";
         const metaNote = json.auto_read_meta ? " (metadata 128 KB terbaca)" : "";
-        showToast(`✅ 1 video Daily berhasil ditambahkan!${metaNote}`);
+        showToast(`✅ 1 video Daily berhasil ditambahkan!${metaNote}${formTag}`);
+        if (json.has_form && typeof window.openFormIndexResultPopup === "function") {
+          window.openFormIndexResultPopup({
+            source: "mp4_single",
+            event_id: json.event?.id || null,
+            parsed_total: 1,
+            matched_videos: 1,
+            rows_updated: 1,
+            single_clip: { file_name: json.file_name, form: json.form }
+          });
+        }
       } catch (err) {
         showToast(err.message, true);
       } finally {
@@ -13750,7 +14129,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         await loadGalleryData(true);
         await ensureCatalogVideosLoaded("event", selectedBibEventId, "", true);
         const bibNote = (json.indexed_bibs || []).length > 0 ? ` · BIB: ${json.indexed_bibs.join(", ")}` : "";
-        showToast(`✅ Video berhasil ditambahkan${bibNote}!`);
+        const formTag = json.has_form ? ` · Running Form ${json.form?.score ?? ""}` : "";
+        showToast(`✅ Video berhasil ditambahkan${bibNote}${formTag}!`);
+        if (json.has_form && typeof window.openFormIndexResultPopup === "function") {
+          window.openFormIndexResultPopup({
+            source: "mp4_single",
+            event_id: json.event?.id || null,
+            parsed_total: 1,
+            matched_videos: 1,
+            rows_updated: 1,
+            single_clip: { file_name: json.file_name, form: json.form }
+          });
+        }
       } catch (err) {
         showToast(err.message, true);
       } finally {
@@ -14126,19 +14516,20 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (clip.spot_name) oneLineParts.push(clip.spot_name);
         const oneLineMetaText = oneLineParts.join(" · ");
 
+        const formBadgeHtml = buildFormBadgeHtml(clip);
         return `
           <div class="gd-card ${inCart ? "in-cart" : ""}" data-clip-id="${escapeHtml(clip.gdrive_file_id)}">
             <div class="gd-thumb-wrap" onclick="openVideoPlayerFromIndex(${idx})">
               <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(cleanCardTitle)}" loading="lazy" decoding="async" ${idx >= 6 ? 'fetchpriority="low"' : ""} onerror="this.style.display='none'" />
               ${
-                hasGps || accPillHtml || kmPillHtml || delClipBtn
+                hasGps || accPillHtml || kmPillHtml || formBadgeHtml || delClipBtn
                   ? `
                     <div class="gd-thumb-top-bar">
                       <div class="gd-thumb-top-left">
                         ${hasGps ? `<span class="gd-gps-pill"><span class="gd-gps-dot"></span>GPS</span>` : ""}
+                        ${formBadgeHtml}
                         ${accPillHtml}
                         ${kmPillHtml}
-                        ${buildFormBadgeHtml(clip)}
                       </div>
                       ${delClipBtn}
                     </div>
@@ -14460,10 +14851,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             dailyGdFolderFilter = "";
           }
 
+          const dailyFormIndexedCount = dateFilteredDailyVids.filter((v) => Boolean(getClipRunningForm(v))).length;
           window._renderDailyDriveResultsOnly = function () {
             let vids = dateFilteredDailyVids.slice();
             if (dailyGdFolderFilter) {
               vids = vids.filter((v) => getClipEffectiveSpot(v) === dailyGdFolderFilter);
+            }
+            if (dailyGdFormOnly) {
+              vids = vids.filter((v) => Boolean(getClipRunningForm(v)));
             }
             if (dailyGdSearchQuery.trim()) {
               const qLow = dailyGdSearchQuery.trim().toLowerCase();
@@ -14478,16 +14873,24 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             if (eventVideosLoading) {
               return buildGallerySkeletonGridHtml(6);
             }
+            const dashHtml = buildPerformanceDashboardHtml(vids, {
+              sortHandler: "setDailyDriveGalleryFilter",
+              category: "daily",
+              eventId: selectedDailyEventId,
+              formOnly: dailyGdFormOnly
+            });
             if (vids.length > 0) {
               return `
-                ${renderRatioPickerHtml(`🎬 Menampilkan <b>${vids.length}</b> video Daily`)}
+                ${dashHtml}
+                ${renderRatioPickerHtml(`🎬 Menampilkan <b>${vids.length}</b> video Daily${dailyGdFormOnly ? " (Hanya Running Form AI)" : ""}`)}
                 ${renderVideoCardsGrid(vids, dailyGdViewMode, { hideBib: true })}
               `;
             }
             currentDisplayedClips = [];
             return `
+              ${dashHtml}
               <div class="empty-state" style="background:var(--card);border:1px solid var(--border);border-radius:14px;">
-                📂 Belum ada video Daily yang cocok pada filter ini.
+                📂 ${dailyGdFormOnly ? "Belum ada video Daily yang terindeks Running Form AI pada filter ini." : "Belum ada video Daily yang cocok pada filter ini."}
               </div>
             `;
           };
@@ -14574,6 +14977,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 </select>
                 <button type="button" class="vg-mini-btn" style="padding:0 10px;" title="Ubah tampilan Grid / List" onclick="setDailyDriveGalleryFilter('view', '${dailyGdViewMode === "grid" ? "list" : "grid"}')">
                   ${dailyGdViewMode === "grid" ? "☰" : "⊞"}
+                </button>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="gd-folder-chip ${dailyGdFormOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:11px;" onclick="setDailyDriveGalleryFilter('form_only', ${dailyGdFormOnly ? "false" : "true"})">
+                  ${RUNNER_MINI_SVG}
+                  <span>${dailyGdFormOnly ? "✓ Hanya Running Form" : "Hanya Running Form"} (${dailyFormIndexedCount})</span>
                 </button>
               </div>
             </div>
@@ -14969,6 +15378,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             `;
           } else {
             resultsHtml = `
+              ${buildPerformanceDashboardHtml(clips, { sortHandler: "setDriveGalleryFilter", category: "event", eventId: selectedBibEventId })}
               ${renderRatioPickerHtml(`<span style="color:#4ade80;font-weight:800;">✅ Ditemukan ${clips.length} video untuk "${escapeHtml(lastBibResults.query)}"</span>`)}
               ${renderVideoCardsGrid(clips, "grid")}
               ${buildGphotoFallbackHtml("Ingin cek klip lain yang BIB-nya tertutup?")}
@@ -15073,10 +15483,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           gdFolderFilter = "";
         }
 
+        const eventFormIndexedCount = baseEventVids.filter((v) => Boolean(getClipRunningForm(v))).length;
         window._renderEventDriveResultsOnly = function () {
           let vids = baseEventVids.slice();
           if (gdFolderFilter) {
             vids = vids.filter((v) => getClipEffectiveSpot(v) === gdFolderFilter);
+          }
+          if (gdFormOnly) {
+            vids = vids.filter((v) => Boolean(getClipRunningForm(v)));
           }
           if (gdSearchQuery.trim()) {
             const qLow = gdSearchQuery.trim().toLowerCase();
@@ -15091,17 +15505,25 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           if (eventVideosLoading) {
             return buildGallerySkeletonGridHtml(6);
           }
+          const dashHtml = buildPerformanceDashboardHtml(vids, {
+            sortHandler: "setDriveGalleryFilter",
+            category: "event",
+            eventId: selectedBibEventId,
+            formOnly: gdFormOnly
+          });
           if (vids.length === 0) {
             currentDisplayedClips = [];
             return `
+              ${dashHtml}
               <div class="empty-state" style="background:var(--card);border:1px solid var(--border);border-radius:14px;">
-                📂 Tidak ada video yang cocok pada filter ini.<br/><br/>
+                📂 ${gdFormOnly ? "Belum ada video Event yang terindeks Running Form AI pada filter ini." : "Tidak ada video yang cocok pada filter ini."}<br/><br/>
                 <span style="font-size:11.5px;">Pastikan videografer sudah menjalankan <b>⚡ 1-Klik Sync 128 KB</b> untuk event ini.</span>
               </div>
             `;
           }
           return `
-            ${renderRatioPickerHtml(`Menampilkan <b>${vids.length}</b> video`)}
+            ${dashHtml}
+            ${renderRatioPickerHtml(`Menampilkan <b>${vids.length}</b> video${gdFormOnly ? " (Hanya Running Form AI)" : ""}`)}
             ${renderVideoCardsGrid(vids, gdViewMode)}
           `;
         };
@@ -15183,6 +15605,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               </select>
               <button type="button" class="vg-mini-btn" style="padding:0 10px;" title="Ubah tampilan Grid / List" onclick="setDriveGalleryFilter('view', '${gdViewMode === "grid" ? "list" : "grid"}')">
                 ${gdViewMode === "grid" ? "☰" : "⊞"}
+              </button>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="gd-folder-chip ${gdFormOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:11px;" onclick="setDriveGalleryFilter('form_only', ${gdFormOnly ? "false" : "true"})">
+                ${RUNNER_MINI_SVG}
+                <span>${gdFormOnly ? "✓ Hanya Running Form" : "Hanya Running Form"} (${eventFormIndexedCount})</span>
               </button>
             </div>
           </div>
@@ -17491,6 +17919,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           throw new Error(json.error || `HTTP ${res.status}`);
         }
         showToast(`✅ Manifest tersimpan: ${json.rows_updated || 0} baris Running Form AI diperbarui.`);
+        window.openFormIndexResultPopup(json);
         if (typeof eventVideosCache !== "undefined") eventVideosCache.clear();
         if (typeof loadGalleryData === "function") loadGalleryData(true);
       } catch (err) {
@@ -17499,6 +17928,127 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         inputEl.value = "";
       }
     };
+
+    let _pendingConfirmClip = null;
+    window.hydrateWansConfirmForm = function (clip) {
+      _pendingConfirmClip = clip || null;
+      const form = getClipRunningForm(clip) || clip?.form || clip?.form_json || clip?.raw_meta?.form || null;
+      const bibs = Array.isArray(clip?.bibs) ? clip.bibs : [];
+      const lat = clip?.lat ?? clip?.raw_meta?.lat ?? null;
+      const lon = clip?.lon ?? clip?.raw_meta?.lon ?? null;
+
+      const fNameEl = document.getElementById("cf-filename");
+      const fSumEl = document.getElementById("cf-form-summary");
+      const fBibEl = document.getElementById("cf-bib-gps");
+      if (fNameEl) fNameEl.textContent = clip?.orig_name || clip?.raw_meta?.orig || clip?.file_name || "-";
+      if (fSumEl) {
+        fSumEl.textContent = form
+          ? `${form.score ?? "-"}/100 (${form.grade || "-"}) • ${form.view || "-"} • ${form.frames ?? "-"} frame`
+          : "Belum terdeteksi di header MP4 (bisa pakai manifest)";
+      }
+      const bibText = bibs.length ? `BIB ${bibs.join(", ")}` : "Tanpa BIB";
+      const gpsText = lat != null && lon != null ? `${lat}, ${lon}` : "Tanpa GPS";
+      if (fBibEl) fBibEl.textContent = `${bibText} • ${gpsText}`;
+    };
+
+    window.openEmbedConfirmModal = function (clip) {
+      const ov = document.getElementById("videoEmbedConfirmOverlay");
+      if (!ov) return;
+      window.hydrateWansConfirmForm(clip || currentPlayerClip || null);
+      ov.classList.remove("hidden");
+    };
+
+    (function bindEmbedConfirmModal() {
+      const ov = document.getElementById("videoEmbedConfirmOverlay");
+      const formEl = document.getElementById("video-embed-confirm-form");
+      const closeBtn = document.getElementById("btnCloseEmbedConfirm");
+      const backBtn = document.getElementById("cf-back-btn");
+      const fbBtn = document.getElementById("cf-manifest-fallback-btn");
+      if (!ov) return;
+      const hideOv = () => ov.classList.add("hidden");
+      closeBtn?.addEventListener("click", hideOv);
+      backBtn?.addEventListener("click", hideOv);
+      fbBtn?.addEventListener("click", () => {
+        hideOv();
+        const inp = document.createElement("input");
+        inp.type = "file";
+        inp.accept = ".json,.csv,application/json,text/csv";
+        inp.onchange = () => window.importManifestFileForGallery(inp, galleryTab || "event", selectedBibEventId || "");
+        inp.click();
+      });
+      formEl?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        hideOv();
+        showToast("✅ Konfirmasi metadata MP4 tertanam tersimpan.");
+      });
+    })();
+
+
+    let _lastFormIndexResult = null;
+    window.openFormIndexResultPopup = function (payload) {
+      _lastFormIndexResult = payload || null;
+      const ov = document.getElementById("formIndexResultOverlay");
+      if (!ov) return;
+      document.getElementById("firParsed").textContent = String(payload?.parsed_total ?? 0);
+      document.getElementById("firMatched").textContent = String(payload?.matched_videos ?? 0);
+      document.getElementById("firUpdated").textContent = String(payload?.rows_updated ?? 0);
+      document.getElementById("firEventId").textContent = payload?.event_id != null ? String(payload.event_id) : "-";
+
+      const subEl = document.getElementById("firSub");
+      const listEl = document.getElementById("firPreviewList");
+      const matched = Number(payload?.matched_videos ?? 0);
+      const parsed = Number(payload?.parsed_total ?? 0);
+
+      if (subEl) {
+        subEl.textContent = matched > 0
+          ? `Terindeks: ${matched}/${parsed} video cocok dengan metadata Running Form AI.`
+          : "Belum ada baris video yang cocok (cek gdrive_file_id atau nama file di album).";
+      }
+
+      const clips = Array.isArray(currentDisplayedClips) ? currentDisplayedClips : [];
+      let formClips = clips
+        .map((c) => ({ c, f: getClipRunningForm(c) }))
+        .filter((x) => x.f)
+        .slice(0, 5);
+      if (formClips.length === 0 && payload?.single_clip?.form) {
+        const sf = normalizeRunningFormClient(payload.single_clip.form);
+        if (sf) formClips = [{ c: { orig_name: payload.single_clip.file_name || "Video" }, f: sf }];
+      }
+
+      if (listEl) {
+        listEl.innerHTML = formClips.length
+          ? formClips
+              .map(({ c, f }) => {
+                const name = escapeHtml(c.orig_name || c.file_name || "Video");
+                const g = escapeHtml(f.grade || "-");
+                const sc = f.score != null ? `${f.score}/100` : "-";
+                const cad = f.cadence_est != null ? `${f.cadence_est} spm` : "-";
+                return `<div class="vp-form-metric" style="flex-direction:row;justify-content:space-between;align-items:center;"><span>${name}</span><span>Form ${sc} · ${g} · ${cad}</span></div>`;
+              })
+              .join("")
+          : `<div style="font-size:11px;color:#94a3b8;">Buka galeri &amp; refresh untuk melihat daftar klip berlabel Form.</div>`;
+      }
+
+      ov.classList.remove("hidden");
+    };
+
+    (function bindFormIndexResultPopup() {
+      const ov = document.getElementById("formIndexResultOverlay");
+      if (!ov) return;
+      const hideOv = () => ov.classList.add("hidden");
+      document.getElementById("btnCloseFormIndexResult")?.addEventListener("click", hideOv);
+      document.getElementById("btnFirClose")?.addEventListener("click", hideOv);
+      document.getElementById("btnFirSortForm")?.addEventListener("click", () => {
+        hideOv();
+        if (typeof dailyGdSortMode !== "undefined") dailyGdSortMode = "form_desc";
+        if (typeof gdSortMode !== "undefined") gdSortMode = "form_desc";
+        if (typeof dailyGdFormOnly !== "undefined") dailyGdFormOnly = true;
+        if (typeof gdFormOnly !== "undefined") gdFormOnly = true;
+        if (typeof eventVideosCache !== "undefined") eventVideosCache.clear();
+        if (typeof loadGalleryData === "function") loadGalleryData(true);
+      });
+    })();
+
   </script>
 </body>
 </html>

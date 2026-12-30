@@ -65,23 +65,78 @@ export function normalizeRunningFormObj(rawForm) {
   return hasAny ? normalized : null;
 }
 
+function parseJsonObjectSafe(val) {
+  if (!val) return null;
+  if (typeof val === "object" && !Array.isArray(val)) return val;
+  if (typeof val === "string") {
+    const s = val.trim();
+    if (!s || (!s.startsWith("{") && !s.startsWith("["))) return null;
+    try {
+      const parsed = JSON.parse(s);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 export function extractFormFromRow(row) {
   if (!row || typeof row !== "object") return null;
-  if (row.form && typeof row.form === "object") {
-    const n = normalizeRunningFormObj(row.form);
+
+  const candidates = [];
+  const directForm = parseJsonObjectSafe(row.form);
+  if (directForm) candidates.push(directForm);
+
+  const formJson = parseJsonObjectSafe(row.form_json);
+  if (formJson) candidates.push(formJson);
+
+  const rawMeta = parseJsonObjectSafe(row.raw_meta);
+  if (rawMeta) {
+    const rmForm = parseJsonObjectSafe(rawMeta.form);
+    if (rmForm) candidates.push(rmForm);
+
+    const rmComment = parseJsonObjectSafe(rawMeta.comment);
+    if (rmComment) {
+      const cForm = parseJsonObjectSafe(rmComment.form);
+      if (cForm) candidates.push(cForm);
+    }
+  }
+
+  const topComment = parseJsonObjectSafe(row.comment);
+  if (topComment) {
+    const tcForm = parseJsonObjectSafe(topComment.form);
+    if (tcForm) candidates.push(tcForm);
+  }
+
+  for (const cand of candidates) {
+    const n = normalizeRunningFormObj(cand);
     if (n) return n;
   }
-  const rawMeta = row.raw_meta;
-  if (rawMeta && typeof rawMeta === "object") {
-    if (rawMeta.form && typeof rawMeta.form === "object") {
-      const n = normalizeRunningFormObj(rawMeta.form);
-      if (n) return n;
-    }
+
+  if (rawMeta) {
     const nDirect = normalizeRunningFormObj(rawMeta);
     if (nDirect && (nDirect.score !== null || nDirect.grade || nDirect.cadence_est !== null)) {
       return nDirect;
     }
   }
+
+  if (
+    row.form_score != null ||
+    row.form_grade ||
+    row.form_cadence_est != null ||
+    row.form_sym != null ||
+    row.form_view
+  ) {
+    return normalizeRunningFormObj({
+      score: row.form_score,
+      grade: row.form_grade,
+      view: row.form_view,
+      cadence_est: row.form_cadence_est,
+      sym: row.form_sym
+    });
+  }
+
   return null;
 }
 
@@ -210,7 +265,7 @@ export function parseIndexManifestPayload(payload) {
   if (Array.isArray(payload)) {
     return payload.map((item) => ({
       ...item,
-      form: normalizeRunningFormObj(item?.form || item?.raw_meta?.form || null)
+      form: extractFormFromRow(item)
     }));
   }
 

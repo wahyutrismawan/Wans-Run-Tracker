@@ -775,6 +775,13 @@ export default async function handler(req, res) {
           if (!existing.orig_name && r.orig_name) existing.orig_name = r.orig_name;
           if (!existing.spot_name && r.spot_name) existing.spot_name = r.spot_name;
           if (existing.duration_sec == null && r.duration_sec != null) existing.duration_sec = Number(r.duration_sec);
+          if (!existing.raw_meta && r.raw_meta) existing.raw_meta = r.raw_meta;
+          if (!existing.form_json && r.form_json) existing.form_json = r.form_json;
+          if (existing.form_score == null && r.form_score != null) existing.form_score = Number(r.form_score);
+          if (!existing.form_grade && r.form_grade) existing.form_grade = r.form_grade;
+          if (existing.form_cadence_est == null && r.form_cadence_est != null) existing.form_cadence_est = Number(r.form_cadence_est);
+          if (existing.form_sym == null && r.form_sym != null) existing.form_sym = Number(r.form_sym);
+          if (!existing.form_view && r.form_view) existing.form_view = r.form_view;
           continue;
         }
 
@@ -804,6 +811,12 @@ export default async function handler(req, res) {
           lon: r.lon != null ? Number(r.lon) : null,
           file_size_bytes: r.file_size_bytes != null ? Number(r.file_size_bytes) : null,
           raw_meta: r.raw_meta || null,
+          form_json: r.form_json || null,
+          form_score: r.form_score != null ? Number(r.form_score) : null,
+          form_grade: r.form_grade || null,
+          form_cadence_est: r.form_cadence_est != null ? Number(r.form_cadence_est) : null,
+          form_sym: r.form_sym != null ? Number(r.form_sym) : null,
+          form_view: r.form_view || null,
           thumbnail_url: `https://drive.google.com/thumbnail?id=${encId}&sz=w480`,
           preview_url: `https://drive.google.com/file/d/${encId}/preview`,
           open_url: `https://drive.google.com/file/d/${encId}/view`,
@@ -815,6 +828,13 @@ export default async function handler(req, res) {
       for (const item of byClipKey.values()) {
         item.all_bibs = item.bibs.join(", ");
         item.form = extractFormFromRow(item);
+        if (item.form) {
+          if (item.form_score == null && item.form.score != null) item.form_score = item.form.score;
+          if (!item.form_grade && item.form.grade) item.form_grade = item.form.grade;
+          if (item.form_cadence_est == null && item.form.cadence_est != null) item.form_cadence_est = item.form.cadence_est;
+          if (item.form_sym == null && item.form.sym != null) item.form_sym = item.form.sym;
+          if (!item.form_view && item.form.view) item.form_view = item.form.view;
+        }
         delete item._bibSet;
         out.push(item);
       }
@@ -1249,6 +1269,7 @@ export default async function handler(req, res) {
       const spotFilter = String(req.query?.spot || "").trim().toLowerCase();
       const folderFilter = String(req.query?.folder || "").trim().toLowerCase();
       const searchQ = String(req.query?.q || "").trim().toLowerCase();
+      const formOnlyFilter = String(req.query?.form_only || "").trim() === "1";
       const sortMode = String(req.query?.sort || "time_desc").trim().toLowerCase();
       const limitParam = Math.max(20, Math.min(2500, Number(req.query?.limit || 1500)));
       const offsetParam = Math.max(0, Number(req.query?.offset || 0) || 0);
@@ -1339,6 +1360,7 @@ export default async function handler(req, res) {
       const spotSet = new Set();
       const folderSet = new Set();
       let gpsCount = 0;
+      let formCount = 0;
 
       for (const v of allUniqueVideos) {
         const wd = getWibDateForVideo(v);
@@ -1349,6 +1371,7 @@ export default async function handler(req, res) {
         if (v.spot_name) spotSet.add(v.spot_name);
         if (v.folder_path) folderSet.add(v.folder_path);
         if (v.lat != null && v.lon != null) gpsCount += 1;
+        if (v.form) formCount += 1;
       }
 
       let dateScoped = allUniqueVideos;
@@ -1383,6 +1406,9 @@ export default async function handler(req, res) {
       if (folderFilter) {
         filtered = filtered.filter((v) => String(v.folder_path || "").toLowerCase() === folderFilter);
       }
+      if (formOnlyFilter) {
+        filtered = filtered.filter((v) => Boolean(v.form));
+      }
       if (searchQ) {
         filtered = filtered.filter((v) => {
           const hay = `${v.orig_name} ${v.file_name} ${v.spot_name} ${v.folder_path} ${v.all_bibs} ${v.captured_time} ${v.event_name}`.toLowerCase();
@@ -1395,6 +1421,11 @@ export default async function handler(req, res) {
         const tb = b.recorded_at ? Date.parse(b.recorded_at) : 0;
         const na = (a.orig_name || a.file_name || "").toLowerCase();
         const nb = (b.orig_name || b.file_name || "").toLowerCase();
+        if (sortMode === "form_desc") {
+          const fa = a.form?.score ?? -1;
+          const fb = b.form?.score ?? -1;
+          return (fb - fa) || ((tb || b.id) - (ta || a.id));
+        }
         if (sortMode === "time_asc") return (ta || a.id) - (tb || b.id);
         if (sortMode === "name_asc") return na.localeCompare(nb);
         if (sortMode === "name_desc") return nb.localeCompare(na);
@@ -1418,6 +1449,7 @@ export default async function handler(req, res) {
         page_size: pageSizeParam,
         has_more: hasMore,
         gps_count: gpsCount,
+        form_count: formCount,
         active_dates: Array.from(activeDateSet).sort(),
         spot_counts: spotCounts,
         spots: Array.from(spotSet).sort((a, b) => a.localeCompare(b)),
@@ -3757,10 +3789,24 @@ export default async function handler(req, res) {
       };
 
       const built = buildIndexedVideoRows(eventRow.id, driveFileObj, mergedMp4Meta);
-      const rowsToUpsert = built.rows.map((r) => ({
-        ...r,
-        captured_time: manualCapturedTime || r.captured_time || ""
-      }));
+      let detectedFormManual = null;
+      const rowsToUpsert = built.rows.map((r) => {
+        const fObj = extractFormFromRow(r);
+        if (fObj && !detectedFormManual) detectedFormManual = fObj;
+        const nextRow = {
+          ...r,
+          captured_time: manualCapturedTime || r.captured_time || ""
+        };
+        if (fObj) {
+          nextRow.form_json = fObj;
+          nextRow.form_score = fObj.score;
+          nextRow.form_grade = fObj.grade || null;
+          nextRow.form_cadence_est = fObj.cadence_est;
+          nextRow.form_sym = fObj.sym;
+          nextRow.form_view = fObj.view || null;
+        }
+        return nextRow;
+      });
 
       // Hapus baris lama untuk file_id ini di event ini sebelum upsert agar tidak tersisa baris kosong/BIB lama
       await supabase
@@ -3797,6 +3843,8 @@ export default async function handler(req, res) {
         file_name: driveFileObj.name,
         indexed_bibs: built.mergedBibs,
         has_gps: built.hasGps,
+        has_form: Boolean(detectedFormManual),
+        form: detectedFormManual,
         auto_read_meta: autoReadSuccess,
         gdrive_file_id: gdriveFileId
       });
@@ -3877,10 +3925,17 @@ export default async function handler(req, res) {
           if (!byFileId.has(k)) byFileId.set(k, []);
           byFileId.get(k).push(r);
         }
-        const fn = String(r.file_name || r.orig_name || "").trim().toLowerCase();
-        if (fn) {
+        const fnCandidates = [r.file_name, r.orig_name]
+          .map((s) => String(s || "").trim().toLowerCase())
+          .filter(Boolean);
+        for (const fn of new Set(fnCandidates)) {
           if (!byFileName.has(fn)) byFileName.set(fn, []);
           byFileName.get(fn).push(r);
+          const stem = fn.replace(/\.[^.]+$/, "");
+          if (stem && stem !== fn) {
+            if (!byFileName.has(stem)) byFileName.set(stem, []);
+            byFileName.get(stem).push(r);
+          }
         }
       }
 
@@ -3893,8 +3948,19 @@ export default async function handler(req, res) {
         if (!formObj) continue;
 
         const fid = String(item?.gdrive_file_id || "").trim();
-        const fn = String(item?.file_name || item?.orig_name || "").trim().toLowerCase();
-        const targets = (fid && byFileId.get(fid)) || (fn && byFileName.get(fn)) || [];
+        const fnKeys = [item?.file_name, item?.orig_name, item?.orig]
+          .map((s) => String(s || "").trim().toLowerCase())
+          .filter(Boolean);
+        let targets = (fid && byFileId.get(fid)) || [];
+        if (targets.length === 0) {
+          for (const k of fnKeys) {
+            const hit = byFileName.get(k) || byFileName.get(k.replace(/\.[^.]+$/, ""));
+            if (hit && hit.length > 0) {
+              targets = hit;
+              break;
+            }
+          }
+        }
 
         if (targets.length === 0) continue;
         matchedCount += 1;
@@ -4342,6 +4408,7 @@ export default async function handler(req, res) {
       let syncedWithBib = 0;
       let syncedNoBib = 0;
       let syncedWithGps = 0;
+      let syncedWithForm = 0;
 
       // 4. Fetch 128 KB pertama (Range: bytes=0-131071) per MP4 dengan concurrency 5
       await mapWithConcurrency(batch, 5, async (file) => {
@@ -4365,9 +4432,11 @@ export default async function handler(req, res) {
         if (built.hasGps) syncedWithGps += 1;
 
         updatedFileIds.push(file.id);
+        let fileHasForm = false;
         for (const r of built.rows) {
-          const fObj = normalizeRunningFormObj(r?.raw_meta?.form || null);
+          const fObj = extractFormFromRow(r);
           if (fObj) {
+            fileHasForm = true;
             r.form_json = fObj;
             r.form_score = fObj.score;
             r.form_grade = fObj.grade || null;
@@ -4377,6 +4446,7 @@ export default async function handler(req, res) {
           }
           rowsToUpsert.push(r);
         }
+        if (fileHasForm) syncedWithForm += 1;
       });
 
       // 5. Hapus baris lama untuk file yang di-resync dalam batch ini, lalu upsert baris terbaru
@@ -4457,6 +4527,7 @@ export default async function handler(req, res) {
         synced_with_bib: syncedWithBib,
         synced_no_bib: syncedNoBib,
         synced_with_gps: syncedWithGps,
+        synced_with_form: syncedWithForm,
         upserted_rows: rowsToUpsert.length,
         next_offset: nextOffset,
         has_more: hasMore,
