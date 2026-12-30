@@ -5405,7 +5405,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.28</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.29</span>
             </div>
           </div>
         </div>
@@ -6220,6 +6220,37 @@
           <button type="submit" class="btn-primary-vg" id="cf-submit-btn" style="flex:1.4;height:40px;font-size:12px;background:linear-gradient(135deg,#0284c7,#10b981);">Konfirmasi &amp; Publikasikan</button>
         </div>
       </form>
+    </div>
+  </div>
+
+
+  <!-- POPUP HASIL INDEKS RUNNING FORM AI (MANIFEST / MP4) -->
+  <div class="video-player-overlay hidden" id="formIndexResultOverlay" style="z-index:2970;">
+    <div class="video-player-shell" style="max-width:560px;height:auto;max-height:92dvh;background:#0f172a;border-radius:18px;border:1px solid rgba(52,211,153,0.42);padding:16px;overflow-y:auto;gap:12px;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border-bottom:1px solid var(--border);padding-bottom:10px;">
+        <div>
+          <div style="font-size:15px;font-weight:800;color:#f8fafc;display:inline-flex;align-items:center;gap:7px;">
+            <span class="gd-form-pill excellent" style="display:inline-flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg><span>Form</span></span>
+            <span>Hasil Indeks Running Form AI</span>
+          </div>
+          <div id="firSub" style="font-size:11.5px;color:#94a3b8;margin-top:3px;">Ringkasan pencocokan metadata form &amp; pembaruan galeri.</div>
+        </div>
+        <button type="button" class="close-btn" id="btnCloseFormIndexResult" aria-label="Tutup">✕</button>
+      </div>
+
+      <div class="form-dash-kpis" id="firStatsGrid">
+        <div class="form-kpi-box"><span class="form-kpi-lbl">Item Manifest</span><span class="form-kpi-val" id="firParsed">0</span></div>
+        <div class="form-kpi-box"><span class="form-kpi-lbl">Video Cocok</span><span class="form-kpi-val" id="firMatched">0</span></div>
+        <div class="form-kpi-box"><span class="form-kpi-lbl">Baris Terupdate</span><span class="form-kpi-val" id="firUpdated">0</span></div>
+        <div class="form-kpi-box"><span class="form-kpi-lbl">Album ID</span><span class="form-kpi-val" id="firEventId">-</span></div>
+      </div>
+
+      <div id="firPreviewList" style="display:flex;flex-direction:column;gap:6px;"></div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+        <button type="button" class="btn-secondary" id="btnFirClose" style="flex:1;height:40px;font-size:12px;">Tutup</button>
+        <button type="button" class="btn-primary-vg" id="btnFirSortForm" style="flex:1.4;height:40px;font-size:12px;background:linear-gradient(135deg,#0284c7,#10b981);">🏃 Urutkan Form Terbaik &amp; Refresh</button>
+      </div>
     </div>
   </div>
 
@@ -12147,10 +12178,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
     function buildFormBadgeHtml(clip) {
       const f = getClipRunningForm(clip);
-      if (!f || f.score == null) return "";
+      if (!f) return "";
       const g = f.grade || "";
       const cls = g.includes("EXCELLENT") || g.includes("OPTIMAL") ? "excellent" : g.includes("GOOD") ? "good" : "fair";
-      return `<span class="gd-form-pill ${cls}" style="display:inline-flex;align-items:center;gap:3px;" title="Running Form AI${g ? ` · ${escapeHtml(g)}` : ""}">${RUNNER_MINI_SVG}<span>${f.score}</span></span>`;
+      const label = f.score != null ? `Form ${f.score}` : "Form";
+      const title = `Running Form AI terindeks${f.score != null ? ` · Skor ${f.score}` : ""}${g ? ` · ${escapeHtml(g)}` : ""}`;
+      return `<span class="gd-form-pill ${cls}" style="display:inline-flex;align-items:center;gap:3px;" title="${title}">${RUNNER_MINI_SVG}<span>${escapeHtml(label)}</span></span>`;
     }
 
     function buildPerformanceDashboardHtml(clips, opts = {}) {
@@ -17732,6 +17765,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           throw new Error(json.error || `HTTP ${res.status}`);
         }
         showToast(`✅ Manifest tersimpan: ${json.rows_updated || 0} baris Running Form AI diperbarui.`);
+        window.openFormIndexResultPopup(json);
         if (typeof eventVideosCache !== "undefined") eventVideosCache.clear();
         if (typeof loadGalleryData === "function") loadGalleryData(true);
       } catch (err) {
@@ -17792,6 +17826,66 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         e.preventDefault();
         hideOv();
         showToast("✅ Konfirmasi metadata MP4 tertanam tersimpan.");
+      });
+    })();
+
+
+    let _lastFormIndexResult = null;
+    window.openFormIndexResultPopup = function (payload) {
+      _lastFormIndexResult = payload || null;
+      const ov = document.getElementById("formIndexResultOverlay");
+      if (!ov) return;
+      document.getElementById("firParsed").textContent = String(payload?.parsed_total ?? 0);
+      document.getElementById("firMatched").textContent = String(payload?.matched_videos ?? 0);
+      document.getElementById("firUpdated").textContent = String(payload?.rows_updated ?? 0);
+      document.getElementById("firEventId").textContent = payload?.event_id != null ? String(payload.event_id) : "-";
+
+      const subEl = document.getElementById("firSub");
+      const listEl = document.getElementById("firPreviewList");
+      const matched = Number(payload?.matched_videos ?? 0);
+      const parsed = Number(payload?.parsed_total ?? 0);
+
+      if (subEl) {
+        subEl.textContent = matched > 0
+          ? `Terindeks: ${matched}/${parsed} video cocok dengan metadata Running Form AI.`
+          : "Belum ada baris video yang cocok (cek gdrive_file_id atau nama file di album).";
+      }
+
+      const clips = Array.isArray(currentDisplayedClips) ? currentDisplayedClips : [];
+      const formClips = clips
+        .map((c) => ({ c, f: getClipRunningForm(c) }))
+        .filter((x) => x.f)
+        .slice(0, 5);
+
+      if (listEl) {
+        listEl.innerHTML = formClips.length
+          ? formClips
+              .map(({ c, f }) => {
+                const name = escapeHtml(c.orig_name || c.file_name || "Video");
+                const g = escapeHtml(f.grade || "-");
+                const sc = f.score != null ? `${f.score}/100` : "-";
+                const cad = f.cadence_est != null ? `${f.cadence_est} spm` : "-";
+                return `<div class="vp-form-metric" style="flex-direction:row;justify-content:space-between;align-items:center;"><span>${name}</span><span>Form ${sc} · ${g} · ${cad}</span></div>`;
+              })
+              .join("")
+          : `<div style="font-size:11px;color:#94a3b8;">Buka galeri &amp; refresh untuk melihat daftar klip berlabel Form.</div>`;
+      }
+
+      ov.classList.remove("hidden");
+    };
+
+    (function bindFormIndexResultPopup() {
+      const ov = document.getElementById("formIndexResultOverlay");
+      if (!ov) return;
+      const hideOv = () => ov.classList.add("hidden");
+      document.getElementById("btnCloseFormIndexResult")?.addEventListener("click", hideOv);
+      document.getElementById("btnFirClose")?.addEventListener("click", hideOv);
+      document.getElementById("btnFirSortForm")?.addEventListener("click", () => {
+        hideOv();
+        if (typeof dailyGdSortMode !== "undefined") dailyGdSortMode = "form_desc";
+        if (typeof gdSortMode !== "undefined") gdSortMode = "form_desc";
+        if (typeof eventVideosCache !== "undefined") eventVideosCache.clear();
+        if (typeof loadGalleryData === "function") loadGalleryData(true);
       });
     })();
 
