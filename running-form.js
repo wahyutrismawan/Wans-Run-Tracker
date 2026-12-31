@@ -283,10 +283,18 @@ export function parseIndexManifestPayload(payload) {
   return [];
 }
 
+const GENERIC_ASSET_TOKENS = new Set([
+  "normal", "slowmo", "slomo", "slow mo", "slow-mo", "slow_mo",
+  "hires", "hi-res", "hi res", "highres", "high-res", "fullres", "full-res",
+  "preview", "previews", "json", "form", "form json", "form analyzer",
+  "video", "videos", "video normal", "video slowmo", "export", "exports",
+  "output", "outputs", "1x", "0.5x", "0.4x", "0.25x", "50%", "raw"
+]);
+
 export function extractClipStem(rawName) {
   let base = String(rawName || "").trim();
   if (!base) return "";
-  // Ambil nama file saja jika berupa path
+  // Ambil nama file/folder saja jika berupa path
   base = base.split(/[\\/]/).pop() || base;
   // Buang ekstensi file (.mp4, .mov, .json, dll)
   base = base.replace(/\.[a-z0-9]{2,5}$/i, "").trim();
@@ -295,9 +303,14 @@ export function extractClipStem(rawName) {
   // Buang suffix khusus Wans Preview Studio / Premiere Pro
   base = base
     .replace(/[\s_-]*form[\s_-]*analyzer$/i, "")
-    .replace(/[\s_-]*(?:hires|hi-res|highres)[\s_-]*(?:normal|slowmo|slomo|1x)?$/i, "")
-    .replace(/[\s_-]*(?:slowmo|slomo|slow[\s_-]*mo|normal|1x|preview|export)$/i, "")
+    .replace(/[\s_-]*(?:hires|hi[\s_-]?res|highres)[\s_-]*(?:normal|slowmo|slomo|1x)?$/i, "")
+    .replace(/[\s_-]*(?:slowmo|slomo|slow[\s_-]*mo|normal|1x|0\.5x|0\.4x|0\.25x|50%|preview|export)$/i, "")
+    .replace(/^[_.\-\s]+|[_.\-\s]+$/g, "")
     .trim();
+
+  if (!base || GENERIC_ASSET_TOKENS.has(base.toLowerCase())) {
+    return "";
+  }
 
   // Jika berformat "{Kode}_{Event/BIB}_{Tanggal}_{Jam}" -> ambil elemen kode kamera di depan
   const camMatch = base.match(/^([A-Za-z]{1,6}[-_]?\d{3,8})(?:[\s_-].*)?$/);
@@ -305,12 +318,54 @@ export function extractClipStem(rawName) {
     return camMatch[1].toUpperCase();
   }
 
-  // Fallback: buang tanggal/jam dan ambil token pertama sebelum underscore
+  // Fallback: buang tanggal/jam lalu bersihkan pemisah di awal/akhir
   const noDate = base
-    .replace(/[_.\-\s]*20\d{2}[-_.]?(?:0[1-9]|1[0-2])[-_.]?(?:0[1-9]|[12]\d|3[01])(?:[_.\-\s]*(?:[01]\d|2[0-3])[-.:_]?[0-5]\d[-.:_]?[0-5]\d)?/g, "")
+    .replace(/[_.\-\s]*20\d{2}[-_.]?(?:0[1-9]|1[0-2])[-_.]?(?:0[1-9]|[12]\d|3[01])(?:[_.\-\s]*(?:[01]\d|2[0-3])[-.:_]?[0-5]\d[-.:_]?[0-5]\d)?/g, " ")
+    .replace(/^[_.\-\s]+|[_.\-\s]+$/g, "")
     .trim();
-  const firstToken = noDate.split("_")[0].trim();
-  return (firstToken || noDate || base).toUpperCase();
+  const camInClean = noDate.match(/\b([A-Za-z]{1,6}[-_]?\d{3,8})\b/);
+  if (camInClean) {
+    return camInClean[1].toUpperCase();
+  }
+  const firstToken = noDate.split(/[\s_]+/).filter(Boolean)[0] || noDate || base;
+  const cleaned = firstToken.replace(/^[_.\-\s]+|[_.\-\s]+$/g, "");
+  if (!cleaned || GENERIC_ASSET_TOKENS.has(cleaned.toLowerCase())) {
+    return "";
+  }
+  return cleaned.toUpperCase();
+}
+
+export function resolveAssetCandidateStems(fileName, folderPath = "", rootFolderName = "") {
+  const stems = [];
+  const pushStem = (raw) => {
+    const s = extractClipStem(raw);
+    if (s && !stems.includes(s)) stems.push(s);
+  };
+
+  // 1. Cek dari nama file terlebih dahulu (mis. C0176_slowmo.mp4 -> C0176)
+  pushStem(fileName);
+
+  // 2. Cek dari subfolder terdalam tempat file berada (mis. Folder Hi-Res/C0176/Normal.mp4 -> C0176)
+  const parts = String(folderPath || "")
+    .split("/")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  for (let i = parts.length - 1; i >= 0; i -= 1) {
+    if (GENERIC_ASSET_TOKENS.has(parts[i].toLowerCase())) continue;
+    pushStem(parts[i]);
+  }
+
+  // 3. Fallback: nama root folder jika user menempelkan link langsung ke folder 1 klip (mis. folder "C0176")
+  if (rootFolderName && !GENERIC_ASSET_TOKENS.has(String(rootFolderName).trim().toLowerCase())) {
+    pushStem(rootFolderName);
+  }
+
+  return stems;
+}
+
+export function isManifestJsonName(fileName) {
+  const low = String(fileName || "").trim().toLowerCase();
+  return low === "index_manifest.json" || low === "manifest.json";
 }
 
 export function classifyDriveAssetFile(fileName, folderPath = "", explicitRole = "") {
@@ -319,7 +374,7 @@ export function classifyDriveAssetFile(fileName, folderPath = "", explicitRole =
   const lowName = name.toLowerCase();
   const lowPath = String(folderPath || "").toLowerCase();
 
-  const isJson = lowName.endsWith(".json");
+  const isJson = lowName.endsWith(".json") && !isManifestJsonName(lowName);
   const isVideo = /\.(mp4|mov|m4v|mkv|webm)$/i.test(lowName);
 
   if (role === "form_json") {
@@ -332,26 +387,29 @@ export function classifyDriveAssetFile(fileName, folderPath = "", explicitRole =
     return isVideo ? "slowmo" : null;
   }
 
-  // Mode auto-deteksi (1 folder gabungan atau subfolder otomatis)
+  // Mode auto-deteksi (1 folder Hi-Res dengan subfolder per nama asli file, atau file flat)
   if (isJson) {
-    if (lowName.includes("form") || lowPath.includes("form") || lowPath.includes("json")) {
-      return "form_json";
-    }
-    return null;
+    return "form_json";
   }
   if (isVideo) {
     if (
-      /(?:slowmo|slomo|slow[\s_-]*mo)/i.test(lowName) ||
+      /(?:slowmo|slomo|slow[\s_-]*mo|0\.5x|0\.4x|0\.25x|50%)/i.test(lowName) ||
       /(?:slowmo|slomo|slow[\s_-]*mo)/i.test(lowPath)
     ) {
       return "slowmo";
     }
-    if (
-      /(?:normal|1x|hires|hi-res|highres)/i.test(lowName) ||
-      /(?:normal|1x|hires|hi-res|highres)/i.test(lowPath)
-    ) {
-      return "normal";
-    }
+    return "normal";
+  }
+  return null;
+}
+
+export function detectHiResSubfolderRole(folderPath = "", fileName = "") {
+  const p = String(folderPath || "").toLowerCase();
+  const n = String(fileName || "").toLowerCase();
+  if (/(?:slowmo|slomo|slow[\s_-]*mo)/i.test(p) || /[_\s-](?:slowmo|slomo)(?:\.[a-z0-9]+)?$/i.test(n)) {
+    return "slowmo";
+  }
+  if (/(?:hi[\s_-]?res|highres|normal[\s_-]?1x|full[\s_-]?res)/i.test(p) || /[_\s-](?:hires|hi-res|normal|1x)(?:\.[a-z0-9]+)?$/i.test(n)) {
     return "normal";
   }
   return null;
