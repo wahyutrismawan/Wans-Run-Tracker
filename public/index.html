@@ -6407,7 +6407,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.7</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.7.1</span>
             </div>
           </div>
         </div>
@@ -20842,8 +20842,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       rfaOfflineDownloaded = true;
       showToast(
         kind === "normal"
-          ? "⬇️ Mengunduh Video Normal 1x — setelah selesai, langsung unggah di kolom kanan!"
-          : "⬇️ Mengunduh Video Preview — setelah selesai, langsung unggah di kolom kanan!"
+          ? "⬇️ Mengunduh Normal 1x — setelah selesai, pilih di Unggah Galeri."
+          : "⬇️ Mengunduh Preview — setelah selesai, pilih di Unggah Galeri."
       );
       const step1 = document.getElementById("rfaStepDownloadCard");
       if (step1) step1.classList.add("is-downloaded", "step-done");
@@ -21423,6 +21423,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   <input type="file" accept="video/mp4,video/quicktime,video/webm" style="display:none;" onchange="handleRfaLocalVideoUpload(this)" />
                 </label>
               </div>
+            </div>
+            <div style="font-size:10.5px;color:#94a3b8;text-align:center;line-height:1.45;padding:2px 4px 0;">
+              💡 <a href="#" style="color:#38bdf8;font-weight:700;text-decoration:underline;text-underline-offset:2px;" onclick="event.preventDefault();triggerRfaOfflineDownload('${hasNormal ? "normal" : "preview"}')">Download ke galeri${hasNormal && normalSizeStr ? ` (${normalSizeStr})` : ""}</a> lalu pilih di <b>Unggah Galeri</b> untuk render lebih cepat.
             </div>
           `;
 
