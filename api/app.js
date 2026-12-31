@@ -842,12 +842,16 @@ export default async function handler(req, res) {
         getSocialLinks(supabaseOpt)
       ]);
       setPublicEdgeCache(60, 300, 30);
+      const drivePublicApiKey = String(
+        process.env.GOOGLE_DRIVE_PUBLIC_API_KEY || process.env.GOOGLE_DRIVE_API_KEY || ""
+      ).trim();
       return res.status(200).json({
         supabaseUrl,
         supabaseKey,
         botUsername: botUsername || null,
         socialLinks,
-        version: "17.6"
+        drivePublicApiKey: drivePublicApiKey || null,
+        version: "17.7"
       });
     }
 
@@ -1615,8 +1619,8 @@ export default async function handler(req, res) {
         auth = await resolveDriveAuth();
       } catch {}
 
-      // Batasi 2 MB per chunk agar selalu aman di bawah limit payload 4.5 MB Serverless Vercel
-      const MAX_CHUNK_BYTES = 2 * 1024 * 1024;
+      // Batasi 3 MB per chunk agar lebih cepat & tetap aman di bawah limit 4.5 MB Serverless Vercel
+      const MAX_CHUNK_BYTES = 3 * 1024 * 1024;
       const rawRange = String(req.headers?.range || "").trim();
       let start = 0;
       let reqEnd = null;
