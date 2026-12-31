@@ -751,7 +751,7 @@ export default async function handler(req, res) {
         supabaseKey,
         botUsername: botUsername || null,
         socialLinks,
-        version: "16.6"
+        version: "16.8"
       });
     }
 
@@ -5074,9 +5074,30 @@ export default async function handler(req, res) {
       const hasMore = nextOffset < pendingFiles.length;
       let syncedFormJsonCount = 0;
       let syncedInlineHiResCount = 0;
+      let prunedDeletedCount = 0;
       let v16SchemaMissing = false;
 
       if (!hasMore) {
+        // 5B. Prune baris video di Supabase yang file-nya sudah dihapus dari folder Drive Preview
+        try {
+          const driveFileIdSet = new Set((driveFiles || []).map((f) => String(f.id || "").trim()).filter(Boolean));
+          if (driveFileIdSet.size > 0) {
+            const { data: dbIdsRows } = await supabase
+              .from("bib_videos")
+              .select("id, gdrive_file_id")
+              .eq("event_id", eventRow.id)
+              .limit(10000);
+            const staleIds = (dbIdsRows || [])
+              .filter((r) => r?.gdrive_file_id && !driveFileIdSet.has(String(r.gdrive_file_id).trim()))
+              .map((r) => r.id);
+            if (staleIds.length > 0) {
+              for (let i = 0; i < staleIds.length; i += 250) {
+                await supabase.from("bib_videos").delete().in("id", staleIds.slice(i, i + 250));
+              }
+              prunedDeletedCount = staleIds.length;
+            }
+          }
+        } catch {}
         // 6. Auto-scan file *_Form Analyzer.json di folder Preview yang sama (+ subfolder Hi-Res bila ada)
         try {
           const jsonFilesFound = [];
@@ -5264,6 +5285,7 @@ export default async function handler(req, res) {
         synced_with_form: syncedWithForm + syncedFormJsonCount,
         synced_form_json: syncedFormJsonCount,
         synced_hires_auto: syncedInlineHiResCount,
+        pruned_deleted: prunedDeletedCount,
         v16_schema_missing: v16SchemaMissing,
         upserted_rows: rowsToUpsert.length,
         next_offset: nextOffset,
