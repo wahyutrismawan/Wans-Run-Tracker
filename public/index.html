@@ -6037,7 +6037,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v16.4</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v16.5</span>
             </div>
           </div>
         </div>
@@ -7021,7 +7021,7 @@
 
     function ensureFormAnalyzerV2Loaded() {
       if (window.WansFormAnalyzerV2) return Promise.resolve();
-      return loadScriptOnce("/form-analyzer-v2.js");
+      return loadScriptOnce("/form-analyzer-v2.js?v=165");
     }
 
     function setAppViewMode(mode) {
@@ -20389,10 +20389,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       };
     }
 
-    function drawRfaStudioOverlayOnce() {
+    function drawRfaStudioOverlayOnce(exactMediaTime = null) {
       const videoEl = document.getElementById("rfaStudioVideo");
       const canvasEl = document.getElementById("rfaStudioCanvas");
       if (!videoEl || !canvasEl || !window.WansFormAnalyzerV2) return;
+      const curVideoSec = Number.isFinite(exactMediaTime) ? exactMediaTime : Number(videoEl.currentTime || 0);
 
       const stageRect = videoEl.getBoundingClientRect();
       const vw = videoEl.videoWidth || 0;
@@ -20434,7 +20435,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       let mappedInfo = null;
       if (rfaV2Json && rfaShowSkeleton) {
         mappedInfo = window.WansFormAnalyzerV2.mapVideoTimeToSourceSec(
-          videoEl.currentTime,
+          curVideoSec,
           videoEl.duration,
           rfaV2Json,
           rfaSyncMode,
@@ -20464,7 +20465,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       const infoLbl = document.getElementById("rfaStudioTimeInfo");
       if (infoLbl) {
-        const curT = Number(videoEl.currentTime || 0).toFixed(2);
+        const curT = curVideoSec.toFixed(2);
         const durT = Number(videoEl.duration || 0).toFixed(2);
         if (mappedInfo) {
           const modeTag = mappedInfo.isSlowmo
@@ -20575,13 +20576,16 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const videoUrl = getRfaActiveVideoUrl(clip);
         const hasNormal = Boolean(clip.hires_normal_drive_id);
         const hasSlowmo = Boolean(clip.hires_slowmo_drive_id);
-        const hasTracks = Boolean(rfaV2Json && Array.isArray(rfaV2Json.tracks) && rfaV2Json.tracks.length > 0);
+        const trackStats = rfaV2Json && window.WansFormAnalyzerV2?.getTracksStats
+          ? window.WansFormAnalyzerV2.getTracksStats(rfaV2Json)
+          : { trackCount: Array.isArray(rfaV2Json?.tracks) ? rfaV2Json.tracks.length : 0, frameCount: Array.isArray(rfaV2Json?.tracks?.[0]) ? rfaV2Json.tracks[0].length : 0 };
+        const hasTracks = Boolean(trackStats.frameCount > 0 && trackStats.trackCount > 0);
         const colors = ["#22d3ee", "#34d399", "#f43f5e", "#fbbf24", "#ffffff"];
 
         const jsonStatusBar = rfaV2Loading
           ? `<div style="font-size:11px;color:#7dd3fc;">⏳ Memuat <code>_Form Analyzer.json</code> dari Google Drive...</div>`
           : hasTracks
-            ? `<div style="font-size:11px;color:#86efac;">✅ Skeleton v${rfaV2Json.v || 2} aktif · ${rfaV2Json.tracks.length} frame (${Number(rfaV2Json.duration_sec || 0).toFixed(2)}s · ${rfaV2Json.out_fps || rfaV2Json.fps || 30} fps)${Array.isArray(rfaV2Json.skel_window) ? ` · Window ${rfaV2Json.skel_window[0]}s–${rfaV2Json.skel_window[1]}s` : ""}</div>`
+            ? `<div style="font-size:11px;color:#86efac;">✅ Skeleton v${rfaV2Json.v || 2} aktif · ${trackStats.trackCount} pelari · ${trackStats.frameCount} frame (${Number(rfaV2Json.duration_sec || 0).toFixed(2)}s · ${rfaV2Json.out_fps || rfaV2Json.fps || 30} fps)${Array.isArray(rfaV2Json.skel_window) ? ` · Window ${rfaV2Json.skel_window[0]}s–${rfaV2Json.skel_window[1]}s` : ""}</div>`
             : `<div style="font-size:11px;color:#fde68a;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                 <span style="flex:1;min-width:180px;">ℹ️ ${rfaV2Error ? escapeHtml(rfaV2Error) : "File <code>_Form Analyzer.json</code> belum terhubung di Drive. Unggah file JSON lokal di atas untuk overlay Tech Skeleton."}</span>
                 ${clip.form_json_drive_id ? `<button type="button" class="daily-cal-reset" onclick="retryFetchRfaV2Json()">🔄 Muat Ulang</button>` : ""}
@@ -20683,10 +20687,19 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         requestAnimationFrame(() => {
           const vEl = document.getElementById("rfaStudioVideo");
           if (vEl) {
-            vEl.addEventListener("loadedmetadata", drawRfaStudioOverlayOnce);
-            vEl.addEventListener("loadeddata", drawRfaStudioOverlayOnce);
-            vEl.addEventListener("seeked", drawRfaStudioOverlayOnce);
-            vEl.addEventListener("timeupdate", drawRfaStudioOverlayOnce);
+            vEl.addEventListener("loadedmetadata", () => drawRfaStudioOverlayOnce());
+            vEl.addEventListener("loadeddata", () => drawRfaStudioOverlayOnce());
+            vEl.addEventListener("seeked", () => drawRfaStudioOverlayOnce());
+            vEl.addEventListener("timeupdate", () => drawRfaStudioOverlayOnce());
+            if (typeof vEl.requestVideoFrameCallback === "function") {
+              const onVfc = (_now, meta) => {
+                if (!rfaOverlayEl || rfaOverlayEl.classList.contains("hidden") || rfaActiveTab !== "studio") return;
+                if (document.getElementById("rfaStudioVideo") !== vEl) return;
+                drawRfaStudioOverlayOnce(meta?.mediaTime);
+                vEl.requestVideoFrameCallback(onVfc);
+              };
+              vEl.requestVideoFrameCallback(onVfc);
+            }
             vEl.addEventListener("error", () => {
               const infoLbl = document.getElementById("rfaStudioTimeInfo");
               if (infoLbl) {
