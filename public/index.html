@@ -6407,7 +6407,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.5</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.6</span>
             </div>
           </div>
         </div>
@@ -7393,7 +7393,7 @@
 
     function ensureFormAnalyzerV2Loaded() {
       if (window.WansFormAnalyzerV2) return Promise.resolve();
-      return loadScriptOnce("/form-analyzer-v2.js?v=175");
+      return loadScriptOnce("/form-analyzer-v2.js?v=176");
     }
 
     function setAppViewMode(mode) {
@@ -20789,9 +20789,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           : "⬇️ Mengunduh Video Preview — setelah selesai, langsung unggah di kolom kanan!"
       );
       const step1 = document.getElementById("rfaStepDownloadCard");
-      if (step1) step1.classList.add("is-downloaded");
-      const step1 = document.getElementById("rfaStepDownloadCard");
-      if (step1) step1.classList.add("step-done");
+      if (step1) step1.classList.add("is-downloaded", "step-done");
     };
 
     async function fetchRfaV2JsonForClip(clip) {
