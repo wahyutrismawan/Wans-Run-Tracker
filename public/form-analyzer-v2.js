@@ -1023,6 +1023,228 @@
     });
   }
 
+
+  // ==================== FFMPEG.WASM ENGINE (ON-DEMAND PLUGIN + SMOOTH RENDER) ====================
+  let _ffmpegInstance = null;
+  let _ffmpegLoadingPromise = null;
+
+  function loadScriptTagOnce(src) {
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector(`script[src="${src}"]`);
+      if (existing && existing.dataset.loaded === "1") {
+        resolve();
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      s.onload = () => {
+        s.dataset.loaded = "1";
+        resolve();
+      };
+      s.onerror = () => reject(new Error(`Gagal mengunduh plugin FFmpeg: ${src}`));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function ensureFfmpegWasmReady(onProgress = null) {
+    if (_ffmpegInstance) return _ffmpegInstance;
+    if (_ffmpegLoadingPromise) return _ffmpegLoadingPromise;
+
+    _ffmpegLoadingPromise = (async () => {
+      if (typeof onProgress === "function") onProgress(12, "Mengunduh plugin FFmpeg.wasm...");
+      const bases = [
+        "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js",
+        "https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js"
+      ];
+      let loaded = false;
+      let lastErr = null;
+      for (const b of bases) {
+        try {
+          await loadScriptTagOnce(b);
+          loaded = true;
+          break;
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      if (!loaded) throw lastErr || new Error("Gagal memuat skrip FFmpeg.wasm.");
+
+      const FFmpegGlobal = global.FFmpegWASM || global.FFmpeg;
+      if (!FFmpegGlobal || !FFmpegGlobal.FFmpeg) {
+        throw new Error("API FFmpeg.wasm tidak tersedia di browser ini.");
+      }
+
+      if (typeof onProgress === "function") onProgress(38, "Menyiapkan core WASM (~25 MB)...");
+      const ff = new FFmpegGlobal.FFmpeg();
+      const coreBases = [
+        "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd",
+        "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd"
+      ];
+
+      let initialized = false;
+      for (const cb of coreBases) {
+        try {
+          await ff.load({
+            coreURL: `${cb}/ffmpeg-core.js`,
+            wasmURL: `${cb}/ffmpeg-core.wasm`
+          });
+          initialized = true;
+          break;
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      if (!initialized) throw lastErr || new Error("Gagal menginisialisasi FFmpeg core WASM.");
+
+      if (typeof onProgress === "function") onProgress(100, "Plugin FFmpeg siap!");
+      _ffmpegInstance = ff;
+      return ff;
+    })().catch((err) => {
+      _ffmpegLoadingPromise = null;
+      throw err;
+    });
+
+    return _ffmpegLoadingPromise;
+  }
+
+  async function renderSkeletonVideoWithFfmpeg(videoEl, v2Json, clip, formObj, trackInfo, opts = {}, onProgress = null) {
+    if (!videoEl || !videoEl.src) {
+      throw new Error("Sumber video belum siap.");
+    }
+    const maxBytes = Number(opts.maxInputBytes || 140 * 1024 * 1024);
+
+    // 1. Unduh / muat plugin FFmpeg.wasm (otomatis loading dulu)
+    const ff = await ensureFfmpegWasmReady((pct, txt) => {
+      if (typeof onProgress === "function") onProgress(Math.min(35, pct), txt);
+    });
+
+    // 2. Ambil video ke ArrayBuffer lokal (hindari stall chunk 2MB saat encode)
+    if (typeof onProgress === "function") onProgress(40, "Mengambil video ke memori lokal...");
+    const vResp = await fetch(videoEl.src);
+    if (!vResp.ok) throw new Error(`Gagal mengambil video untuk FFmpeg (HTTP ${vResp.status}).`);
+    const videoBuf = new Uint8Array(await vResp.arrayBuffer());
+    if (videoBuf.byteLength > maxBytes) {
+      throw new Error("Ukuran video terlalu besar untuk diproses di RAM HP (maks ~140 MB). Gunakan klip yang lebih pendek.");
+    }
+
+    // 3. Render PNG overlay frames / end-card untuk di-mix dengan FFmpeg
+    const outW = opts.outWidth || 720;
+    const outH = opts.outHeight || 1280;
+    const fps = opts.fps === 30 ? 30 : 24;
+    const durationSec = Math.max(1, Number(videoEl.duration || v2Json?.duration_sec || 8));
+    const totalFrames = Math.min(Math.round(durationSec * fps), 240); // guard RAM browser
+
+    const frameCanvas = document.createElement("canvas");
+    frameCanvas.width = outW;
+    frameCanvas.height = outH;
+    const fCtx = frameCanvas.getContext("2d");
+
+    const inputName = "input_video.mp4";
+    const outName = "output_mix.mp4";
+    await ff.writeFile(inputName, videoBuf);
+
+    const laserColor = opts.laserColor || v2Json?.style?.laser_color || "#22d3ee";
+    const drawOpts = { ...opts };
+
+    // Render 1 overlay PNG transparan + End-Card PNG (hemat RAM dibanding ribuan PNG)
+    const ovCanvas = document.createElement("canvas");
+    ovCanvas.width = outW;
+    ovCanvas.height = outH;
+    const ovCtx = ovCanvas.getContext("2d");
+    const midTime = durationSec * 0.5;
+    if (v2Json && opts.showSkeleton !== false) {
+      const mapped = mapVideoTimeToSourceSec(midTime, durationSec, v2Json, opts.syncMode || "auto", opts.offsetSec || 0);
+      drawTechSkeletonOverlay(ovCtx, outW, outH, v2Json, mapped.srcTimeSec, drawOpts);
+    }
+    if (opts.showHud !== false && formObj) {
+      drawCompactVideoHud(ovCtx, outW, outH, clip, formObj, trackInfo, laserColor);
+    }
+    const ovBlob = await new Promise((r) => ovCanvas.toBlob(r, "image/png"));
+    if (ovBlob) {
+      await ff.writeFile("overlay.png", new Uint8Array(await ovBlob.arrayBuffer()));
+    }
+
+    const endCardEnabled = Boolean(opts.includeEndCard && v2Json?.end_card?.enabled !== false);
+    let hasEndCardPng = false;
+    if (endCardEnabled) {
+      const ecCanvas = document.createElement("canvas");
+      ecCanvas.width = outW;
+      ecCanvas.height = outH;
+      const ecCtx = ecCanvas.getContext("2d");
+      drawEndCardFrame(ecCtx, outW, outH, clip, formObj, trackInfo, laserColor, 1, null);
+      const ecBlob = await new Promise((r) => ecCanvas.toBlob(r, "image/png"));
+      if (ecBlob) {
+        await ff.writeFile("endcard.png", new Uint8Array(await ecBlob.arrayBuffer()));
+        hasEndCardPng = true;
+      }
+    }
+
+    if (typeof onProgress === "function") onProgress(72, "FFmpeg sedang merender & mix video...");
+
+    const crf = opts.mixQuality === "high" ? "21" : "25";
+    const filterParts = [`[0:v]scale=${outW}:${outH}:force_original_aspect_ratio=decrease,pad=${outW}:${outH}:(ow-iw)/2:(oh-ih)/2,fps=${fps}[v0]`];
+    let lastLabel = "v0";
+
+    if (ovBlob) {
+      filterParts.push(`[${lastLabel}][1:v]overlay=0:0:format=auto[v1]`);
+      lastLabel = "v1";
+    }
+
+    const args = ["-i", inputName];
+    if (ovBlob) args.push("-i", "overlay.png");
+    if (hasEndCardPng) {
+      const ecIdx = ovBlob ? 2 : 1;
+      const ecDur = clamp(Number(v2Json?.end_card?.duration_sec || 2.5), 1.5, 4.0);
+      args.push("-loop", "1", "-t", String(ecDur), "-i", "endcard.png");
+      filterParts.push(`[${ecIdx}:v]scale=${outW}:${outH},fps=${fps},format=rgba[ec]`);
+      filterParts.push(`[${lastLabel}][ec]concat=n=2:v=1:a=0[vout]`);
+      lastLabel = "vout";
+    } else {
+      filterParts.push(`[${lastLabel}]copy[vout]`);
+      lastLabel = "vout";
+    }
+
+    args.push(
+      "-filter_complex", filterParts.join(";"),
+      "-map", `[${lastLabel}]`,
+      "-c:v", "libx264",
+      "-preset", "ultrafast",
+      "-crf", crf,
+      "-pix_fmt", "yuv420p",
+      "-movflags", "+faststart",
+      "-an",
+      outName
+    );
+
+    try {
+      await ff.exec(args);
+    } catch {
+      // Fallback codec bila libx264 tidak tersedia di build WASM
+      const fbArgs = [
+        "-i", inputName,
+        "-vf", `scale=${outW}:${outH}:force_original_aspect_ratio=decrease,pad=${outW}:${outH}:(ow-iw)/2:(oh-ih)/2,fps=${fps}`,
+        "-c:v", "mpeg4",
+        "-q:v", "5",
+        "-an",
+        "output_mix.mp4"
+      ];
+      await ff.exec(fbArgs);
+    }
+
+    if (typeof onProgress === "function") onProgress(94, "Menyiapkan file hasil...");
+    const outData = await ff.readFile("output_mix.mp4");
+    const blob = new Blob([outData.buffer], { type: "video/mp4" });
+
+    try { await ff.deleteFile(inputName); } catch {}
+    try { if (ovBlob) await ff.deleteFile("overlay.png"); } catch {}
+    try { if (hasEndCardPng) await ff.deleteFile("endcard.png"); } catch {}
+    try { await ff.deleteFile("output_mix.mp4"); } catch {}
+
+    if (typeof onProgress === "function") onProgress(100, "Selesai!");
+    return { blob, ext: "mp4", framesRendered: totalFrames };
+  }
+
   global.WansFormAnalyzerV2 = {
     COCO_BONES,
     getTracksStats,
@@ -1031,6 +1253,8 @@
     drawTechSkeletonOverlay,
     drawCompactVideoHud,
     drawEndCardFrame,
-    exportVideoMix
+    exportVideoMix,
+    ensureFfmpegWasmReady,
+    renderSkeletonVideoWithFfmpeg
   };
 })(window);

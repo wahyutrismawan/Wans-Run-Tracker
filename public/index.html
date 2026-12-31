@@ -6066,7 +6066,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v16.9</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.0</span>
             </div>
           </div>
         </div>
@@ -7052,7 +7052,7 @@
 
     function ensureFormAnalyzerV2Loaded() {
       if (window.WansFormAnalyzerV2) return Promise.resolve();
-      return loadScriptOnce("/form-analyzer-v2.js?v=169");
+      return loadScriptOnce("/form-analyzer-v2.js?v=170");
     }
 
     function setAppViewMode(mode) {
@@ -20543,15 +20543,15 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         return;
       }
       rfaMixRecording = true;
-      rfaMixProgressPct = 2;
-      rfaMixProgressText = "Menyiapkan perekaman Video Mix...";
+      rfaMixProgressPct = 5;
+      rfaMixProgressText = "Mengunduh plugin FFmpeg.wasm...";
       const updateBox = () => {
         const b = document.getElementById("rfaMixStatusBox");
         if (!b) return;
         b.style.display = rfaMixRecording ? "flex" : "none";
         const t = document.getElementById("rfaMixStatusText");
         const f = document.getElementById("rfaMixProgressFill");
-        if (t) t.textContent = `🎬 ${rfaMixProgressText} (${rfaMixProgressPct}%)`;
+        if (t) t.textContent = `⚙️ ${rfaMixProgressText} (${rfaMixProgressPct}%)`;
         if (f) f.style.width = `${rfaMixProgressPct}%`;
       };
       updateBox();
@@ -20563,7 +20563,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       try {
         const formObj = getActiveRfaFormObj(rfaCurrentClip);
         const trackInfo = rfaIncludeTrack && rfaTrackSyncResult ? rfaTrackSyncResult : null;
-        const result = await window.WansFormAnalyzerV2.exportVideoMix(
+        const result = await window.WansFormAnalyzerV2.renderSkeletonVideoWithFfmpeg(
           videoEl,
           rfaV2Json,
           rfaCurrentClip,
@@ -20572,8 +20572,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           {
             ...getRfaOverlayDrawOpts(),
             fps: rfaMixFps,
-            videoBitsPerSecond: rfaMixQuality === "high" ? 7500000 : 4500000,
-            onRegisterCancel: (h) => { rfaMixCancelHandle = h; }
+            mixQuality: rfaMixQuality,
+            outWidth: 720,
+            outHeight: 1280
           },
           (pct, txt) => {
             rfaMixProgressPct = pct;
@@ -20583,7 +20584,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         );
 
         const stem = (rfaCurrentClip?.clip_stem || "video").replace(/[^A-Za-z0-9_-]+/g, "_");
-        const outName = `wans-form-mix_${stem}_${rfaVideoSource}.${result.ext}`;
+        const outName = `wans-form-ffmpeg_${stem}_${rfaVideoSource}.${result.ext}`;
         const url = URL.createObjectURL(result.blob);
         const a = document.createElement("a");
         a.href = url;
@@ -20592,9 +20593,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 2500);
-        showToast(`✅ Video Mix (${outName}) selesai dirender & diunduh!`);
+        showToast(`✅ Video Skeleton (${outName}) selesai dirender FFmpeg & diunduh!`);
       } catch (err) {
-        showToast(err.message || "Gagal mengekspor Video Mix.", true);
+        showToast(err.message || "Gagal merender video dengan FFmpeg.wasm.", true);
       } finally {
         rfaMixRecording = false;
         rfaMixCancelHandle = null;
@@ -20742,7 +20743,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
             <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:8px;">
               <button type="button" class="btn-primary-vg" style="height:42px;font-size:12px;background:linear-gradient(135deg,#7c3aed,#0284c7);" ${rfaMixRecording ? "disabled" : ""} onclick="startRfaVideoMixExport()">
-                ${rfaMixRecording ? "⏳ Merender Video..." : "🎬 Ekspor Video Skeleton"}
+                ${rfaMixRecording ? "⏳ Merender Video..." : "⚙️ Render FFmpeg (Auto-Load Plugin)"}
               </button>
               <button type="button" class="btn-secondary" style="height:42px;font-size:12px;" onclick="setRfaActiveTab('png')">
                 🖼️ Ekspor PNG
