@@ -5353,21 +5353,16 @@
       color: #fde68a;
     }
 
-    /* Floating Pair: HI-RES (kiri) sejajar dengan Form Analyzer (kanan) */
-    .vp-floating-pair {
+    /* HI-RES Floating Button di KIRI bawah player (terpisah dari Wans Form) */
+    .vp-hires-fab {
       position: absolute;
-      right: 12px;
+      left: 12px;
       bottom: 74px;
       z-index: 24;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-    }
-    .vp-hires-fab {
-      display: inline-flex;
-      align-items: center;
       gap: 5px;
-      padding: 8px 11px;
+      padding: 8px 12px;
       border-radius: 999px;
       border: 1.5px solid rgba(52, 211, 153, 0.82);
       background: linear-gradient(135deg, rgba(6, 95, 70, 0.92), rgba(8, 145, 178, 0.92));
@@ -5387,8 +5382,12 @@
       transform: scale(0.95);
     }
 
-    /* Floating Button Running Form Analyzer di dalam Video Player */
+    /* Floating Button Running Form Analyzer di KANAN bawah player */
     .vp-form-fab {
+      position: absolute;
+      right: 12px;
+      bottom: 74px;
+      z-index: 24;
       display: inline-flex;
       align-items: center;
       gap: 7px;
@@ -6067,7 +6066,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v16.6</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v16.8</span>
             </div>
           </div>
         </div>
@@ -6788,18 +6787,17 @@
 
           <div class="vp-buffering-pill hidden" id="vpBufferingPill">⏳ Memuat video...</div>
 
-          <div class="vp-floating-pair" id="vpFloatingPair">
-            <button type="button" class="vp-hires-fab hidden" id="btnVpHiResBadge" title="File Hi-Res tersedia — klik untuk Unduh File">
-              <span>✨</span><span>HI-RES</span>
-            </button>
-            <button type="button" class="vp-form-fab hidden" id="btnVpFormAnalyzerFab" title="Buka Wans Form Analyzer untuk video ini">
+          <button type="button" class="vp-hires-fab hidden" id="btnVpHiResBadge" title="File Hi-Res tersedia — klik untuk Unduh File">
+            <span>✨</span><span>HI-RES</span>
+          </button>
+
+          <button type="button" class="vp-form-fab hidden" id="btnVpFormAnalyzerFab" title="Buka Wans Form Analyzer untuk video ini">
             <span class="vp-form-fab-ico">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg>
             </span>
             <span>Wans Form</span>
             <span class="vp-form-fab-score" id="vpFormFabScore">-</span>
           </button>
-          </div>
 
           <div class="vp-custom-controls hidden" id="vpCustomControls">
             <div class="vp-seek-wrap">
@@ -7054,7 +7052,7 @@
 
     function ensureFormAnalyzerV2Loaded() {
       if (window.WansFormAnalyzerV2) return Promise.resolve();
-      return loadScriptOnce("/form-analyzer-v2.js?v=166");
+      return loadScriptOnce("/form-analyzer-v2.js?v=168");
     }
 
     function setAppViewMode(mode) {
@@ -14632,9 +14630,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const formNote = totalWithForm > 0 ? `, ${totalWithForm} Running Form AI` : "";
         const jsonNote = totalFormJsonAuto > 0 && !hiResExtraNote ? `, ${totalFormJsonAuto} Form JSON` : "";
         const hrAutoNote = totalHiResAuto > 0 && !hiResExtraNote ? `, ${totalHiResAuto} Hi-Res` : "";
+        const pruneNote = Number(json.pruned_deleted || 0) > 0 ? `, ${json.pruned_deleted} dihapus (tidak ada di Drive)` : "";
         const schemaWarn = v16SchemaMissing ? " ⚠️ Jalankan SQL migrasi v16 di Supabase agar link JSON & Hi-Res tersimpan!" : "";
         showToast(
-          `✅ Sync selesai! ${totalProcessed} diproses (${totalWithBib} BIB, ${totalWithGps} GPS${formNote}${jsonNote}${hrAutoNote})${hiResExtraNote}, ${totalSkipped} unchanged.${errNote}${schemaWarn}`,
+          `✅ Sync selesai! ${totalProcessed} diproses (${totalWithBib} BIB, ${totalWithGps} GPS${formNote}${jsonNote}${hrAutoNote})${hiResExtraNote}, ${totalSkipped} unchanged${pruneNote}.${errNote}${schemaWarn}`,
           v16SchemaMissing
         );
         if (totalWithForm > 0 && typeof window.openFormIndexResultPopup === "function") {
@@ -20513,12 +20512,20 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
     function startRfaStudioOverlayLoop() {
       stopRfaStudioLoop();
+      const vEl = document.getElementById("rfaStudioVideo");
+      // Jika browser mendukung requestVideoFrameCallback, hindari rAF ganda saat video sedang jalan
+      if (vEl && typeof vEl.requestVideoFrameCallback === "function") {
+        drawRfaStudioOverlayOnce();
+        return;
+      }
       const tick = () => {
         if (!rfaOverlayEl || rfaOverlayEl.classList.contains("hidden") || rfaActiveTab !== "studio") {
           rfaStudioRafId = null;
           return;
         }
-        drawRfaStudioOverlayOnce();
+        if (vEl && !vEl.paused && !vEl.ended) {
+          drawRfaStudioOverlayOnce();
+        }
         rfaStudioRafId = requestAnimationFrame(tick);
       };
       rfaStudioRafId = requestAnimationFrame(tick);
@@ -20698,17 +20705,15 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               </div>
             </div>
 
-            <div id="rfaMixStatusBox" style="display:none;flex-direction:column;gap:5px;background:rgba(2,6,23,0.7);border-radius:10px;padding:9px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <span id="rfaMixStatusText" style="font-size:11px;font-weight:700;color:#7dd3fc;">🎬 Menyiapkan...</span>
-                <button type="button" class="daily-cal-reset" style="color:#fca5a5;" onclick="cancelRfaVideoMixExport()">✕ Batal</button>
-              </div>
-              <div class="sync-progress-bar"><div class="sync-progress-fill" id="rfaMixProgressFill" style="width:5%;"></div></div>
+            <div style="background:rgba(14,116,144,0.16);border:1px solid rgba(56,189,248,0.34);border-radius:12px;padding:10px 11px;font-size:11px;color:#cbd5e1;line-height:1.45;">
+              💡 <b>Ekspor Video + Skeleton Mulus (Tanpa Patah-Patah):</b><br/>
+              1. Klik <b>⬇️ Unduh Hi-Res</b> untuk mengunduh video <b>Normal 1x</b> atau <b>Slowmo</b> asli.<br/>
+              2. Klik <b>📁 Video Lokal</b> di atas untuk memuat file Hi-Res tersebut ke web (preview skeleton lebih halus &amp; bebas buffering), lalu ekspor <b>PNG Transparan</b> untuk digabung di editor video.
             </div>
 
-            <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:8px;">
-              <button type="button" class="btn-primary-vg" style="height:42px;font-size:12px;background:linear-gradient(135deg,#7c3aed,#0284c7);" onclick="startRfaVideoMixExport()">
-                🎬 Ekspor Video Mix (Overlay)
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <button type="button" class="btn-primary-vg" style="height:42px;font-size:12px;background:linear-gradient(135deg,#059669,#0284c7);" onclick="openDownloadModalForClip(rfaCurrentClip)">
+                ⬇️ Unduh Hi-Res
               </button>
               <button type="button" class="btn-secondary" style="height:42px;font-size:12px;" onclick="setRfaActiveTab('png')">
                 🖼️ Ekspor PNG
