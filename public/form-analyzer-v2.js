@@ -1,52 +1,29 @@
-// Wans Form Analyzer v2 Engine — Precision Tech Skeleton (Normal & Slowmo), GPX Sync, PNG & Video Mix Export
+// Wans Form Analyzer v2.1 Engine (v17.1)
+// Desktop-Parity Tech Skeleton + Laser Scanner Wipe IN/OUT + Simulated Feet
+// + Stabilized Floating Status Pill + Animated Recap Form Card + True Animated FFmpeg.wasm Export
 (function (global) {
   "use strict";
 
-  const COCO_BONES = [
-    [5, 6],   // shoulders
-    [11, 12], // hips
-    [5, 11],  // left torso
-    [6, 12],  // right torso
-    [5, 7],   // left upper arm
-    [7, 9],   // left forearm
-    [6, 8],   // right upper arm
-    [8, 10],  // right forearm
-    [11, 13], // left thigh
-    [13, 15], // left shin
-    [12, 14], // right thigh
-    [14, 16]  // right shin
-  ];
-
-  const COCO_FACE_BONES = [
-    [0, 1], [0, 2], [1, 3], [2, 4]
-  ];
-
-  const JOINT_INDICES = [0, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
   const FONT_SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
+  const COCO_BONES = [
+    [5, 6], [11, 12], [5, 11], [6, 12],
+    [5, 7], [7, 9], [6, 8], [8, 10],
+    [11, 13], [13, 15], [12, 14], [14, 16]
+  ];
 
   function clamp(v, lo, hi) {
     return Math.max(lo, Math.min(hi, v));
   }
 
-  function calcAngleDeg(a, b, c) {
-    if (!a || !b || !c) return null;
-    const v1x = a[0] - b[0];
-    const v1y = a[1] - b[1];
-    const v2x = c[0] - b[0];
-    const v2y = c[1] - b[1];
-    const m1 = Math.hypot(v1x, v1y);
-    const m2 = Math.hypot(v2x, v2y);
-    if (m1 < 1e-4 || m2 < 1e-4) return null;
-    const cos = clamp((v1x * v2x + v1y * v2y) / (m1 * m2), -1, 1);
-    return Math.round((Math.acos(cos) * 180) / Math.PI);
+  function easeOutCubic(x) {
+    const c = clamp(x, 0, 1);
+    return 1 - Math.pow(1 - c, 3);
   }
 
-  function calcLeanDeg(shMid, hipMid) {
-    if (!shMid || !hipMid) return null;
-    const dx = shMid[0] - hipMid[0];
-    const dy = hipMid[1] - shMid[1];
-    if (Math.hypot(dx, dy) < 1e-4) return null;
-    return Math.round((Math.abs(Math.atan2(dx, Math.max(1e-4, dy))) * 180) / Math.PI * 10) / 10;
+  function smoothstep(x) {
+    const c = clamp(x, 0, 1);
+    return c * c * (3 - 2 * c);
   }
 
   function roundRectPath(ctx, x, y, w, h, r) {
@@ -60,57 +37,116 @@
     ctx.closePath();
   }
 
-  function hexToRgba(hex, alpha = 1) {
-    const s = String(hex || "#22d3ee").replace("#", "").trim();
-    if (s.length === 3) {
-      const r = parseInt(s[0] + s[0], 16);
-      const g = parseInt(s[1] + s[1], 16);
-      const b = parseInt(s[2] + s[2], 16);
-      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  function normalizeHex(hex, fallback = "#22d3ee") {
+    const raw = String(hex || "").trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(raw)) return raw.toLowerCase();
+    if (/^#[0-9a-fA-F]{3}$/.test(raw)) {
+      return `#${raw[1]}${raw[1]}${raw[2]}${raw[2]}${raw[3]}${raw[3]}`.toLowerCase();
     }
-    if (s.length >= 6) {
-      const r = parseInt(s.slice(0, 2), 16);
-      const g = parseInt(s.slice(2, 4), 16);
-      const b = parseInt(s.slice(4, 6), 16);
-      if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) {
-        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-      }
-    }
-    return `rgba(34, 211, 238, ${alpha})`;
+    return fallback;
   }
 
-  // Konversi koordinat normalisasi [0..1] dari ruang `out_wh` ke koordinat piksel video target (drawW x drawH)
-  function buildCoordMapper(v2Json, drawW, drawH) {
-    const outWh = Array.isArray(v2Json?.out_wh) && v2Json.out_wh.length >= 2
-      ? [Number(v2Json.out_wh[0]), Number(v2Json.out_wh[1])]
-      : null;
-    const framing = String(v2Json?.framing || "crop").toLowerCase();
+  function hexToRgba(hex, alpha = 1) {
+    const h = normalizeHex(hex, "#22d3ee");
+    const r = parseInt(h.slice(1, 3), 16);
+    const g = parseInt(h.slice(3, 5), 16);
+    const b = parseInt(h.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${clamp(alpha, 0, 1).toFixed(3)})`;
+  }
 
-    if (!outWh || !outWh[0] || !outWh[1] || !drawW || !drawH) {
+  // Port eksak rgb_to_hsv_f32 & hsv_to_rgb_u8 dari desktop lib.rs
+  function hexToHsv(hex) {
+    const h = normalizeHex(hex, "#22d3ee");
+    const r = parseInt(h.slice(1, 3), 16) / 255;
+    const g = parseInt(h.slice(3, 5), 16) / 255;
+    const b = parseInt(h.slice(5, 7), 16) / 255;
+    const maxC = Math.max(r, g, b);
+    const minC = Math.min(r, g, b);
+    const d = maxC - minC;
+    let hue = 0;
+    if (d > 1e-5) {
+      if (maxC === r) hue = 60 * (((g - b) / d) % 6);
+      else if (maxC === g) hue = 60 * ((b - r) / d + 2);
+      else hue = 60 * ((r - g) / d + 4);
+      if (hue < 0) hue += 360;
+    }
+    const sat = maxC > 1e-5 ? d / maxC : 0;
+    return [hue, sat, maxC];
+  }
+
+  function hsvToHex(hDeg, sIn, vIn) {
+    const h = ((hDeg % 360) + 360) % 360;
+    const s = clamp(sIn, 0, 1);
+    const v = clamp(vIn, 0, 1);
+    const c = v * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = v - c;
+    let r1 = 0, g1 = 0, b1 = 0;
+    if (h < 60) [r1, g1, b1] = [c, x, 0];
+    else if (h < 120) [r1, g1, b1] = [x, c, 0];
+    else if (h < 180) [r1, g1, b1] = [0, c, x];
+    else if (h < 240) [r1, g1, b1] = [0, x, c];
+    else if (h < 300) [r1, g1, b1] = [x, 0, c];
+    else [r1, g1, b1] = [c, 0, x];
+    const toH = (u) => Math.round(clamp((u + m) * 255, 0, 255)).toString(16).padStart(2, "0");
+    return `#${toH(r1)}${toH(g1)}${toH(b1)}`;
+  }
+
+  function buildLaserPalette(laserHex) {
+    const laserCol = normalizeHex(laserHex, "#22d3ee");
+    const [lh, ls, lv] = hexToHsv(laserCol);
+    const satB = Math.max(0.68, ls);
+    const valB = Math.max(0.84, lv);
+    return {
+      laser: laserCol,
+      torso: hsvToHex(lh, clamp(satB * 0.30, 0.15, 0.38), 0.96),
+      armR: hsvToHex(lh - 4, clamp(satB * 0.88, 0.60, 0.95), Math.min(1.0, valB * 1.02)),
+      armL: hsvToHex(lh + 12, clamp(satB * 0.92, 0.65, 0.98), clamp(valB * 0.46, 0.32, 0.52)),
+      hipR: hsvToHex(lh - 16, clamp(satB * 0.78, 0.50, 0.92), Math.min(1.0, valB * 0.96)),
+      hipL: hsvToHex(lh + 18, clamp(satB * 0.88, 0.62, 0.96), clamp(valB * 0.44, 0.30, 0.50)),
+      legR: hsvToHex(lh + 14, clamp(satB * 0.86, 0.58, 0.96), Math.min(1.0, valB * 0.98)),
+      legL: hsvToHex(lh + 28, clamp(satB * 0.94, 0.68, 0.98), clamp(valB * 0.44, 0.30, 0.50))
+    };
+  }
+
+  // Konversi koordinat normalisasi [0..1] dari ruang `src_wh` ke video target (drawW x drawH)
+  // Selaras 100% dengan `map_norm_pt_to_output` di lib.rs desktop!
+  function buildCoordMapper(v2Json, drawW, drawH) {
+    const srcWh = Array.isArray(v2Json?.src_wh) && v2Json.src_wh.length >= 2 && Number(v2Json.src_wh[0]) > 0 && Number(v2Json.src_wh[1]) > 0
+      ? [Number(v2Json.src_wh[0]), Number(v2Json.src_wh[1])]
+      : (Array.isArray(v2Json?.out_wh) && v2Json.out_wh.length >= 2 && Number(v2Json.out_wh[0]) > 0 && Number(v2Json.out_wh[1]) > 0
+          ? [Number(v2Json.out_wh[0]), Number(v2Json.out_wh[1])]
+          : null);
+
+    if (!srcWh || !drawW || !drawH) {
       return (nx, ny) => [nx * drawW, ny * drawH];
     }
 
-    const outAspect = outWh[0] / outWh[1];
+    const sw = srcWh[0];
+    const sh = srcWh[1];
+    const srcAspect = sw / sh;
     const vidAspect = drawW / drawH;
 
-    // Jika rasio video sama dengan out_wh (mis. preview 810x1440 atau Hi-Res 1080x1920 9:16), map langsung
-    if (Math.abs(outAspect - vidAspect) <= 0.04) {
+    // Jika rasio aspek video sama dengan src_wh (mis. video Hi-Res Normal/Slowmo asli 9:16), map langsung
+    if (Math.abs(srcAspect - vidAspect) <= 0.03) {
       return (nx, ny) => [nx * drawW, ny * drawH];
     }
 
-    // Jika video Hi-Res lebih lebar/tinggi dari out_wh (framing === "crop"), hitung center-crop sub-rect
-    if (framing === "crop") {
-      if (vidAspect > outAspect) {
-        const cropW = drawH * outAspect;
-        const offX = (drawW - cropW) / 2;
-        return (nx, ny) => [offX + nx * cropW, ny * drawH];
-      }
-      const cropH = drawW / outAspect;
-      const offY = (drawH - cropH) / 2;
-      return (nx, ny) => [nx * drawW, offY + ny * cropH];
+    const framing = String(v2Json?.framing || "crop").toLowerCase();
+    const faceDetail = Boolean(v2Json?.face_detail);
+
+    if (framing === "pad_blur" || framing === "pad_black") {
+      const sc = Math.min(drawW / sw, drawH / sh);
+      const ox = (drawW - sw * sc) * 0.5;
+      const oy = (drawH - sh * sc) * 0.5;
+      return (nx, ny) => [ox + nx * sw * sc, oy + ny * sh * sc];
     }
 
-    return (nx, ny) => [nx * drawW, ny * drawH];
+    // Default crop (sama persis dengan lib.rs: face_detail -> 0.15, normal -> 0.5)
+    const sc = Math.max(drawW / sw, drawH / sh);
+    const cx = (sw * sc - drawW) * 0.5;
+    const cy = (sh * sc - drawH) * (faceDetail ? 0.15 : 0.5);
+    return (nx, ny) => [nx * sw * sc - cx, ny * sh * sc - cy];
   }
 
   // Pemetaan waktu presisi: Normal 1x maupun Slowmo konstan dari Premiere Pro -> sourceTimeSec
@@ -121,7 +157,6 @@
 
     let scale = 1.0;
     let detectedSlowmo = false;
-    let effectiveRatio = 1.0;
 
     if (syncMode === "normal") {
       scale = 1.0;
@@ -135,7 +170,6 @@
       scale = 0.25;
       detectedSlowmo = true;
     } else {
-      // Auto: jika durasi video > durasi JSON * 1.15 (Premiere Pro constant slowmo), petakan linear full durasi!
       if (jsonDur > 0.5 && vDur > jsonDur * 1.15) {
         scale = jsonDur / vDur;
         detectedSlowmo = true;
@@ -146,19 +180,16 @@
       }
     }
 
-    effectiveRatio = scale;
     const rawSrc = t * scale + (Number(offsetSec) || 0);
     const clampedSrc = jsonDur > 0 ? clamp(rawSrc, 0, jsonDur) : Math.max(0, rawSrc);
     return {
       srcTimeSec: clampedSrc,
-      scale: effectiveRatio,
+      scale,
       isSlowmo: detectedSlowmo
     };
   }
 
-  // Deteksi otomatis struktur `tracks`:
-  // - Format v2 Wans Preview Studio (track-major): tracks[runnerIdx][frameIdx] = [bbox, keypoints] | null
-  // - Format cadangan (frame-major): tracks[frameIdx][runnerIdx] = [bbox, keypoints] | null
+  // Deteksi otomatis layout array `tracks`: track-major (v2 Desktop) vs frame-major fallback
   function inspectTracksLayout(v2Json) {
     const tracks = Array.isArray(v2Json?.tracks) ? v2Json.tracks : [];
     const outerLen = tracks.length;
@@ -175,8 +206,6 @@
 
     const metricsLen = Array.isArray(v2Json?.metrics) ? v2Json.metrics.length : 0;
     const statusesLen = Array.isArray(v2Json?.statuses) ? v2Json.statuses.length : 0;
-
-    // Jika outerLen <= innerMax (mis. 1..8 pelari x 150..600 frame), atau cocok panjang metrics/statuses -> track-major!
     const isTrackMajor =
       outerLen <= innerMax ||
       (metricsLen > 0 && outerLen === metricsLen && innerMax > 1) ||
@@ -211,11 +240,161 @@
 
   function getTracksStats(v2Json) {
     const layout = inspectTracksLayout(v2Json);
-    return {
-      mode: layout.mode,
-      trackCount: layout.trackCount,
-      frameCount: layout.frameCount
-    };
+    return { mode: layout.mode, trackCount: layout.trackCount, frameCount: layout.frameCount };
+  }
+
+  // Cache metadata turunan per v2Json (arah hadap kaki + pill anchors zero-phase Gaussian smoothing)
+  const _derivedTrackCache = new WeakMap();
+
+  function getDerivedTrackMeta(v2Json) {
+    if (!v2Json || typeof v2Json !== "object") return null;
+    if (_derivedTrackCache.has(v2Json)) return _derivedTrackCache.get(v2Json);
+
+    const layout = inspectTracksLayout(v2Json);
+    const fps = Number(v2Json.fps || v2Json.out_fps || 30);
+    const facings = [];
+    const pillAnchors = [];
+
+    for (let tIdx = 0; tIdx < layout.trackCount; tIdx += 1) {
+      // 1. Estimasi arah hadap horizontal (port estimate_track_facing_x dari lib.rs)
+      const votes = [];
+      const rawAnchors = new Array(layout.frameCount).fill(null);
+
+      for (let f = 0; f < layout.frameCount; f += 1) {
+        const entry = layout.getEntry(tIdx, f);
+        if (!entry) continue;
+        const bbox = entry[0];
+        const kps = entry[1];
+        if (Array.isArray(bbox) && bbox.length >= 4) {
+          rawAnchors[f] = [Number(bbox[0]) + Number(bbox[2]) * 0.5, Number(bbox[1])];
+        }
+        if (!Array.isArray(kps) || kps.length < 17) continue;
+        const bh = Math.max(0.05, Number(bbox?.[3] || 0.4));
+
+        let earX = null;
+        if (kps[3]?.[2] >= 0.25 && kps[4]?.[2] >= 0.25) earX = (kps[3][0] + kps[4][0]) * 0.5;
+        else if (kps[3]?.[2] >= 0.25) earX = kps[3][0];
+        else if (kps[4]?.[2] >= 0.25) earX = kps[4][0];
+        else if (kps[5]?.[2] >= 0.25 && kps[6]?.[2] >= 0.25) earX = (kps[5][0] + kps[6][0]) * 0.5;
+
+        if (kps[0]?.[2] >= 0.28 && earX !== null) {
+          const dHead = clamp((kps[0][0] - earX) / (bh * 0.085), -1, 1);
+          if (Math.abs(dHead) > 0.14) votes.push(dHead);
+        }
+        for (const [hi, ki, ai] of [[11, 13, 15], [12, 14, 16]]) {
+          if (kps[hi]?.[2] >= 0.30 && kps[ki]?.[2] >= 0.30 && kps[ai]?.[2] >= 0.30) {
+            const midX = (kps[hi][0] + kps[ai][0]) * 0.5;
+            const bendX = clamp((kps[ki][0] - midX) / (bh * 0.075), -1, 1);
+            if (Math.abs(bendX) > 0.22) votes.push(bendX * 1.15);
+          }
+        }
+      }
+
+      votes.sort((a, b) => a - b);
+      const facing = votes.length > 0 ? clamp(votes[Math.floor(votes.length / 2)], -1, 1) : 0;
+      facings.push(facing);
+
+      // 2. Zero-phase Gaussian smoothing untuk posisi floating status pill (port pill_anchors lib.rs)
+      const validIndices = [];
+      for (let f = 0; f < layout.frameCount; f += 1) {
+        if (rawAnchors[f]) validIndices.push(f);
+      }
+      if (validIndices.length === 0) {
+        pillAnchors.push(rawAnchors);
+        continue;
+      }
+
+      const filled = new Array(layout.frameCount);
+      const firstI = validIndices[0];
+      const lastI = validIndices[validIndices.length - 1];
+      for (let f = 0; f < firstI; f += 1) filled[f] = rawAnchors[firstI];
+      for (let f = lastI; f < layout.frameCount; f += 1) filled[f] = rawAnchors[lastI];
+      for (let wi = 0; wi < validIndices.length - 1; wi += 1) {
+        const i0 = validIndices[wi];
+        const i1 = validIndices[wi + 1];
+        const p0 = rawAnchors[i0];
+        const p1 = rawAnchors[i1];
+        const span = Math.max(1, i1 - i0);
+        for (let k = i0; k <= i1; k += 1) {
+          const frac = (k - i0) / span;
+          filled[k] = [p0[0] + (p1[0] - p0[0]) * frac, p0[1] + (p1[1] - p0[1]) * frac];
+        }
+      }
+
+      const radX = clamp(Math.round(fps * 0.55), 8, 28);
+      const radY = clamp(Math.round(fps * 0.75), 12, 36);
+      const sigX = Math.max(2.0, radX * 0.45);
+      const sigY = Math.max(2.5, radY * 0.48);
+      const smoothed = new Array(layout.frameCount).fill(null);
+
+      for (let f = 0; f < layout.frameCount; f += 1) {
+        if (!rawAnchors[f]) continue;
+        let sxSum = 0, wxSum = 0;
+        const loX = Math.max(0, f - radX);
+        const hiX = Math.min(layout.frameCount - 1, f + radX);
+        for (let j = loX; j <= hiX; j += 1) {
+          const d = (j - f) / sigX;
+          const w = Math.exp(-0.5 * d * d);
+          sxSum += filled[j][0] * w;
+          wxSum += w;
+        }
+        let sySum = 0, wySum = 0, yMinWin = Infinity;
+        const loY = Math.max(0, f - radY);
+        const hiY = Math.min(layout.frameCount - 1, f + radY);
+        for (let j = loY; j <= hiY; j += 1) {
+          const d = (j - f) / sigY;
+          const w = Math.exp(-0.5 * d * d);
+          sySum += filled[j][1] * w;
+          wySum += w;
+          if (filled[j][1] < yMinWin) yMinWin = filled[j][1];
+        }
+        const smX = sxSum / Math.max(1e-5, wxSum);
+        const smY = sySum / Math.max(1e-5, wySum);
+        smoothed[f] = [smX, smY * 0.72 + yMinWin * 0.28];
+      }
+      pillAnchors.push(smoothed);
+    }
+
+    const meta = { layout, facings, pillAnchors };
+    _derivedTrackCache.set(v2Json, meta);
+    return meta;
+  }
+
+  // Port eksak simulate_foot_points dari lib.rs
+  function simulateFootPoints(knee, ankle, facingX, isRightLeg) {
+    const shX = ankle[0] - knee[0];
+    const shY = ankle[1] - knee[1];
+    const shinLen = Math.hypot(shX, shY);
+    if (shinLen < 6.0) return null;
+    const ux = shX / shinLen;
+    const uy = shY / shinLen;
+    const footLen = clamp(shinLen * 0.36, 6.5, 42.0);
+
+    if (Math.abs(facingX) >= 0.24) {
+      const sSign = facingX >= 0 ? 1 : -1;
+      const p1x = uy, p1y = -ux;
+      const p2x = -uy, p2y = ux;
+      const [px, py] = p1x * sSign >= 0 ? [p1x, p1y] : [p2x, p2y];
+      const bx = px * 0.78 + sSign * 0.22;
+      const by = py * 0.78 + 0.14;
+      const bl = Math.max(1e-4, Math.hypot(bx, by));
+      const fx = bx / bl;
+      const fy = by / bl;
+      const sideScale = clamp(Math.abs(facingX), 0.48, 1.0);
+      const heel = [
+        ankle[0] + ux * (footLen * 0.24) - fx * (footLen * 0.24 * sideScale),
+        ankle[1] + uy * (footLen * 0.24) - fy * (footLen * 0.24 * sideScale)
+      ];
+      const toe = [
+        ankle[0] + ux * (footLen * 0.22) + fx * (footLen * 0.86 * sideScale),
+        ankle[1] + uy * (footLen * 0.22) + fy * (footLen * 0.86 * sideScale)
+      ];
+      return [heel, toe];
+    }
+    const outX = isRightLeg ? -0.20 : 0.20;
+    const heel = [ankle[0] + ux * (footLen * 0.16), ankle[1] + uy * (footLen * 0.16)];
+    const toe = [ankle[0] + (outX + facingX * 0.75) * footLen, ankle[1] + footLen * 0.42];
+    return [heel, toe];
   }
 
   function interpolateTrackEntry(entryA, entryB, alpha, exactFrame, idxA, idxB) {
@@ -259,17 +438,16 @@
       }
     }
 
-    return { bbox, kps, frameIndex: Math.round(exactFrame) };
+    return { bbox, kps, frameIndex: Math.round(exactFrame), exactFrame };
   }
 
-  // Ambil & interpolasi sub-frame COCO 17 keypoints untuk track tertentu
   function sampleInterpolatedTrack(v2Json, srcTimeSec, trackIdx = 0) {
     const layout = inspectTracksLayout(v2Json);
     const numFrames = layout.frameCount;
     if (numFrames === 0 || layout.trackCount === 0) return null;
 
     const jsonDur = Number(v2Json?.duration_sec || 0);
-    const fps = Number(v2Json?.out_fps || v2Json?.fps || 30);
+    const fps = Number(v2Json?.fps || v2Json?.out_fps || 30);
 
     let exactFrame = 0;
     if (jsonDur > 0.1 && Math.abs(numFrames / Math.max(1, fps) - jsonDur) > 0.35) {
@@ -291,742 +469,1006 @@
     return res;
   }
 
-  // Render Tech Skeleton Overlay presisi ke Canvas 2D (mendukung multi-pelari & gerak real-time 60fps)
+  // Hitung jendela waktu skeleton & recap card di ruang sumber (detik)
+  function computeTimelineWindows(v2Json, videoDurSec = 0, syncMode = "auto", offsetSec = 0, opts = {}) {
+    const jsonDur = Math.max(0.5, Number(v2Json?.duration_sec || videoDurSec || 8));
+    const mappedFull = mapVideoTimeToSourceSec(1.0, videoDurSec, v2Json, syncMode, 0);
+    const scale = mappedFull.scale > 0.05 ? mappedFull.scale : 1.0;
+    const effVidDur = videoDurSec > 0.5 ? videoDurSec : jsonDur / scale;
+
+    let skStartSrc = 0;
+    let skEndSrc = jsonDur;
+    if (Array.isArray(v2Json?.skel_window) && v2Json.skel_window.length >= 2) {
+      const w0 = Number(v2Json.skel_window[0]);
+      const w1 = Number(v2Json.skel_window[1]);
+      if (Number.isFinite(w0) && Number.isFinite(w1) && w1 > w0 + 0.25) {
+        skStartSrc = clamp(w0, 0, jsonDur);
+        skEndSrc = clamp(w1, skStartSrc + 0.25, jsonDur);
+      }
+    } else if (opts.respectWindow !== false) {
+      skStartSrc = jsonDur * 0.08;
+      skEndSrc = jsonDur * 0.82;
+    }
+
+    const scanAnim = opts.scanAnim !== undefined ? Boolean(opts.scanAnim) : true;
+    const swipeDoneSrc = scanAnim ? skStartSrc + (skEndSrc - skStartSrc) * 0.94 : skEndSrc;
+
+    // Konversi ke waktu video aktual (berlaku untuk Normal 1x maupun Slowmo!)
+    const skStartVid = clamp((skStartSrc - (Number(offsetSec) || 0)) / scale, 0, effVidDur);
+    const skEndVid = clamp((skEndSrc - (Number(offsetSec) || 0)) / scale, skStartVid + 0.2, effVidDur);
+
+    const reqEcDur = clamp(Number(opts.endCardDur || v2Json?.end_card?.requested_duration_sec || v2Json?.end_card?.duration_sec || 3.5), 1.5, 6.0);
+    let ecStartVid = clamp((swipeDoneSrc - (Number(offsetSec) || 0)) / scale, 0, Math.max(0, effVidDur - 0.8));
+    let ecDurVid = Math.min(reqEcDur, Math.max(0, effVidDur - ecStartVid));
+    if (ecDurVid < 1.2 && effVidDur >= 1.6) {
+      ecDurVid = Math.min(reqEcDur, effVidDur * 0.45);
+      ecStartVid = Math.max(0, effVidDur - ecDurVid - 0.15);
+    }
+    const ecEndVid = Math.min(effVidDur, ecStartVid + ecDurVid);
+
+    return {
+      jsonDur,
+      effVidDur,
+      scale,
+      isSlowmo: mappedFull.isSlowmo,
+      skStartSrc,
+      skEndSrc,
+      skStartVid,
+      skEndVid,
+      ecStartVid,
+      ecEndVid,
+      ecDurVid
+    };
+  }
+
+  // ==================== 1. DESKTOP-PARITY TECH SKELETON + LASER SCANNER WIPE ====================
   function drawTechSkeletonOverlay(ctx, width, height, v2Json, srcTimeSec, opts = {}) {
     if (!ctx || !v2Json) return null;
-    const layout = inspectTracksLayout(v2Json);
-    if (layout.frameCount === 0 || layout.trackCount === 0) return null;
+    const meta = getDerivedTrackMeta(v2Json);
+    if (!meta || meta.layout.frameCount === 0 || meta.layout.trackCount === 0) return null;
 
-    // Cek skel_window bila respectWindow aktif
-    let windowAlpha = 1;
-    const skelWin = Array.isArray(v2Json.skel_window) && v2Json.skel_window.length >= 2
-      ? [Number(v2Json.skel_window[0]), Number(v2Json.skel_window[1])]
-      : null;
-
-    let wipeInY = null;
-    let wipeOutY = null;
-    if (opts.respectWindow !== false && skelWin && Number.isFinite(skelWin[0]) && Number.isFinite(skelWin[1])) {
-      const wipeDur = 0.65;
-      if (srcTimeSec < skelWin[0] - wipeDur || srcTimeSec > skelWin[1] + wipeDur) {
-        return null;
-      }
-      if (srcTimeSec < skelWin[0]) {
-        const p = clamp((srcTimeSec - (skelWin[0] - wipeDur)) / wipeDur, 0, 1);
-        wipeInY = p * height;
-        windowAlpha = clamp(p * 1.35, 0, 1);
-      } else if (srcTimeSec > skelWin[1]) {
-        const p = clamp((srcTimeSec - skelWin[1]) / wipeDur, 0, 1);
-        wipeOutY = p * height;
-        windowAlpha = clamp(1 - p * 1.15, 0, 1);
+    const jsonDur = Math.max(0.5, Number(v2Json.duration_sec || 8));
+    let skStart = 0;
+    let skEnd = jsonDur;
+    if (Array.isArray(v2Json.skel_window) && v2Json.skel_window.length >= 2) {
+      const w0 = Number(v2Json.skel_window[0]);
+      const w1 = Number(v2Json.skel_window[1]);
+      if (Number.isFinite(w0) && Number.isFinite(w1) && w1 > w0 + 0.25) {
+        skStart = w0;
+        skEnd = w1;
       }
     }
 
-    const activeSamples = [];
-    if (opts.trackIndex != null && opts.trackIndex >= 0 && opts.trackIndex < layout.trackCount) {
-      const s = sampleInterpolatedTrack(v2Json, srcTimeSec, opts.trackIndex);
-      if (s && Array.isArray(s.kps) && s.kps.length >= 13) activeSamples.push(s);
+    const respectWin = opts.respectWindow !== false;
+    if (respectWin && (srcTimeSec < skStart - 0.02 || srcTimeSec > skEnd + 0.02)) {
+      return null;
+    }
+
+    const span = Math.max(0.25, skEnd - skStart);
+    const u = clamp((srcTimeSec - skStart) / span, 0, 1);
+
+    const baseStyle = v2Json.style && typeof v2Json.style === "object" ? v2Json.style : {};
+    const laserHex = normalizeHex(opts.laserColor || baseStyle.laser_color || "#22d3ee");
+    const pal = buildLaserPalette(laserHex);
+    const masterOp = clamp(Number(opts.opacity ?? baseStyle.opacity ?? 0.62), 0.20, 1.0);
+    const thickMult = clamp(Number(opts.thickness ?? baseStyle.thickness ?? 0.62), 0.35, 1.50);
+    const useGlow = opts.glow !== undefined ? Boolean(opts.glow) : baseStyle.glow !== false;
+    const glowLvl = useGlow ? clamp(Number(opts.glowIntensity ?? baseStyle.glow_intensity ?? 0.85), 0.0, 1.50) : 0.0;
+    const scanAnim = opts.scanAnim !== undefined ? Boolean(opts.scanAnim) : true;
+    const showAngles = Boolean(opts.showAngles);
+    const showStatus = Boolean(opts.showStatus);
+
+    // Fase Animasi Desktop (100% port dari lib.rs generate_tech_skeleton_rgba)
+    const popIn = 1 - Math.pow(1 - clamp(u / 0.12, 0, 1), 3);
+    const closeRaw = clamp((u - 0.90) / 0.10, 0, 1);
+    const closeEase = Math.pow(closeRaw, 1.8);
+    const fadePlain = clamp(u / 0.08, 0, 1) * clamp((1 - u) / 0.08, 0, 1);
+    const bracketA = scanAnim ? popIn * (1 - closeEase) * (0.35 + 0.65 * masterOp) : 0;
+
+    let skelVisible = false;
+    let wipeFrac = 0;
+    let laserIntensity = 0;
+    let laserTrailUp = true;
+
+    if (!scanAnim) {
+      skelVisible = fadePlain > 0.01;
+      wipeFrac = 1.05;
+      laserIntensity = 0;
+    } else if (u < 0.16) {
+      skelVisible = false;
+      wipeFrac = 0;
+      laserIntensity = 0;
+    } else if (u < 0.40) {
+      const p = clamp((u - 0.16) / 0.24, 0, 1);
+      wipeFrac = smoothstep(p);
+      laserIntensity = Math.min(1, p / 0.12) * Math.min(1, (1 - p) / 0.15);
+      skelVisible = true;
+      laserTrailUp = true;
+    } else if (u < 0.76) {
+      skelVisible = true;
+      wipeFrac = 1.05;
+      laserIntensity = 0;
+    } else if (u < 0.94) {
+      const p = clamp((u - 0.76) / 0.18, 0, 1);
+      wipeFrac = 1 - smoothstep(p);
+      laserIntensity = Math.min(1, p / 0.12) * Math.min(1, (1 - p) / 0.15);
+      skelVisible = true;
+      laserTrailUp = false;
     } else {
-      for (let tIdx = 0; tIdx < layout.trackCount; tIdx += 1) {
-        const s = sampleInterpolatedTrack(v2Json, srcTimeSec, tIdx);
-        if (s && Array.isArray(s.kps) && s.kps.length >= 13) activeSamples.push(s);
-      }
+      skelVisible = false;
+      wipeFrac = 0;
+      laserIntensity = 0;
+    }
+
+    const statusA = !showStatus
+      ? 0
+      : (!scanAnim
+          ? fadePlain * (0.36 + 0.64 * masterOp)
+          : (u >= 0.30 && u <= 0.86
+              ? clamp((u - 0.30) / 0.09, 0, 1) * clamp((0.86 - u) / 0.09, 0, 1) * (0.36 + 0.64 * masterOp)
+              : 0));
+
+    const mapPt = buildCoordMapper(v2Json, width, height);
+    const activeSamples = [];
+    for (let tIdx = 0; tIdx < meta.layout.trackCount; tIdx += 1) {
+      const s = sampleInterpolatedTrack(v2Json, srcTimeSec, tIdx);
+      if (s && Array.isArray(s.kps) && s.kps.length >= 13) activeSamples.push(s);
     }
     if (activeSamples.length === 0) return null;
 
-    const baseStyle = v2Json.style && typeof v2Json.style === "object" ? v2Json.style : {};
-    const laserColor = opts.laserColor || baseStyle.laser_color || "#22d3ee";
-    const opacity = clamp(Number(opts.opacity ?? baseStyle.opacity ?? 0.72), 0.1, 1) * windowAlpha;
-    const thicknessFactor = clamp(Number(opts.thickness ?? baseStyle.thickness ?? 0.65), 0.2, 1.8);
-    const glow = opts.glow !== undefined ? Boolean(opts.glow) : baseStyle.glow !== false;
-    const glowIntensity = clamp(Number(opts.glowIntensity ?? baseStyle.glow_intensity ?? 0.85), 0, 1.5);
-    const showAngles = opts.showAngles !== undefined ? Boolean(opts.showAngles) : baseStyle.show_angles !== false;
-    const showStatus = opts.showStatus !== undefined ? Boolean(opts.showStatus) : baseStyle.show_status !== false;
-    const scanAnim = opts.scanAnim !== undefined ? Boolean(opts.scanAnim) : baseStyle.scan_anim !== false;
-    const faceDetail = Boolean(v2Json.face_detail);
-
-    const mapPt = buildCoordMapper(v2Json, width, height);
-    const minDim = Math.min(width, height);
-    const lineW = Math.max(1.8, (minDim / 210) * thicknessFactor);
-    const jointR = Math.max(2.6, lineW * 1.18);
-    const confThresh = 0.28;
-
-    const drawSingleSample = (sample) => {
-      const tIdx = sample.trackIndex || 0;
-      const pts = sample.kps.map((kp) => {
-        if (!Array.isArray(kp) || kp.length < 3 || Number(kp[2]) < confThresh) return null;
-        const [px, py] = mapPt(Number(kp[0]), Number(kp[1]));
-        return [px, py, Number(kp[2])];
-      });
-
+    const drawGlowLine = (a, b, col, lw, alphaMult = 1.0) => {
+      if (!a || !b) return;
       ctx.save();
-      ctx.globalAlpha = opacity;
-      if (wipeInY !== null || wipeOutY !== null) {
-        ctx.beginPath();
-        if (wipeInY !== null && wipeOutY === null) {
-          ctx.rect(0, 0, width, wipeInY);
-        } else if (wipeOutY !== null && wipeInY === null) {
-          ctx.rect(0, wipeOutY, width, Math.max(0, height - wipeOutY));
-        }
-        ctx.clip();
+      ctx.globalAlpha = masterOp * alphaMult * (scanAnim ? 1 : fadePlain);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = col;
+      if (glowLvl > 0.02) {
+        ctx.shadowColor = col;
+        ctx.shadowBlur = lw * 2.2 * glowLvl;
       }
-
-      // 1. Subtle Tech Bounding Box & Scanline Animation (saat scan_anim aktif)
-      if (Array.isArray(sample.bbox) && sample.bbox.length >= 4 && (scanAnim || showStatus)) {
-        const [bx1, by1] = mapPt(Number(sample.bbox[0]), Number(sample.bbox[1]));
-        const [bx2, by2] = mapPt(Number(sample.bbox[0]) + Number(sample.bbox[2]), Number(sample.bbox[1]) + Number(sample.bbox[3]));
-        const bw = Math.max(12, bx2 - bx1);
-        const bh = Math.max(20, by2 - by1);
-        const cornerLen = clamp(Math.min(bw, bh) * 0.14, 10, 26);
-
-        ctx.save();
-        ctx.strokeStyle = hexToRgba(laserColor, 0.7);
-        ctx.lineWidth = Math.max(1.5, lineW * 0.65);
-        if (glow) {
-          ctx.shadowColor = laserColor;
-          ctx.shadowBlur = 10 * glowIntensity;
-        }
-        const corners = [
-          [[bx1, by1 + cornerLen], [bx1, by1], [bx1 + cornerLen, by1]],
-          [[bx2 - cornerLen, by1], [bx2, by1], [bx2, by1 + cornerLen]],
-          [[bx1, by2 - cornerLen], [bx1, by2], [bx1 + cornerLen, by2]],
-          [[bx2 - cornerLen, by2], [bx2, by2], [bx2, by2 - cornerLen]]
-        ];
-        corners.forEach((c) => {
-          ctx.beginPath();
-          ctx.moveTo(c[0][0], c[0][1]);
-          ctx.lineTo(c[1][0], c[1][1]);
-          ctx.lineTo(c[2][0], c[2][1]);
-          ctx.stroke();
-        });
-
-        if (scanAnim) {
-          const phase = (srcTimeSec * 0.65) % 1;
-          const scanY = by1 + bh * (phase < 0.5 ? phase * 2 : (1 - phase) * 2);
-          const grad = ctx.createLinearGradient(bx1, scanY, bx2, scanY);
-          grad.addColorStop(0, "transparent");
-          grad.addColorStop(0.25, hexToRgba(laserColor, 0.55));
-          grad.addColorStop(0.5, hexToRgba("#ffffff", 0.85));
-          grad.addColorStop(0.75, hexToRgba(laserColor, 0.55));
-          grad.addColorStop(1, "transparent");
-          ctx.strokeStyle = grad;
-          ctx.lineWidth = Math.max(1.5, lineW * 0.6);
-          ctx.beginPath();
-          ctx.moveTo(bx1 + 4, scanY);
-          ctx.lineTo(bx2 - 4, scanY);
-          ctx.stroke();
-        }
-
-        if (showStatus) {
-          const trkMetric = Array.isArray(v2Json.metrics) ? v2Json.metrics[tIdx] : null;
-          const statusTxt =
-            (Array.isArray(v2Json.statuses) && v2Json.statuses[tIdx]) ||
-            trkMetric?.grade ||
-            v2Json.hero_metrics?.grade ||
-            "";
-          const scVal = trkMetric?.score ?? v2Json.hero_metrics?.score;
-          const pillText = statusTxt
-            ? `${String(statusTxt).toUpperCase()}${scVal != null ? ` · ${scVal}` : ""}`
-            : (scVal != null ? `FORM ${scVal}` : "");
-        if (pillText) {
-          const fs = clamp(Math.round(minDim * 0.022), 11, 18);
-          ctx.font = `800 ${fs}px ${FONT_SANS}`;
-          const tw = ctx.measureText(pillText).width;
-          const pw = tw + fs * 1.3;
-          const ph = fs * 1.7;
-          const px = clamp(bx1, 8, Math.max(8, width - pw - 8));
-          const py = Math.max(8, by1 - ph - 6);
-          ctx.shadowBlur = 0;
-          ctx.globalAlpha = clamp(opacity + 0.22, 0.2, 0.96);
-          roundRectPath(ctx, px, py, pw, ph, ph / 2);
-          ctx.fillStyle = "rgba(9, 15, 28, 0.78)";
-          ctx.fill();
-          ctx.strokeStyle = laserColor;
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-          ctx.fillStyle = "#f8fafc";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(pillText, px + pw / 2, py + ph / 2 + 0.5);
-        }
-      }
-      ctx.restore();
-    }
-
-    // 2. Tulang Skeleton (Glow layer + Core bright laser layer)
-    const bonesToDraw = faceDetail ? [...COCO_BONES, ...COCO_FACE_BONES] : COCO_BONES;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-
-    if (glow) {
-      ctx.save();
-      ctx.strokeStyle = hexToRgba(laserColor, 0.55);
-      ctx.lineWidth = lineW * 2.1;
-      ctx.shadowColor = laserColor;
-      ctx.shadowBlur = 14 * glowIntensity;
-      for (const [i, j] of bonesToDraw) {
-        if (pts[i] && pts[j]) {
-          ctx.beginPath();
-          ctx.moveTo(pts[i][0], pts[i][1]);
-          ctx.lineTo(pts[j][0], pts[j][1]);
-          ctx.stroke();
-        }
-      }
-      // Garis leher (hidung ke titik tengah bahu)
-      if (pts[0] && pts[5] && pts[6]) {
-        ctx.beginPath();
-        ctx.moveTo(pts[0][0], pts[0][1]);
-        ctx.lineTo((pts[5][0] + pts[6][0]) / 2, (pts[5][1] + pts[6][1]) / 2);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    ctx.save();
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = lineW * 0.85;
-    if (glow) {
-      ctx.shadowColor = laserColor;
-      ctx.shadowBlur = 6 * glowIntensity;
-    }
-    for (const [i, j] of bonesToDraw) {
-      if (pts[i] && pts[j]) {
-        ctx.beginPath();
-        ctx.moveTo(pts[i][0], pts[i][1]);
-        ctx.lineTo(pts[j][0], pts[j][1]);
-        ctx.stroke();
-      }
-    }
-    if (pts[0] && pts[5] && pts[6]) {
+      ctx.lineWidth = lw;
       ctx.beginPath();
-      ctx.moveTo(pts[0][0], pts[0][1]);
-      ctx.lineTo((pts[5][0] + pts[6][0]) / 2, (pts[5][1] + pts[6][1]) / 2);
+      ctx.moveTo(a[0], a[1]);
+      ctx.lineTo(b[0], b[1]);
       ctx.stroke();
-    }
-    ctx.restore();
-
-    // 3. Sendi (Joint Rings)
-    ctx.save();
-    if (glow) {
-      ctx.shadowColor = laserColor;
-      ctx.shadowBlur = 8 * glowIntensity;
-    }
-    for (const jIdx of JOINT_INDICES) {
-      const p = pts[jIdx];
-      if (!p) continue;
-      ctx.beginPath();
-      ctx.arc(p[0], p[1], jointR, 0, Math.PI * 2);
-      ctx.fillStyle = "#0b1220";
-      ctx.fill();
-      ctx.lineWidth = Math.max(1.5, lineW * 0.55);
-      ctx.strokeStyle = laserColor;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(p[0], p[1], Math.max(1.2, jointR * 0.42), 0, Math.PI * 2);
-      ctx.fillStyle = "#ffffff";
-      ctx.fill();
-    }
-    ctx.restore();
-
-    // 4. Label Sudut Sendi Live (Knee, Elbow, Lean)
-    if (showAngles) {
-      const drawAngleBadge = (pt, label) => {
-        if (!pt || !label) return;
-        const fs = clamp(Math.round(minDim * 0.019), 10, 15);
-        ctx.save();
-        ctx.globalAlpha = clamp(opacity + 0.28, 0.35, 0.96);
-        ctx.font = `800 ${fs}px ${FONT_SANS}`;
-        const tw = ctx.measureText(label).width;
-        const pw = tw + 10;
-        const ph = fs + 6;
-        const px = clamp(pt[0] + jointR + 6, 6, width - pw - 6);
-        const py = clamp(pt[1] - ph / 2, 6, height - ph - 6);
-        roundRectPath(ctx, px, py, pw, ph, 6);
-        ctx.fillStyle = "rgba(9, 15, 28, 0.78)";
-        ctx.fill();
-        ctx.strokeStyle = hexToRgba(laserColor, 0.75);
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        ctx.fillStyle = "#f8fafc";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(label, px + pw / 2, py + ph / 2 + 0.5);
-        ctx.restore();
-      };
-
-      const lKnee = calcAngleDeg(pts[11], pts[13], pts[15]);
-      const rKnee = calcAngleDeg(pts[12], pts[14], pts[16]);
-      if (lKnee != null && (!rKnee || (pts[13][2] >= pts[14][2]))) drawAngleBadge(pts[13], `${lKnee}°`);
-      else if (rKnee != null) drawAngleBadge(pts[14], `${rKnee}°`);
-
-      const lElbow = calcAngleDeg(pts[5], pts[7], pts[9]);
-      const rElbow = calcAngleDeg(pts[6], pts[8], pts[10]);
-      if (lElbow != null && (!rElbow || (pts[7][2] >= pts[8][2]))) drawAngleBadge(pts[7], `${lElbow}°`);
-      else if (rElbow != null) drawAngleBadge(pts[8], `${rElbow}°`);
-
-      if (pts[5] && pts[6] && pts[11] && pts[12]) {
-        const shMid = [(pts[5][0] + pts[6][0]) / 2, (pts[5][1] + pts[6][1]) / 2];
-        const hipMid = [(pts[11][0] + pts[12][0]) / 2, (pts[11][1] + pts[12][1]) / 2];
-        const lean = calcLeanDeg(shMid, hipMid);
-        if (lean != null) {
-          drawAngleBadge([shMid[0], (shMid[1] + hipMid[1]) / 2], `L ${lean}°`);
-        }
-      }
-    }
-
-      ctx.restore();
-    };
-
-    for (const s of activeSamples) {
-      drawSingleSample(s);
-    }
-
-    const drawScannerWipeBar = (barY, labelTxt) => {
-      if (barY == null) return;
-      ctx.save();
-      const grad = ctx.createLinearGradient(0, barY - 22, 0, barY + 22);
-      grad.addColorStop(0, "transparent");
-      grad.addColorStop(0.5, hexToRgba(laserColor, 0.92));
-      grad.addColorStop(1, "transparent");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, barY - 22, width, 44);
-
-      ctx.shadowColor = laserColor;
-      ctx.shadowBlur = 16 * glowIntensity;
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = Math.max(2.5, lineW * 1.1);
-      ctx.beginPath();
-      ctx.moveTo(0, barY);
-      ctx.lineTo(width, barY);
-      ctx.stroke();
-
-      if (labelTxt) {
-        const fs = clamp(Math.round(minDim * 0.022), 11, 17);
-        ctx.font = `800 ${fs}px ${FONT_SANS}`;
-        const px = Math.max(12, width - ctx.measureText(labelTxt).width - 28);
-        const py = clamp(barY - fs - 10, 10, height - fs - 16);
+      if (glowLvl > 0.02) {
         ctx.shadowBlur = 0;
-        ctx.fillStyle = "rgba(9, 15, 28, 0.82)";
-        roundRectPath(ctx, px - 8, py - 4, ctx.measureText(labelTxt).width + 16, fs + 8, 8);
-        ctx.fill();
-        ctx.fillStyle = laserColor;
-        ctx.textAlign = "left";
-        ctx.textBaseline = "top";
-        ctx.fillText(labelTxt, px, py);
+        ctx.strokeStyle = `rgba(255,255,255,${Math.min(0.45, 0.28 * glowLvl).toFixed(2)})`;
+        ctx.lineWidth = Math.max(0.55, lw * 0.34);
+        ctx.stroke();
       }
       ctx.restore();
     };
-    if (wipeInY !== null) drawScannerWipeBar(wipeInY, "SCAN IN");
-    if (wipeOutY !== null) drawScannerWipeBar(wipeOutY, "SCAN OUT");
+
+    const drawNode = (pt, col, rNode, alphaMult = 1.0) => {
+      if (!pt) return;
+      ctx.save();
+      ctx.globalAlpha = masterOp * alphaMult * (scanAnim ? 1 : fadePlain);
+      if (glowLvl > 0.02) {
+        ctx.shadowColor = col;
+        ctx.shadowBlur = rNode * 2.0 * glowLvl;
+      }
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(pt[0], pt[1], rNode, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(pt[0], pt[1], Math.max(0.8, rNode * 0.45), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const drawArcAngle = (pPrev, pMid, pNext, rad, col, alphaMult = 0.80) => {
+      if (!pPrev || !pMid || !pNext) return;
+      const a1 = Math.atan2(pPrev[1] - pMid[1], pPrev[0] - pMid[0]);
+      const a2 = Math.atan2(pNext[1] - pMid[1], pNext[0] - pMid[0]);
+      let diff = a2 - a1;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      if (Math.abs(diff) < 0.18 || Math.abs(diff) > 2.95) return;
+      ctx.save();
+      ctx.strokeStyle = col;
+      ctx.globalAlpha = masterOp * alphaMult * (scanAnim ? 1 : fadePlain);
+      ctx.lineWidth = Math.max(1.0, (Math.min(width, height) / 420) * thickMult);
+      ctx.beginPath();
+      ctx.arc(pMid[0], pMid[1], rad, a1, a1 + diff, diff < 0);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    for (const sample of activeSamples) {
+      const tIdx = sample.trackIndex || 0;
+      if (!Array.isArray(sample.bbox) || sample.bbox.length < 4) continue;
+
+      const [bx1, by1] = mapPt(Number(sample.bbox[0]), Number(sample.bbox[1]));
+      const [bx2, by2] = mapPt(Number(sample.bbox[0]) + Number(sample.bbox[2]), Number(sample.bbox[1]) + Number(sample.bbox[3]));
+      const x0 = clamp(bx1, 2, width - 8);
+      const y0 = clamp(by1, 2, height - 8);
+      const x1 = clamp(bx2, x0 + 8, width - 2);
+      const y1 = clamp(by2, y0 + 12, height - 2);
+      const bwS = x1 - x0;
+      const bhS = y1 - y0;
+      const cxB = (x0 + x1) * 0.5;
+      const cyB = (y0 + y1) * 0.5;
+
+      // 1. Kotak Lock Badan (Wireframe tipis + 4 sudut siku warna laser)
+      if (bracketA > 0.01) {
+        const lockBoost = u < 0.18 ? 0.90 : 0.42;
+        const shrinkSc = (1 + (1 - popIn) * 0.05) * (1 - closeEase * 0.14);
+        const hx = bwS * 0.5 * shrinkSc;
+        const hy = bhS * 0.5 * shrinkSc;
+        const rx0 = cxB - hx, rx1 = cxB + hx, ry0 = cyB - hy, ry1 = cyB + hy;
+        const corner = clamp(Math.min(bwS, bhS) * 0.21, 8, 34) * (1 - closeEase * 0.65);
+
+        ctx.save();
+        ctx.strokeStyle = pal.laser;
+        ctx.globalAlpha = bracketA * (u < 0.18 ? 0.30 : 0.12);
+        ctx.lineWidth = Math.max(0.8, Math.min(width, height) / 720);
+        ctx.strokeRect(rx0, ry0, rx1 - rx0, ry1 - ry0);
+
+        ctx.globalAlpha = bracketA * lockBoost;
+        if (glowLvl > 0.02) {
+          ctx.shadowColor = pal.laser;
+          ctx.shadowBlur = 7 * glowLvl;
+        }
+        ctx.lineWidth = Math.max(1.4, (Math.min(width, height) / 360) * clamp(thickMult, 0.65, 1.35));
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(rx0, ry0 + corner); ctx.lineTo(rx0, ry0); ctx.lineTo(rx0 + corner, ry0);
+        ctx.moveTo(rx1 - corner, ry0); ctx.lineTo(rx1, ry0); ctx.lineTo(rx1, ry0 + corner);
+        ctx.moveTo(rx0, ry1 - corner); ctx.lineTo(rx0, ry1); ctx.lineTo(rx0 + corner, ry1);
+        ctx.moveTo(rx1 - corner, ry1); ctx.lineTo(rx1, ry1); ctx.lineTo(rx1, ry1 - corner);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const laserY = y0 + bhS * wipeFrac;
+
+      // 2. Tech Skeleton + Simulasi Telapak Kaki (clip ketat di atas laserY saat wipe IN/OUT)
+      if (skelVisible && wipeFrac > 0.01) {
+        const pts = new Array(17).fill(null);
+        for (let ki = 0; ki < Math.min(17, sample.kps.length); ki += 1) {
+          const kp = sample.kps[ki];
+          if (Array.isArray(kp) && kp.length >= 3 && Number(kp[2]) >= 0.28) {
+            pts[ki] = mapPt(Number(kp[0]), Number(kp[1]));
+          }
+        }
+
+        const midSh = pts[5] && pts[6] ? [(pts[5][0] + pts[6][0]) * 0.5, (pts[5][1] + pts[6][1]) * 0.5] : null;
+        const midHip = pts[11] && pts[12] ? [(pts[11][0] + pts[12][0]) * 0.5, (pts[11][1] + pts[12][1]) * 0.5] : null;
+        const headAnchor = pts[3] && pts[4]
+          ? [(pts[3][0] + pts[4][0]) * 0.5, (pts[3][1] + pts[4][1]) * 0.5]
+          : (pts[3] || pts[4] || pts[0]);
+        const neckTop = headAnchor && midSh
+          ? [midSh[0] + (headAnchor[0] - midSh[0]) * 0.40, midSh[1] + (headAnchor[1] - midSh[1]) * 0.40]
+          : null;
+
+        const facingX = meta.facings[tIdx] || 0;
+        const footL = pts[13] && pts[15] ? simulateFootPoints(pts[13], pts[15], facingX, false) : null;
+        const footR = pts[14] && pts[16] ? simulateFootPoints(pts[14], pts[16], facingX, true) : null;
+
+        const lw = clamp(bhS * 0.0085 * thickMult, 1.3, 4.6);
+        const flw = Math.max(1.1, lw * 0.86);
+        const nr = clamp(bhS * 0.0115 * thickMult, 2.0, 6.2);
+
+        ctx.save();
+        if (wipeFrac < 1.02) {
+          ctx.beginPath();
+          ctx.rect(0, 0, width, Math.max(0, laserY));
+          ctx.clip();
+        }
+
+        // Sisi KIRI (Lebih gelap)
+        drawGlowLine(pts[5], pts[7], pal.armL, lw, 0.90);
+        drawGlowLine(pts[7], pts[9], pal.armL, lw, 0.90);
+        drawGlowLine(midHip, pts[11], pal.hipL, lw, 0.90);
+        drawGlowLine(pts[11], pts[13], pal.legL, lw, 0.90);
+        drawGlowLine(pts[13], pts[15], pal.legL, lw, 0.90);
+        if (pts[15] && footL) {
+          drawGlowLine(pts[15], footL[0], pal.legL, flw, 0.86);
+          drawGlowLine(pts[15], footL[1], pal.legL, flw, 0.88);
+          drawGlowLine(footL[0], footL[1], pal.legL, flw * 0.92, 0.90);
+        }
+
+        // Torso Tengah (Terang)
+        drawGlowLine(neckTop, midSh, pal.torso, lw, 0.94);
+        drawGlowLine(midSh, midHip, pal.torso, lw, 0.94);
+        drawGlowLine(pts[5], pts[6], pal.torso, lw, 0.94);
+        drawGlowLine(pts[11], pts[12], pal.hipL, lw, 0.90);
+
+        // Sisi KANAN (Lebih cerah selaras laser)
+        drawGlowLine(pts[6], pts[8], pal.armR, lw, 1.0);
+        drawGlowLine(pts[8], pts[10], pal.armR, lw, 1.0);
+        drawGlowLine(midHip, pts[12], pal.hipR, lw, 1.0);
+        drawGlowLine(pts[12], pts[14], pal.legR, lw, 1.0);
+        drawGlowLine(pts[14], pts[16], pal.legR, lw, 1.0);
+        if (pts[16] && footR) {
+          drawGlowLine(pts[16], footR[0], pal.legR, flw, 0.92);
+          drawGlowLine(pts[16], footR[1], pal.legR, flw, 0.95);
+          drawGlowLine(footR[0], footR[1], pal.legR, flw * 0.92, 0.96);
+        }
+
+        // Busur Sudut Siku/Lutut (opsional, unchecked by default)
+        if (showAngles) {
+          const arcArm = clamp(bhS * 0.044, 7, 24);
+          const arcLeg = clamp(bhS * 0.054, 9, 30);
+          drawArcAngle(pts[5], pts[7], pts[9], arcArm, pal.armL, 0.78);
+          drawArcAngle(pts[6], pts[8], pts[10], arcArm, pal.armR, 0.86);
+          drawArcAngle(pts[11], pts[13], pts[15], arcLeg, pal.legL, 0.78);
+          drawArcAngle(pts[12], pts[14], pts[16], arcLeg, pal.legR, 0.86);
+        }
+
+        // Sendi (Nodes)
+        [5, 7, 9].forEach((ki) => drawNode(pts[ki], pal.armL, nr * 0.92, 0.90));
+        drawNode(pts[11], pal.hipL, nr * 0.92, 0.90);
+        [13, 15].forEach((ki) => drawNode(pts[ki], pal.legL, nr * 0.92, 0.90));
+        if (footL) {
+          drawNode(footL[0], pal.legL, nr * 0.62, 0.84);
+          drawNode(footL[1], pal.legL, nr * 0.72, 0.88);
+        }
+
+        drawNode(neckTop, pal.torso, nr * 0.78, 0.90);
+        drawNode(midSh, pal.torso, nr * 0.84, 0.94);
+        drawNode(midHip, pal.hipR, nr * 0.86, 0.94);
+
+        [6, 8, 10].forEach((ki) => drawNode(pts[ki], pal.armR, nr, 1.0));
+        drawNode(pts[12], pal.hipR, nr, 1.0);
+        [14, 16].forEach((ki) => drawNode(pts[ki], pal.legR, nr, 1.0));
+        if (footR) {
+          drawNode(footR[0], pal.legR, nr * 0.66, 0.92);
+          drawNode(footR[1], pal.legR, nr * 0.78, 0.96);
+        }
+
+        ctx.restore();
+      }
+
+      // 3. Garis Laser Horizontal Scan IN (sapu turun) & Scan OUT (sapu naik)
+      if (laserIntensity > 0.01) {
+        const padX = clamp(bwS * 0.18, 12, 68);
+        const lx0 = Math.max(0, x0 - padX);
+        const lx1 = Math.min(width, x1 + padX);
+        const beamH = clamp(bhS * 0.045 * (0.55 + 0.50 * glowLvl), 10, 38);
+
+        ctx.save();
+        ctx.globalAlpha = laserIntensity * (0.48 + 0.52 * masterOp);
+
+        // Trail halus arah sapuan laser
+        const trailY0 = laserTrailUp ? laserY - beamH : laserY;
+        const trailY1 = laserTrailUp ? laserY : laserY + beamH;
+        const tGrad = ctx.createLinearGradient(0, trailY0, 0, trailY1);
+        if (laserTrailUp) {
+          tGrad.addColorStop(0, "transparent");
+          tGrad.addColorStop(1, hexToRgba(pal.laser, 0.28 + 0.14 * glowLvl));
+        } else {
+          tGrad.addColorStop(0, hexToRgba(pal.laser, 0.28 + 0.14 * glowLvl));
+          tGrad.addColorStop(1, "transparent");
+        }
+        ctx.fillStyle = tGrad;
+        ctx.fillRect(lx0, Math.min(trailY0, trailY1), lx1 - lx0, beamH);
+
+        // Garis laser utama (fade ujung kiri-kanan)
+        const lg = ctx.createLinearGradient(lx0, laserY, lx1, laserY);
+        lg.addColorStop(0, "transparent");
+        lg.addColorStop(0.18, pal.laser);
+        lg.addColorStop(0.5, "#ffffff");
+        lg.addColorStop(0.82, pal.laser);
+        lg.addColorStop(1, "transparent");
+        ctx.strokeStyle = lg;
+        if (glowLvl > 0.02) {
+          ctx.shadowColor = pal.laser;
+          ctx.shadowBlur = 16 * glowLvl;
+        }
+        ctx.lineWidth = Math.max(2.4, Math.min(width, height) / 240);
+        ctx.beginPath();
+        ctx.moveTo(lx0, laserY);
+        ctx.lineTo(lx1, laserY);
+        ctx.stroke();
+
+        // Inti putih tajam di tengah tubuh pelari
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = "rgba(255,255,255,0.92)";
+        ctx.lineWidth = Math.max(1.0, Math.min(width, height) / 560);
+        ctx.beginPath();
+        ctx.moveTo(x0, laserY);
+        ctx.lineTo(x1, laserY);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 4. Floating Stabilized Status Pill (FORM 89 EXCELLENT) di atas kepala
+      if (statusA > 0.01) {
+        const trkMetric = Array.isArray(v2Json.metrics) ? v2Json.metrics[tIdx] : null;
+        const gradeRaw = String(
+          (Array.isArray(v2Json.statuses) && v2Json.statuses[tIdx]) ||
+          trkMetric?.grade ||
+          v2Json.hero_metrics?.grade ||
+          "GOOD"
+        ).toUpperCase();
+        const scoreVal = trkMetric?.score ?? v2Json.hero_metrics?.score;
+        const accentMap = {
+          IMPRESSIVE: "#facc15",
+          EXCELLENT: "#34d399",
+          GREAT: "#38bdf8",
+          FAIR: "#f87171",
+          GOOD: pal.laser
+        };
+        const accent = accentMap[gradeRaw] || pal.laser;
+        const gradeText = scoreVal != null ? `${Math.min(99, Math.round(Number(scoreVal)))} ${gradeRaw}` : gradeRaw;
+
+        const fz = clamp(Math.round(Math.min(width, height) * 0.024), 10, 22);
+        const fIdxClamped = clamp(sample.frameIndex || 0, 0, meta.layout.frameCount - 1);
+        const anchorNorm = meta.pillAnchors[tIdx]?.[fIdxClamped];
+        let pCx = cxB;
+        let pTop = y0;
+        if (anchorNorm) {
+          const [ax, ay] = mapPt(anchorNorm[0], anchorNorm[1]);
+          pCx = ax;
+          pTop = ay;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = statusA;
+        ctx.font = `800 ${fz}px ${FONT_SANS}`;
+        const w1 = ctx.measureText("FORM ").width;
+        const w2 = ctx.measureText(gradeText).width;
+        const padX = Math.max(7, fz * 0.65);
+        const dotR = Math.max(2.6, fz * 0.24);
+        const pillW = padX + dotR * 2 + fz * 0.45 + w1 + w2 + padX;
+        const pillH = fz + Math.max(8, fz * 0.72);
+        const px = clamp(pCx - pillW * 0.5, 8, Math.max(8, width - pillW - 8));
+        const py = clamp(pTop - pillH - Math.max(8, fz * 0.55), 8, Math.max(8, height - pillH - 8));
+
+        roundRectPath(ctx, px, py, pillW, pillH, pillH * 0.48);
+        ctx.fillStyle = "rgba(10, 15, 28, 0.80)";
+        ctx.fill();
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = Math.max(1.2, fz * 0.1);
+        ctx.stroke();
+
+        // Glowing dot
+        if (glowLvl > 0.02) {
+          ctx.shadowColor = accent;
+          ctx.shadowBlur = 6 * glowLvl;
+        }
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.arc(px + padX + dotR, py + pillH * 0.5, dotR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.textBaseline = "middle";
+        ctx.textAlign = "left";
+        const tx = px + padX + dotR * 2 + fz * 0.45;
+        ctx.fillStyle = "rgba(255,255,255,0.78)";
+        ctx.fillText("FORM ", tx, py + pillH * 0.52);
+        ctx.fillStyle = accent;
+        ctx.fillText(gradeText, tx + w1, py + pillH * 0.52);
+        ctx.restore();
+      }
+    }
 
     return activeSamples[0];
   }
 
-  // Gambar HUD mini transparan di sudut video saat Preview / Export Video Mix
+  // ==================== 2. COMPACT LIVE HUD (OPSIONAL, UNCHECKED BY DEFAULT) ====================
   function drawCompactVideoHud(ctx, width, height, clip, formObj, trackInfo, laserColor = "#22d3ee") {
     if (!ctx || !formObj) return;
     const minDim = Math.min(width, height);
-    const pad = Math.round(minDim * 0.036);
-    const boxW = Math.min(width - pad * 2, Math.round(minDim * 0.56));
-    const fsTitle = clamp(Math.round(minDim * 0.024), 12, 22);
-    const fsSub = clamp(Math.round(minDim * 0.018), 10, 16);
-    const fsVal = clamp(Math.round(minDim * 0.028), 14, 26);
+    const pad = Math.round(minDim * 0.028);
+    const boxW = Math.min(Math.round(width * 0.52), 340);
+    const fzTitle = clamp(Math.round(minDim * 0.024), 11, 18);
+    const fzSub = clamp(Math.round(minDim * 0.019), 9.5, 14);
+    const lineH = Math.round(fzSub * 1.42);
+    const rows = [];
+    if (formObj.cadence_est != null) rows.push(`CAD ${formObj.cadence_est} spm`);
+    if (formObj.sym != null) rows.push(`SYM ${formObj.sym}%`);
+    if (formObj.lean != null) rows.push(`LEAN ${formObj.lean}°`);
+    if (trackInfo?.spotPaceText) rows.push(`PACE ${trackInfo.spotPaceText}`);
 
-    const pills = [];
-    if (formObj.cadence_est != null) pills.push({ k: "CAD", v: `${formObj.cadence_est}` });
-    if (formObj.sym != null) pills.push({ k: "SYM", v: `${formObj.sym}%` });
-    if (formObj.lean != null) pills.push({ k: "LEAN", v: `${formObj.lean}°` });
-    if (trackInfo?.spotPaceText || trackInfo?.avgPaceText) {
-      pills.push({ k: "PACE", v: (trackInfo.spotPaceText || trackInfo.avgPaceText).replace(" /km", "") });
-    } else if (formObj.knee != null) {
-      pills.push({ k: "KNEE", v: `${formObj.knee}°` });
-    }
-
-    const boxH = Math.round(fsTitle * 2.1 + fsVal * 2.1 + pad * 0.9);
+    const boxH = fzTitle + lineH * Math.max(1, Math.ceil(rows.length / 2)) + 20;
     const x = pad;
     const y = height - boxH - pad;
 
     ctx.save();
-    roundRectPath(ctx, x, y, boxW, boxH, 16);
-    ctx.fillStyle = "rgba(9, 15, 28, 0.72)";
+    roundRectPath(ctx, x, y, boxW, boxH, 12);
+    ctx.fillStyle = "rgba(9, 15, 28, 0.76)";
     ctx.fill();
-    ctx.lineWidth = 1.5;
     ctx.strokeStyle = hexToRgba(laserColor, 0.55);
+    ctx.lineWidth = 1.4;
     ctx.stroke();
 
-    // Header row
-    ctx.textBaseline = "top";
     ctx.textAlign = "left";
-    ctx.font = `800 ${fsTitle}px ${FONT_SANS}`;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText("Wans Form Analyzer", x + 14, y + 12);
+    ctx.textBaseline = "top";
+    ctx.font = `800 ${fzTitle}px ${FONT_SANS}`;
+    ctx.fillStyle = "#f8fafc";
+    const scoreTxt = formObj.score != null ? `FORM ${formObj.score}` : "WANS FORM";
+    ctx.fillText(scoreTxt, x + 12, y + 9);
 
-    if (formObj.score != null) {
+    if (formObj.grade) {
       ctx.textAlign = "right";
       ctx.fillStyle = laserColor;
-      ctx.fillText(`${formObj.score}/100`, x + boxW - 14, y + 12);
+      ctx.fillText(String(formObj.grade).toUpperCase(), x + boxW - 12, y + 9);
     }
 
-    // Metrics row
-    const cols = Math.min(4, pills.length);
-    if (cols > 0) {
-      const colW = (boxW - 28) / cols;
-      const rowY = y + Math.round(fsTitle * 1.9) + 10;
-      pills.slice(0, cols).forEach((p, idx) => {
-        const px = x + 14 + idx * colW;
-        ctx.textAlign = "left";
-        ctx.font = `700 ${Math.max(9, fsSub - 2)}px ${FONT_SANS}`;
-        ctx.fillStyle = "#94a3b8";
-        ctx.fillText(p.k, px, rowY);
-        ctx.font = `900 ${fsVal}px ${FONT_SANS}`;
-        ctx.fillStyle = "#f8fafc";
-        ctx.fillText(p.v, px, rowY + fsSub + 2);
-      });
+    ctx.textAlign = "left";
+    ctx.font = `600 ${fzSub}px ${FONT_SANS}`;
+    ctx.fillStyle = "#cbd5e1";
+    for (let i = 0; i < rows.length; i += 2) {
+      const pair = rows.slice(i, i + 2).join("  ·  ");
+      ctx.fillText(pair, x + 12, y + 14 + fzTitle + Math.floor(i / 2) * lineH);
     }
-
-    // Credit kanan bawah video
-    ctx.textAlign = "right";
-    ctx.textBaseline = "bottom";
-    ctx.font = `800 ${fsSub}px ${FONT_SANS}`;
-    ctx.fillStyle = "rgba(255,255,255,0.85)";
-    ctx.shadowColor = "rgba(0,0,0,0.85)";
-    ctx.shadowBlur = 8;
-    ctx.fillText("Wans Studio", width - pad, height - pad);
     ctx.restore();
   }
 
-  // Gambar End-Card Grafik Overlay di akhir Video Mix (semi-transparan di atas video, mirip referensi)
-  function drawEndCardFrame(ctx, width, height, clip, formObj, trackInfo, laserColor = "#22d3ee", progress = 1, baseVideoEl = null) {
-    ctx.save();
-    if (baseVideoEl && baseVideoEl.videoWidth && baseVideoEl.videoHeight) {
-      ctx.drawImage(baseVideoEl, 0, 0, width, height);
+  // ==================== 3. DESKTOP-PARITY RECAP FORM DATA CARD (4 TEMA + 2 GAYA PANEL) ====================
+  function getRecapCardPalette(themeMode, grade, isHud) {
+    const th = ["gelap", "terang", "putih", "warna"].includes(themeMode) ? themeMode : "warna";
+    const gradeColorMap = {
+      IMPRESSIVE: "#facc15",
+      EXCELLENT: "#34d399",
+      GREAT: "#38bdf8",
+      FAIR: "#fbbf24",
+      GOOD: "#22d3ee"
+    };
+    const gradeAccent = gradeColorMap[String(grade || "GOOD").toUpperCase()] || "#22d3ee";
+
+    if (th === "terang") {
+      return {
+        isHud: Boolean(isHud),
+        backdrop: isHud ? "rgba(244, 247, 252, 0.30)" : "rgba(10, 14, 24, 0.44)",
+        cardBg: "rgba(244, 247, 252, 0.92)",
+        cardBorder: "rgba(148, 163, 184, 0.50)",
+        divider: "rgba(100, 116, 139, 0.24)",
+        icon: "#0f172a",
+        primary: "#0f172a",
+        secondary: "#1e293b",
+        muted: "#475569",
+        pillBg: "rgba(15, 23, 42, 0.08)",
+        pillBorder: "#0f172a",
+        pillText: "#0f172a",
+        ringTrack: "rgba(148, 163, 184, 0.38)",
+        ringFill: "#0f172a",
+        barTrack: "rgba(148, 163, 184, 0.38)",
+        barFills: ["#0f172a", "#1e293b", "#334155"],
+        unitColor: "#334155"
+      };
     }
-    const alpha = clamp(progress * 2.6, 0, 1);
-    ctx.fillStyle = `rgba(7, 12, 24, ${0.68 * alpha})`;
+    if (th === "putih") {
+      return {
+        isHud: Boolean(isHud),
+        backdrop: isHud ? "rgba(6, 10, 18, 0.38)" : "rgba(8, 12, 22, 0.54)",
+        cardBg: "rgba(15, 22, 36, 0.84)",
+        cardBorder: "rgba(248, 250, 252, 0.32)",
+        divider: "rgba(248, 250, 252, 0.22)",
+        icon: "#ffffff",
+        primary: "#ffffff",
+        secondary: "#f8fafc",
+        muted: "#e2e8f0",
+        pillBg: "rgba(255, 255, 255, 0.10)",
+        pillBorder: "rgba(255, 255, 255, 0.85)",
+        pillText: "#ffffff",
+        ringTrack: "rgba(255, 255, 255, 0.24)",
+        ringFill: "#ffffff",
+        barTrack: "rgba(255, 255, 255, 0.24)",
+        barFills: ["#ffffff", "#ffffff", "#ffffff"],
+        unitColor: "#e2e8f0"
+      };
+    }
+    if (th === "gelap") {
+      return {
+        isHud: Boolean(isHud),
+        backdrop: isHud ? "rgba(6, 9, 16, 0.42)" : "rgba(6, 9, 16, 0.58)",
+        cardBg: "rgba(10, 14, 24, 0.92)",
+        cardBorder: "rgba(148, 163, 184, 0.28)",
+        divider: "rgba(148, 163, 184, 0.20)",
+        icon: "#e2e8f0",
+        primary: "#f1f5f9",
+        secondary: "#cbd5e1",
+        muted: "#94a3b8",
+        pillBg: "rgba(148, 163, 184, 0.12)",
+        pillBorder: "rgba(203, 213, 225, 0.65)",
+        pillText: "#e2e8f0",
+        ringTrack: "rgba(100, 116, 139, 0.34)",
+        ringFill: "#e2e8f0",
+        barTrack: "rgba(100, 116, 139, 0.34)",
+        barFills: ["#e2e8f0", "#cbd5e1", "#94a3b8"],
+        unitColor: "#94a3b8"
+      };
+    }
+    return {
+      isHud: Boolean(isHud),
+      backdrop: isHud ? "rgba(6, 10, 18, 0.38)" : "rgba(8, 12, 22, 0.54)",
+      cardBg: "rgba(12, 18, 32, 0.88)",
+      cardBorder: "rgba(56, 189, 248, 0.34)",
+      divider: "rgba(148, 163, 184, 0.22)",
+      icon: gradeAccent,
+      primary: "#f8fafc",
+      secondary: "#e2e8f0",
+      muted: "#94a3b8",
+      pillBg: "rgba(16, 185, 129, 0.14)",
+      pillBorder: gradeAccent,
+      pillText: gradeAccent,
+      ringTrack: "rgba(148, 163, 184, 0.28)",
+      ringFill: gradeAccent,
+      barTrack: "rgba(148, 163, 184, 0.28)",
+      barFills: ["#34d399", "#38bdf8", "#a78bfa"],
+      unitColor: "#38bdf8"
+    };
+  }
+
+  // Port eksak drawFormEndCardCanvas dari desktop main.js + animasi fade-in/out dari lib.rs
+  function drawEndCardFrame(ctx, width, height, clip, formObj, trackInfo, opts = {}) {
+    if (!ctx || !formObj) return;
+    const localT = Number(opts.localT ?? 1.5);
+    const dur = Math.max(0.5, Number(opts.durationSec ?? 3.5));
+    const animSc = clamp(dur / 1.65, 0.42, 1.0);
+    const fadeInD = Math.max(0.14, 0.24 * animSc);
+    const fadeOutD = Math.max(0.14, 0.26 * animSc);
+    const fadeIn = clamp(localT / fadeInD, 0, 1);
+    const fadeOut = clamp((dur - localT) / fadeOutD, 0, 1);
+    const fadeAlpha = fadeIn * fadeOut;
+    if (fadeAlpha <= 0.004) return;
+
+    const pRaw = clamp(localT / Math.min(1.35, dur * 0.62), 0, 1);
+    const theme = String(opts.endCardTheme || "warna").toLowerCase();
+    const panel = String(opts.endCardPanel || "panel").toLowerCase();
+    const isHud = panel === "hud";
+    const uScale = clamp(Number(opts.endCardScale ?? 1.0), 0.60, 1.20);
+
+    const sc = clamp(Math.round(Number(formObj.score ?? 85)), 0, 100);
+    const grade = String(
+      formObj.grade || (sc >= 90 ? "IMPRESSIVE" : sc >= 82 ? "EXCELLENT" : sc >= 74 ? "GREAT" : "GOOD")
+    ).toUpperCase();
+    const sym = clamp(Math.round(Number(formObj.sym ?? 90)), 0, 100);
+    const stab = clamp(Math.round(Number(formObj.stab ?? 85)), 0, 100);
+    const kneeSc = clamp(Math.round(Number(formObj.knee_score ?? formObj.elbow_score ?? 85)), 0, 100);
+
+    const cadenceNum = formObj.cadence_est != null ? `${Math.round(Number(formObj.cadence_est))}` : "--";
+    const leanStr = formObj.lean != null ? `${Number(formObj.lean).toFixed(1)}°` : "--°";
+    const kneeStr = formObj.knee != null ? `${Number(formObj.knee).toFixed(1)}°` : "--°";
+    const elbowStr = formObj.elbow != null ? `${Number(formObj.elbow).toFixed(1)}°` : "--°";
+    const hipStr = formObj.hip != null ? `${Number(formObj.hip).toFixed(1)}°` : "--°";
+    const bounceCm = formObj.bounce_cm != null
+      ? Number(formObj.bounce_cm)
+      : (formObj.bounce != null ? Number((Number(formObj.bounce) * 1.7).toFixed(1)) : null);
+    const bounceNum = bounceCm != null ? bounceCm.toFixed(1) : "--";
+
+    const showGpx = Boolean(trackInfo && (trackInfo.totalKm || trackInfo.spotPaceText || trackInfo.avgPaceText || trackInfo.spotHr));
+    const pal = getRecapCardPalette(theme, grade, isHud);
+
+    const ringEase = easeOutCubic((pRaw - 0.05) / 0.65);
+    const barEase = (i) => easeOutCubic((pRaw - (0.08 + i * 0.08)) / 0.58);
+    const metricsEase = easeOutCubic((pRaw - 0.22) / 0.48);
+
+    ctx.save();
+    ctx.globalAlpha = fadeAlpha;
+
+    // Scrim gelap halus di atas video bergerak (tidak membekukan video!)
+    ctx.fillStyle = pal.backdrop;
     ctx.fillRect(0, 0, width, height);
 
-    ctx.globalAlpha = alpha;
-    const pad = Math.round(width * 0.065);
-    const cardW = width - pad * 2;
-    const cardH = Math.min(Math.round(height * 0.56), Math.round(cardW * 1.05));
-    const cardX = pad;
-    const cardY = Math.round((height - cardH) * 0.5);
+    const baseRatio = height > width ? 0.88 : 0.62;
+    const cardW = Math.min(width - 16, width * baseRatio * uScale);
+    const cardH = Math.min(height * 0.82, cardW * (showGpx ? 0.74 : 0.66));
+    const cardX = (width - cardW) * 0.5;
+    const cardY = (height - cardH) * 0.5;
 
-    roundRectPath(ctx, cardX, cardY, cardW, cardH, 28);
-    ctx.fillStyle = "rgba(15, 23, 42, 0.86)";
+    if (!isHud) {
+      const rad = Math.max(10, cardW * 0.028);
+      roundRectPath(ctx, cardX, cardY, cardW, cardH, rad);
+      ctx.fillStyle = pal.cardBg;
+      ctx.fill();
+      ctx.strokeStyle = pal.cardBorder;
+      ctx.lineWidth = Math.max(1.2, cardW * 0.0028);
+      ctx.stroke();
+    }
+
+    const padX = cardW * 0.045;
+    const innerW = cardW - padX * 2;
+    const xL = cardX + padX;
+    const xR = cardX + cardW - padX;
+
+    // 1. Header: Ikon Pelari + Judul + Subtitle + Grade Pill
+    const headY = cardY + cardH * 0.055;
+    const iconS = cardH * 0.042;
+    const icX = xL + iconS * 0.65;
+    const icY = headY + cardH * 0.048;
+
+    ctx.strokeStyle = pal.icon;
+    ctx.fillStyle = pal.icon;
+    ctx.lineCap = "round";
+    ctx.lineWidth = Math.max(1.8, iconS * 0.16);
+    ctx.beginPath();
+    ctx.arc(icX + iconS * 0.25, icY - iconS * 0.65, iconS * 0.22, 0, Math.PI * 2);
     ctx.fill();
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = hexToRgba(laserColor, 0.65);
+    ctx.beginPath();
+    ctx.moveTo(icX + iconS * 0.08, icY - iconS * 0.28);
+    ctx.lineTo(icX - iconS * 0.10, icY + iconS * 0.22);
+    ctx.moveTo(icX - iconS * 0.42, icY - iconS * 0.02);
+    ctx.lineTo(icX + iconS * 0.08, icY - iconS * 0.26);
+    ctx.lineTo(icX + iconS * 0.52, icY - iconS * 0.08);
+    ctx.moveTo(icX - iconS * 0.10, icY + iconS * 0.22);
+    ctx.lineTo(icX - iconS * 0.48, icY + iconS * 0.72);
+    ctx.moveTo(icX - iconS * 0.10, icY + iconS * 0.22);
+    ctx.lineTo(icX + iconS * 0.34, icY + iconS * 0.44);
+    ctx.lineTo(icX + iconS * 0.22, icY + iconS * 0.85);
     ctx.stroke();
 
-    const minDim = Math.min(cardW, cardH);
-    const cx = width / 2;
-    const score = formObj?.score != null ? clamp(Number(formObj.score), 0, 100) : 0;
-    const animScore = Math.round(score * clamp(progress * 1.9, 0, 1));
+    const titleX = xL + iconS * 1.95;
+    const titleFz = Math.max(12, Math.round(cardH * 0.056));
+    const subFz = Math.max(8.5, Math.round(cardH * 0.029));
 
-    // Judul & Grade
+    if (isHud) {
+      ctx.shadowColor = "rgba(0,0,0,0.68)";
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 1.5;
+    }
+
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.font = `800 ${Math.round(minDim * 0.062)}px ${FONT_SANS}`;
-    ctx.fillStyle = "#f8fafc";
-    ctx.fillText("Wans Form Analyzer", cardX + 28, cardY + 26);
+    ctx.fillStyle = pal.primary;
+    ctx.font = `800 ${titleFz}px ${FONT_SANS}`;
+    ctx.fillText("Wans Form Analyzer", titleX, headY);
 
-    const metaStr = [clip?.event_name, clip?.spot_name].filter(Boolean).join(" · ");
-    if (metaStr) {
-      ctx.font = `600 ${Math.round(minDim * 0.038)}px ${FONT_SANS}`;
-      ctx.fillStyle = "#94a3b8";
-      ctx.fillText(metaStr, cardX + 28, cardY + 26 + Math.round(minDim * 0.072));
-    }
+    const subParts = [
+      clip?.event_name || opts.eventName || "",
+      clip?.spot_name || opts.spotName || "",
+      opts.dateLabel || ""
+    ].filter(Boolean);
+    ctx.fillStyle = pal.muted;
+    ctx.font = `600 ${subFz}px ${FONT_SANS}`;
+    ctx.fillText(subParts.length > 0 ? subParts.join(" · ") : "Wans Running Form AI", titleX, headY + titleFz * 1.18);
 
-    if (formObj?.grade) {
-      ctx.textAlign = "right";
-      ctx.font = `800 ${Math.round(minDim * 0.04)}px ${FONT_SANS}`;
-      ctx.fillStyle = laserColor;
-      ctx.fillText(String(formObj.grade).toUpperCase(), cardX + cardW - 28, cardY + 34);
-    }
+    // Grade Pill kanan atas
+    const pillFz = Math.max(9, Math.round(cardH * 0.030));
+    ctx.font = `800 ${pillFz}px ${FONT_SANS}`;
+    const pillTxtW = ctx.measureText(grade).width;
+    const pillW = Math.max(cardW * 0.17, pillTxtW + cardW * 0.06);
+    const pillH = Math.max(18, cardH * 0.075);
+    const pillX = xR - pillW;
+    const pillY = headY + (cardH * 0.095 - pillH) * 0.5;
+    ctx.shadowBlur = 0;
+    roundRectPath(ctx, pillX, pillY, pillW, pillH, pillH * 0.5);
+    ctx.fillStyle = pal.pillBg;
+    ctx.fill();
+    ctx.strokeStyle = pal.pillBorder;
+    ctx.lineWidth = Math.max(1.2, cardH * 0.003);
+    ctx.stroke();
+    ctx.fillStyle = pal.pillText;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(grade, pillX + pillW * 0.5, pillY + pillH * 0.52);
 
-    // Score Ring + Sub-bars
-    const ringR = Math.round(minDim * 0.165);
-    const ringCx = cardX + 28 + ringR + 8;
-    const ringCy = cardY + Math.round(cardH * 0.43);
+    // Dividers
+    const div1Y = cardY + cardH * 0.195;
+    const div2Y = cardY + cardH * (showGpx ? 0.505 : 0.560);
+    const div3Y = cardY + cardH * (showGpx ? 0.755 : 0.900);
+    const div4Y = cardY + cardH * 0.915;
+
+    const drawDiv = (y) => {
+      ctx.strokeStyle = pal.divider;
+      ctx.lineWidth = Math.max(0.8, cardH * 0.0022);
+      ctx.beginPath();
+      ctx.moveTo(xL, y);
+      ctx.lineTo(xR, y);
+      ctx.stroke();
+    };
+    drawDiv(div1Y);
+    drawDiv(div2Y);
+    drawDiv(div3Y);
+    if (showGpx) drawDiv(div4Y);
+
+    // 2. Baris Tengah: Ring Score + 3 Progress Bars
+    const midH = div2Y - div1Y;
+    const ringR = Math.min(midH * 0.37, cardW * 0.105);
+    const ringCx = xL + ringR + cardW * 0.015;
+    const ringCy = div1Y + midH * 0.5;
+    const ringLw = Math.max(3.5, ringR * 0.17);
 
     ctx.beginPath();
     ctx.arc(ringCx, ringCy, ringR, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(148,163,184,0.22)";
-    ctx.lineWidth = Math.max(8, ringR * 0.17);
+    ctx.strokeStyle = pal.ringTrack;
+    ctx.lineWidth = ringLw;
     ctx.stroke();
 
-    ctx.beginPath();
-    ctx.arc(ringCx, ringCy, ringR, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * animScore) / 100);
-    ctx.strokeStyle = laserColor;
-    ctx.lineWidth = Math.max(8, ringR * 0.17);
-    ctx.lineCap = "round";
-    ctx.stroke();
+    const curSweep = (sc / 100) * ringEase * Math.PI * 2;
+    if (curSweep > 0.01) {
+      ctx.beginPath();
+      ctx.arc(ringCx, ringCy, ringR, -Math.PI * 0.5, -Math.PI * 0.5 + curSweep);
+      ctx.strokeStyle = pal.ringFill;
+      ctx.lineWidth = ringLw;
+      ctx.lineCap = "round";
+      ctx.stroke();
+    }
 
+    const animScore = Math.round(sc * ringEase);
+    ctx.fillStyle = pal.primary;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `900 ${Math.round(ringR * 0.72)}px ${FONT_SANS}`;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(String(animScore), ringCx, ringCy - ringR * 0.12);
-    ctx.font = `700 ${Math.round(ringR * 0.26)}px ${FONT_SANS}`;
-    ctx.fillStyle = "#94a3b8";
-    ctx.fillText("/ 100", ringCx, ringCy + ringR * 0.42);
+    ctx.font = `800 ${Math.max(14, Math.round(ringR * 0.68))}px ${FONT_SANS}`;
+    ctx.fillText(String(animScore), ringCx, ringCy - ringR * 0.10);
+    ctx.fillStyle = pal.muted;
+    ctx.font = `600 ${Math.max(8, Math.round(ringR * 0.24))}px ${FONT_SANS}`;
+    ctx.fillText("/ 100", ringCx, ringCy + ringR * 0.40);
 
+    const barX0 = ringCx + ringR + cardW * 0.055;
+    const barW = Math.max(36, xR - barX0);
+    const barH = Math.max(4, cardH * 0.016);
+    const barLblFz = Math.max(9, Math.round(cardH * 0.031));
     const bars = [
-      ["Symmetry", formObj?.sym],
-      ["Stability", formObj?.stab],
-      ["Knee Score", formObj?.knee_score ?? formObj?.elbow_score]
-    ].filter((x) => x[1] != null);
-
-    const bx = ringCx + ringR + 34;
-    const bw = Math.max(120, cardX + cardW - 28 - bx);
-    let by = ringCy - Math.round(ringR * 0.85);
-    bars.forEach(([lbl, val]) => {
-      const pct = clamp(Number(val) * clamp(progress * 1.9, 0, 1), 0, 100);
+      { label: "Symmetry", pct: sym },
+      { label: "Stability", pct: stab },
+      { label: "Knee Mechanics", pct: kneeSc }
+    ];
+    bars.forEach((b, bi) => {
+      const by = div1Y + midH * (0.24 + bi * 0.29);
+      const be = barEase(bi);
+      ctx.font = `700 ${barLblFz}px ${FONT_SANS}`;
+      ctx.textBaseline = "bottom";
       ctx.textAlign = "left";
-      ctx.textBaseline = "top";
-      ctx.font = `700 ${Math.round(minDim * 0.04)}px ${FONT_SANS}`;
-      ctx.fillStyle = "#e2e8f0";
-      ctx.fillText(lbl, bx, by);
+      ctx.fillStyle = pal.secondary;
+      ctx.fillText(b.label, barX0, by - barH * 0.7);
       ctx.textAlign = "right";
-      ctx.fillStyle = "#ffffff";
-      ctx.fillText(`${Math.round(pct)}%`, bx + bw, by);
+      ctx.fillStyle = pal.primary;
+      ctx.fillText(`${Math.round(b.pct * be)}%`, xR, by - barH * 0.7);
 
-      roundRectPath(ctx, bx, by + Math.round(minDim * 0.056), bw, 12, 6);
-      ctx.fillStyle = "rgba(148,163,184,0.22)";
+      roundRectPath(ctx, barX0, by, barW, barH, barH * 0.5);
+      ctx.fillStyle = pal.barTrack;
       ctx.fill();
-      roundRectPath(ctx, bx, by + Math.round(minDim * 0.056), Math.max(14, (bw * pct) / 100), 12, 6);
-      ctx.fillStyle = laserColor;
-      ctx.fill();
-      by += Math.round(minDim * 0.14);
+
+      const fw = Math.max(0, barW * (b.pct / 100) * be);
+      if (fw > 1) {
+        roundRectPath(ctx, barX0, by, fw, barH, barH * 0.5);
+        ctx.fillStyle = pal.barFills[bi];
+        ctx.fill();
+      }
     });
 
-    // 3 metrik bawah di dalam card
-    const kpis = [];
-    if (formObj?.cadence_est != null) kpis.push(["CADENCE", `${formObj.cadence_est} spm`]);
-    if (formObj?.lean != null) kpis.push(["LEAN", `${formObj.lean}°`]);
-    if (trackInfo?.spotPaceText || trackInfo?.avgPaceText) kpis.push(["PACE", trackInfo.spotPaceText || trackInfo.avgPaceText]);
-    else if (formObj?.knee != null) kpis.push(["KNEE", `${formObj.knee}°`]);
-    if (kpis.length < 3 && formObj?.elbow != null) kpis.push(["ELBOW", `${formObj.elbow}°`]);
+    // 3. Grid 3x2 Metrik Biomekanik
+    const gridH = div3Y - div2Y;
+    const mLblFz = Math.max(7.5, Math.round(cardH * 0.023));
+    const mValFz = Math.max(12, Math.round(cardH * 0.052));
+    const mUnitFz = Math.max(8.5, Math.round(mValFz * 0.54));
+    const cols = [xL, xL + innerW * 0.34, xL + innerW * 0.68];
+    const r1y = div2Y + gridH * 0.14;
+    const r2y = div2Y + gridH * 0.58;
+    const metricsList = [
+      [cols[0], r1y, "CADENCE", cadenceNum, " spm"],
+      [cols[1], r1y, "BODY LEAN", leanStr, ""],
+      [cols[2], r1y, "KNEE ANGLE", kneeStr, ""],
+      [cols[0], r2y, "ELBOW ANGLE", elbowStr, ""],
+      [cols[1], r2y, "HIP ANGLE", hipStr, ""],
+      [cols[2], r2y, "BOUNCE", bounceNum, bounceNum !== "--" ? " cm" : ""]
+    ];
+    ctx.save();
+    ctx.globalAlpha = fadeAlpha * metricsEase;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    metricsList.forEach(([mx, my, mlbl, mval, munit]) => {
+      ctx.fillStyle = pal.muted;
+      ctx.font = `700 ${mLblFz}px ${FONT_SANS}`;
+      ctx.fillText(mlbl, mx, my);
+      ctx.fillStyle = pal.primary;
+      ctx.font = `800 ${mValFz}px ${FONT_SANS}`;
+      const valY = my + mLblFz * 1.42;
+      ctx.fillText(mval, mx, valY);
+      if (munit) {
+        const vw = ctx.measureText(mval).width;
+        ctx.fillStyle = pal.unitColor;
+        ctx.font = `700 ${mUnitFz}px ${FONT_SANS}`;
+        ctx.fillText(munit, mx + vw, valY + (mValFz - mUnitFz) * 0.72);
+      }
+    });
+    ctx.restore();
 
-    const ky = cardY + cardH - Math.round(minDim * 0.24);
-    const kCols = Math.max(1, kpis.length);
-    const kColW = (cardW - 56) / kCols;
-    kpis.slice(0, 3).forEach(([k, v], i) => {
-      const kx = cardX + 28 + i * kColW;
+    // 4. Baris Opsional GPX/FIT
+    if (showGpx) {
+      const gpxH = div4Y - div3Y;
+      ctx.save();
+      ctx.globalAlpha = fadeAlpha * metricsEase;
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
-      ctx.font = `700 ${Math.round(minDim * 0.033)}px ${FONT_SANS}`;
-      ctx.fillStyle = "#94a3b8";
-      ctx.fillText(k, kx, ky);
-      ctx.font = `900 ${Math.round(minDim * 0.058)}px ${FONT_SANS}`;
-      ctx.fillStyle = "#ffffff";
-      ctx.fillText(v, kx, ky + Math.round(minDim * 0.042));
-    });
+      ctx.fillStyle = pal.secondary;
+      ctx.font = `700 ${Math.max(8, Math.round(cardH * 0.024))}px ${FONT_SANS}`;
+      ctx.fillText(`SYNC · ${String(trackInfo.format || "GPX").toUpperCase()}`, xL, div3Y + gpxH * 0.10);
 
-    ctx.textAlign = "center";
-    ctx.textBaseline = "bottom";
-    ctx.font = `800 ${Math.round(minDim * 0.042)}px ${FONT_SANS}`;
-    ctx.fillStyle = laserColor;
-    ctx.fillText("Wans Studio", cx, cardY + cardH - 16);
+      const gpxLblY = div3Y + gpxH * 0.36;
+      const gpxValY = gpxLblY + mLblFz * 1.38;
+      const gpxItems = [
+        [cols[0], "TOTAL DISTANCE", trackInfo.totalKm ? `${trackInfo.totalKm} km` : "--"],
+        [cols[1], "PACE", trackInfo.spotPaceText || trackInfo.avgPaceText || "--"],
+        [cols[2], "HEART RATE", trackInfo.spotHr != null ? `${trackInfo.spotHr} bpm` : "--"]
+      ];
+      gpxItems.forEach(([gx, glbl, gval]) => {
+        ctx.fillStyle = pal.muted;
+        ctx.font = `700 ${mLblFz}px ${FONT_SANS}`;
+        ctx.fillText(glbl, gx, gpxLblY);
+        ctx.fillStyle = pal.primary;
+        ctx.font = `800 ${Math.max(11, Math.round(cardH * 0.044))}px ${FONT_SANS}`;
+        ctx.fillText(gval, gx, gpxValY);
+      });
+      ctx.restore();
+    }
+
+    // 5. Footer: Wans Studio kanan bawah
+    const footTop = showGpx ? div4Y : div3Y;
+    const footCy = footTop + (cardY + cardH - footTop) * 0.54;
+    ctx.fillStyle = pal.secondary;
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.font = `800 ${Math.max(9, Math.round(cardH * 0.032))}px ${FONT_SANS}`;
+    ctx.fillText("Wans Studio", xR, footCy);
+
     ctx.restore();
   }
 
-  function pickSupportedVideoMimeType() {
-    if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
-      return "";
+  // ==================== 4. UNIFIED COMPOSITE FRAME DRAWER (LIVE PREVIEW === FFMPEG EXPORT) ====================
+  function drawCompositeOverlayAtVideoTime(ctx, width, height, videoTimeSec, videoDurSec, v2Json, clip, formObj, trackInfo, opts = {}) {
+    const syncMode = opts.syncMode || "auto";
+    const offsetSec = Number(opts.offsetSec || 0);
+    const mapped = v2Json
+      ? mapVideoTimeToSourceSec(videoTimeSec, videoDurSec, v2Json, syncMode, offsetSec)
+      : { srcTimeSec: videoTimeSec, scale: 1, isSlowmo: false };
+
+    const win = computeTimelineWindows(v2Json, videoDurSec, syncMode, offsetSec, opts);
+    let drewAnything = false;
+
+    if (v2Json && opts.showSkeleton !== false) {
+      const sk = drawTechSkeletonOverlay(ctx, width, height, v2Json, mapped.srcTimeSec, opts);
+      if (sk) drewAnything = true;
     }
-    const candidates = [
-      "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
-      "video/mp4",
-      "video/webm;codecs=vp9,opus",
-      "video/webm;codecs=vp8,opus",
-      "video/webm"
-    ];
-    for (const mime of candidates) {
-      if (MediaRecorder.isTypeSupported(mime)) return mime;
+
+    if (opts.showHud && formObj) {
+      drawCompactVideoHud(ctx, width, height, clip, formObj, trackInfo, opts.laserColor || v2Json?.style?.laser_color || "#22d3ee");
+      drewAnything = true;
     }
-    return "";
+
+    if (opts.includeEndCard !== false && formObj && win.ecDurVid >= 0.5) {
+      if (videoTimeSec >= win.ecStartVid && videoTimeSec <= win.ecEndVid) {
+        drawEndCardFrame(ctx, width, height, clip, formObj, trackInfo, {
+          localT: videoTimeSec - win.ecStartVid,
+          durationSec: win.ecDurVid,
+          endCardTheme: opts.endCardTheme || v2Json?.end_card?.theme || "warna",
+          endCardPanel: opts.endCardPanel || v2Json?.end_card?.panel || "panel",
+          endCardScale: opts.endCardScale ?? v2Json?.end_card?.scale ?? 1.0,
+          eventName: v2Json?.event_name || clip?.event_name || "",
+          spotName: v2Json?.spot_name || clip?.spot_name || "",
+          dateLabel: v2Json?.date_local || ""
+        });
+        drewAnything = true;
+      }
+    }
+
+    return { mapped, win, drewAnything };
   }
 
-  // Ekspor Video Mix (Video + Tech Skeleton Overlay + HUD + Optional End-Card)
-  async function exportVideoMix(videoEl, v2Json, clip, formObj, trackInfo, opts = {}, onProgress = null) {
-    if (!videoEl || !videoEl.videoWidth || !videoEl.videoHeight) {
-      throw new Error("Video belum siap diputar. Tunggu video termuat lalu coba lagi.");
-    }
-    if (typeof MediaRecorder === "undefined") {
-      throw new Error("Browser ini belum mendukung perekaman Video Mix (MediaRecorder). Gunakan Chrome/Edge terbaru.");
-    }
+  // ==================== 5. INTERACTIVE FFMPEG.WASM PLUGIN LOADER (REAL STREAM PROGRESS) ====================
+  let _ffmpegInstance = null;
+  let _ffmpegLoadingPromise = null;
+  let _ffmpegReady = false;
+  let _ffmpegListeners = new Set();
+  let _ffmpegLastStatus = { state: "idle", pct: 0, text: "Menunggu inisialisasi plugin FFmpeg...", loadedMb: 0, totalMb: 0 };
 
-    // Skala kanvas maks 1080px sisi panjang agar tajam namun tetap mulus 30fps di browser
-    const maxEdge = 1080;
-    let cw = videoEl.videoWidth;
-    let ch = videoEl.videoHeight;
-    if (Math.max(cw, ch) > maxEdge) {
-      const ratio = maxEdge / Math.max(cw, ch);
-      cw = Math.round((cw * ratio) / 2) * 2;
-      ch = Math.round((ch * ratio) / 2) * 2;
-    }
-
-    const canvas = document.createElement("canvas");
-    canvas.width = cw;
-    canvas.height = ch;
-    const ctx = canvas.getContext("2d");
-
-    const mimeType = pickSupportedVideoMimeType();
-    const mixFps = opts.fps === 30 ? 30 : 24;
-    const mixBps = Number(opts.videoBitsPerSecond) || 4500000;
-    const stream = canvas.captureStream(mixFps);
-    const chunks = [];
-    const recOpts = mimeType ? { mimeType, videoBitsPerSecond: mixBps } : { videoBitsPerSecond: mixBps };
-    const recorder = new MediaRecorder(stream, recOpts);
-    recorder.ondataavailable = (ev) => {
-      if (ev.data && ev.data.size > 0) chunks.push(ev.data);
-    };
-
-    const wasPaused = videoEl.paused;
-    const prevTime = videoEl.currentTime;
-    const prevLoop = videoEl.loop;
-    const prevMuted = videoEl.muted;
-    const prevRate = videoEl.playbackRate;
-
-    videoEl.loop = false;
-    videoEl.muted = true;
-    videoEl.playbackRate = 1.0;
-
-    let cancelled = false;
-    const cancelHandle = {
-      cancel: () => {
-        cancelled = true;
-        try { videoEl.pause(); } catch {}
-        try { if (recorder.state !== "inactive") recorder.stop(); } catch {}
-      }
-    };
-    if (typeof opts.onRegisterCancel === "function") {
-      opts.onRegisterCancel(cancelHandle);
-    }
-
-    const endCardEnabled = Boolean(opts.includeEndCard && v2Json?.end_card?.enabled !== false);
-    const endCardDur = endCardEnabled ? clamp(Number(v2Json?.end_card?.duration_sec || 3.0), 1.5, 5.0) : 0;
-    const totalDur = Math.max(0.5, Number(videoEl.duration || v2Json?.duration_sec || 1)) + endCardDur;
-
-    return new Promise((resolve, reject) => {
-      recorder.onerror = (e) => reject(new Error(e?.error?.message || "Gagal merekam Video Mix."));
-      recorder.onstop = () => {
-        videoEl.loop = prevLoop;
-        videoEl.muted = prevMuted;
-        videoEl.playbackRate = prevRate;
-        try { videoEl.currentTime = prevTime; } catch {}
-        if (wasPaused) videoEl.pause();
-
-        if (cancelled) {
-          reject(new Error("Ekspor Video Mix dibatalkan."));
-          return;
-        }
-        const blobType = mimeType || "video/webm";
-        const ext = blobType.includes("mp4") ? "mp4" : "webm";
-        const blob = new Blob(chunks, { type: blobType });
-        resolve({ blob, ext, mimeType: blobType });
-      };
-
-      const renderFrame = () => {
-        if (cancelled) return;
-        ctx.clearRect(0, 0, cw, ch);
-        ctx.drawImage(videoEl, 0, 0, cw, ch);
-
-        if (v2Json && opts.showSkeleton !== false) {
-          const mapped = mapVideoTimeToSourceSec(
-            videoEl.currentTime,
-            videoEl.duration,
-            v2Json,
-            opts.syncMode || "auto",
-            opts.offsetSec || 0
-          );
-          drawTechSkeletonOverlay(ctx, cw, ch, v2Json, mapped.srcTimeSec, opts);
-        }
-        if (opts.showHud !== false && formObj) {
-          drawCompactVideoHud(ctx, cw, ch, clip, formObj, trackInfo, opts.laserColor || v2Json?.style?.laser_color || "#22d3ee");
-        }
-        if (typeof onProgress === "function") {
-          onProgress(clamp(Math.round((videoEl.currentTime / totalDur) * 100), 1, 98), "Merekam video + overlay...");
-        }
-        if (!videoEl.ended && !videoEl.paused) {
-          requestAnimationFrame(renderFrame);
-        }
-      };
-
-      const runEndCardThenStop = () => {
-        if (cancelled) return;
-        if (!endCardEnabled || endCardDur <= 0) {
-          if (typeof onProgress === "function") onProgress(100, "Menyimpan file...");
-          if (recorder.state !== "inactive") recorder.stop();
-          return;
-        }
-        const startMs = performance.now();
-        const durMs = endCardDur * 1000;
-        const pumpEndCard = (nowMs) => {
-          if (cancelled) return;
-          const elapsed = nowMs - startMs;
-          const p = clamp(elapsed / durMs, 0, 1);
-          drawEndCardFrame(
-            ctx,
-            cw,
-            ch,
-            clip,
-            formObj,
-            trackInfo,
-            opts.laserColor || v2Json?.style?.laser_color || "#22d3ee",
-            p,
-            videoEl
-          );
-          if (typeof onProgress === "function") {
-            const pct = clamp(Math.round(((Number(videoEl.duration || 0) + elapsed / 1000) / totalDur) * 100), 80, 99);
-            onProgress(pct, "Menambahkan End-Card Wans Studio...");
-          }
-          if (elapsed < durMs) {
-            requestAnimationFrame(pumpEndCard);
-          } else {
-            if (typeof onProgress === "function") onProgress(100, "Menyimpan file...");
-            if (recorder.state !== "inactive") recorder.stop();
-          }
-        };
-        requestAnimationFrame(pumpEndCard);
-      };
-
-      const onEnded = () => {
-        videoEl.removeEventListener("ended", onEnded);
-        runEndCardThenStop();
-      };
-      videoEl.addEventListener("ended", onEnded);
-
-      const startRecording = () => {
-        recorder.start(250);
-        videoEl.play().then(() => {
-          requestAnimationFrame(renderFrame);
-        }).catch((err) => {
-          videoEl.removeEventListener("ended", onEnded);
-          try { if (recorder.state !== "inactive") recorder.stop(); } catch {}
-          reject(new Error(`Gagal memutar video untuk ekspor: ${err.message}`));
-        });
-      };
-
-      if (Math.abs(videoEl.currentTime) > 0.05) {
-        const onSeeked = () => {
-          videoEl.removeEventListener("seeked", onSeeked);
-          startRecording();
-        };
-        videoEl.addEventListener("seeked", onSeeked);
-        videoEl.currentTime = 0;
-      } else {
-        startRecording();
-      }
+  function notifyFfmpegStatus(patch) {
+    _ffmpegLastStatus = { ..._ffmpegLastStatus, ...patch };
+    _ffmpegListeners.forEach((fn) => {
+      try { fn(_ffmpegLastStatus); } catch {}
     });
   }
 
+  function subscribeFfmpegStatus(fn) {
+    if (typeof fn !== "function") return () => {};
+    _ffmpegListeners.add(fn);
+    try { fn(_ffmpegLastStatus); } catch {}
+    return () => _ffmpegListeners.delete(fn);
+  }
 
-  // ==================== FFMPEG.WASM ENGINE (ON-DEMAND PLUGIN + SMOOTH RENDER) ====================
-  let _ffmpegInstance = null;
-  let _ffmpegLoadingPromise = null;
+  function getFfmpegStatus() {
+    return { ..._ffmpegLastStatus, ready: _ffmpegReady };
+  }
 
   function loadScriptTagOnce(src) {
     return new Promise((resolve, reject) => {
@@ -1038,223 +1480,389 @@
       const s = document.createElement("script");
       s.src = src;
       s.async = true;
+      s.crossOrigin = "anonymous";
       s.onload = () => {
         s.dataset.loaded = "1";
         resolve();
       };
-      s.onerror = () => reject(new Error(`Gagal mengunduh plugin FFmpeg: ${src}`));
+      s.onerror = () => reject(new Error(`Gagal memuat skrip: ${src}`));
       document.head.appendChild(s);
     });
   }
 
+  async function fetchBlobUrlWithProgress(url, mimeType, onBytes) {
+    const resp = await fetch(url, { mode: "cors" });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status} saat mengunduh ${url}`);
+    const total = Number(resp.headers.get("content-length") || 0);
+    if (!resp.body || typeof resp.body.getReader !== "function") {
+      const buf = await resp.arrayBuffer();
+      if (typeof onBytes === "function") onBytes(buf.byteLength, buf.byteLength);
+      return URL.createObjectURL(new Blob([buf], { type: mimeType }));
+    }
+    const reader = resp.body.getReader();
+    const chunks = [];
+    let received = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        chunks.push(value);
+        received += value.byteLength;
+        if (typeof onBytes === "function") onBytes(received, total || Math.max(received, 31_000_000));
+      }
+    }
+    return URL.createObjectURL(new Blob(chunks, { type: mimeType }));
+  }
+
   async function ensureFfmpegWasmReady(onProgress = null) {
-    if (_ffmpegInstance) return _ffmpegInstance;
-    if (_ffmpegLoadingPromise) return _ffmpegLoadingPromise;
+    if (_ffmpegInstance && _ffmpegReady) {
+      const st = { state: "ready", pct: 100, text: "Plugin FFmpeg Siap (Offline-Ready)" };
+      notifyFfmpegStatus(st);
+      if (typeof onProgress === "function") onProgress(100, st.text, _ffmpegLastStatus);
+      return _ffmpegInstance;
+    }
+
+    const unsub = typeof onProgress === "function"
+      ? subscribeFfmpegStatus((st) => onProgress(st.pct, st.text, st))
+      : null;
+
+    if (_ffmpegLoadingPromise) {
+      try {
+        return await _ffmpegLoadingPromise;
+      } finally {
+        if (unsub) unsub();
+      }
+    }
 
     _ffmpegLoadingPromise = (async () => {
-      if (typeof onProgress === "function") onProgress(12, "Mengunduh plugin FFmpeg.wasm...");
-      const bases = [
+      notifyFfmpegStatus({ state: "loading", pct: 6, text: "Menghubungkan ke CDN Plugin FFmpeg...", loadedMb: 0, totalMb: 31.5 });
+
+      const scriptCdns = [
         "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js",
         "https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js"
       ];
-      let loaded = false;
+      let scriptLoaded = false;
       let lastErr = null;
-      for (const b of bases) {
+      for (const u of scriptCdns) {
         try {
-          await loadScriptTagOnce(b);
-          loaded = true;
+          await loadScriptTagOnce(u);
+          scriptLoaded = true;
           break;
         } catch (e) {
           lastErr = e;
         }
       }
-      if (!loaded) throw lastErr || new Error("Gagal memuat skrip FFmpeg.wasm.");
+      if (!scriptLoaded) throw lastErr || new Error("Gagal mengunduh loader FFmpeg.wasm.");
 
       const FFmpegGlobal = global.FFmpegWASM || global.FFmpeg;
       if (!FFmpegGlobal || !FFmpegGlobal.FFmpeg) {
-        throw new Error("API FFmpeg.wasm tidak tersedia di browser ini.");
+        throw new Error("Engine FFmpeg.wasm tidak dikenali oleh browser ini.");
       }
 
-      if (typeof onProgress === "function") onProgress(38, "Menyiapkan core WASM (~25 MB)...");
-      const ff = new FFmpegGlobal.FFmpeg();
-      const coreBases = [
+      notifyFfmpegStatus({ state: "loading", pct: 14, text: "Mengunduh Core FFmpeg..." });
+
+      const coreCdns = [
         "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd",
         "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd"
       ];
 
-      let initialized = false;
-      for (const cb of coreBases) {
+      let coreBlobUrl = null;
+      let wasmBlobUrl = null;
+      let loadedCore = false;
+
+      for (const base of coreCdns) {
         try {
-          await ff.load({
-            coreURL: `${cb}/ffmpeg-core.js`,
-            wasmURL: `${cb}/ffmpeg-core.wasm`
+          coreBlobUrl = await fetchBlobUrlWithProgress(`${base}/ffmpeg-core.js`, "text/javascript", () => {});
+          notifyFfmpegStatus({ state: "loading", pct: 20, text: "Mengunduh Mesin Video WASM..." });
+          wasmBlobUrl = await fetchBlobUrlWithProgress(`${base}/ffmpeg-core.wasm`, "application/wasm", (rec, tot) => {
+            const frac = clamp(rec / Math.max(1, tot), 0, 1);
+            const pct = Math.round(20 + frac * 70);
+            const recMb = (rec / (1024 * 1024)).toFixed(1);
+            const totMb = (tot / (1024 * 1024)).toFixed(1);
+            notifyFfmpegStatus({
+              state: "loading",
+              pct,
+              loadedMb: Number(recMb),
+              totalMb: Number(totMb),
+              text: `Mengunduh Mesin FFmpeg WASM (${recMb} / ${totMb} MB)...`
+            });
           });
-          initialized = true;
+          loadedCore = true;
           break;
         } catch (e) {
           lastErr = e;
+          if (coreBlobUrl) { try { URL.revokeObjectURL(coreBlobUrl); } catch {} coreBlobUrl = null; }
+          if (wasmBlobUrl) { try { URL.revokeObjectURL(wasmBlobUrl); } catch {} wasmBlobUrl = null; }
         }
       }
-      if (!initialized) throw lastErr || new Error("Gagal menginisialisasi FFmpeg core WASM.");
+      if (!loadedCore) throw lastErr || new Error("Gagal mengunduh file core FFmpeg.wasm.");
 
-      if (typeof onProgress === "function") onProgress(100, "Plugin FFmpeg siap!");
+      notifyFfmpegStatus({ state: "loading", pct: 94, text: "Menginisialisasi Engine FFmpeg di Browser..." });
+      const ff = new FFmpegGlobal.FFmpeg();
+      await ff.load({
+        coreURL: coreBlobUrl,
+        wasmURL: wasmBlobUrl
+      });
+
       _ffmpegInstance = ff;
+      _ffmpegReady = true;
+      notifyFfmpegStatus({ state: "ready", pct: 100, text: "Plugin FFmpeg Siap (Offline-Ready)" });
       return ff;
     })().catch((err) => {
       _ffmpegLoadingPromise = null;
+      _ffmpegReady = false;
+      notifyFfmpegStatus({ state: "error", pct: 0, text: err?.message || "Gagal memuat plugin FFmpeg." });
       throw err;
     });
 
-    return _ffmpegLoadingPromise;
+    try {
+      return await _ffmpegLoadingPromise;
+    } finally {
+      if (unsub) unsub();
+    }
   }
 
-  async function renderSkeletonVideoWithFfmpeg(videoEl, v2Json, clip, formObj, trackInfo, opts = {}, onProgress = null) {
-    if (!videoEl || !videoEl.src) {
-      throw new Error("Sumber video belum siap.");
+  // ==================== 6. TRUE ANIMATED FFMPEG.WASM RENDERER (FRAME-EXACT + LOW RAM) ====================
+  async function renderSkeletonVideoWithFfmpeg(videoEl, localFile, v2Json, clip, formObj, trackInfo, opts = {}, onProgress = null) {
+    if (!localFile && (!videoEl || !videoEl.src)) {
+      throw new Error("Unggah video offline terlebih dahulu sebelum merender.");
     }
-    const maxBytes = Number(opts.maxInputBytes || 140 * 1024 * 1024);
 
-    // 1. Unduh / muat plugin FFmpeg.wasm (otomatis loading dulu)
+    const maxBytes = Number(opts.maxInputBytes || 240 * 1024 * 1024);
+    let cancelled = false;
+    let activeFf = null;
+
+    const cancelHandle = {
+      cancel: () => {
+        cancelled = true;
+        if (activeFf) {
+          try { activeFf.terminate(); } catch {}
+          _ffmpegInstance = null;
+          _ffmpegLoadingPromise = null;
+          _ffmpegReady = false;
+          notifyFfmpegStatus({ state: "idle", pct: 0, text: "Render dibatalkan — plugin akan dimuat ulang saat dibutuhkan." });
+        }
+      }
+    };
+    if (typeof opts.onRegisterCancel === "function") {
+      opts.onRegisterCancel(cancelHandle);
+    }
+
+    const report = (pct, txt) => {
+      if (typeof onProgress === "function") onProgress(clamp(Math.round(pct), 1, 100), txt);
+    };
+
+    // 1. Pastikan FFmpeg.wasm sudah siap
+    report(4, "Memastikan plugin FFmpeg siap...");
     const ff = await ensureFfmpegWasmReady((pct, txt) => {
-      if (typeof onProgress === "function") onProgress(Math.min(35, pct), txt);
+      report(Math.min(18, Math.round(pct * 0.18)), txt);
     });
+    activeFf = ff;
+    if (cancelled) throw new Error("Render dibatalkan.");
 
-    // 2. Ambil video ke ArrayBuffer lokal (hindari stall chunk 2MB saat encode)
-    if (typeof onProgress === "function") onProgress(40, "Mengambil video ke memori lokal...");
-    const vResp = await fetch(videoEl.src);
-    if (!vResp.ok) throw new Error(`Gagal mengambil video untuk FFmpeg (HTTP ${vResp.status}).`);
-    const videoBuf = new Uint8Array(await vResp.arrayBuffer());
-    if (videoBuf.byteLength > maxBytes) {
-      throw new Error("Ukuran video terlalu besar untuk diproses di RAM HP (maks ~140 MB). Gunakan klip yang lebih pendek.");
+    // 2. Baca file video lokal langsung ke memori (tanpa lewat jaringan/Vercel!)
+    report(20, "Membaca video lokal ke memori FFmpeg...");
+    let videoBuf;
+    if (localFile && typeof localFile.arrayBuffer === "function") {
+      if (localFile.size > maxBytes) {
+        throw new Error(`Ukuran video (${Math.round(localFile.size / 1048576)} MB) melebihi batas aman memori browser (${Math.round(maxBytes / 1048576)} MB).`);
+      }
+      videoBuf = new Uint8Array(await localFile.arrayBuffer());
+    } else {
+      const vResp = await fetch(videoEl.src);
+      if (!vResp.ok) throw new Error(`Gagal membaca sumber video (HTTP ${vResp.status}).`);
+      videoBuf = new Uint8Array(await vResp.arrayBuffer());
     }
+    if (cancelled) throw new Error("Render dibatalkan.");
 
-    // 3. Render PNG overlay frames / end-card untuk di-mix dengan FFmpeg
-    const outW = opts.outWidth || 720;
-    const outH = opts.outHeight || 1280;
-    const fps = opts.fps === 30 ? 30 : 24;
-    const durationSec = Math.max(1, Number(videoEl.duration || v2Json?.duration_sec || 8));
-    const totalFrames = Math.min(Math.round(durationSec * fps), 240); // guard RAM browser
+    const vw = Number(videoEl?.videoWidth || 720);
+    const vh = Number(videoEl?.videoHeight || 1280);
+    const isLandscape = vw > vh;
+    const targetRes = opts.renderRes === "1080p" ? 1080 : 720;
+    const outW = isLandscape ? Math.round((targetRes * 16) / 9 / 2) * 2 : targetRes;
+    const outH = isLandscape ? targetRes : Math.round((targetRes * 16) / 9 / 2) * 2;
+    const outFps = opts.fps === 30 ? 30 : 24;
+    const videoDur = Math.max(0.5, Number(videoEl?.duration || v2Json?.duration_sec || 8));
 
-    const frameCanvas = document.createElement("canvas");
-    frameCanvas.width = outW;
-    frameCanvas.height = outH;
-    const fCtx = frameCanvas.getContext("2d");
+    // 3. Hitung jendela waktu aktif overlay (hanya render frame yang ada Skeleton / Recap Form!)
+    const win = computeTimelineWindows(v2Json, videoDur, opts.syncMode || "auto", opts.offsetSec || 0, opts);
+    const hasSkel = Boolean(v2Json && opts.showSkeleton !== false);
+    const hasEc = Boolean(formObj && opts.includeEndCard !== false && win.ecDurVid >= 0.5);
+    const hasHud = Boolean(formObj && opts.showHud);
 
-    const inputName = "input_video.mp4";
-    const outName = "output_mix.mp4";
-    await ff.writeFile(inputName, videoBuf);
-
-    const laserColor = opts.laserColor || v2Json?.style?.laser_color || "#22d3ee";
-    const drawOpts = { ...opts };
-
-    // Render 1 overlay PNG transparan + End-Card PNG (hemat RAM dibanding ribuan PNG)
-    const ovCanvas = document.createElement("canvas");
-    ovCanvas.width = outW;
-    ovCanvas.height = outH;
-    const ovCtx = ovCanvas.getContext("2d");
-    const midTime = durationSec * 0.5;
-    if (v2Json && opts.showSkeleton !== false) {
-      const mapped = mapVideoTimeToSourceSec(midTime, durationSec, v2Json, opts.syncMode || "auto", opts.offsetSec || 0);
-      drawTechSkeletonOverlay(ovCtx, outW, outH, v2Json, mapped.srcTimeSec, drawOpts);
-    }
-    if (opts.showHud !== false && formObj) {
-      drawCompactVideoHud(ovCtx, outW, outH, clip, formObj, trackInfo, laserColor);
-    }
-    const ovBlob = await new Promise((r) => ovCanvas.toBlob(r, "image/png"));
-    if (ovBlob) {
-      await ff.writeFile("overlay.png", new Uint8Array(await ovBlob.arrayBuffer()));
-    }
-
-    const endCardEnabled = Boolean(opts.includeEndCard && v2Json?.end_card?.enabled !== false);
-    let hasEndCardPng = false;
-    if (endCardEnabled) {
-      const ecCanvas = document.createElement("canvas");
-      ecCanvas.width = outW;
-      ecCanvas.height = outH;
-      const ecCtx = ecCanvas.getContext("2d");
-      drawEndCardFrame(ecCtx, outW, outH, clip, formObj, trackInfo, laserColor, 1, null);
-      const ecBlob = await new Promise((r) => ecCanvas.toBlob(r, "image/png"));
-      if (ecBlob) {
-        await ff.writeFile("endcard.png", new Uint8Array(await ecBlob.arrayBuffer()));
-        hasEndCardPng = true;
+    let ovStart = 0;
+    let ovEnd = videoDur;
+    if (!hasHud) {
+      if (hasSkel && hasEc) {
+        ovStart = Math.max(0, Math.min(win.skStartVid, win.ecStartVid) - 0.05);
+        ovEnd = Math.min(videoDur, Math.max(win.skEndVid, win.ecEndVid) + 0.05);
+      } else if (hasSkel) {
+        ovStart = Math.max(0, win.skStartVid - 0.05);
+        ovEnd = Math.min(videoDur, win.skEndVid + 0.05);
+      } else if (hasEc) {
+        ovStart = Math.max(0, win.ecStartVid - 0.05);
+        ovEnd = Math.min(videoDur, win.ecEndVid + 0.05);
       }
     }
 
-    if (typeof onProgress === "function") onProgress(72, "FFmpeg sedang merender & mix video...");
+    const activeSpan = Math.max(0.2, ovEnd - ovStart);
+    // Resolusi overlay 50% (identik div=2.0 di lib.rs desktop!) -> super hemat RAM & tajam saat scale bilinear
+    const ovW = Math.max(240, Math.round((outW * 0.5) / 2) * 2);
+    const ovH = Math.max(240, Math.round((outH * 0.5) / 2) * 2);
+
+    // FPS overlay dinamis agar jumlah PNG selalu aman untuk RAM HP 6 GB (maks ~420 frame PNG ~4-7 MB)
+    const maxOvFrames = targetRes === 1080 ? 520 : 420;
+    let ovFps = Math.min(outFps, 20);
+    if (activeSpan * ovFps > maxOvFrames) {
+      ovFps = Math.max(10, Math.floor(maxOvFrames / activeSpan));
+    }
+    const totalOvFrames = Math.max(2, Math.min(maxOvFrames, Math.ceil(activeSpan * ovFps) + 1));
+
+    const inputName = "in_vid.mp4";
+    const outName = "out_wans.mp4";
+    await ff.writeFile(inputName, videoBuf);
+    videoBuf = null; // Lepas referensi JS agar GC segera bebaskan RAM
+
+    const ovCanvas = document.createElement("canvas");
+    ovCanvas.width = ovW;
+    ovCanvas.height = ovH;
+    const ovCtx = ovCanvas.getContext("2d");
+
+    const writtenFiles = [inputName];
+    const pad5 = (n) => String(n).padStart(5, "0");
+
+    // 4. Render frame animasi transparan (Lock Box -> Laser Wipe IN -> Moving Skeleton -> Wipe OUT -> Animated Recap Form!)
+    for (let i = 0; i < totalOvFrames; i += 1) {
+      if (cancelled) {
+        for (const fn of writtenFiles) { try { await ff.deleteFile(fn); } catch {} }
+        throw new Error("Render dibatalkan.");
+      }
+      const tVid = ovStart + i / ovFps;
+      ovCtx.clearRect(0, 0, ovW, ovH);
+      drawCompositeOverlayAtVideoTime(ovCtx, ovW, ovH, tVid, videoDur, v2Json, clip, formObj, trackInfo, opts);
+
+      const pngBlob = await new Promise((resolve) => ovCanvas.toBlob(resolve, "image/png"));
+      if (pngBlob) {
+        const fname = `ov_${pad5(i + 1)}.png`;
+        await ff.writeFile(fname, new Uint8Array(await pngBlob.arrayBuffer()));
+        writtenFiles.push(fname);
+      }
+
+      if (i % 6 === 0 || i === totalOvFrames - 1) {
+        const frac = (i + 1) / totalOvFrames;
+        report(22 + frac * 34, `Menyiapkan animasi skeleton & recap (${i + 1}/${totalOvFrames} frame)...`);
+        await new Promise((r) => setTimeout(r, 0));
+      }
+    }
+
+    if (cancelled) {
+      for (const fn of writtenFiles) { try { await ff.deleteFile(fn); } catch {} }
+      throw new Error("Render dibatalkan.");
+    }
+
+    // 5. Jalankan FFmpeg.wasm 1-Pass (dengan progress callback real-time!)
+    report(58, "FFmpeg menggabungkan animasi & encoding MP4...");
+    const onFfProgress = ({ progress }) => {
+      if (cancelled) return;
+      const p = clamp(Number(progress || 0), 0, 1);
+      report(58 + p * 38, `FFmpeg merender MP4 (${Math.round(p * 100)}%)...`);
+    };
+    if (typeof ff.on === "function") {
+      try { ff.on("progress", onFfProgress); } catch {}
+    }
 
     const crf = opts.mixQuality === "high" ? "21" : "25";
-    const filterParts = [`[0:v]scale=${outW}:${outH}:force_original_aspect_ratio=decrease,pad=${outW}:${outH}:(ow-iw)/2:(oh-ih)/2,fps=${fps}[v0]`];
-    let lastLabel = "v0";
+    const filterComplex = [
+      `[0:v]scale=${outW}:${outH}:force_original_aspect_ratio=decrease,pad=${outW}:${outH}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=${outFps},format=yuv420p[vbase]`,
+      `[1:v]scale=${outW}:${outH}:flags=bilinear,format=yuva420p,setpts=PTS-STARTPTS+${ovStart.toFixed(3)}/TB[vov]`,
+      `[vbase][vov]overlay=0:0:enable='between(t,${ovStart.toFixed(3)},${ovEnd.toFixed(3)})':eof_action=pass:shortest=0,format=yuv420p[vout]`
+    ].join(";");
 
-    if (ovBlob) {
-      filterParts.push(`[${lastLabel}][1:v]overlay=0:0:format=auto[v1]`);
-      lastLabel = "v1";
-    }
-
-    const args = ["-i", inputName];
-    if (ovBlob) args.push("-i", "overlay.png");
-    if (hasEndCardPng) {
-      const ecIdx = ovBlob ? 2 : 1;
-      const ecDur = clamp(Number(v2Json?.end_card?.duration_sec || 2.5), 1.5, 4.0);
-      args.push("-loop", "1", "-t", String(ecDur), "-i", "endcard.png");
-      filterParts.push(`[${ecIdx}:v]scale=${outW}:${outH},fps=${fps},format=rgba[ec]`);
-      filterParts.push(`[${lastLabel}][ec]concat=n=2:v=1:a=0[vout]`);
-      lastLabel = "vout";
-    } else {
-      filterParts.push(`[${lastLabel}]copy[vout]`);
-      lastLabel = "vout";
-    }
-
-    args.push(
-      "-filter_complex", filterParts.join(";"),
-      "-map", `[${lastLabel}]`,
-      "-c:v", "libx264",
-      "-preset", "ultrafast",
-      "-crf", crf,
-      "-pix_fmt", "yuv420p",
-      "-movflags", "+faststart",
-      "-an",
-      outName
-    );
+    const baseArgs = [
+      "-i", inputName,
+      "-framerate", String(ovFps),
+      "-i", "ov_%05d.png",
+      "-filter_complex", filterComplex,
+      "-map", "[vout]",
+      "-map", "0:a?"
+    ];
 
     try {
-      await ff.exec(args);
-    } catch {
-      // Fallback codec bila libx264 tidak tersedia di build WASM
-      const fbArgs = [
-        "-i", inputName,
-        "-vf", `scale=${outW}:${outH}:force_original_aspect_ratio=decrease,pad=${outW}:${outH}:(ow-iw)/2:(oh-ih)/2,fps=${fps}`,
-        "-c:v", "mpeg4",
-        "-q:v", "5",
-        "-an",
-        "output_mix.mp4"
-      ];
-      await ff.exec(fbArgs);
+      await ff.exec([
+        ...baseArgs,
+        "-c:v", "libx264",
+        "-preset", "ultrafast",
+        "-crf", crf,
+        "-pix_fmt", "yuv420p",
+        "-c:a", "copy",
+        "-movflags", "+faststart",
+        outName
+      ]);
+    } catch (encErr) {
+      if (cancelled) throw new Error("Render dibatalkan.");
+      // Fallback bila audio copy tidak cocok atau libx264 tidak tersedia
+      try {
+        await ff.exec([
+          ...baseArgs,
+          "-c:v", "libx264",
+          "-preset", "ultrafast",
+          "-crf", crf,
+          "-pix_fmt", "yuv420p",
+          "-an",
+          "-movflags", "+faststart",
+          outName
+        ]);
+      } catch {
+        await ff.exec([
+          ...baseArgs,
+          "-c:v", "mpeg4",
+          "-q:v", "4",
+          "-an",
+          outName
+        ]);
+      }
+    } finally {
+      if (typeof ff.off === "function") {
+        try { ff.off("progress", onFfProgress); } catch {}
+      }
     }
 
-    if (typeof onProgress === "function") onProgress(94, "Menyiapkan file hasil...");
-    const outData = await ff.readFile("output_mix.mp4");
+    if (cancelled) throw new Error("Render dibatalkan.");
+
+    report(97, "Menyusun file MP4 akhir...");
+    const outData = await ff.readFile(outName);
     const blob = new Blob([outData.buffer], { type: "video/mp4" });
 
-    try { await ff.deleteFile(inputName); } catch {}
-    try { if (ovBlob) await ff.deleteFile("overlay.png"); } catch {}
-    try { if (hasEndCardPng) await ff.deleteFile("endcard.png"); } catch {}
-    try { await ff.deleteFile("output_mix.mp4"); } catch {}
+    // Bersihkan seluruh file dari MEMFS agar RAM HP kembali lega!
+    try { await ff.deleteFile(outName); } catch {}
+    for (const fn of writtenFiles) {
+      try { await ff.deleteFile(fn); } catch {}
+    }
 
-    if (typeof onProgress === "function") onProgress(100, "Selesai!");
-    return { blob, ext: "mp4", framesRendered: totalFrames };
+    report(100, "Selesai! Video siap disimpan.");
+    return {
+      blob,
+      ext: "mp4",
+      outWidth: outW,
+      outHeight: outH,
+      overlayFrames: totalOvFrames
+    };
   }
 
   global.WansFormAnalyzerV2 = {
     COCO_BONES,
     getTracksStats,
+    buildCoordMapper,
     mapVideoTimeToSourceSec,
+    computeTimelineWindows,
     sampleInterpolatedTrack,
     drawTechSkeletonOverlay,
     drawCompactVideoHud,
     drawEndCardFrame,
-    exportVideoMix,
+    drawCompositeOverlayAtVideoTime,
     ensureFfmpegWasmReady,
+    subscribeFfmpegStatus,
+    getFfmpegStatus,
     renderSkeletonVideoWithFfmpeg
   };
 })(window);

@@ -5983,6 +5983,203 @@
       box-shadow: 0 0 0 2px #38bdf8;
       transform: scale(1.1);
     }
+
+    /* ==================== v17.1: INTERACTIVE FFMPEG PLUGIN LOADER & OFFLINE WORKFLOW ==================== */
+    .rfa-plugin-bar {
+      border-radius: 13px;
+      padding: 10px 12px;
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      background: linear-gradient(135deg, rgba(14, 24, 48, 0.94), rgba(15, 23, 42, 0.92));
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: border-color 0.25s ease, background 0.25s ease;
+    }
+    .rfa-plugin-bar.is-ready {
+      border-color: rgba(52, 211, 153, 0.48);
+      background: linear-gradient(135deg, rgba(6, 78, 59, 0.32), rgba(15, 23, 42, 0.9));
+      padding: 8px 12px;
+    }
+    .rfa-plugin-bar.is-error {
+      border-color: rgba(244, 63, 94, 0.52);
+      background: linear-gradient(135deg, rgba(136, 19, 55, 0.28), rgba(15, 23, 42, 0.92));
+    }
+    .rfa-plugin-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+    .rfa-plugin-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: #22d3ee;
+      box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.7);
+      animation: rfaPulseDot 1.25s ease-out infinite;
+    }
+    .rfa-plugin-bar.is-ready .rfa-plugin-dot {
+      background: #34d399;
+      animation: none;
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+    }
+    .rfa-plugin-bar.is-error .rfa-plugin-dot {
+      background: #fb7185;
+      animation: none;
+    }
+    .rfa-charge-track {
+      position: relative;
+      width: 100%;
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .rfa-charge-fill {
+      position: relative;
+      height: 100%;
+      min-width: 6px;
+      border-radius: 999px;
+      background-image:
+        repeating-linear-gradient(
+          -55deg,
+          rgba(255, 255, 255, 0.26) 0px,
+          rgba(255, 255, 255, 0.26) 8px,
+          transparent 8px,
+          transparent 16px
+        ),
+        linear-gradient(90deg, #6366f1 0%, #8b5cf6 48%, #22d3ee 100%);
+      background-size: 32px 100%, 100% 100%;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.55);
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: rfaChargeStripes 0.75s linear infinite;
+      overflow: hidden;
+    }
+    .rfa-charge-fill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.58), transparent);
+      animation: rfaChargeSweep 1.35s ease-in-out infinite;
+    }
+    @keyframes rfaChargeStripes {
+      from { background-position: 0 0, 0 0; }
+      to   { background-position: 32px 0, 0 0; }
+    }
+    @keyframes rfaChargeSweep {
+      0%   { transform: translateX(-110%); }
+      100% { transform: translateX(130%); }
+    }
+    @keyframes rfaPulseDot {
+      0%   { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.75); }
+      70%  { box-shadow: 0 0 0 7px rgba(34, 211, 238, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0); }
+    }
+
+    /* Guided 2-Step Offline Card */
+    .rfa-offline-guide {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 13px;
+      border-radius: 15px;
+      background: linear-gradient(160deg, rgba(15, 23, 42, 0.96), rgba(10, 17, 34, 0.96));
+      border: 1px solid rgba(56, 189, 248, 0.32);
+    }
+    .rfa-step-card {
+      border-radius: 12px;
+      padding: 11px 12px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .rfa-step-card.step-done {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(6, 78, 59, 0.18);
+    }
+    .rfa-step-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.2px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+    .rfa-step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #0284c7, #6366f1);
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+    .rfa-step-card.step-done .rfa-step-num {
+      background: linear-gradient(135deg, #059669, #10b981);
+    }
+    .rfa-upload-dropzone {
+      border: 1.5px dashed rgba(56, 189, 248, 0.56);
+      border-radius: 12px;
+      padding: 16px 12px;
+      text-align: center;
+      background: rgba(14, 165, 233, 0.09);
+      color: #e0f2fe;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    }
+    .rfa-upload-dropzone:hover,
+    .rfa-upload-dropzone.is-dragover {
+      background: rgba(14, 165, 233, 0.18);
+      border-color: #22d3ee;
+    }
+    .rfa-upload-dropzone:active {
+      transform: scale(0.99);
+    }
+    .rfa-quick-jump-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .rfa-jump-pill {
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      background: rgba(15, 23, 42, 0.85);
+      color: #bae6fd;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .rfa-jump-pill:hover {
+      background: rgba(14, 165, 233, 0.24);
+      color: #ffffff;
+    }
+    .rfa-endcard-strip {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 9px 10px;
+      border-radius: 11px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(139, 92, 246, 0.28);
+    }
   </style>
 </head>
 <body>
@@ -6066,7 +6263,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.0</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.1</span>
             </div>
           </div>
         </div>
@@ -7052,7 +7249,7 @@
 
     function ensureFormAnalyzerV2Loaded() {
       if (window.WansFormAnalyzerV2) return Promise.resolve();
-      return loadScriptOnce("/form-analyzer-v2.js?v=170");
+      return loadScriptOnce("/form-analyzer-v2.js?v=171");
     }
 
     function setAppViewMode(mode) {
@@ -19085,22 +19282,29 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let rfaV2Json = null;
     let rfaV2Loading = false;
     let rfaV2Error = "";
-    let rfaVideoSource = "preview";   // "preview" | "normal" | "slowmo" | "local"
+    let rfaVideoSource = "local";     // Offline-first: runner unduh video lalu unggah lokal
     let rfaLocalVideoUrl = null;
+    let rfaLocalVideoFile = null;
     let rfaLocalVideoName = "";
+    let rfaLocalVideoClipId = "";
+    let rfaOfflineDownloaded = false;
     let rfaSyncMode = "auto";         // "auto" | "normal" | "slowmo_05" | "slowmo_04" | "slowmo_025"
     let rfaSyncOffsetSec = 0;
+    // Default sesuai preferensi: HANYA Skeleton, Transisi Laser, dan Recap Form yang tercentang!
     let rfaShowSkeleton = true;
-    let rfaShowAngles = true;
-    let rfaShowStatus = true;
-    let rfaShowHud = true;
     let rfaScanAnim = true;
-    let rfaRespectWindow = true;
     let rfaIncludeEndCard = true;
+    let rfaShowAngles = false;
+    let rfaShowStatus = false;
+    let rfaShowHud = false;
+    let rfaRespectWindow = true;
     let rfaLaserColor = "#22d3ee";
-    let rfaSkelOpacity = 0.72;
-    let rfaSkelThickness = 0.65;
+    let rfaSkelOpacity = 0.62;
+    let rfaSkelThickness = 0.62;
     let rfaSkelGlow = true;
+    let rfaEndCardTheme = "warna";    // "warna" | "putih" | "terang" | "gelap"
+    let rfaEndCardPanel = "panel";    // "panel" | "hud"
+    let rfaRenderRes = "720p";        // "720p" | "1080p"
     let rfaStudioRafId = null;
     let rfaMixRecording = false;
     let rfaMixProgressPct = 0;
@@ -19108,6 +19312,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let rfaMixCancelHandle = null;
     let rfaMixFps = 24;
     let rfaMixQuality = "balanced";
+    let rfaPluginStatus = { state: "idle", pct: 0, text: "Menyiapkan plugin FFmpeg...", loadedMb: 0, totalMb: 31.5 };
+    let rfaPluginUnsub = null;
 
     function getDownloadEndpointUrl(clip, kind) {
       if (!clip) return "";
@@ -19123,6 +19329,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           return `/api/app?route=file-download&id=${encodeURIComponent(clip.hires_slowmo_drive_id)}&kind=slowmo&name=${encodeURIComponent(`${stem}_HiRes_Slowmo.mp4`)}`;
         }
         return clip.hires_slowmo_url || "";
+      }
+      if (kind === "preview" && clip.gdrive_file_id) {
+        return `/api/app?route=file-download&id=${encodeURIComponent(clip.gdrive_file_id)}&kind=preview&name=${encodeURIComponent(`${stem}_Preview.mp4`)}`;
       }
       return "";
     }
@@ -20258,15 +20467,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
     function getRfaActiveVideoUrl(clip) {
       if (!clip) return "";
-      if (rfaVideoSource === "local" && rfaLocalVideoUrl) return rfaLocalVideoUrl;
-      if (rfaVideoSource === "normal" && clip.hires_normal_drive_id) {
-        return `/api/app?route=video-stream&id=${encodeURIComponent(clip.hires_normal_drive_id)}`;
-      }
-      if (rfaVideoSource === "slowmo" && clip.hires_slowmo_drive_id) {
-        return `/api/app?route=video-stream&id=${encodeURIComponent(clip.hires_slowmo_drive_id)}`;
-      }
-      if (clip.gdrive_file_id) {
-        return `/api/app?route=video-stream&id=${encodeURIComponent(clip.gdrive_file_id)}`;
+      if (rfaLocalVideoUrl && rfaLocalVideoClipId === String(clip.gdrive_file_id || "")) {
+        return rfaLocalVideoUrl;
       }
       return "";
     }
@@ -20278,11 +20480,107 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (st.opacity != null && Number.isFinite(Number(st.opacity))) rfaSkelOpacity = Number(st.opacity);
       if (st.thickness != null && Number.isFinite(Number(st.thickness))) rfaSkelThickness = Number(st.thickness);
       if (st.glow !== undefined) rfaSkelGlow = Boolean(st.glow);
-      if (st.show_angles !== undefined) rfaShowAngles = Boolean(st.show_angles);
-      if (st.show_status !== undefined) rfaShowStatus = Boolean(st.show_status);
-      if (st.scan_anim !== undefined) rfaScanAnim = Boolean(st.scan_anim);
-      if (v2.end_card && v2.end_card.enabled !== undefined) rfaIncludeEndCard = Boolean(v2.end_card.enabled);
+      if (v2.end_card && typeof v2.end_card === "object") {
+        if (["warna", "putih", "terang", "gelap"].includes(String(v2.end_card.theme || "").toLowerCase())) {
+          rfaEndCardTheme = String(v2.end_card.theme).toLowerCase();
+        }
+        if (["panel", "hud"].includes(String(v2.end_card.panel || "").toLowerCase())) {
+          rfaEndCardPanel = String(v2.end_card.panel).toLowerCase();
+        }
+      }
     }
+
+    function updateRfaPluginBarDom() {
+      const bar = document.getElementById("rfaPluginBar");
+      if (!bar) return;
+      const st = rfaPluginStatus || { state: "idle", pct: 0, text: "Menyiapkan plugin FFmpeg..." };
+      bar.classList.remove("is-ready", "is-error");
+      if (st.state === "ready") bar.classList.add("is-ready");
+      else if (st.state === "error") bar.classList.add("is-error");
+
+      const txtEl = document.getElementById("rfaPluginText");
+      const pctEl = document.getElementById("rfaPluginPct");
+      const trackEl = document.getElementById("rfaPluginTrack");
+      const fillEl = document.getElementById("rfaPluginFill");
+      const retryBtn = document.getElementById("rfaPluginRetryBtn");
+
+      if (txtEl) {
+        txtEl.textContent = st.state === "ready"
+          ? "Plugin FFmpeg Siap — Render Video Lokal Aktif"
+          : (st.text || "Memuat plugin FFmpeg...");
+      }
+      if (pctEl) {
+        pctEl.textContent = st.state === "ready" ? "✓ SIAP" : (st.state === "error" ? "GAGAL" : `${Math.round(st.pct || 0)}%`);
+        pctEl.style.color = st.state === "ready" ? "#6ee7b7" : (st.state === "error" ? "#fda4af" : "#7dd3fc");
+      }
+      if (trackEl) trackEl.style.display = st.state === "ready" ? "none" : "block";
+      if (fillEl) fillEl.style.width = `${Math.max(4, Math.min(100, Math.round(st.pct || 0)))}%`;
+      if (retryBtn) retryBtn.style.display = st.state === "error" ? "inline-flex" : "none";
+
+      const renderBtn = document.getElementById("btnRfaRenderFfmpeg");
+      if (renderBtn && !rfaMixRecording) {
+        const hasLocal = Boolean(getRfaActiveVideoUrl(rfaCurrentClip));
+        renderBtn.disabled = !hasLocal || st.state === "loading";
+        if (!hasLocal) {
+          renderBtn.textContent = "📁 Unggah Video Offline Dulu";
+        } else if (st.state === "loading") {
+          renderBtn.textContent = `⏳ Memuat Plugin FFmpeg (${Math.round(st.pct || 0)}%)...`;
+        } else {
+          renderBtn.textContent = "⚡ Render & Simpan Video Analisis (MP4)";
+        }
+      }
+    }
+
+    async function preloadRfaFfmpegPlugin(forceRetry = false) {
+      await ensureFormAnalyzerV2Loaded().catch(() => {});
+      if (!window.WansFormAnalyzerV2 || typeof window.WansFormAnalyzerV2.ensureFfmpegWasmReady !== "function") return;
+      if (rfaPluginUnsub) {
+        try { rfaPluginUnsub(); } catch {}
+        rfaPluginUnsub = null;
+      }
+      rfaPluginUnsub = window.WansFormAnalyzerV2.subscribeFfmpegStatus((st) => {
+        rfaPluginStatus = st;
+        updateRfaPluginBarDom();
+      });
+      const cur = window.WansFormAnalyzerV2.getFfmpegStatus();
+      if (cur.ready && !forceRetry) {
+        rfaPluginStatus = cur;
+        updateRfaPluginBarDom();
+        return;
+      }
+      window.WansFormAnalyzerV2.ensureFfmpegWasmReady().catch(() => {});
+    }
+
+    window.retryRfaFfmpegPlugin = function () {
+      preloadRfaFfmpegPlugin(true);
+    };
+
+    window.triggerRfaOfflineDownload = function (kind) {
+      const clip = rfaCurrentClip;
+      if (!clip) return;
+      const url = getDownloadEndpointUrl(clip, kind);
+      if (!url) {
+        showToast("Tautan unduh video belum tersedia.", true);
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      rfaOfflineDownloaded = true;
+      showToast(
+        kind === "slowmo"
+          ? "⬇️ Mengunduh Video Slowmo Hi-Res — setelah selesai, unggah di Langkah 2!"
+          : kind === "normal"
+            ? "⬇️ Mengunduh Video Normal Hi-Res 1x — setelah selesai, unggah di Langkah 2!"
+            : "⬇️ Mengunduh Video Preview — setelah selesai, unggah di Langkah 2!"
+      );
+      const step1 = document.getElementById("rfaStepDownloadCard");
+      if (step1) step1.classList.add("step-done");
+    };
 
     async function fetchRfaV2JsonForClip(clip) {
       const jsonId = clip?.form_json_drive_id ? String(clip.form_json_drive_id).trim() : "";
@@ -20337,7 +20635,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         rfaV2Json = parsed;
         rfaV2Error = "";
         applyStyleFromV2Json(parsed);
-        showToast(`✅ Berhasil memuat ${file.name} (${Array.isArray(parsed.tracks) ? parsed.tracks.length : 0} frame skeleton)!`);
+        const st = window.WansFormAnalyzerV2?.getTracksStats ? window.WansFormAnalyzerV2.getTracksStats(parsed) : { frameCount: 0 };
+        showToast(`✅ Berhasil memuat ${file.name} (${st.frameCount || 0} frame skeleton)!`);
         renderRunningFormAnalyzerModal();
       } catch (err) {
         showToast(`Gagal membaca JSON: ${err.message}`, true);
@@ -20346,17 +20645,61 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     };
 
-    window.handleRfaLocalVideoUpload = function (inputEl) {
-      const file = inputEl?.files?.[0];
+    function loadRfaLocalVideoFile(file) {
       if (!file) return;
       if (rfaLocalVideoUrl) {
         try { URL.revokeObjectURL(rfaLocalVideoUrl); } catch {}
       }
+      rfaLocalVideoFile = file;
       rfaLocalVideoUrl = URL.createObjectURL(file);
       rfaLocalVideoName = file.name;
+      rfaLocalVideoClipId = String(rfaCurrentClip?.gdrive_file_id || "");
       rfaVideoSource = "local";
       renderRunningFormAnalyzerModal();
-      showToast(`🎬 Video lokal "${file.name}" dimuat ke Wans Form Analyzer!`);
+      showToast(`🎬 Video "${file.name}" siap dianalisis & dirender lokal!`);
+    }
+
+    window.handleRfaLocalVideoUpload = function (inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      loadRfaLocalVideoFile(file);
+      if (inputEl) inputEl.value = "";
+    };
+
+    window.clearRfaLocalVideo = function () {
+      stopRfaStudioLoop();
+      if (rfaLocalVideoUrl) {
+        try { URL.revokeObjectURL(rfaLocalVideoUrl); } catch {}
+      }
+      rfaLocalVideoUrl = null;
+      rfaLocalVideoFile = null;
+      rfaLocalVideoName = "";
+      rfaLocalVideoClipId = "";
+      renderRunningFormAnalyzerModal();
+    };
+
+    window.seekRfaPreviewMoment = function (moment) {
+      const vEl = document.getElementById("rfaStudioVideo");
+      if (!vEl || !window.WansFormAnalyzerV2) return;
+      const win = window.WansFormAnalyzerV2.computeTimelineWindows(
+        rfaV2Json,
+        vEl.duration || 0,
+        rfaSyncMode,
+        rfaSyncOffsetSec,
+        getRfaOverlayDrawOpts()
+      );
+      let targetT = 0;
+      if (moment === "scan_in") {
+        targetT = win.skStartVid + (win.skEndVid - win.skStartVid) * 0.24;
+      } else if (moment === "skeleton") {
+        targetT = win.skStartVid + (win.skEndVid - win.skStartVid) * 0.55;
+      } else if (moment === "recap") {
+        targetT = win.ecStartVid + Math.min(1.1, win.ecDurVid * 0.45);
+      }
+      try {
+        vEl.currentTime = Math.max(0, Math.min(Math.max(0, (vEl.duration || 1) - 0.05), targetT));
+      } catch {}
+      drawRfaStudioOverlayOnce(targetT);
     };
 
     window.setRfaActiveTab = function (tab) {
@@ -20369,15 +20712,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     };
 
     window.setRfaStudioOption = function (key, val) {
-      if (key === "source") {
-        stopRfaStudioLoop();
-        rfaVideoSource = String(val || "preview");
-        renderRunningFormAnalyzerModal();
-        return;
-      }
       if (key === "syncMode") rfaSyncMode = String(val || "auto");
       else if (key === "mixFps") { rfaMixFps = Number(val) === 30 ? 30 : 24; return; }
       else if (key === "mixQuality") { rfaMixQuality = val === "high" ? "high" : "balanced"; return; }
+      else if (key === "renderRes") { rfaRenderRes = val === "1080p" ? "1080p" : "720p"; return; }
       else if (key === "offset") rfaSyncOffsetSec = Number(val) || 0;
       else if (key === "showSkeleton") rfaShowSkeleton = Boolean(val);
       else if (key === "showAngles") rfaShowAngles = Boolean(val);
@@ -20385,15 +20723,31 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       else if (key === "showHud") rfaShowHud = Boolean(val);
       else if (key === "scanAnim") rfaScanAnim = Boolean(val);
       else if (key === "respectWindow") rfaRespectWindow = Boolean(val);
-      else if (key === "includeEndCard") rfaIncludeEndCard = Boolean(val);
+      else if (key === "includeEndCard") {
+        rfaIncludeEndCard = Boolean(val);
+        const strip = document.getElementById("rfaEndCardStyleStrip");
+        if (strip) strip.style.display = rfaIncludeEndCard ? "flex" : "none";
+      }
+      else if (key === "endCardTheme") {
+        rfaEndCardTheme = String(val || "warna");
+        document.querySelectorAll("[data-rfa-ectheme]").forEach((b) => {
+          b.classList.toggle("active", b.getAttribute("data-rfa-ectheme") === rfaEndCardTheme);
+        });
+      }
+      else if (key === "endCardPanel") {
+        rfaEndCardPanel = String(val || "panel");
+        document.querySelectorAll("[data-rfa-ecpanel]").forEach((b) => {
+          b.classList.toggle("active", b.getAttribute("data-rfa-ecpanel") === rfaEndCardPanel);
+        });
+      }
       else if (key === "laserColor") {
         rfaLaserColor = String(val || "#22d3ee");
         document.querySelectorAll(".rfa-color-dot").forEach((d) => {
           d.classList.toggle("active", d.getAttribute("data-color") === rfaLaserColor);
         });
       }
-      else if (key === "opacity") rfaSkelOpacity = Number(val) || 0.72;
-      else if (key === "thickness") rfaSkelThickness = Number(val) || 0.65;
+      else if (key === "opacity") rfaSkelOpacity = Number(val) || 0.62;
+      else if (key === "thickness") rfaSkelThickness = Number(val) || 0.62;
       else if (key === "glow") rfaSkelGlow = Boolean(val);
 
       const offLbl = document.getElementById("rfaOffsetVal");
@@ -20401,7 +20755,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const opLbl = document.getElementById("rfaOpacityVal");
       if (opLbl) opLbl.textContent = `${Math.round(rfaSkelOpacity * 100)}%`;
       const thLbl = document.getElementById("rfaThickVal");
-      if (thLbl) thLbl.textContent = `${rfaSkelThickness.toFixed(2)}`;
+      if (thLbl) thLbl.textContent = `${Math.round(rfaSkelThickness * 100)}%`;
 
       drawRfaStudioOverlayOnce();
     };
@@ -20415,6 +20769,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         scanAnim: rfaScanAnim,
         respectWindow: rfaRespectWindow,
         includeEndCard: rfaIncludeEndCard,
+        endCardTheme: rfaEndCardTheme,
+        endCardPanel: rfaEndCardPanel,
+        endCardScale: rfaV2Json?.end_card?.scale ?? 1.0,
+        endCardDur: rfaV2Json?.end_card?.requested_duration_sec ?? rfaV2Json?.end_card?.duration_sec ?? 3.5,
         laserColor: rfaLaserColor,
         opacity: rfaSkelOpacity,
         thickness: rfaSkelThickness,
@@ -20468,46 +20826,29 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const trackInfo = rfaIncludeTrack && rfaTrackSyncResult ? rfaTrackSyncResult : null;
       const opts = getRfaOverlayDrawOpts();
 
-      let mappedInfo = null;
-      if (rfaV2Json && rfaShowSkeleton) {
-        mappedInfo = window.WansFormAnalyzerV2.mapVideoTimeToSourceSec(
-          curVideoSec,
-          videoEl.duration,
-          rfaV2Json,
-          rfaSyncMode,
-          rfaSyncOffsetSec
-        );
-        window.WansFormAnalyzerV2.drawTechSkeletonOverlay(
-          ctx,
-          drawW,
-          drawH,
-          rfaV2Json,
-          mappedInfo.srcTimeSec,
-          opts
-        );
-      }
-      if (rfaShowHud && formObj) {
-        window.WansFormAnalyzerV2.drawCompactVideoHud(
-          ctx,
-          drawW,
-          drawH,
-          rfaCurrentClip,
-          formObj,
-          trackInfo,
-          rfaLaserColor
-        );
-      }
+      const res = window.WansFormAnalyzerV2.drawCompositeOverlayAtVideoTime(
+        ctx,
+        drawW,
+        drawH,
+        curVideoSec,
+        videoEl.duration || 0,
+        rfaV2Json,
+        rfaCurrentClip,
+        formObj,
+        trackInfo,
+        opts
+      );
       ctx.restore();
 
       const infoLbl = document.getElementById("rfaStudioTimeInfo");
       if (infoLbl) {
         const curT = curVideoSec.toFixed(2);
         const durT = Number(videoEl.duration || 0).toFixed(2);
-        if (mappedInfo) {
-          const modeTag = mappedInfo.isSlowmo
-            ? `Slowmo ${Math.round(mappedInfo.scale * 100)}%`
+        if (res?.mapped) {
+          const modeTag = res.mapped.isSlowmo
+            ? `Slowmo ${Math.round(res.mapped.scale * 100)}%`
             : "Normal 1x";
-          infoLbl.textContent = `Video ${curT}s/${durT}s · Track ${mappedInfo.srcTimeSec.toFixed(2)}s · ${modeTag}`;
+          infoLbl.textContent = `Video ${curT}s / ${durT}s · Track ${res.mapped.srcTimeSec.toFixed(2)}s · ${modeTag}`;
         } else {
           infoLbl.textContent = `Video ${curT}s / ${durT}s`;
         }
@@ -20517,8 +20858,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     function startRfaStudioOverlayLoop() {
       stopRfaStudioLoop();
       const vEl = document.getElementById("rfaStudioVideo");
-      // Jika browser mendukung requestVideoFrameCallback, hindari rAF ganda saat video sedang jalan
-      if (vEl && typeof vEl.requestVideoFrameCallback === "function") {
+      if (!vEl) return;
+      if (typeof vEl.requestVideoFrameCallback === "function") {
         drawRfaStudioOverlayOnce();
         return;
       }
@@ -20538,21 +20879,25 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     window.startRfaVideoMixExport = async function () {
       if (rfaMixRecording) return;
       const videoEl = document.getElementById("rfaStudioVideo");
-      if (!videoEl || !window.WansFormAnalyzerV2) {
-        showToast("Video atau engine Analyzer belum siap.", true);
+      if (!rfaLocalVideoFile || !videoEl || !window.WansFormAnalyzerV2) {
+        showToast("Unduh video offline lalu unggah di Langkah 2 terlebih dahulu.", true);
         return;
       }
       rfaMixRecording = true;
-      rfaMixProgressPct = 5;
-      rfaMixProgressText = "Mengunduh plugin FFmpeg.wasm...";
+      rfaMixProgressPct = 4;
+      rfaMixProgressText = "Menyiapkan render FFmpeg...";
       const updateBox = () => {
         const b = document.getElementById("rfaMixStatusBox");
-        if (!b) return;
-        b.style.display = rfaMixRecording ? "flex" : "none";
+        if (b) b.style.display = rfaMixRecording ? "flex" : "none";
         const t = document.getElementById("rfaMixStatusText");
         const f = document.getElementById("rfaMixProgressFill");
         if (t) t.textContent = `⚙️ ${rfaMixProgressText} (${rfaMixProgressPct}%)`;
         if (f) f.style.width = `${rfaMixProgressPct}%`;
+        const btn = document.getElementById("btnRfaRenderFfmpeg");
+        if (btn) {
+          btn.disabled = rfaMixRecording;
+          btn.textContent = rfaMixRecording ? `⏳ Merender (${rfaMixProgressPct}%)...` : "⚡ Render & Simpan Video Analisis (MP4)";
+        }
       };
       updateBox();
 
@@ -20561,10 +20906,15 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         rfaStudioRafId = null;
       }
       try {
+        videoEl.pause();
+      } catch {}
+
+      try {
         const formObj = getActiveRfaFormObj(rfaCurrentClip);
         const trackInfo = rfaIncludeTrack && rfaTrackSyncResult ? rfaTrackSyncResult : null;
         const result = await window.WansFormAnalyzerV2.renderSkeletonVideoWithFfmpeg(
           videoEl,
+          rfaLocalVideoFile,
           rfaV2Json,
           rfaCurrentClip,
           formObj,
@@ -20573,8 +20923,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             ...getRfaOverlayDrawOpts(),
             fps: rfaMixFps,
             mixQuality: rfaMixQuality,
-            outWidth: 720,
-            outHeight: 1280
+            renderRes: rfaRenderRes,
+            onRegisterCancel: (h) => { rfaMixCancelHandle = h; }
           },
           (pct, txt) => {
             rfaMixProgressPct = pct;
@@ -20584,7 +20934,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         );
 
         const stem = (rfaCurrentClip?.clip_stem || "video").replace(/[^A-Za-z0-9_-]+/g, "_");
-        const outName = `wans-form-ffmpeg_${stem}_${rfaVideoSource}.${result.ext}`;
+        const outName = `WansForm_${stem}_${rfaRenderRes}.${result.ext}`;
         const url = URL.createObjectURL(result.blob);
         const a = document.createElement("a");
         a.href = url;
@@ -20592,14 +20942,15 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         document.body.appendChild(a);
         a.click();
         a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 2500);
-        showToast(`✅ Video Skeleton (${outName}) selesai dirender FFmpeg & diunduh!`);
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        showToast(`✅ Video Analisis (${outName}) selesai dirender FFmpeg & disimpan!`);
       } catch (err) {
-        showToast(err.message || "Gagal merender video dengan FFmpeg.wasm.", true);
+        showToast(err.message || "Gagal merender video dengan FFmpeg.", true);
       } finally {
         rfaMixRecording = false;
         rfaMixCancelHandle = null;
         updateBox();
+        updateRfaPluginBarDom();
       }
     };
 
@@ -20624,9 +20975,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       });
 
       if (rfaActiveTab === "studio") {
-        const videoUrl = getRfaActiveVideoUrl(clip);
-        const hasNormal = Boolean(clip.hires_normal_drive_id);
-        const hasSlowmo = Boolean(clip.hires_slowmo_drive_id);
+        const localUrl = getRfaActiveVideoUrl(clip);
+        const hasNormal = Boolean(clip.hires_normal_drive_id || clip.hires_normal_url);
+        const hasSlowmo = Boolean(clip.hires_slowmo_drive_id || clip.hires_slowmo_url);
+        const normalSizeStr = formatBytesReadable(clip.hires_normal_size);
+        const slowmoSizeStr = formatBytesReadable(clip.hires_slowmo_size);
         const trackStats = rfaV2Json && window.WansFormAnalyzerV2?.getTracksStats
           ? window.WansFormAnalyzerV2.getTracksStats(rfaV2Json)
           : { trackCount: Array.isArray(rfaV2Json?.tracks) ? rfaV2Json.tracks.length : 0, frameCount: Array.isArray(rfaV2Json?.tracks?.[0]) ? rfaV2Json.tracks[0].length : 0 };
@@ -20634,51 +20987,107 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const colors = ["#22d3ee", "#34d399", "#f43f5e", "#fbbf24", "#ffffff"];
 
         const jsonStatusBar = rfaV2Loading
-          ? `<div style="font-size:11px;color:#7dd3fc;">⏳ Memuat <code>_Form Analyzer.json</code> dari Google Drive...</div>`
+          ? `<div style="font-size:11px;color:#7dd3fc;">⏳ Memuat data <code>_Form Analyzer.json</code> dari Google Drive...</div>`
           : hasTracks
-            ? `<div style="font-size:11px;color:#86efac;">✅ Skeleton v${rfaV2Json.v || 2} aktif · ${trackStats.trackCount} pelari · ${trackStats.frameCount} frame (${Number(rfaV2Json.duration_sec || 0).toFixed(2)}s · ${rfaV2Json.out_fps || rfaV2Json.fps || 30} fps)${Array.isArray(rfaV2Json.skel_window) ? ` · Window ${rfaV2Json.skel_window[0]}s–${rfaV2Json.skel_window[1]}s` : ""}</div>`
+            ? `<div style="font-size:11px;color:#86efac;">✅ Data Skeleton AI siap · ${trackStats.trackCount} pelari · ${trackStats.frameCount} frame (${Number(rfaV2Json.duration_sec || 0).toFixed(2)}s)${Array.isArray(rfaV2Json.skel_window) ? ` · Window ${rfaV2Json.skel_window[0]}s–${rfaV2Json.skel_window[1]}s` : ""}</div>`
             : `<div style="font-size:11px;color:#fde68a;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                <span style="flex:1;min-width:180px;">ℹ️ ${rfaV2Error ? escapeHtml(rfaV2Error) : "File <code>_Form Analyzer.json</code> belum terhubung di Drive. Unggah file JSON lokal di atas untuk overlay Tech Skeleton."}</span>
+                <span style="flex:1;min-width:180px;">ℹ️ ${rfaV2Error ? escapeHtml(rfaV2Error) : "Data <code>_Form Analyzer.json</code> belum terhubung. Kamu bisa unggah file JSON lokal di kanan atas."}</span>
                 ${clip.form_json_drive_id ? `<button type="button" class="daily-cal-reset" onclick="retryFetchRfaV2Json()">🔄 Muat Ulang</button>` : ""}
               </div>`;
 
-        rfaModalBodyEl.innerHTML = `
-          <div class="rfa-section-box" style="gap:8px;">
-            <div class="rfa-section-title">
-              <span>🎬 Sumber Video &amp; Tech Skeleton</span>
-              <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                <label class="album-add-file-btn" style="cursor:pointer;">
-                  📂 Muat Form JSON
-                  <input type="file" accept=".json,application/json" style="display:none;" onchange="handleRfaLocalFormJsonUpload(this)" />
+        const stageSectionHtml = localUrl
+          ? `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+              <span style="font-size:11px;font-weight:700;color:#a7f3d0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%;">
+                💻 ${escapeHtml(rfaLocalVideoName)}
+              </span>
+              <div style="display:flex;gap:5px;">
+                <label class="daily-cal-reset" style="cursor:pointer;">
+                  🔄 Ganti Video
+                  <input type="file" accept="video/mp4,video/quicktime,video/webm" style="display:none;" onchange="handleRfaLocalVideoUpload(this)" />
                 </label>
-                <label class="daily-cal-reset" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;">
-                  📁 Video Lokal
+                <button type="button" class="daily-cal-reset" style="color:#fca5a5;" onclick="clearRfaLocalVideo()">✕</button>
+              </div>
+            </div>
+            <div class="rfa-video-stage">
+              <video id="rfaStudioVideo" class="rfa-video-el" src="${escapeHtml(localUrl)}" controls playsinline preload="auto"></video>
+              <canvas id="rfaStudioCanvas" class="rfa-overlay-canvas"></canvas>
+            </div>
+            <div id="rfaStudioTimeInfo" style="font-size:10.5px;color:#94a3b8;font-variant-numeric:tabular-nums;text-align:center;">Siap diputar — preview lokal 100% bebas buffering</div>
+            <div class="rfa-quick-jump-row">
+              <button type="button" class="rfa-jump-pill" onclick="seekRfaPreviewMoment('scan_in')">⚡ Cek Laser Wipe</button>
+              <button type="button" class="rfa-jump-pill" onclick="seekRfaPreviewMoment('skeleton')">🏃 Cek Skeleton</button>
+              <button type="button" class="rfa-jump-pill" onclick="seekRfaPreviewMoment('recap')">📊 Cek Recap Form</button>
+            </div>
+          `
+          : `
+            <div class="rfa-offline-guide">
+              <div class="rfa-step-card ${rfaOfflineDownloaded ? "step-done" : ""}" id="rfaStepDownloadCard">
+                <div class="rfa-step-head">
+                  <span class="rfa-step-num">${rfaOfflineDownloaded ? "✓" : "1"}</span>
+                  <span>Unduh Video Secara Offline Terlebih Dahulu</span>
+                </div>
+                <div style="font-size:11px;color:#94a3b8;line-height:1.45;">
+                  Agar hasil render animasi <b>Skeleton + Laser Scanner + Recap Form</b> mulus &amp; tajam tanpa buffering, unduh video ke perangkat kamu terlebih dahulu:
+                </div>
+                <div style="display:grid;grid-template-columns:${hasNormal && hasSlowmo ? "1fr 1fr" : "1fr"};gap:7px;">
+                  ${hasNormal ? `<button type="button" class="btn-primary-vg" style="height:38px;font-size:11.5px;background:linear-gradient(135deg,#059669,#0284c7);" onclick="triggerRfaOfflineDownload('normal')">⬇️ Unduh Normal 1x${normalSizeStr ? ` (${normalSizeStr})` : ""}</button>` : ""}
+                  ${hasSlowmo ? `<button type="button" class="btn-primary-vg" style="height:38px;font-size:11.5px;background:linear-gradient(135deg,#0284c7,#6366f1);" onclick="triggerRfaOfflineDownload('slowmo')">🎞️ Unduh Slowmo${slowmoSizeStr ? ` (${slowmoSizeStr})` : ""}</button>` : ""}
+                  ${!hasNormal && !hasSlowmo ? `<button type="button" class="btn-primary-vg" style="height:38px;font-size:11.5px;background:linear-gradient(135deg,#0284c7,#0ea5e9);" onclick="triggerRfaOfflineDownload('preview')">⬇️ Unduh Video Preview</button>` : ""}
+                </div>
+              </div>
+
+              <div class="rfa-step-card">
+                <div class="rfa-step-head">
+                  <span class="rfa-step-num">2</span>
+                  <span>Unggah Video Offline ke Sini untuk Analisis &amp; Render</span>
+                </div>
+                <label class="rfa-upload-dropzone" id="rfaUploadDropzone">
+                  <span style="font-size:24px;">📁</span>
+                  <span style="font-size:12.5px;font-weight:800;">Pilih / Unggah Video dari Galeri Perangkat</span>
+                  <span style="font-size:10.5px;color:#94a3b8;">Mendukung Video Normal 1x &amp; Slowmo (MP4 / MOV) — diproses 100% lokal di HP/PC</span>
                   <input type="file" accept="video/mp4,video/quicktime,video/webm" style="display:none;" onchange="handleRfaLocalVideoUpload(this)" />
                 </label>
               </div>
             </div>
+          `;
 
-            <div class="rfa-source-row">
-              <button type="button" class="gd-folder-chip ${rfaVideoSource === "preview" ? "active" : ""}" style="padding:5px 9px;font-size:11px;" onclick="setRfaStudioOption('source', 'preview')">Preview</button>
-              <button type="button" class="gd-folder-chip ${rfaVideoSource === "normal" ? "active" : ""}" style="padding:5px 9px;font-size:11px;" ${hasNormal ? "" : "disabled"} onclick="setRfaStudioOption('source', 'normal')">✨ Hi-Res Normal 1x</button>
-              <button type="button" class="gd-folder-chip ${rfaVideoSource === "slowmo" ? "active" : ""}" style="padding:5px 9px;font-size:11px;" ${hasSlowmo ? "" : "disabled"} onclick="setRfaStudioOption('source', 'slowmo')">🎞️ Hi-Res Slowmo</button>
-              ${rfaLocalVideoUrl ? `<button type="button" class="gd-folder-chip ${rfaVideoSource === "local" ? "active" : ""}" style="padding:5px 9px;font-size:11px;" onclick="setRfaStudioOption('source', 'local')">💻 ${escapeHtml(rfaLocalVideoName.slice(0, 18))}</button>` : ""}
+        rfaModalBodyEl.innerHTML = `
+          <!-- Interactive FFmpeg Plugin Loader Bar -->
+          <div class="rfa-plugin-bar" id="rfaPluginBar">
+            <div class="rfa-plugin-head">
+              <span style="display:inline-flex;align-items:center;gap:7px;min-width:0;">
+                <span class="rfa-plugin-dot"></span>
+                <span id="rfaPluginText" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Menyiapkan plugin FFmpeg...</span>
+              </span>
+              <span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">
+                <button type="button" id="rfaPluginRetryBtn" class="daily-cal-reset" style="display:none;" onclick="retryRfaFfmpegPlugin()">🔄 Muat Ulang</button>
+                <span id="rfaPluginPct" style="font-variant-numeric:tabular-nums;color:#7dd3fc;">0%</span>
+              </span>
+            </div>
+            <div class="rfa-charge-track" id="rfaPluginTrack">
+              <div class="rfa-charge-fill" id="rfaPluginFill" style="width:6%;"></div>
+            </div>
+          </div>
+
+          <div class="rfa-section-box" style="gap:8px;">
+            <div class="rfa-section-title">
+              <span>🎬 Studio Analisis &amp; Video Offline</span>
+              <label class="album-add-file-btn" style="cursor:pointer;">
+                📂 Muat JSON
+                <input type="file" accept=".json,application/json" style="display:none;" onchange="handleRfaLocalFormJsonUpload(this)" />
+              </label>
             </div>
 
             ${jsonStatusBar}
-
-            <div class="rfa-video-stage">
-              <video id="rfaStudioVideo" class="rfa-video-el" src="${escapeHtml(videoUrl)}" controls playsinline preload="metadata" crossorigin="anonymous"></video>
-              <canvas id="rfaStudioCanvas" class="rfa-overlay-canvas"></canvas>
-            </div>
-            <div id="rfaStudioTimeInfo" style="font-size:10.5px;color:#94a3b8;font-variant-numeric:tabular-nums;text-align:center;">Memuat video...</div>
+            ${stageSectionHtml}
           </div>
 
           <div class="rfa-section-box">
             <div class="rfa-section-title">
-              <span>⚙️ Presisi Sync &amp; Gaya Tech Skeleton</span>
+              <span>✨ Gaya Skeleton, Laser &amp; Recap Form</span>
               <select class="spot-input" style="width:auto;padding:5px 8px;font-size:11px;" onchange="setRfaStudioOption('syncMode', this.value)">
-                <option value="auto" ${rfaSyncMode === "auto" ? "selected" : ""}>Auto (Normal / Slowmo)</option>
+                <option value="auto" ${rfaSyncMode === "auto" ? "selected" : ""}>Auto Sync (Normal / Slowmo)</option>
                 <option value="normal" ${rfaSyncMode === "normal" ? "selected" : ""}>Normal 1x</option>
                 <option value="slowmo_05" ${rfaSyncMode === "slowmo_05" ? "selected" : ""}>Slowmo 0.5x (50%)</option>
                 <option value="slowmo_04" ${rfaSyncMode === "slowmo_04" ? "selected" : ""}>Slowmo 0.4x (40%)</option>
@@ -20691,13 +21100,41 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 <span style="font-size:11px;color:#94a3b8;font-weight:700;">Laser:</span>
                 ${colors.map((c) => `<button type="button" class="rfa-color-dot ${rfaLaserColor === c ? "active" : ""}" data-color="${c}" style="background:${c};" onclick="setRfaStudioOption('laserColor', '${c}')"></button>`).join("")}
               </div>
-              <div style="display:flex;gap:9px;flex-wrap:wrap;font-size:11px;color:#cbd5e1;">
+              <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:#e2e8f0;font-weight:700;">
                 <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaShowSkeleton ? "checked" : ""} onchange="setRfaStudioOption('showSkeleton', this.checked)" />Skeleton</label>
-                <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaShowAngles ? "checked" : ""} onchange="setRfaStudioOption('showAngles', this.checked)" />Sudut</label>
-                <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaShowHud ? "checked" : ""} onchange="setRfaStudioOption('showHud', this.checked)" />HUD</label>
-                <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaScanAnim ? "checked" : ""} onchange="setRfaStudioOption('scanAnim', this.checked)" />Scan</label>
-                <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaRespectWindow ? "checked" : ""} onchange="setRfaStudioOption('respectWindow', this.checked)" />Window</label>
-                <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaIncludeEndCard ? "checked" : ""} onchange="setRfaStudioOption('includeEndCard', this.checked)" />End-Card</label>
+                <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaScanAnim ? "checked" : ""} onchange="setRfaStudioOption('scanAnim', this.checked)" />Transisi Laser</label>
+                <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaIncludeEndCard ? "checked" : ""} onchange="setRfaStudioOption('includeEndCard', this.checked)" />Recap Form</label>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:10.8px;color:#94a3b8;padding-top:2px;">
+              <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaShowAngles ? "checked" : ""} onchange="setRfaStudioOption('showAngles', this.checked)" />Busur Sudut</label>
+              <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaShowStatus ? "checked" : ""} onchange="setRfaStudioOption('showStatus', this.checked)" />Badge Skor Kepala</label>
+              <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaShowHud ? "checked" : ""} onchange="setRfaStudioOption('showHud', this.checked)" />HUD Pojok</label>
+              <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaSkelGlow ? "checked" : ""} onchange="setRfaStudioOption('glow', this.checked)" />Efek Glow</label>
+            </div>
+
+            <div class="rfa-endcard-strip" id="rfaEndCardStyleStrip" style="display:${rfaIncludeEndCard ? "flex" : "none"};">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                <span style="font-size:11px;font-weight:700;color:#ddd6fe;">📊 Gaya Grafik Recap Form</span>
+                <div class="ratio-pills-group">
+                  <button type="button" class="ratio-pill-btn ${rfaEndCardPanel === "panel" ? "active" : ""}" data-rfa-ecpanel="panel" onclick="setRfaStudioOption('endCardPanel', 'panel')">Panel Tipis</button>
+                  <button type="button" class="ratio-pill-btn ${rfaEndCardPanel === "hud" ? "active" : ""}" data-rfa-ecpanel="hud" onclick="setRfaStudioOption('endCardPanel', 'hud')">HUD Transparan</button>
+                </div>
+              </div>
+              <div class="rfa-theme-row">
+                <button type="button" class="rfa-theme-btn ${rfaEndCardTheme === "warna" ? "active" : ""}" data-rfa-ectheme="warna" onclick="setRfaStudioOption('endCardTheme', 'warna')">
+                  <span class="rfa-swatch" style="background:linear-gradient(135deg,#34d399,#38bdf8,#a78bfa);"></span><span>Warna</span>
+                </button>
+                <button type="button" class="rfa-theme-btn ${rfaEndCardTheme === "putih" ? "active" : ""}" data-rfa-ectheme="putih" onclick="setRfaStudioOption('endCardTheme', 'putih')">
+                  <span class="rfa-swatch" style="background:#ffffff;"></span><span>Putih</span>
+                </button>
+                <button type="button" class="rfa-theme-btn ${rfaEndCardTheme === "terang" ? "active" : ""}" data-rfa-ectheme="terang" onclick="setRfaStudioOption('endCardTheme', 'terang')">
+                  <span class="rfa-swatch" style="background:#cbd5e1;"></span><span>Terang</span>
+                </button>
+                <button type="button" class="rfa-theme-btn ${rfaEndCardTheme === "gelap" ? "active" : ""}" data-rfa-ectheme="gelap" onclick="setRfaStudioOption('endCardTheme', 'gelap')">
+                  <span class="rfa-swatch" style="background:#0f172a;border-color:#64748b;"></span><span>Gelap</span>
+                </button>
               </div>
             </div>
 
@@ -20708,44 +21145,51 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               </div>
               <div class="vp-form-metric">
                 <span>Opasitas: <b id="rfaOpacityVal">${Math.round(rfaSkelOpacity * 100)}%</b></span>
-                <input type="range" min="0.15" max="1" step="0.05" value="${rfaSkelOpacity}" oninput="setRfaStudioOption('opacity', this.value)" style="width:100%;accent-color:#38bdf8;" />
+                <input type="range" min="0.20" max="1" step="0.02" value="${rfaSkelOpacity}" oninput="setRfaStudioOption('opacity', this.value)" style="width:100%;accent-color:#38bdf8;" />
               </div>
               <div class="vp-form-metric">
-                <span>Ketebalan: <b id="rfaThickVal">${rfaSkelThickness.toFixed(2)}</b></span>
-                <input type="range" min="0.25" max="1.4" step="0.05" value="${rfaSkelThickness}" oninput="setRfaStudioOption('thickness', this.value)" style="width:100%;accent-color:#38bdf8;" />
+                <span>Ketebalan: <b id="rfaThickVal">${Math.round(rfaSkelThickness * 100)}%</b></span>
+                <input type="range" min="0.35" max="1.4" step="0.02" value="${rfaSkelThickness}" oninput="setRfaStudioOption('thickness', this.value)" style="width:100%;accent-color:#38bdf8;" />
               </div>
             </div>
 
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
               <div class="vp-form-metric">
-                <span>FPS Mix</span>
-                <select class="spot-input" id="rfaMixFpsSelect" style="padding:5px 7px;font-size:11px;margin-top:3px;" onchange="setRfaStudioOption('mixFps', this.value)">
-                  <option value="24" ${rfaMixFps === 24 ? "selected" : ""}>24 fps (Stabil / Hemat)</option>
-                  <option value="30" ${rfaMixFps === 30 ? "selected" : ""}>30 fps (Smooth)</option>
+                <span>Resolusi</span>
+                <select class="spot-input" style="padding:5px 6px;font-size:11px;margin-top:3px;" onchange="setRfaStudioOption('renderRes', this.value)">
+                  <option value="720p" ${rfaRenderRes === "720p" ? "selected" : ""}>720p (Cepat HP)</option>
+                  <option value="1080p" ${rfaRenderRes === "1080p" ? "selected" : ""}>1080p (Tajam)</option>
                 </select>
               </div>
               <div class="vp-form-metric">
-                <span>Kualitas Mix</span>
-                <select class="spot-input" id="rfaMixQualitySelect" style="padding:5px 7px;font-size:11px;margin-top:3px;" onchange="setRfaStudioOption('mixQuality', this.value)">
-                  <option value="balanced" ${rfaMixQuality === "balanced" ? "selected" : ""}>Balanced (4.5 Mbps)</option>
-                  <option value="high" ${rfaMixQuality === "high" ? "selected" : ""}>High (7.5 Mbps)</option>
+                <span>FPS</span>
+                <select class="spot-input" style="padding:5px 6px;font-size:11px;margin-top:3px;" onchange="setRfaStudioOption('mixFps', this.value)">
+                  <option value="24" ${rfaMixFps === 24 ? "selected" : ""}>24 fps</option>
+                  <option value="30" ${rfaMixFps === 30 ? "selected" : ""}>30 fps</option>
+                </select>
+              </div>
+              <div class="vp-form-metric">
+                <span>Kualitas</span>
+                <select class="spot-input" style="padding:5px 6px;font-size:11px;margin-top:3px;" onchange="setRfaStudioOption('mixQuality', this.value)">
+                  <option value="balanced" ${rfaMixQuality === "balanced" ? "selected" : ""}>Balanced</option>
+                  <option value="high" ${rfaMixQuality === "high" ? "selected" : ""}>High</option>
                 </select>
               </div>
             </div>
 
-            <div id="rfaMixStatusBox" style="display:none;flex-direction:column;gap:5px;background:rgba(2,6,23,0.7);border-radius:10px;padding:9px;">
+            <div id="rfaMixStatusBox" style="display:${rfaMixRecording ? "flex" : "none"};flex-direction:column;gap:6px;background:rgba(2,6,23,0.78);border:1px solid rgba(56,189,248,0.34);border-radius:11px;padding:10px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <span id="rfaMixStatusText" style="font-size:11px;font-weight:700;color:#7dd3fc;">🎬 Menyiapkan...</span>
+                <span id="rfaMixStatusText" style="font-size:11px;font-weight:700;color:#7dd3fc;">⚙️ ${escapeHtml(rfaMixProgressText || "Menyiapkan...")} (${rfaMixProgressPct}%)</span>
                 <button type="button" class="daily-cal-reset" style="color:#fca5a5;" onclick="cancelRfaVideoMixExport()">✕ Batal</button>
               </div>
-              <div class="sync-progress-bar"><div class="sync-progress-fill" id="rfaMixProgressFill" style="width:5%;"></div></div>
+              <div class="rfa-charge-track"><div class="rfa-charge-fill" id="rfaMixProgressFill" style="width:${Math.max(4, rfaMixProgressPct)}%;"></div></div>
             </div>
 
-            <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:8px;">
-              <button type="button" class="btn-primary-vg" style="height:42px;font-size:12px;background:linear-gradient(135deg,#7c3aed,#0284c7);" ${rfaMixRecording ? "disabled" : ""} onclick="startRfaVideoMixExport()">
-                ${rfaMixRecording ? "⏳ Merender Video..." : "⚙️ Render FFmpeg (Auto-Load Plugin)"}
+            <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:8px;">
+              <button type="button" id="btnRfaRenderFfmpeg" class="btn-primary-vg" style="height:43px;font-size:12px;background:linear-gradient(135deg,#6366f1,#06b6d4);" ${(!localUrl || rfaMixRecording) ? "disabled" : ""} onclick="startRfaVideoMixExport()">
+                ${!localUrl ? "📁 Unggah Video Offline Dulu" : (rfaMixRecording ? "⏳ Merender Video..." : "⚡ Render & Simpan Video Analisis (MP4)")}
               </button>
-              <button type="button" class="btn-secondary" style="height:42px;font-size:12px;" onclick="setRfaActiveTab('png')">
+              <button type="button" class="btn-secondary" style="height:43px;font-size:12px;" onclick="setRfaActiveTab('png')">
                 🖼️ Ekspor PNG
               </button>
             </div>
@@ -20753,6 +21197,20 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         `;
 
         requestAnimationFrame(() => {
+          updateRfaPluginBarDom();
+          const dz = document.getElementById("rfaUploadDropzone");
+          if (dz) {
+            dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("is-dragover"); });
+            dz.addEventListener("dragleave", () => dz.classList.remove("is-dragover"));
+            dz.addEventListener("drop", (e) => {
+              e.preventDefault();
+              dz.classList.remove("is-dragover");
+              const dropped = e.dataTransfer?.files?.[0];
+              if (dropped && dropped.type.startsWith("video/")) {
+                loadRfaLocalVideoFile(dropped);
+              }
+            });
+          }
           const vEl = document.getElementById("rfaStudioVideo");
           if (vEl) {
             vEl.addEventListener("loadedmetadata", () => drawRfaStudioOverlayOnce());
@@ -20768,12 +21226,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               };
               vEl.requestVideoFrameCallback(onVfc);
             }
-            vEl.addEventListener("error", () => {
-              const infoLbl = document.getElementById("rfaStudioTimeInfo");
-              if (infoLbl) {
-                infoLbl.innerHTML = `<span style="color:#fca5a5;">⚠️ Video ${escapeHtml(rfaVideoSource)} gagal dimuat dari Drive. Pastikan izin folder Drive = <b>Siapa saja yang memiliki link</b>, atau coba pilih <b>Preview</b> / <b>Video Lokal</b>.</span>`;
-              }
-            });
           }
           startRfaStudioOverlayLoop();
         });
@@ -20969,13 +21421,29 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         return;
       }
       stopRfaStudioLoop();
+      const prevClipId = rfaCurrentClip ? String(rfaCurrentClip.gdrive_file_id || "") : "";
+      const nextClipId = String(clip.gdrive_file_id || "");
       rfaCurrentClip = clip;
       rfaV2Json = null;
       rfaV2Error = "";
-      rfaVideoSource = "preview";
+      rfaVideoSource = "local";
       rfaSyncMode = "auto";
       rfaSyncOffsetSec = 0;
-      rfaActiveTab = (clip.form_json_drive_id || clip.has_form_json) ? "studio" : "metrics";
+
+      // Reset default checkboxes sesuai preferensi: HANYA Skeleton, Transisi Laser & Recap Form!
+      rfaShowSkeleton = true;
+      rfaScanAnim = true;
+      rfaIncludeEndCard = true;
+      rfaShowAngles = false;
+      rfaShowStatus = false;
+      rfaShowHud = false;
+      rfaRespectWindow = true;
+
+      if (prevClipId !== nextClipId) {
+        rfaOfflineDownloaded = false;
+      }
+
+      rfaActiveTab = (clip.form_json_drive_id || clip.has_form_json || getClipRunningForm(clip)) ? "studio" : "metrics";
 
       if (parsedRunnerTrack) {
         rfaTrackSyncResult = computeTrackTelemetryForClip(parsedRunnerTrack, clip, rfaExtraTelemetryPts);
@@ -20988,9 +21456,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (wasHidden) pushUiHistoryLayer("rfa-modal");
       renderRunningFormAnalyzerModal();
 
+      // Langsung load engine + preload plugin FFmpeg.wasm & Form Analyzer JSON secara paralel!
       await ensureFormAnalyzerV2Loaded().catch(() => {});
+      preloadRfaFfmpegPlugin(false);
       await fetchRfaV2JsonForClip(clip);
       if (rfaActiveTab === "studio") {
+        updateRfaPluginBarDom();
         drawRfaStudioOverlayOnce();
       }
     };
