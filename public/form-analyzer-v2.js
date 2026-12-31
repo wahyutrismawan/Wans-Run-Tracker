@@ -156,44 +156,69 @@
     };
   }
 
-  // Ambil & interpolasi sub-frame COCO 17 keypoints dari v2Json.tracks[frameIdx]
-  function sampleInterpolatedTrack(v2Json, srcTimeSec, trackIdx = 0) {
+  // Deteksi otomatis struktur `tracks`:
+  // - Format v2 Wans Preview Studio (track-major): tracks[runnerIdx][frameIdx] = [bbox, keypoints] | null
+  // - Format cadangan (frame-major): tracks[frameIdx][runnerIdx] = [bbox, keypoints] | null
+  function inspectTracksLayout(v2Json) {
     const tracks = Array.isArray(v2Json?.tracks) ? v2Json.tracks : [];
-    const numFrames = tracks.length;
-    if (numFrames === 0) return null;
-
-    const jsonDur = Number(v2Json?.duration_sec || 0);
-    const fps = Number(v2Json?.out_fps || v2Json?.fps || 30);
-
-    let exactFrame = 0;
-    if (jsonDur > 0.1 && Math.abs(numFrames / Math.max(1, fps) - jsonDur) > 0.5) {
-      exactFrame = (srcTimeSec / jsonDur) * Math.max(0, numFrames - 1);
-    } else {
-      exactFrame = srcTimeSec * fps;
+    const outerLen = tracks.length;
+    if (outerLen === 0) {
+      return { mode: "empty", trackCount: 0, frameCount: 0, getEntry: () => null };
     }
-    exactFrame = clamp(exactFrame, 0, Math.max(0, numFrames - 1));
 
-    const idxA = Math.floor(exactFrame);
-    const idxB = Math.min(numFrames - 1, idxA + 1);
-    const alpha = exactFrame - idxA;
-
-    const pickEntry = (frameArr) => {
-      if (!Array.isArray(frameArr) || frameArr.length === 0) return null;
-      // Format v2: tracks[frame] = [entryTrack0, entryTrack1, ...] where entry = [bbox, keypoints] or null
-      if (trackIdx >= 0 && trackIdx < frameArr.length && Array.isArray(frameArr[trackIdx])) {
-        return frameArr[trackIdx];
+    let innerMax = 0;
+    for (let i = 0; i < outerLen; i += 1) {
+      if (Array.isArray(tracks[i]) && tracks[i].length > innerMax) {
+        innerMax = tracks[i].length;
       }
-      // Fallback: cari entry non-null pertama di frame ini (umumnya hero track ada di indeks 1 saat indeks 0 null)
-      for (let i = 0; i < frameArr.length; i += 1) {
-        if (Array.isArray(frameArr[i]) && frameArr[i].length >= 2 && Array.isArray(frameArr[i][1])) {
-          return frameArr[i];
+    }
+
+    const metricsLen = Array.isArray(v2Json?.metrics) ? v2Json.metrics.length : 0;
+    const statusesLen = Array.isArray(v2Json?.statuses) ? v2Json.statuses.length : 0;
+
+    // Jika outerLen <= innerMax (mis. 1..8 pelari x 150..600 frame), atau cocok panjang metrics/statuses -> track-major!
+    const isTrackMajor =
+      outerLen <= innerMax ||
+      (metricsLen > 0 && outerLen === metricsLen && innerMax > 1) ||
+      (statusesLen > 0 && outerLen === statusesLen && innerMax > 1);
+
+    if (isTrackMajor) {
+      return {
+        mode: "track-major",
+        trackCount: outerLen,
+        frameCount: innerMax,
+        getEntry: (tIdx, fIdx) => {
+          const row = tracks[tIdx];
+          if (!Array.isArray(row) || fIdx < 0 || fIdx >= row.length) return null;
+          const e = row[fIdx];
+          return Array.isArray(e) && e.length >= 2 && Array.isArray(e[1]) ? e : null;
         }
-      }
-      return null;
-    };
+      };
+    }
 
-    const entryA = pickEntry(tracks[idxA]);
-    const entryB = pickEntry(tracks[idxB]);
+    return {
+      mode: "frame-major",
+      trackCount: innerMax,
+      frameCount: outerLen,
+      getEntry: (tIdx, fIdx) => {
+        const row = tracks[fIdx];
+        if (!Array.isArray(row) || tIdx < 0 || tIdx >= row.length) return null;
+        const e = row[tIdx];
+        return Array.isArray(e) && e.length >= 2 && Array.isArray(e[1]) ? e : null;
+      }
+    };
+  }
+
+  function getTracksStats(v2Json) {
+    const layout = inspectTracksLayout(v2Json);
+    return {
+      mode: layout.mode,
+      trackCount: layout.trackCount,
+      frameCount: layout.frameCount
+    };
+  }
+
+  function interpolateTrackEntry(entryA, entryB, alpha, exactFrame, idxA, idxB) {
     if (!entryA && !entryB) return null;
     if (!entryA) return { bbox: entryB[0], kps: entryB[1], frameIndex: idxB };
     if (!entryB || alpha <= 0.001) return { bbox: entryA[0], kps: entryA[1], frameIndex: idxA };
@@ -237,9 +262,40 @@
     return { bbox, kps, frameIndex: Math.round(exactFrame) };
   }
 
-  // Render Tech Skeleton Overlay presisi ke Canvas 2D
+  // Ambil & interpolasi sub-frame COCO 17 keypoints untuk track tertentu
+  function sampleInterpolatedTrack(v2Json, srcTimeSec, trackIdx = 0) {
+    const layout = inspectTracksLayout(v2Json);
+    const numFrames = layout.frameCount;
+    if (numFrames === 0 || layout.trackCount === 0) return null;
+
+    const jsonDur = Number(v2Json?.duration_sec || 0);
+    const fps = Number(v2Json?.out_fps || v2Json?.fps || 30);
+
+    let exactFrame = 0;
+    if (jsonDur > 0.1 && Math.abs(numFrames / Math.max(1, fps) - jsonDur) > 0.35) {
+      exactFrame = (srcTimeSec / jsonDur) * Math.max(0, numFrames - 1);
+    } else {
+      exactFrame = srcTimeSec * fps;
+    }
+    exactFrame = clamp(exactFrame, 0, Math.max(0, numFrames - 1));
+
+    const idxA = Math.floor(exactFrame);
+    const idxB = Math.min(numFrames - 1, idxA + 1);
+    const alpha = exactFrame - idxA;
+
+    const tUse = trackIdx >= 0 && trackIdx < layout.trackCount ? trackIdx : 0;
+    const entryA = layout.getEntry(tUse, idxA);
+    const entryB = layout.getEntry(tUse, idxB);
+    const res = interpolateTrackEntry(entryA, entryB, alpha, exactFrame, idxA, idxB);
+    if (res) res.trackIndex = tUse;
+    return res;
+  }
+
+  // Render Tech Skeleton Overlay presisi ke Canvas 2D (mendukung multi-pelari & gerak real-time 60fps)
   function drawTechSkeletonOverlay(ctx, width, height, v2Json, srcTimeSec, opts = {}) {
-    if (!ctx || !v2Json || !Array.isArray(v2Json.tracks) || v2Json.tracks.length === 0) return null;
+    if (!ctx || !v2Json) return null;
+    const layout = inspectTracksLayout(v2Json);
+    if (layout.frameCount === 0 || layout.trackCount === 0) return null;
 
     // Cek skel_window bila respectWindow aktif
     let windowAlpha = 1;
@@ -256,8 +312,17 @@
       else if (srcTimeSec > skelWin[1]) windowAlpha = clamp(((skelWin[1] + fade) - srcTimeSec) / fade, 0, 1);
     }
 
-    const sample = sampleInterpolatedTrack(v2Json, srcTimeSec, opts.trackIndex ?? -1);
-    if (!sample || !Array.isArray(sample.kps) || sample.kps.length < 13) return null;
+    const activeSamples = [];
+    if (opts.trackIndex != null && opts.trackIndex >= 0 && opts.trackIndex < layout.trackCount) {
+      const s = sampleInterpolatedTrack(v2Json, srcTimeSec, opts.trackIndex);
+      if (s && Array.isArray(s.kps) && s.kps.length >= 13) activeSamples.push(s);
+    } else {
+      for (let tIdx = 0; tIdx < layout.trackCount; tIdx += 1) {
+        const s = sampleInterpolatedTrack(v2Json, srcTimeSec, tIdx);
+        if (s && Array.isArray(s.kps) && s.kps.length >= 13) activeSamples.push(s);
+      }
+    }
+    if (activeSamples.length === 0) return null;
 
     const baseStyle = v2Json.style && typeof v2Json.style === "object" ? v2Json.style : {};
     const laserColor = opts.laserColor || baseStyle.laser_color || "#22d3ee";
@@ -276,73 +341,74 @@
     const jointR = Math.max(2.6, lineW * 1.18);
     const confThresh = 0.28;
 
-    const pts = sample.kps.map((kp) => {
-      if (!Array.isArray(kp) || kp.length < 3 || Number(kp[2]) < confThresh) return null;
-      const [px, py] = mapPt(Number(kp[0]), Number(kp[1]));
-      return [px, py, Number(kp[2])];
-    });
-
-    ctx.save();
-    ctx.globalAlpha = opacity;
-
-    // 1. Subtle Tech Bounding Box & Scanline Animation (saat scan_anim aktif)
-    if (Array.isArray(sample.bbox) && sample.bbox.length >= 4 && (scanAnim || showStatus)) {
-      const [bx1, by1] = mapPt(Number(sample.bbox[0]), Number(sample.bbox[1]));
-      const [bx2, by2] = mapPt(Number(sample.bbox[0]) + Number(sample.bbox[2]), Number(sample.bbox[1]) + Number(sample.bbox[3]));
-      const bw = Math.max(12, bx2 - bx1);
-      const bh = Math.max(20, by2 - by1);
-      const cornerLen = clamp(Math.min(bw, bh) * 0.14, 10, 26);
-
-      ctx.save();
-      ctx.strokeStyle = hexToRgba(laserColor, 0.7);
-      ctx.lineWidth = Math.max(1.5, lineW * 0.65);
-      if (glow) {
-        ctx.shadowColor = laserColor;
-        ctx.shadowBlur = 10 * glowIntensity;
-      }
-      // 4 sudut reticle tech frame
-      const corners = [
-        [[bx1, by1 + cornerLen], [bx1, by1], [bx1 + cornerLen, by1]],
-        [[bx2 - cornerLen, by1], [bx2, by1], [bx2, by1 + cornerLen]],
-        [[bx1, by2 - cornerLen], [bx1, by2], [bx1 + cornerLen, by2]],
-        [[bx2 - cornerLen, by2], [bx2, by2], [bx2, by2 - cornerLen]]
-      ];
-      corners.forEach((c) => {
-        ctx.beginPath();
-        ctx.moveTo(c[0][0], c[0][1]);
-        ctx.lineTo(c[1][0], c[1][1]);
-        ctx.lineTo(c[2][0], c[2][1]);
-        ctx.stroke();
+    const drawSingleSample = (sample) => {
+      const tIdx = sample.trackIndex || 0;
+      const pts = sample.kps.map((kp) => {
+        if (!Array.isArray(kp) || kp.length < 3 || Number(kp[2]) < confThresh) return null;
+        const [px, py] = mapPt(Number(kp[0]), Number(kp[1]));
+        return [px, py, Number(kp[2])];
       });
 
-      // Laser scanline sweeping halus
-      if (scanAnim) {
-        const phase = (srcTimeSec * 0.65) % 1;
-        const scanY = by1 + bh * (phase < 0.5 ? phase * 2 : (1 - phase) * 2);
-        const grad = ctx.createLinearGradient(bx1, scanY, bx2, scanY);
-        grad.addColorStop(0, "transparent");
-        grad.addColorStop(0.25, hexToRgba(laserColor, 0.55));
-        grad.addColorStop(0.5, hexToRgba("#ffffff", 0.85));
-        grad.addColorStop(0.75, hexToRgba(laserColor, 0.55));
-        grad.addColorStop(1, "transparent");
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = Math.max(1.5, lineW * 0.6);
-        ctx.beginPath();
-        ctx.moveTo(bx1 + 4, scanY);
-        ctx.lineTo(bx2 - 4, scanY);
-        ctx.stroke();
-      }
+      ctx.save();
+      ctx.globalAlpha = opacity;
 
-      // Status Pill di atas reticle
-      if (showStatus) {
-        const statusTxt =
-          (Array.isArray(v2Json.statuses) && v2Json.statuses[0]) ||
-          v2Json.hero_metrics?.grade ||
-          "";
-        const scVal = v2Json.hero_metrics?.score;
-        const pillText = statusTxt
-          ? `${String(statusTxt).toUpperCase()}${scVal != null ? ` · ${scVal}` : ""}`
-          : (scVal != null ? `FORM ${scVal}` : "");
+      // 1. Subtle Tech Bounding Box & Scanline Animation (saat scan_anim aktif)
+      if (Array.isArray(sample.bbox) && sample.bbox.length >= 4 && (scanAnim || showStatus)) {
+        const [bx1, by1] = mapPt(Number(sample.bbox[0]), Number(sample.bbox[1]));
+        const [bx2, by2] = mapPt(Number(sample.bbox[0]) + Number(sample.bbox[2]), Number(sample.bbox[1]) + Number(sample.bbox[3]));
+        const bw = Math.max(12, bx2 - bx1);
+        const bh = Math.max(20, by2 - by1);
+        const cornerLen = clamp(Math.min(bw, bh) * 0.14, 10, 26);
+
+        ctx.save();
+        ctx.strokeStyle = hexToRgba(laserColor, 0.7);
+        ctx.lineWidth = Math.max(1.5, lineW * 0.65);
+        if (glow) {
+          ctx.shadowColor = laserColor;
+          ctx.shadowBlur = 10 * glowIntensity;
+        }
+        const corners = [
+          [[bx1, by1 + cornerLen], [bx1, by1], [bx1 + cornerLen, by1]],
+          [[bx2 - cornerLen, by1], [bx2, by1], [bx2, by1 + cornerLen]],
+          [[bx1, by2 - cornerLen], [bx1, by2], [bx1 + cornerLen, by2]],
+          [[bx2 - cornerLen, by2], [bx2, by2], [bx2, by2 - cornerLen]]
+        ];
+        corners.forEach((c) => {
+          ctx.beginPath();
+          ctx.moveTo(c[0][0], c[0][1]);
+          ctx.lineTo(c[1][0], c[1][1]);
+          ctx.lineTo(c[2][0], c[2][1]);
+          ctx.stroke();
+        });
+
+        if (scanAnim) {
+          const phase = (srcTimeSec * 0.65) % 1;
+          const scanY = by1 + bh * (phase < 0.5 ? phase * 2 : (1 - phase) * 2);
+          const grad = ctx.createLinearGradient(bx1, scanY, bx2, scanY);
+          grad.addColorStop(0, "transparent");
+          grad.addColorStop(0.25, hexToRgba(laserColor, 0.55));
+          grad.addColorStop(0.5, hexToRgba("#ffffff", 0.85));
+          grad.addColorStop(0.75, hexToRgba(laserColor, 0.55));
+          grad.addColorStop(1, "transparent");
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = Math.max(1.5, lineW * 0.6);
+          ctx.beginPath();
+          ctx.moveTo(bx1 + 4, scanY);
+          ctx.lineTo(bx2 - 4, scanY);
+          ctx.stroke();
+        }
+
+        if (showStatus) {
+          const trkMetric = Array.isArray(v2Json.metrics) ? v2Json.metrics[tIdx] : null;
+          const statusTxt =
+            (Array.isArray(v2Json.statuses) && v2Json.statuses[tIdx]) ||
+            trkMetric?.grade ||
+            v2Json.hero_metrics?.grade ||
+            "";
+          const scVal = trkMetric?.score ?? v2Json.hero_metrics?.score;
+          const pillText = statusTxt
+            ? `${String(statusTxt).toUpperCase()}${scVal != null ? ` · ${scVal}` : ""}`
+            : (scVal != null ? `FORM ${scVal}` : "");
         if (pillText) {
           const fs = clamp(Math.round(minDim * 0.022), 11, 18);
           ctx.font = `800 ${fs}px ${FONT_SANS}`;
@@ -490,8 +556,13 @@
       }
     }
 
-    ctx.restore();
-    return sample;
+      ctx.restore();
+    };
+
+    for (const s of activeSamples) {
+      drawSingleSample(s);
+    }
+    return activeSamples[0];
   }
 
   // Gambar HUD mini transparan di sudut video saat Preview / Export Video Mix
@@ -848,6 +919,7 @@
 
   global.WansFormAnalyzerV2 = {
     COCO_BONES,
+    getTracksStats,
     mapVideoTimeToSourceSec,
     sampleInterpolatedTrack,
     drawTechSkeletonOverlay,
