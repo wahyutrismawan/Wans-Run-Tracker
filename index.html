@@ -5614,10 +5614,345 @@
     }
     .rfa-preview-canvas {
       max-width: 100%;
-      max-height: 360px;
+      max-height: 440px;
       width: auto;
       height: auto;
       display: block;
+    }
+
+    /* ==================== v16.0: HI-RES BADGE, UNDUH FILE 3-MENU POPUP & ANALYZER V2 ==================== */
+    .gd-hires-pill {
+      pointer-events: auto;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 6px;
+      min-height: 18px;
+      border-radius: 5px;
+      border: 1px solid rgba(52, 211, 153, 0.78);
+      background: linear-gradient(135deg, rgba(6, 95, 70, 0.94), rgba(8, 145, 178, 0.94));
+      color: #ecfeff;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(6, 95, 70, 0.5);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .gd-hires-pill:hover {
+      filter: brightness(1.12);
+    }
+    .gd-hires-pill:active {
+      transform: scale(0.95);
+    }
+    @media (max-width: 440px) {
+      .gd-hires-pill {
+        font-size: 8px;
+        padding: 2px 4.5px;
+      }
+    }
+
+    .vp-hires-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 36px;
+      padding: 0 9px;
+      border-radius: 10px;
+      border: 1px solid rgba(52, 211, 153, 0.78);
+      background: linear-gradient(135deg, rgba(6, 95, 70, 0.92), rgba(8, 145, 178, 0.92));
+      color: #ecfeff;
+      font-size: 10.5px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(6, 95, 70, 0.45);
+    }
+    .vp-hires-badge.hidden {
+      display: none;
+    }
+    .vp-hires-badge:active {
+      transform: scale(0.95);
+    }
+
+    .gd-card-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      margin-top: auto;
+    }
+    .gd-dl-btn {
+      width: 100%;
+      padding: 7px 6px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      background: rgba(14, 116, 144, 0.24);
+      color: #bae6fd;
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .gd-dl-btn:hover {
+      background: rgba(14, 116, 144, 0.42);
+      border-color: rgba(56, 189, 248, 0.6);
+    }
+    .gd-dl-btn.has-hires {
+      border-color: rgba(52, 211, 153, 0.55);
+      background: linear-gradient(135deg, rgba(6, 95, 70, 0.42), rgba(14, 116, 144, 0.36));
+      color: #a7f3d0;
+    }
+    .gd-dl-btn.has-hires:hover {
+      background: linear-gradient(135deg, rgba(6, 95, 70, 0.64), rgba(14, 116, 144, 0.52));
+    }
+
+    .album-hires-btn {
+      background: linear-gradient(135deg, rgba(6, 95, 70, 0.45), rgba(8, 145, 178, 0.38));
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      color: #a7f3d0;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .album-hires-btn:hover,
+    .album-hires-btn.active {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.48), rgba(14, 165, 233, 0.48));
+      border-color: #34d399;
+      color: #ffffff;
+    }
+
+    /* Popup Unduh File (Bottom-sheet di mobile, centered dialog di desktop) */
+    .dl-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2965;
+      background: rgba(2, 6, 23, 0.86);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 8px 8px calc(8px + var(--safe-bottom));
+    }
+    .dl-overlay.hidden {
+      display: none;
+    }
+    @media (min-width: 760px) {
+      .dl-overlay {
+        align-items: center;
+        padding: 18px;
+      }
+    }
+    .dl-shell {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90dvh;
+      background: #0d1424;
+      border: 1px solid rgba(52, 211, 153, 0.36);
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.82);
+    }
+    .dl-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.94);
+    }
+    .dl-body {
+      padding: 13px 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .dl-meta-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 5px;
+    }
+    .dl-menu-card {
+      width: 100%;
+      text-align: left;
+      background: #141d31;
+      border: 1.5px solid rgba(148, 163, 184, 0.22);
+      border-radius: 15px;
+      padding: 13px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+    }
+    .dl-menu-card:hover:not(:disabled) {
+      background: #1a2742;
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+    .dl-menu-card:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+    .dl-menu-card.menu-normal:not(:disabled) {
+      border-color: rgba(52, 211, 153, 0.42);
+    }
+    .dl-menu-card.menu-slowmo:not(:disabled) {
+      border-color: rgba(56, 189, 248, 0.42);
+    }
+    .dl-menu-card.menu-analyzer:not(:disabled) {
+      border-color: rgba(168, 85, 247, 0.48);
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(30, 27, 75, 0.65));
+    }
+    .dl-menu-card:disabled,
+    .dl-menu-card.is-disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+      filter: grayscale(40%);
+    }
+    .dl-menu-ico {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+      background: rgba(56, 189, 248, 0.16);
+    }
+    .menu-normal .dl-menu-ico { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+    .menu-slowmo .dl-menu-ico { background: rgba(14, 165, 233, 0.18); color: #7dd3fc; }
+    .menu-analyzer .dl-menu-ico { background: rgba(168, 85, 247, 0.22); color: #d8b4fe; }
+    .dl-status-pill {
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .dl-status-pill.ready {
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+    }
+    .dl-status-pill.empty {
+      background: rgba(100, 116, 139, 0.25);
+      color: #94a3b8;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+    }
+    .dl-fallback-box {
+      background: rgba(120, 53, 15, 0.24);
+      border: 1px dashed rgba(251, 191, 36, 0.5);
+      border-radius: 13px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 11.5px;
+      color: #fde68a;
+      line-height: 1.45;
+    }
+
+    /* Wans Form Analyzer v2 Studio Tabs & Live Skeleton Video Canvas */
+    .rfa-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.48);
+      flex-shrink: 0;
+    }
+    .rfa-tab-btn {
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(30, 41, 59, 0.65);
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .rfa-tab-btn.active {
+      background: rgba(14, 165, 233, 0.22);
+      border-color: rgba(56, 189, 248, 0.62);
+      color: #f0f9ff;
+    }
+    .rfa-video-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      max-height: 52vh;
+      background: #020617;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .rfa-video-el {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      background: #000;
+    }
+    .rfa-overlay-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .rfa-source-row {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .rfa-color-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .rfa-color-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      cursor: pointer;
+      padding: 0;
+    }
+    .rfa-color-dot.active {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px #38bdf8;
+      transform: scale(1.1);
     }
   </style>
 </head>
@@ -5702,7 +6037,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v15.31</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v16.0</span>
             </div>
           </div>
         </div>
@@ -6384,6 +6719,9 @@
               <div id="vpSub" style="font-size:10px;color:rgba(226,232,240,0.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;">-</div>
             </div>
             <div class="vp-toolbar-actions">
+              <button type="button" class="vp-hires-badge hidden" id="btnVpHiResBadge" title="File Hi-Res tersedia — klik untuk Unduh File">
+                <span>✨</span><span>HI-RES</span>
+              </button>
               <div class="vp-nav-pill">
                 <button type="button" id="btnVpPrev" title="Video sebelumnya (←)" aria-label="Video sebelumnya">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
@@ -6393,6 +6731,10 @@
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
                 </button>
               </div>
+              <button type="button" class="vp-icon-btn" id="btnVpDownload" title="Unduh File (Normal, Slowmo &amp; Form Analyzer)" aria-label="Unduh File">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span class="vp-btn-txt">Unduh</span>
+              </button>
               <button type="button" class="vp-icon-btn" id="btnVpInfo" title="Detail Metadata Video" aria-label="Info metadata">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                 <span class="vp-btn-txt">Info</span>
@@ -6418,11 +6760,11 @@
 
           <div class="vp-buffering-pill hidden" id="vpBufferingPill">⏳ Memuat video...</div>
 
-          <button type="button" class="vp-form-fab hidden" id="btnVpFormAnalyzerFab" title="Buka Running Form Analyzer untuk video ini">
+          <button type="button" class="vp-form-fab hidden" id="btnVpFormAnalyzerFab" title="Buka Wans Form Analyzer untuk video ini">
             <span class="vp-form-fab-ico">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg>
             </span>
-            <span>Form Analyzer</span>
+            <span>Wans Form</span>
             <span class="vp-form-fab-score" id="vpFormFabScore">-</span>
           </button>
 
@@ -6483,7 +6825,25 @@
   </div>
 
 
-  <!-- MODAL PER-VIDEO RUNNING FORM ANALYZER + SYNC GPX/FIT + EKSPOR PNG TRANSPARAN -->
+  <!-- POPUP UNDUH FILE (3 MENU: VIDEO NORMAL 1X • VIDEO SLOWMO • RUNNING FORM ANALYZER) -->
+  <div class="dl-overlay hidden" id="downloadAssetsOverlay">
+    <div class="dl-shell" onclick="event.stopPropagation()">
+      <div class="dl-header">
+        <div style="min-width:0;">
+          <div style="font-size:15px;font-weight:800;color:#f8fafc;display:inline-flex;align-items:center;gap:7px;">
+            <span>⬇️</span>
+            <span>Unduh File &amp; Analisis</span>
+          </div>
+          <div id="dlClipTitle" style="font-size:12px;font-weight:700;color:#7dd3fc;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">-</div>
+          <div class="dl-meta-chips" id="dlClipMeta"></div>
+        </div>
+        <button type="button" class="close-btn" id="btnCloseDownloadModal" aria-label="Tutup">✕</button>
+      </div>
+      <div class="dl-body" id="dlModalBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL PER-VIDEO WANS FORM ANALYZER V2 (TECH SKELETON FULL DURASI NORMAL & SLOWMO + GPX/FIT + PNG & VIDEO MIX) -->
   <div class="rfa-overlay hidden" id="runningFormAnalyzerOverlay">
     <div class="rfa-shell" onclick="event.stopPropagation()">
       <div class="rfa-header">
@@ -6492,11 +6852,16 @@
             <span class="gd-form-icon-pill excellent" style="padding:3px 6px;">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg>
             </span>
-            <span>Running Form Analyzer</span>
+            <span>Wans Form Analyzer</span>
           </div>
           <div id="rfaClipSub" style="font-size:11px;color:#94a3b8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">-</div>
         </div>
         <button type="button" class="close-btn" id="btnCloseRfaModal" aria-label="Tutup">✕</button>
+      </div>
+      <div class="rfa-tabs" id="rfaTabsBar">
+        <button type="button" class="rfa-tab-btn active" data-rfatab="studio" onclick="setRfaActiveTab('studio')">🎥 Skeleton &amp; Mix</button>
+        <button type="button" class="rfa-tab-btn" data-rfatab="metrics" onclick="setRfaActiveTab('metrics')">📊 Metrik &amp; GPX</button>
+        <button type="button" class="rfa-tab-btn" data-rfatab="png" onclick="setRfaActiveTab('png')">🖼️ Ekspor PNG</button>
       </div>
       <div class="rfa-body" id="rfaModalBody"></div>
     </div>
@@ -6654,6 +7019,11 @@
       return loadScriptOnce("/track-parser.js");
     }
 
+    function ensureFormAnalyzerV2Loaded() {
+      if (window.WansFormAnalyzerV2) return Promise.resolve();
+      return loadScriptOnce("/form-analyzer-v2.js");
+    }
+
     function setAppViewMode(mode) {
       const target = mode === "gallery" || mode === "map" ? mode : "landing";
       document.documentElement.dataset.entry = target;
@@ -6712,6 +7082,10 @@
         }
         if (typeof rfaOverlayEl !== "undefined" && rfaOverlayEl && !rfaOverlayEl.classList.contains("hidden")) {
           closeRunningFormAnalyzerModal(true);
+          return;
+        }
+        if (typeof dlOverlayEl !== "undefined" && dlOverlayEl && !dlOverlayEl.classList.contains("hidden")) {
+          closeDownloadModal(true);
           return;
         }
         if (typeof videoPlayerOverlayEl !== "undefined" && videoPlayerOverlayEl && !videoPlayerOverlayEl.classList.contains("hidden")) {
@@ -12287,6 +12661,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let dailyGdSearchQuery = "";
     let dailyGdSortMode = "time_desc";
     let dailyGdFormOnly = false;
+    let dailyGdHiResOnly = false;
     let dailyGdViewMode = "grid";
     let vgShowDailySyncForm = false;
 
@@ -12334,6 +12709,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let gdSearchQuery = "";
     let gdSortMode = "time_desc";
     let gdFormOnly = false;
+    let gdHiResOnly = false;
     let gdViewMode = "grid"; // "grid" | "list"
 
     // State Admin 1-Klik Sync 128 KB
@@ -12466,6 +12842,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         hip_sym: num(raw.hip_sym, 0),
         sym: num(raw.sym, 0),
         bounce: num(raw.bounce, 1),
+        bounce_cm: num(raw.bounce_cm, 1),
         stab: num(raw.stab, 0),
         cadence_est: num(raw.cadence_est, 0),
         frames: num(raw.frames, 0),
@@ -12541,12 +12918,38 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       return "fair";
     }
 
+    function clipHasHiRes(clip) {
+      if (!clip || typeof clip !== "object") return false;
+      return Boolean(
+        clip.has_hires ||
+        clip.hires_normal_drive_id ||
+        clip.hires_normal_url ||
+        clip.hires_slowmo_drive_id ||
+        clip.hires_slowmo_url
+      );
+    }
+
+    function clipHasFormAny(clip) {
+      if (!clip || typeof clip !== "object") return false;
+      return Boolean(getClipRunningForm(clip) || clip.form_json_drive_id || clip.form_json_url || clip.has_form_json);
+    }
+
+    function formatBytesReadable(bytes) {
+      const n = Number(bytes);
+      if (!Number.isFinite(n) || n <= 0) return "";
+      if (n >= 1024 * 1024 * 1024) return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+      if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+      if (n >= 1024) return `${Math.round(n / 1024)} KB`;
+      return `${n} B`;
+    }
+
     function buildFormBadgeHtml(clip) {
       const f = getClipRunningForm(clip);
-      if (!f) return "";
-      const g = String(f.grade || "").toUpperCase();
-      const cls = getFormGradeClass(g);
-      const title = `Running Form AI terindeks${f.score != null ? ` · Skor ${f.score}` : ""}${g ? ` · ${escapeHtml(g)}` : ""}`;
+      const hasJsonFile = Boolean(clip?.form_json_drive_id || clip?.form_json_url || clip?.has_form_json);
+      if (!f && !hasJsonFile) return "";
+      const g = String(f?.grade || "").toUpperCase();
+      const cls = f ? getFormGradeClass(g) : "good";
+      const title = `Wans Form Analyzer terindeks${f?.score != null ? ` · Skor ${f.score}` : ""}${g ? ` · ${escapeHtml(g)}` : ""}`;
       return `<span class="gd-form-icon-pill ${cls}" title="${title}" aria-label="${title}">${RUNNER_MINI_SVG}</span>`;
     }
 
@@ -13220,7 +13623,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         ${buildVpFormDrawerHtml(clip)}
         ${
           getClipRunningForm(clip)
-            ? `<button type="button" class="btn-primary-vg" style="width:100%;height:38px;font-size:12px;margin-top:6px;background:linear-gradient(135deg,#0284c7,#10b981);" onclick="openRunningFormAnalyzerModal()">🏃 Buka Running Form Analyzer &amp; Ekspor PNG</button>`
+            ? `<button type="button" class="btn-primary-vg" style="width:100%;height:38px;font-size:12px;margin-top:6px;background:linear-gradient(135deg,#0284c7,#10b981);" onclick="openRunningFormAnalyzerModal()">🏃 Buka Wans Form Analyzer &amp; Ekspor PNG</button>`
             : ""
         }
         ${
@@ -13445,6 +13848,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (e.key === "Escape") closeRunningFormAnalyzerModal();
         return;
       }
+      if (typeof dlOverlayEl !== "undefined" && dlOverlayEl && !dlOverlayEl.classList.contains("hidden")) {
+        if (e.key === "Escape") closeDownloadModal();
+        return;
+      }
       if (videoPlayerOverlayEl.classList.contains("hidden")) return;
       if (e.key === "Escape") closeVideoPlayerModal();
       else if (e.key === " " && vpActiveVideoEl) {
@@ -13545,6 +13952,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       else if (key === "q") dailyGdSearchQuery = String(val || "");
       else if (key === "sort") dailyGdSortMode = String(val || "time_desc");
       else if (key === "form_only") dailyGdFormOnly = Boolean(val);
+      else if (key === "hires_only") dailyGdHiResOnly = Boolean(val);
       else if (key === "view") dailyGdViewMode = val === "list" ? "list" : "grid";
       renderGalleryBody();
     };
@@ -13837,6 +14245,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       dailyGdFolderFilter = "";
       dailyGdSearchQuery = "";
       dailyGdFormOnly = false;
+      dailyGdHiResOnly = false;
       dailyCalendarOpen = false;
       dailyCalYearPickerOpen = false;
       await ensureCatalogVideosLoaded("daily", "", "", false);
@@ -14011,6 +14420,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       else if (key === "q") gdSearchQuery = String(val || "");
       else if (key === "sort") gdSortMode = String(val || "time_desc");
       else if (key === "form_only") gdFormOnly = Boolean(val);
+      else if (key === "hires_only") gdHiResOnly = Boolean(val);
       else if (key === "view") gdViewMode = val === "list" ? "list" : "grid";
       renderGalleryBody();
     };
@@ -14178,6 +14588,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let vgEditingAlbumId = null;
     let vgSavingAlbumEdit = false;
     let vgAddingClipAlbumId = null;
+    let vgHiResAlbumId = null;
+    let vgSavingHiResSync = false;
     let vgShowDailyManualClipForm = false;
     let vgSavingManualClip = false;
 
@@ -14268,6 +14680,71 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         showToast(err.message, true);
       } finally {
         vgSavingAlbumEdit = false;
+        renderGalleryBody();
+      }
+    };
+
+    window.toggleVgAlbumHiResForm = function (albumId, event = null) {
+      if (event) event.stopPropagation();
+      const idStr = String(albumId || "");
+      vgHiResAlbumId = vgHiResAlbumId === idStr ? null : idStr;
+      if (vgHiResAlbumId) {
+        vgEditingAlbumId = null;
+        vgAddingClipAlbumId = null;
+      }
+      renderGalleryBody();
+    };
+
+    window.submitVgAlbumHiResSync = async function (albumId, category = "event", event = null) {
+      if (event) event.stopPropagation();
+      if (VIEW_MODE !== "vg" || !VG_TOKEN || vgSavingHiResSync) return;
+
+      const idStr = String(albumId || "");
+      const normalUrl = document.getElementById(`hiResNormal_${idStr}`)?.value.trim() || "";
+      const slowmoUrl = document.getElementById(`hiResSlowmo_${idStr}`)?.value.trim() || "";
+      const formJsonUrl = document.getElementById(`hiResFormJson_${idStr}`)?.value.trim() || "";
+      const combinedUrl = document.getElementById(`hiResCombined_${idStr}`)?.value.trim() || "";
+
+      if (!normalUrl && !slowmoUrl && !formJsonUrl && !combinedUrl) {
+        showToast("Masukkan minimal satu Link / ID Folder Google Drive (Hi-Res Normal, Slowmo, Form JSON, atau Folder Gabungan).", true);
+        return;
+      }
+
+      vgSavingHiResSync = true;
+      renderGalleryBody();
+
+      try {
+        const res = await fetch("/api/app?route=vg-hires-sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token: VG_TOKEN,
+            event_id: Number(idStr),
+            hires_normal_folder_url: normalUrl || undefined,
+            hires_slowmo_folder_url: slowmoUrl || undefined,
+            form_json_folder_url: formJsonUrl || undefined,
+            combined_folder_url: combinedUrl || undefined
+          })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) {
+          throw new Error(json.detail || json.error || `HTTP ${res.status}`);
+        }
+        vgHiResAlbumId = null;
+        eventVideosCache.clear();
+        await loadGalleryData(true);
+        if (category === "daily") {
+          await ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), true);
+        } else {
+          await ensureCatalogVideosLoaded("event", selectedBibEventId, "", true);
+        }
+        showToast(
+          `✨ Sync Hi-Res selesai! Normal: ${json.matched_normal || 0} · Slowmo: ${json.matched_slowmo || 0} · Form JSON: ${json.matched_form_json || 0} (${json.updated_rows || 0} baris diupdate).`
+        );
+      } catch (err) {
+        showToast(`Sync Hi-Res gagal: ${err.message}`, true);
+      } finally {
+        vgSavingHiResSync = false;
         renderGalleryBody();
       }
     };
@@ -14695,6 +15172,45 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           `;
         }
 
+        if (vgHiResAlbumId === idStr) {
+          const ss = ev?.sync_summary && typeof ev.sync_summary === "object" ? ev.sync_summary : {};
+          return `
+            <div class="social-editor-form">
+              <div style="font-size:11.5px;font-weight:800;color:#6ee7b7;">✨ Sinkronisasi Hi-Res &amp; Form Analyzer JSON — "${escapeHtml(ev.event_name)}"</div>
+              <div style="font-size:10.5px;color:#94a3b8;line-height:1.4;">
+                Cocokkan otomatis berdasarkan kode video (<code>stem</code>, mis. <code>C0176</code>). Bisa isi folder terpisah atau cukup 1 folder gabungan berisi subfolder <i>Hi-Res Normal</i>, <i>Hi-Res Slowmo</i>, dan <i>_Form Analyzer.json</i>.
+              </div>
+              <div class="spot-field">
+                <label class="spot-label">Folder Drive Hi-Res Normal (1x full durasi)</label>
+                <input class="spot-input" id="hiResNormal_${idStr}" type="text" value="${escapeHtml(ss.hires_normal_folder_url || "")}" placeholder="https://drive.google.com/drive/folders/..." style="padding:8px 9px;font-size:12px;" />
+              </div>
+              <div class="spot-field">
+                <label class="spot-label">Folder Drive Hi-Res Slowmo (full durasi Premiere Pro)</label>
+                <input class="spot-input" id="hiResSlowmo_${idStr}" type="text" value="${escapeHtml(ss.hires_slowmo_folder_url || "")}" placeholder="https://drive.google.com/drive/folders/..." style="padding:8px 9px;font-size:12px;" />
+              </div>
+              <div class="spot-field">
+                <label class="spot-label">Folder Drive File _Form Analyzer.json (v2)</label>
+                <input class="spot-input" id="hiResFormJson_${idStr}" type="text" value="${escapeHtml(ss.form_json_folder_url || "")}" placeholder="https://drive.google.com/drive/folders/..." style="padding:8px 9px;font-size:12px;" />
+              </div>
+              <div class="spot-field">
+                <label class="spot-label">Atau 1 Folder Gabungan (Auto-deteksi subfolder / nama file)</label>
+                <input class="spot-input" id="hiResCombined_${idStr}" type="text" value="${escapeHtml(ss.hires_combined_folder_url || "")}" placeholder="Opsional — scan rekursif Normal, Slowmo &amp; Form JSON sekaligus" style="padding:8px 9px;font-size:12px;" />
+              </div>
+              ${
+                ss.hires_last_synced_at
+                  ? `<div style="font-size:10px;color:#86efac;">Terakhir sync: Normal ${ss.hires_matched_normal || 0} · Slowmo ${ss.hires_matched_slowmo || 0} · Form JSON ${ss.hires_matched_form_json || 0}</div>`
+                  : ""
+              }
+              <div style="display:flex;gap:7px;">
+                <button type="button" class="btn-secondary" style="height:36px;padding:0 14px;font-size:12px;" onclick="toggleVgAlbumHiResForm('${idStr}', event)">Batal</button>
+                <button type="button" class="btn-primary-vg" style="flex:1;height:36px;font-size:12px;background:linear-gradient(135deg,#059669,#0284c7);" ${vgSavingHiResSync ? "disabled" : ""} onclick="submitVgAlbumHiResSync('${idStr}', '${category}', event)">
+                  ${vgSavingHiResSync ? "⏳ Memindai &amp; Memasangkan..." : "✨ Sinkronkan Hi-Res &amp; Form JSON"}
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
         return "";
       };
 
@@ -14757,7 +15273,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   yearAlbumCount += mList.length;
                   for (const ev of mList) {
                     yearClipCount += Number(ev.clip_count || 0);
-                    if (vgEditingAlbumId === String(ev.id) || vgAddingClipAlbumId === String(ev.id)) {
+                    if (vgEditingAlbumId === String(ev.id) || vgAddingClipAlbumId === String(ev.id) || vgHiResAlbumId === String(ev.id)) {
                       hasActiveEditInYear = true;
                     }
                   }
@@ -14782,7 +15298,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                                 const mList = monthsMap.get(ym) || [];
                                 const mLabel = /^\d{4}-(0[1-9]|1[0-2])$/.test(ym) ? formatIndoMonth(ym) : "Tanpa Tanggal";
                                 const hasActiveEditInMonth = mList.some(
-                                  (ev) => vgEditingAlbumId === String(ev.id) || vgAddingClipAlbumId === String(ev.id)
+                                  (ev) => vgEditingAlbumId === String(ev.id) || vgAddingClipAlbumId === String(ev.id) || vgHiResAlbumId === String(ev.id)
                                 );
                                 const isMonthOpen = vgAdminOpenMonths.has(mKey) || hasActiveEditInMonth;
                                 const mClips = mList.reduce((acc, ev) => acc + Number(ev.clip_count || 0), 0);
@@ -14858,15 +15374,20 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const oneLineMetaText = oneLineParts.join(" · ");
 
         const formBadgeHtml = buildFormBadgeHtml(clip);
+        const hasHiRes = clipHasHiRes(clip);
+        const hiresBadgeHtml = hasHiRes
+          ? `<button type="button" class="gd-hires-pill" title="File Hi-Res tersedia — klik untuk Unduh File" onclick="openDownloadModalById('${escapeHtml(clip.gdrive_file_id)}', event)"><span>✨</span><span>HI-RES</span></button>`
+          : "";
         return `
           <div class="gd-card ${inCart ? "in-cart" : ""}" data-clip-id="${escapeHtml(clip.gdrive_file_id)}">
             <div class="gd-thumb-wrap" onclick="openVideoPlayerFromIndex(${idx})">
               <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(cleanCardTitle)}" loading="lazy" decoding="async" ${idx >= 6 ? 'fetchpriority="low"' : ""} onerror="this.style.display='none'" />
               ${
-                hasGps || accPillHtml || kmPillHtml || formBadgeHtml || delClipBtn
+                hasGps || hasHiRes || accPillHtml || kmPillHtml || formBadgeHtml || delClipBtn
                   ? `
                     <div class="gd-thumb-top-bar">
                       <div class="gd-thumb-top-left">
+                        ${hiresBadgeHtml}
                         ${hasGps ? `<span class="gd-gps-pill"><span class="gd-gps-dot"></span>GPS</span>` : ""}
                         ${formBadgeHtml}
                         ${accPillHtml}
@@ -14887,9 +15408,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 ${bibsLabel ? `<span class="gd-meta-bib">#${escapeHtml(bibsLabel)}</span>` : ""}
                 <span class="gd-meta-line-text">${escapeHtml(oneLineMetaText || "-")}</span>
               </div>
-              <button type="button" class="gd-cart-btn ${inCart ? "added" : ""}" onclick="toggleVideoInCartById('${escapeHtml(clip.gdrive_file_id)}', event)">
-                ${inCart ? "✓ Dipilih" : "+ Pesanan"}
-              </button>
+              <div class="gd-card-actions">
+                <button type="button" class="gd-cart-btn ${inCart ? "added" : ""}" onclick="toggleVideoInCartById('${escapeHtml(clip.gdrive_file_id)}', event)">
+                  ${inCart ? "✓ Dipilih" : "+ Pesanan"}
+                </button>
+                <button type="button" class="gd-dl-btn ${hasHiRes ? "has-hires" : ""}" title="Unduh File (Normal, Slowmo &amp; Form Analyzer)" onclick="openDownloadModalById('${escapeHtml(clip.gdrive_file_id)}', event)">
+                  <span>⬇️</span><span>Unduh File</span>
+                </button>
+              </div>
             </div>
           </div>
         `;
@@ -14986,7 +15512,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           const sFolder = escapeHtml(ev.gdrive_folder_url || ev.gdrive_folder_id || "").replace(/'/g, "");
           const ym = ev.event_month || String(ev.event_date || "").slice(0, 7);
           const hasFolder = Boolean(ev.gdrive_folder_id || ev.gdrive_folder_url);
-          const isRowActive = vgEditingAlbumId === String(ev.id) || vgAddingClipAlbumId === String(ev.id);
+          const isRowActive = vgEditingAlbumId === String(ev.id) || vgAddingClipAlbumId === String(ev.id) || vgHiResAlbumId === String(ev.id);
           return `
             <div class="vg-album-item-card ${isRowActive ? "editing" : ""}">
               <div class="vg-album-item-top">
@@ -15006,6 +15532,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   }
                   <button type="button" class="event-link-btn" title="Salin link Daily ini" onclick="copyDailyFolderLink('${ev.id}', event)">🔗 Link</button>
                   <button type="button" class="event-share-btn" title="Share link Daily ini" onclick="shareDailyFolderLink('${ev.id}', event)">↗ Share</button>
+                  <button type="button" class="album-hires-btn ${vgHiResAlbumId === String(ev.id) ? "active" : ""}" title="Sinkronisasi Folder Hi-Res Normal, Slowmo &amp; Form JSON" onclick="toggleVgAlbumHiResForm('${ev.id}', event)">✨ Hi-Res</button>
                   <button type="button" class="album-add-file-btn ${vgAddingClipAlbumId === String(ev.id) ? "active" : ""}" title="Tambah 1 video manual ke album ini" onclick="toggleVgAlbumAddFileForm('${ev.id}', event)">➕ File</button>
                   <button type="button" class="album-edit-icon-btn ${vgEditingAlbumId === String(ev.id) ? "active" : ""}" title="Edit nama, tanggal, folder Drive &amp; spot" onclick="toggleVgAlbumEditForm('${ev.id}', event)">${vgEditingAlbumId === String(ev.id) ? "✕" : ALBUM_EDIT_PENCIL_SVG}</button>
                   <button type="button" class="spot-del-btn" title="Hapus album" onclick="deleteVgBibEvent('${ev.id}', '${sEvName}')">🗑️</button>
@@ -15192,14 +15719,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             dailyGdFolderFilter = "";
           }
 
-          const dailyFormIndexedCount = dateFilteredDailyVids.filter((v) => Boolean(getClipRunningForm(v))).length;
+          const dailyFormIndexedCount = dateFilteredDailyVids.filter((v) => clipHasFormAny(v)).length;
+          const dailyHiResCount = dateFilteredDailyVids.filter((v) => clipHasHiRes(v)).length;
           window._renderDailyDriveResultsOnly = function () {
             let vids = dateFilteredDailyVids.slice();
             if (dailyGdFolderFilter) {
               vids = vids.filter((v) => getClipEffectiveSpot(v) === dailyGdFolderFilter);
             }
             if (dailyGdFormOnly) {
-              vids = vids.filter((v) => Boolean(getClipRunningForm(v)));
+              vids = vids.filter((v) => clipHasFormAny(v));
+            }
+            if (dailyGdHiResOnly) {
+              vids = vids.filter((v) => clipHasHiRes(v));
             }
             if (dailyGdSearchQuery.trim()) {
               const qLow = dailyGdSearchQuery.trim().toLowerCase();
@@ -15313,10 +15844,16 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 </button>
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-                <button type="button" class="gd-folder-chip ${dailyGdFormOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:11px;" onclick="setDailyDriveGalleryFilter('form_only', ${dailyGdFormOnly ? "false" : "true"})">
-                  ${RUNNER_MINI_SVG}
-                  <span>${dailyGdFormOnly ? "✓ Hanya Running Form" : "Hanya Running Form"} (${dailyFormIndexedCount})</span>
-                </button>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="gd-folder-chip ${dailyGdFormOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:11px;" onclick="setDailyDriveGalleryFilter('form_only', ${dailyGdFormOnly ? "false" : "true"})">
+                    ${RUNNER_MINI_SVG}
+                    <span>${dailyGdFormOnly ? "✓ Running Form" : "Running Form"} (${dailyFormIndexedCount})</span>
+                  </button>
+                  <button type="button" class="gd-folder-chip ${dailyGdHiResOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:11px;" onclick="setDailyDriveGalleryFilter('hires_only', ${dailyGdHiResOnly ? "false" : "true"})">
+                    <span>✨</span>
+                    <span>${dailyGdHiResOnly ? "✓ Hanya Hi-Res" : "Hi-Res"} (${dailyHiResCount})</span>
+                  </button>
+                </div>
                 ${
                   isVg
                     ? `<label class="album-add-file-btn" style="cursor:pointer;">📥 Impor Manifest<input type="file" accept=".json,.csv,application/json,text/csv" style="display:none;" onchange="importManifestFileForGallery(this, 'daily', '${selectedDailyEventId || ""}')" /></label>`
@@ -15481,7 +16018,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const sEvName = escapeHtml(ev.event_name).replace(/'/g, "");
         const sFolder = escapeHtml(ev.gdrive_folder_url || ev.gdrive_folder_id || "").replace(/'/g, "");
         const hasFolder = Boolean(ev.gdrive_folder_id || ev.gdrive_folder_url);
-        const isRowActive = vgEditingAlbumId === String(ev.id) || vgAddingClipAlbumId === String(ev.id);
+        const isRowActive = vgEditingAlbumId === String(ev.id) || vgAddingClipAlbumId === String(ev.id) || vgHiResAlbumId === String(ev.id);
         return `
           <div class="vg-album-item-card ${isRowActive ? "editing" : ""}">
             <div class="vg-album-item-top">
@@ -15500,6 +16037,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 }
                 <button type="button" class="event-link-btn" title="Salin link langsung Event" onclick="copyEventBibLink('${ev.id}', event)">🔗 Link</button>
                 <button type="button" class="event-share-btn" title="Bagikan link Event" onclick="shareEventBibLink('${ev.id}', event)">↗ Share</button>
+                <button type="button" class="album-hires-btn ${vgHiResAlbumId === String(ev.id) ? "active" : ""}" title="Sinkronisasi Folder Hi-Res Normal, Slowmo &amp; Form JSON" onclick="toggleVgAlbumHiResForm('${ev.id}', event)">✨ Hi-Res</button>
                 <button type="button" class="album-add-file-btn ${vgAddingClipAlbumId === String(ev.id) ? "active" : ""}" title="Tambah 1 video manual ke event ini" onclick="toggleVgAlbumAddFileForm('${ev.id}', event)">➕ File</button>
                 <button type="button" class="album-edit-icon-btn ${vgEditingAlbumId === String(ev.id) ? "active" : ""}" title="Edit nama, tanggal, folder Drive &amp; spot" onclick="toggleVgAlbumEditForm('${ev.id}', event)">${vgEditingAlbumId === String(ev.id) ? "✕" : ALBUM_EDIT_PENCIL_SVG}</button>
                 <button type="button" class="spot-del-btn" title="Hapus event" onclick="deleteVgBibEvent('${ev.id}', '${sEvName}')">🗑️</button>
@@ -15820,14 +16358,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           gdFolderFilter = "";
         }
 
-        const eventFormIndexedCount = baseEventVids.filter((v) => Boolean(getClipRunningForm(v))).length;
+        const eventFormIndexedCount = baseEventVids.filter((v) => clipHasFormAny(v)).length;
+        const eventHiResCount = baseEventVids.filter((v) => clipHasHiRes(v)).length;
         window._renderEventDriveResultsOnly = function () {
           let vids = baseEventVids.slice();
           if (gdFolderFilter) {
             vids = vids.filter((v) => getClipEffectiveSpot(v) === gdFolderFilter);
           }
           if (gdFormOnly) {
-            vids = vids.filter((v) => Boolean(getClipRunningForm(v)));
+            vids = vids.filter((v) => clipHasFormAny(v));
+          }
+          if (gdHiResOnly) {
+            vids = vids.filter((v) => clipHasHiRes(v));
           }
           if (gdSearchQuery.trim()) {
             const qLow = gdSearchQuery.trim().toLowerCase();
@@ -15937,10 +16479,16 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               </button>
             </div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="gd-folder-chip ${gdFormOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:11px;" onclick="setDriveGalleryFilter('form_only', ${gdFormOnly ? "false" : "true"})">
-                ${RUNNER_MINI_SVG}
-                <span>${gdFormOnly ? "✓ Hanya Running Form" : "Hanya Running Form"} (${eventFormIndexedCount})</span>
-              </button>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="gd-folder-chip ${gdFormOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:11px;" onclick="setDriveGalleryFilter('form_only', ${gdFormOnly ? "false" : "true"})">
+                  ${RUNNER_MINI_SVG}
+                  <span>${gdFormOnly ? "✓ Running Form" : "Running Form"} (${eventFormIndexedCount})</span>
+                </button>
+                <button type="button" class="gd-folder-chip ${gdHiResOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:11px;" onclick="setDriveGalleryFilter('hires_only', ${gdHiResOnly ? "false" : "true"})">
+                  <span>✨</span>
+                  <span>${gdHiResOnly ? "✓ Hanya Hi-Res" : "Hi-Res"} (${eventHiResCount})</span>
+                </button>
+              </div>
               ${
                 isVg
                   ? `<label class="album-add-file-btn" style="cursor:pointer;">📥 Impor Manifest<input type="file" accept=".json,.csv,application/json,text/csv" style="display:none;" onchange="importManifestFileForGallery(this, 'event', '${selectedBibEventId || ""}')" /></label>`
@@ -18384,35 +18932,92 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     })();
 
 
-    // ==================== PER-VIDEO RUNNING FORM ANALYZER + GPX/FIT SYNC + PNG TRANSPARAN ====================
+    // ==================== v16.0: POPUP UNDUH FILE (3 MENU) + WANS FORM ANALYZER V2 ====================
+    const dlOverlayEl = document.getElementById("downloadAssetsOverlay");
+    const dlModalBodyEl = document.getElementById("dlModalBody");
+    const dlClipTitleEl = document.getElementById("dlClipTitle");
+    const dlClipMetaEl = document.getElementById("dlClipMeta");
+    const btnVpHiResBadgeEl = document.getElementById("btnVpHiResBadge");
+    const btnVpDownloadEl = document.getElementById("btnVpDownload");
+
     const rfaOverlayEl = document.getElementById("runningFormAnalyzerOverlay");
     const rfaModalBodyEl = document.getElementById("rfaModalBody");
     const rfaClipSubEl = document.getElementById("rfaClipSub");
     const btnVpFormAnalyzerFabEl = document.getElementById("btnVpFormAnalyzerFab");
     const vpFormFabScoreEl = document.getElementById("vpFormFabScore");
 
+    let dlCurrentClip = null;
     let rfaCurrentClip = null;
-    let rfaPngTheme = "white";       // "dark" | "light" | "white" | "color"
-    let rfaPngLayout = "hud";        // "hud" (100% transparan murni) | "glass" (kartu transparan tipis)
-    let rfaPreviewBg = "checker";    // "checker" | "dark" | "light"
+    let rfaActiveTab = "studio";      // "studio" | "metrics" | "png"
+    let rfaPngTheme = "white";        // "dark" | "light" | "white" | "color"
+    let rfaPngLayout = "hud";         // "hud" | "glass"
+    let rfaPreviewBg = "checker";     // "checker" | "dark" | "light"
     let rfaIncludeTrack = true;
     let rfaIncludeWatermark = true;
     let rfaTrackSyncResult = null;
-    let rfaExtraTelemetryPts = null; // [{lat, lon, timeMs, ele, hr, cad}] hasil parse tambahan GPX/TCX
+    let rfaExtraTelemetryPts = null;
     let rfaTrackSyncLoading = false;
 
+    const rfaV2JsonCache = new Map();
+    let rfaV2Json = null;
+    let rfaV2Loading = false;
+    let rfaV2Error = "";
+    let rfaVideoSource = "preview";   // "preview" | "normal" | "slowmo" | "local"
+    let rfaLocalVideoUrl = null;
+    let rfaLocalVideoName = "";
+    let rfaSyncMode = "auto";         // "auto" | "normal" | "slowmo_05" | "slowmo_04" | "slowmo_025"
+    let rfaSyncOffsetSec = 0;
+    let rfaShowSkeleton = true;
+    let rfaShowAngles = true;
+    let rfaShowStatus = true;
+    let rfaShowHud = true;
+    let rfaScanAnim = true;
+    let rfaRespectWindow = true;
+    let rfaIncludeEndCard = true;
+    let rfaLaserColor = "#22d3ee";
+    let rfaSkelOpacity = 0.72;
+    let rfaSkelThickness = 0.65;
+    let rfaSkelGlow = true;
+    let rfaStudioRafId = null;
+    let rfaMixRecording = false;
+    let rfaMixProgressPct = 0;
+    let rfaMixProgressText = "";
+    let rfaMixCancelHandle = null;
+
+    function getDownloadEndpointUrl(clip, kind) {
+      if (!clip) return "";
+      const stem = clip.clip_stem || formatShortClipCode(clip.orig_name || clip.file_name || "video");
+      if (kind === "normal") {
+        if (clip.hires_normal_drive_id) {
+          return `/api/app?route=file-download&id=${encodeURIComponent(clip.hires_normal_drive_id)}&kind=normal&name=${encodeURIComponent(`${stem}_HiRes_Normal.mp4`)}`;
+        }
+        return clip.hires_normal_url || "";
+      }
+      if (kind === "slowmo") {
+        if (clip.hires_slowmo_drive_id) {
+          return `/api/app?route=file-download&id=${encodeURIComponent(clip.hires_slowmo_drive_id)}&kind=slowmo&name=${encodeURIComponent(`${stem}_HiRes_Slowmo.mp4`)}`;
+        }
+        return clip.hires_slowmo_url || "";
+      }
+      return "";
+    }
+
     function syncVpFormAnalyzerFab(clip) {
+      if (btnVpHiResBadgeEl) {
+        btnVpHiResBadgeEl.classList.toggle("hidden", !clipHasHiRes(clip));
+      }
       if (!btnVpFormAnalyzerFabEl) return;
       const f = getClipRunningForm(clip);
-      if (!f) {
+      const hasJson = Boolean(clip?.form_json_drive_id || clip?.form_json_url || clip?.has_form_json);
+      if (!f && !hasJson) {
         btnVpFormAnalyzerFabEl.classList.add("hidden");
         return;
       }
-      const cls = getFormGradeClass(f.grade);
+      const cls = f ? getFormGradeClass(f.grade) : "good";
       btnVpFormAnalyzerFabEl.classList.remove("hidden", "excellent", "good", "fair");
       btnVpFormAnalyzerFabEl.classList.add(cls);
       if (vpFormFabScoreEl) {
-        vpFormFabScoreEl.textContent = f.score != null ? String(f.score) : "AI";
+        vpFormFabScoreEl.textContent = f?.score != null ? String(f.score) : "AI";
       }
     }
 
@@ -18422,6 +19027,180 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         window.openRunningFormAnalyzerModal();
       });
     }
+    if (btnVpHiResBadgeEl) {
+      btnVpHiResBadgeEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const clip = Array.isArray(vpPlaylist) ? vpPlaylist[vpCurrentIndex] : null;
+        if (clip) window.openDownloadModalForClip(clip);
+      });
+    }
+    if (btnVpDownloadEl) {
+      btnVpDownloadEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const clip = Array.isArray(vpPlaylist) ? vpPlaylist[vpCurrentIndex] : null;
+        if (clip) window.openDownloadModalForClip(clip);
+      });
+    }
+
+    window.triggerAssetDownload = function (kind) {
+      const clip = dlCurrentClip;
+      if (!clip) return;
+      const url = getDownloadEndpointUrl(clip, kind);
+      if (!url) {
+        showToast("File belum tersedia untuk video ini.", true);
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast(kind === "slowmo" ? "⬇️ Mengunduh Video Slowmo Hi-Res..." : "⬇️ Mengunduh Video Normal Hi-Res 1x...");
+    };
+
+    window.openDownloadModalById = function (gdriveFileId, event = null) {
+      if (event) event.stopPropagation();
+      const targetId = String(gdriveFileId || "");
+      let clip = (Array.isArray(currentDisplayedClips) ? currentDisplayedClips : []).find(
+        (c) => String(c.gdrive_file_id) === targetId
+      );
+      if (!clip && Array.isArray(vpPlaylist)) {
+        clip = vpPlaylist.find((c) => String(c.gdrive_file_id) === targetId);
+      }
+      if (!clip) {
+        showToast("Detail klip tidak ditemukan.", true);
+        return;
+      }
+      window.openDownloadModalForClip(clip);
+    };
+
+    window.openDownloadModalForClip = function (clip) {
+      if (!clip || !dlOverlayEl || !dlModalBodyEl) return;
+      dlCurrentClip = clip;
+
+      const displayName = clip.orig_name || clip.file_name || "Video";
+      const stem = clip.clip_stem || cleanVideoTitleForOrder(displayName, clip.all_bibs || clip.bib_code);
+      const shortCode = formatShortClipCode(displayName, clip.bib_code || clip.all_bibs);
+      const evLabel = String(clip.event_name || "").trim();
+      const spotLabel = String(clip.spot_name || clip.folder_path || "").trim();
+      const bibStr = galleryTab !== "daily" ? String(clip.all_bibs || clip.bib_code || "").trim() : "";
+      const timeLabel = formatRecordedWib(clip.recorded_at, clip.captured_time, getClipWibDateStr(clip));
+
+      if (dlClipTitleEl) dlClipTitleEl.textContent = `${stem}${displayName && displayName !== stem ? ` · ${displayName}` : ""}`;
+      if (dlClipMetaEl) {
+        const chips = [];
+        if (bibStr) chips.push(`<span class="meta-tag bib">#${escapeHtml(bibStr)}</span>`);
+        if (evLabel) chips.push(`<span class="meta-tag">🏁 ${escapeHtml(evLabel)}</span>`);
+        if (spotLabel) chips.push(`<span class="meta-tag">📍 ${escapeHtml(spotLabel)}</span>`);
+        if (timeLabel && timeLabel !== "-") chips.push(`<span class="meta-tag">🕒 ${escapeHtml(timeLabel)}</span>`);
+        dlClipMetaEl.innerHTML = chips.join("");
+      }
+
+      const hasNormal = Boolean(clip.hires_normal_drive_id || clip.hires_normal_url);
+      const hasSlowmo = Boolean(clip.hires_slowmo_drive_id || clip.hires_slowmo_url);
+      const formObj = getClipRunningForm(clip);
+      const hasFormJson = Boolean(clip.form_json_drive_id || clip.form_json_url || clip.has_form_json);
+      const hasForm = Boolean(formObj || hasFormJson);
+      const normalSizeStr = formatBytesReadable(clip.hires_normal_size);
+      const slowmoSizeStr = formatBytesReadable(clip.hires_slowmo_size);
+
+      const formScorePill = formObj?.score != null
+        ? `<span class="dl-status-pill ready">⚡ Form ${formObj.score}${formObj.grade ? ` · ${escapeHtml(formObj.grade)}` : ""}</span>`
+        : hasFormJson
+          ? `<span class="dl-status-pill ready">⚡ JSON v2 Siap</span>`
+          : `<span class="dl-status-pill empty">Belum Tersedia</span>`;
+
+      const waUrl = buildWaOrderUrl(shortCode || displayName, evLabel);
+      const igUrl = buildIgDmUrl();
+      const noneAvailableBox = !hasNormal && !hasSlowmo && !hasForm
+        ? `
+          <div class="dl-fallback-box">
+            <div>💡 <b>File Hi-Res &amp; Form Analyzer belum tersedia</b> untuk video ini. Kamu bisa langsung memesan file asli tanpa watermark ke videografer:</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+              ${waUrl ? `<a class="btn-wa-order" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener">💬 Order WhatsApp</a>` : ""}
+              ${igUrl ? `<a class="btn-ig-dm" href="${escapeHtml(igUrl)}" target="_blank" rel="noopener">📷 DM Instagram</a>` : ""}
+            </div>
+          </div>
+        `
+        : (!hasNormal && !hasSlowmo)
+          ? `
+            <div class="dl-fallback-box">
+              <div>✨ Data <b>Running Form Analyzer</b> siap digunakan! Untuk file video Hi-Res Normal/Slowmo tanpa watermark, hubungi videografer:</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+                ${waUrl ? `<a class="btn-wa-order" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener">💬 Order Hi-Res WA</a>` : ""}
+                ${igUrl ? `<a class="btn-ig-dm" href="${escapeHtml(igUrl)}" target="_blank" rel="noopener">📷 DM Instagram</a>` : ""}
+              </div>
+            </div>
+          `
+          : "";
+
+      dlModalBodyEl.innerHTML = `
+        <button type="button" class="dl-menu-card menu-normal ${hasNormal ? "" : "is-disabled"}" ${hasNormal ? "" : "disabled"} onclick="triggerAssetDownload('normal')">
+          <div class="dl-menu-ico">🎬</div>
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+              <span style="font-size:13.5px;font-weight:800;color:#f8fafc;">Video Normal (Hi-Res 1x)</span>
+              <span class="dl-status-pill ${hasNormal ? "ready" : "empty"}">${hasNormal ? `Tersedia${normalSizeStr ? ` · ${normalSizeStr}` : ""}` : "Belum Tersedia"}</span>
+            </div>
+            <div style="font-size:11.5px;color:#94a3b8;margin-top:3px;line-height:1.4;">
+              Kualitas asli full durasi tanpa watermark (kecepatan normal 1x).
+            </div>
+          </div>
+        </button>
+
+        <button type="button" class="dl-menu-card menu-slowmo ${hasSlowmo ? "" : "is-disabled"}" ${hasSlowmo ? "" : "disabled"} onclick="triggerAssetDownload('slowmo')">
+          <div class="dl-menu-ico">🎞️</div>
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+              <span style="font-size:13.5px;font-weight:800;color:#f8fafc;">Video Slowmo (Hi-Res)</span>
+              <span class="dl-status-pill ${hasSlowmo ? "ready" : "empty"}">${hasSlowmo ? `Tersedia${slowmoSizeStr ? ` · ${slowmoSizeStr}` : ""}` : "Belum Tersedia"}</span>
+            </div>
+            <div style="font-size:11.5px;color:#94a3b8;margin-top:3px;line-height:1.4;">
+              Kualitas asli full durasi efek slow-motion halus tanpa watermark.
+            </div>
+          </div>
+        </button>
+
+        <button type="button" class="dl-menu-card menu-analyzer ${hasForm ? "" : "is-disabled"}" onclick="openAnalyzerFromDownloadModal()">
+          <div class="dl-menu-ico">🏃</div>
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+              <span style="font-size:13.5px;font-weight:800;color:#f8fafc;">Running Form Analyzer</span>
+              ${formScorePill}
+            </div>
+            <div style="font-size:11.5px;color:#94a3b8;margin-top:3px;line-height:1.4;">
+              Analisis biomekanik lari, overlay Tech Skeleton presisi, sinkronisasi GPX/FIT, ekspor PNG &amp; video mix.
+            </div>
+          </div>
+        </button>
+
+        ${noneAvailableBox}
+      `;
+
+      const wasHidden = dlOverlayEl.classList.contains("hidden");
+      dlOverlayEl.classList.remove("hidden");
+      if (wasHidden) pushUiHistoryLayer("dl-modal");
+    };
+
+    window.openAnalyzerFromDownloadModal = function () {
+      const clip = dlCurrentClip;
+      if (!clip) return;
+      closeDownloadModal(false);
+      window.openRunningFormAnalyzerModal(clip);
+    };
+
+    function closeDownloadModal(fromPopState = false) {
+      if (!dlOverlayEl || dlOverlayEl.classList.contains("hidden")) return;
+      dlOverlayEl.classList.add("hidden");
+      if (!fromPopState) popUiHistoryLayerIfPushed();
+    }
+
+    document.getElementById("btnCloseDownloadModal")?.addEventListener("click", () => closeDownloadModal(false));
+    dlOverlayEl?.addEventListener("click", (e) => {
+      if (e.target === dlOverlayEl) closeDownloadModal(false);
+    });
 
     // Parser ringan tambahan untuk membaca HR (bpm), Elevasi (m), dan Cadence (spm) dari GPX / TCX
     async function extractExtraTelemetryFromFile(file) {
@@ -18904,26 +19683,58 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
     function renderRfaPngCanvas(canvasEl) {
       if (!canvasEl || !rfaCurrentClip) return;
-      const f = getClipRunningForm(rfaCurrentClip);
+      const f = getActiveRfaFormObj(rfaCurrentClip);
       if (!f) return;
 
       const pal = buildRfaExportPalette(rfaPngTheme, f.grade);
       const trackInfo = rfaIncludeTrack && rfaTrackSyncResult ? rfaTrackSyncResult : null;
+      const FONT_SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
-      // Kumpulkan metrik biomekanik yang tersedia
-      const kpiMetrics = [];
-      if (f.cadence_est != null) kpiMetrics.push({ lbl: "CADENCE", val: `${f.cadence_est}`, unit: "spm" });
-      if (f.sym != null) kpiMetrics.push({ lbl: "SYMMETRY", val: `${f.sym}`, unit: "%" });
-      if (f.lean != null) kpiMetrics.push({ lbl: "LEAN", val: `${f.lean}°`, unit: "" });
-      if (f.knee != null) kpiMetrics.push({ lbl: "KNEE", val: `${f.knee}°`, unit: "" });
-      if (f.elbow != null) kpiMetrics.push({ lbl: "ELBOW", val: `${f.elbow}°`, unit: "" });
-      if (f.stab != null) kpiMetrics.push({ lbl: "STABILITY", val: `${f.stab}`, unit: "%" });
-      if (f.bounce != null) kpiMetrics.push({ lbl: "BOUNCE", val: `${f.bounce}`, unit: "cm" });
-      if (f.hip != null) kpiMetrics.push({ lbl: "HIP", val: `${f.hip}°`, unit: "" });
-      if (f.overstride != null) kpiMetrics.push({ lbl: "OVERSTRIDE", val: `${f.overstride}`, unit: "%" });
+      // Sub-bars kanan Hero (prioritas: Symmetry, Stability, Knee / Arm / Lean score)
+      const subBars = [];
+      const usedInBars = new Set();
+      if (f.sym != null) {
+        subBars.push({ label: "Symmetry", text: `${f.sym}%`, pct: f.sym });
+        usedInBars.add("sym");
+      }
+      if (f.stab != null) {
+        subBars.push({ label: "Stability", text: `${f.stab}%`, pct: f.stab });
+        usedInBars.add("stab");
+      }
+      if (f.knee_score != null) {
+        subBars.push({ label: "Knee Mechanics", text: `${f.knee_score}%`, pct: f.knee_score });
+      } else if (f.elbow_score != null) {
+        subBars.push({ label: "Arm Swing", text: `${f.elbow_score}%`, pct: f.elbow_score });
+      } else if (f.lean_score != null) {
+        subBars.push({ label: "Posture Lean", text: `${f.lean_score}%`, pct: f.lean_score });
+      }
+      if (subBars.length === 0 && f.score != null) {
+        subBars.push({ label: "Overall Form", text: `${f.score}%`, pct: f.score });
+      }
+      const barsToDraw = subBars.slice(0, 3);
 
-      const displayMetrics = kpiMetrics.slice(0, 6);
-      const metricRows = Math.ceil(displayMetrics.length / 3);
+      // Kumpulkan metrik biomekanik tanpa duplikasi dengan bar Hero
+      const primaryMetrics = [];
+      const fallbackMetrics = [];
+      if (f.cadence_est != null) primaryMetrics.push({ lbl: "CADENCE", val: `${f.cadence_est}`, unit: "spm" });
+      if (f.lean != null) primaryMetrics.push({ lbl: "BODY LEAN", val: `${f.lean}°`, unit: "" });
+      if (f.knee != null) primaryMetrics.push({ lbl: "KNEE ANGLE", val: `${f.knee}°`, unit: "" });
+      if (f.elbow != null) primaryMetrics.push({ lbl: "ELBOW ANGLE", val: `${f.elbow}°`, unit: "" });
+      if (f.hip != null) primaryMetrics.push({ lbl: "HIP ANGLE", val: `${f.hip}°`, unit: "" });
+      if (f.bounce_cm != null) primaryMetrics.push({ lbl: "BOUNCE", val: `${f.bounce_cm}`, unit: "cm" });
+      else if (f.bounce != null) primaryMetrics.push({ lbl: "BOUNCE", val: `${f.bounce}`, unit: "cm" });
+      if (f.overstride != null) primaryMetrics.push({ lbl: "OVERSTRIDE", val: `${f.overstride}`, unit: "%" });
+
+      if (f.sym != null) fallbackMetrics.push({ lbl: "SYMMETRY", val: `${f.sym}`, unit: "%" });
+      if (f.stab != null) fallbackMetrics.push({ lbl: "STABILITY", val: `${f.stab}`, unit: "%" });
+
+      const displayMetrics = [...primaryMetrics];
+      for (const fm of fallbackMetrics) {
+        if (displayMetrics.length >= 6) break;
+        displayMetrics.push(fm);
+      }
+      const finalMetrics = displayMetrics.slice(0, 6);
+      const metricRows = Math.ceil(finalMetrics.length / 3);
 
       // Kumpulkan metrik GPX/FIT jika tersinkronisasi
       const trackCells = [];
@@ -18943,21 +19754,28 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         }
       }
 
-      // Hitung tinggi dinamis agar pas & tidak ada ruang kosong berlebih
+      // Dimensi & kalkulasi tinggi presisi (tanpa overlap antar elemen)
       const W = 1080;
-      const padX = 72;
-      const padY = 64;
-      const headerH = 84;
-      const heroH = 220;
-      const metricsBlockH = metricRows > 0 ? (metricRows * 126 + 34) : 0;
-      const trackBlockH = trackCells.length > 0 ? 170 : 0;
-      const footerH = 74;
-      const H = padY * 2 + headerH + heroH + metricsBlockH + trackBlockH + footerH;
+      const padX = 68;
+      const padY = 58;
+      const innerW = W - padX * 2;
+
+      const headerBlockH = 92;    // judul + subjudul + jarak ke divider
+      const heroTopGap = 32;
+      const heroBlockH = 212;     // score ring (r=84) sejajar 3 bar (3 * 66)
+      const metricRowH = 114;
+      const metricsSectionH = metricRows > 0 ? (30 + metricRows * metricRowH + 8) : 0;
+      const trackSectionH = trackCells.length > 0 ? (28 + 38 + 86) : 0;
+      const footerSectionH = 24 + 34; // divider + gap + baris credit
+
+      const H = padY + headerBlockH + heroTopGap + heroBlockH + metricsSectionH + trackSectionH + footerSectionH + padY;
 
       canvasEl.width = W;
       canvasEl.height = H;
       const ctx = canvasEl.getContext("2d");
       ctx.clearRect(0, 0, W, H); // 100% Transparan
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
 
       const setShadow = (enabled = true, mult = 1) => {
         if (enabled && pal.useShadow) {
@@ -18973,11 +19791,23 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         }
       };
 
-      // Mode Kartu Transparan Tipis (jika layout === "glass")
+      const drawDivider = (yPos) => {
+        ctx.save();
+        setShadow(false);
+        ctx.strokeStyle = pal.divider;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padX, yPos);
+        ctx.lineTo(W - padX, yPos);
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      // Mode Panel Tipis (opsional)
       if (rfaPngLayout === "glass") {
         ctx.save();
         setShadow(false);
-        canvasRoundRect(ctx, 28, 28, W - 56, H - 56, 42);
+        canvasRoundRect(ctx, 26, 26, W - 52, H - 52, 40);
         ctx.fillStyle = pal.glassFill;
         ctx.fill();
         ctx.lineWidth = 2.5;
@@ -18988,38 +19818,39 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       let curY = padY;
 
-      // ---- 1. HEADER: Ikon Pelari + Judul + Grade Pill ----
+      // ---- 1. HEADER: Logo Pelari + "Wans Form Analyzer" + Grade Pill ----
       ctx.save();
-      setShadow(true, 1);
-      drawRunnerIconOnCanvas(ctx, padX, curY + 4, 48, pal.accent);
-
-      ctx.font = '800 32px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillStyle = pal.textPrimary;
+      ctx.textAlign = "left";
       ctx.textBaseline = "top";
-      ctx.fillText("RUNNING FORM AI", padX + 62, curY + 6);
+      setShadow(true, 1);
+      drawRunnerIconOnCanvas(ctx, padX, curY + 8, 52, pal.accent);
+
+      ctx.font = `800 36px ${FONT_SANS}`;
+      ctx.fillStyle = pal.textPrimary;
+      ctx.fillText("Wans Form Analyzer", padX + 68, curY + 2);
 
       const evMetaParts = [];
       if (rfaCurrentClip.event_name) evMetaParts.push(rfaCurrentClip.event_name);
       if (rfaCurrentClip.spot_name) evMetaParts.push(rfaCurrentClip.spot_name);
       const dStr = getClipWibDateStr(rfaCurrentClip);
       if (dStr) evMetaParts.push(formatIndoDate(dStr));
-      ctx.font = '600 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.font = `600 21px ${FONT_SANS}`;
       ctx.fillStyle = pal.textMuted;
-      ctx.fillText(evMetaParts.join(" · ") || (rfaCurrentClip.orig_name || rfaCurrentClip.file_name || "Run Clip"), padX + 62, curY + 44);
+      const subTitleStr = evMetaParts.join(" · ") || (rfaCurrentClip.orig_name || rfaCurrentClip.file_name || "Run Clip");
+      ctx.fillText(subTitleStr, padX + 68, curY + 48);
 
-      // Grade Pill kanan atas
       if (f.grade) {
-        ctx.font = '800 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.font = `800 21px ${FONT_SANS}`;
         const gTxt = String(f.grade).toUpperCase();
         const tw = ctx.measureText(gTxt).width;
-        const pillW = tw + 44;
-        const pillH = 48;
+        const pillW = Math.max(150, tw + 46);
+        const pillH = 46;
         const pillX = W - padX - pillW;
-        const pillY = curY + 8;
+        const pillY = curY + 12;
 
         ctx.save();
         setShadow(false);
-        canvasRoundRect(ctx, pillX, pillY, pillW, pillH, 24);
+        canvasRoundRect(ctx, pillX, pillY, pillW, pillH, 23);
         ctx.fillStyle = pal.chipFill;
         ctx.fill();
         ctx.lineWidth = 2.5;
@@ -19032,34 +19863,20 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(gTxt, pillX + pillW / 2, pillY + pillH / 2 + 1);
-        ctx.textAlign = "left";
-        ctx.textBaseline = "top";
       }
       ctx.restore();
 
-      curY += headerH + 14;
+      curY += headerBlockH;
+      drawDivider(curY);
+      curY += heroTopGap;
 
-      // Garis pemisah tipis
-      ctx.save();
-      setShadow(false);
-      ctx.strokeStyle = pal.divider;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(padX, curY);
-      ctx.lineTo(W - padX, curY);
-      ctx.stroke();
-      ctx.restore();
-
-      curY += 28;
-
-      // ---- 2. HERO: Score Ring + Bar Ringkasan Sub-Skor ----
-      const ringR = 78;
-      const ringCx = padX + ringR + 8;
-      const ringCy = curY + ringR + 6;
+      // ---- 2. HERO: Score Ring (kiri) + 3 Progress Bars (kanan) ----
+      const ringR = 84;
+      const ringCx = padX + ringR + 10;
+      const ringCy = curY + 94;
       const scoreVal = f.score != null ? Math.max(0, Math.min(100, Number(f.score))) : 0;
 
       ctx.save();
-      // Track lingkaran
       setShadow(false);
       ctx.beginPath();
       ctx.arc(ringCx, ringCy, ringR, 0, Math.PI * 2);
@@ -19067,8 +19884,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       ctx.lineWidth = 16;
       ctx.stroke();
 
-      // Arc progres skor
-      setShadow(true, 1.1);
+      setShadow(true, 1.05);
       ctx.beginPath();
       ctx.arc(ringCx, ringCy, ringR, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * scoreVal) / 100);
       ctx.strokeStyle = pal.accent;
@@ -19076,162 +19892,167 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       ctx.lineCap = "round";
       ctx.stroke();
 
-      // Angka skor tengah
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = '900 56px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.font = `900 58px ${FONT_SANS}`;
       ctx.fillStyle = pal.textPrimary;
-      ctx.fillText(f.score != null ? String(f.score) : "-", ringCx, ringCy - 8);
-      ctx.font = '700 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(f.score != null ? String(f.score) : "-", ringCx, ringCy - 12);
+      ctx.font = `700 20px ${FONT_SANS}`;
       ctx.fillStyle = pal.textMuted;
       ctx.fillText("/ 100", ringCx, ringCy + 34);
-      ctx.textAlign = "left";
-      ctx.textBaseline = "top";
       ctx.restore();
 
-      // Sisi kanan Hero: Sub-bars (Form / Symmetry / Stability / Knee or Lean)
-      const rightX = padX + ringR * 2 + 54;
+      // Sisi kanan Hero: 3 progress bar dengan jarak presisi (66px per slot, nol tumpang tindih)
+      const rightX = padX + ringR * 2 + 60;
       const rightW = W - padX - rightX;
-      const subBars = [];
-      if (f.sym != null) subBars.push({ label: "Symmetry", text: `${f.sym}%`, pct: f.sym });
-      if (f.stab != null) subBars.push({ label: "Stability", text: `${f.stab}%`, pct: f.stab });
-      if (f.knee_score != null) subBars.push({ label: "Knee Mechanics", text: `${f.knee_score}%`, pct: f.knee_score });
-      else if (f.elbow_score != null) subBars.push({ label: "Arm Swing", text: `${f.elbow_score}%`, pct: f.elbow_score });
-      if (subBars.length < 3 && f.lean_score != null) subBars.push({ label: "Posture Lean", text: `${f.lean_score}%`, pct: f.lean_score });
-      if (subBars.length === 0 && f.score != null) subBars.push({ label: "Overall Form", text: `${f.score}%`, pct: f.score });
+      const totalBarsH = barsToDraw.length > 0 ? ((barsToDraw.length - 1) * 66 + 46) : 0;
+      let barY = curY + Math.max(4, Math.round((188 - totalBarsH) / 2));
 
-      const barsToDraw = subBars.slice(0, 3);
-      let barY = curY + 12;
       barsToDraw.forEach((b, bIdx) => {
         ctx.save();
+        ctx.textBaseline = "top";
         setShadow(true, 0.9);
-        ctx.font = '700 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.font = `700 22px ${FONT_SANS}`;
         ctx.fillStyle = pal.textSecondary;
-        ctx.fillText(b.label, rightX, barY);
-        ctx.textAlign = "right";
-        ctx.fillStyle = pal.textPrimary;
-        ctx.fillText(b.text, rightX + rightW, barY);
         ctx.textAlign = "left";
+        ctx.fillText(b.label, rightX, barY);
 
-        // Track bar
+        ctx.font = `800 22px ${FONT_SANS}`;
+        ctx.fillStyle = pal.textPrimary;
+        ctx.textAlign = "right";
+        ctx.fillText(b.text, rightX + rightW, barY);
+
+        const trackY = barY + 34;
         setShadow(false);
-        const trackY = barY + 32;
         canvasRoundRect(ctx, rightX, trackY, rightW, 12, 6);
         ctx.fillStyle = pal.barTrack;
         ctx.fill();
 
-        // Fill bar
         const fillW = Math.max(16, (rightW * Math.max(0, Math.min(100, Number(b.pct)))) / 100);
-        setShadow(true, 0.6);
+        setShadow(true, 0.55);
         canvasRoundRect(ctx, rightX, trackY, fillW, 12, 6);
         ctx.fillStyle = pal.barColors[bIdx % pal.barColors.length];
         ctx.fill();
         ctx.restore();
-        barY += 56;
+        barY += 66;
       });
 
-      curY += heroH;
+      curY += heroBlockH;
 
-      // ---- 3. GRID METRIK BIOMEKANIK (3 kolom) ----
-      if (displayMetrics.length > 0) {
-        ctx.save();
-        setShadow(false);
-        ctx.strokeStyle = pal.divider;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(padX, curY);
-        ctx.lineTo(W - padX, curY);
-        ctx.stroke();
-        ctx.restore();
-        curY += 28;
+      // ---- 3. GRID METRIK BIOMEKANIK (3 kolom, baseline nilai & satuan rata sempurna) ----
+      if (finalMetrics.length > 0) {
+        drawDivider(curY);
+        curY += 30;
 
-        const colW = (W - padX * 2) / 3;
-        displayMetrics.forEach((m, idx) => {
+        const colW = innerW / 3;
+        finalMetrics.forEach((m, idx) => {
           const col = idx % 3;
           const row = Math.floor(idx / 3);
           const mx = padX + col * colW;
-          const my = curY + row * 124;
+          const my = curY + row * metricRowH;
 
           ctx.save();
           setShadow(true, 0.9);
-          ctx.font = '800 19px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          // Label atas (top baseline: my .. my + 20)
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+          ctx.font = `800 18px ${FONT_SANS}`;
           ctx.fillStyle = pal.textMuted;
           ctx.fillText(m.lbl, mx, my);
 
-          ctx.font = '900 44px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          // Nilai + satuan duduk pada 1 garis baseline optis yang sama (my + 70)
+          const valBaseY = my + 70;
+          ctx.textBaseline = "alphabetic";
+          ctx.font = `900 44px ${FONT_SANS}`;
           ctx.fillStyle = pal.textPrimary;
-          ctx.fillText(m.val, mx, my + 28);
+          ctx.fillText(m.val, mx, valBaseY);
 
           if (m.unit) {
             const valW = ctx.measureText(m.val).width;
-            ctx.font = '700 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            ctx.font = `700 22px ${FONT_SANS}`;
             ctx.fillStyle = pal.accentAlt;
-            ctx.fillText(` ${m.unit}`, mx + valW + 2, my + 46);
+            ctx.fillText(` ${m.unit}`, mx + valW + 3, valBaseY);
           }
           ctx.restore();
         });
 
-        curY += metricRows * 124 + 6;
+        curY += metricRows * metricRowH + 8;
       }
 
       // ---- 4. BLOK SINKRONISASI GPX / FIT (jika aktif) ----
       if (trackCells.length > 0) {
-        ctx.save();
-        setShadow(false);
-        ctx.strokeStyle = pal.divider;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(padX, curY);
-        ctx.lineTo(W - padX, curY);
-        ctx.stroke();
-        ctx.restore();
-        curY += 24;
+        drawDivider(curY);
+        curY += 28;
 
         ctx.save();
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
         setShadow(true, 0.85);
-        ctx.font = '800 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.font = `800 19px ${FONT_SANS}`;
         ctx.fillStyle = pal.accent;
         ctx.fillText(`TELEMETRY SYNC · ${trackInfo.format}`, padX, curY);
         ctx.restore();
-        curY += 36;
+
+        curY += 38;
 
         const tCols = trackCells.length;
-        const tColW = (W - padX * 2) / Math.max(1, tCols);
+        const tColW = innerW / Math.max(1, tCols);
         trackCells.forEach((tc, idx) => {
           const tx = padX + idx * tColW;
           ctx.save();
           setShadow(true, 0.9);
-          ctx.font = '700 18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+          ctx.font = `700 17px ${FONT_SANS}`;
           ctx.fillStyle = pal.textMuted;
           ctx.fillText(tc.lbl, tx, curY);
-          ctx.font = '900 34px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
+          ctx.textBaseline = "alphabetic";
+          ctx.font = `900 34px ${FONT_SANS}`;
           ctx.fillStyle = pal.textPrimary;
-          ctx.fillText(tc.val, tx, curY + 26);
+          ctx.fillText(tc.val, tx, curY + 58);
           ctx.restore();
         });
 
-        curY += 106;
+        curY += 86;
       }
 
-      // ---- 5. FOOTER ----
+      // ---- 5. FOOTER + CREDIT WANS STUDIO ----
+      drawDivider(curY);
+      curY += 24;
+
       ctx.save();
-      setShadow(true, 0.8);
+      ctx.textBaseline = "top";
+      setShadow(true, 0.85);
+
       const footLeftParts = [];
-      if (f.view) footLeftParts.push(`VIEW: ${String(f.view).toUpperCase()}`);
+      if (f.view) footLeftParts.push(`${String(f.view).toUpperCase()} VIEW`);
       if (f.frames) footLeftParts.push(`${f.frames} FRAMES`);
-      if (rfaCurrentClip.all_bibs || rfaCurrentClip.bib_code) {
-        footLeftParts.push(`BIB #${rfaCurrentClip.all_bibs || rfaCurrentClip.bib_code}`);
+
+      // Tampilkan BIB hanya jika bukan kode nama file kamera (mis. C0504)
+      const rawBib = String(rfaCurrentClip.all_bibs || rfaCurrentClip.bib_code || "").trim();
+      const origStem = String(rfaCurrentClip.orig_name || rfaCurrentClip.file_name || "")
+        .replace(/\.[^.]+$/, "")
+        .trim()
+        .toUpperCase();
+      const isFakeClipBib =
+        !rawBib ||
+        rawBib.toUpperCase() === origStem ||
+        /^C\d{4}$/i.test(rawBib);
+      if (!isFakeClipBib && galleryTab !== "daily") {
+        footLeftParts.push(`BIB #${rawBib}`);
       }
-      ctx.font = '700 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
+      ctx.textAlign = "left";
+      ctx.font = `700 19px ${FONT_SANS}`;
       ctx.fillStyle = pal.textMuted;
-      ctx.fillText(footLeftParts.join(" · "), padX, curY + 14);
+      ctx.fillText(footLeftParts.join(" · "), padX, curY + 3);
 
       if (rfaIncludeWatermark) {
         ctx.textAlign = "right";
-        ctx.font = '800 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.font = `800 22px ${FONT_SANS}`;
         ctx.fillStyle = pal.accent;
-        ctx.fillText("@wans_visual · Wans Run Tracker", W - padX, curY + 12);
-        ctx.textAlign = "left";
+        ctx.fillText("Wans Studio", W - padX, curY);
       }
       ctx.restore();
     }
@@ -19244,7 +20065,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         .replace(/\.[^.]+$/, "")
         .replace(/[^A-Za-z0-9_-]+/g, "_")
         .slice(0, 40);
-      const fileName = `running-form_${rawName}_${rfaPngTheme}.png`;
+      const fileName = `wans-form-analyzer_${rawName}_${rfaPngTheme}.png`;
       canvas.toBlob((blob) => {
         if (!blob) {
           showToast("Gagal membuat file PNG.", true);
@@ -19284,117 +20105,600 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }, "image/png");
     };
 
+
+    function stopRfaStudioLoop() {
+      if (rfaStudioRafId !== null) {
+        cancelAnimationFrame(rfaStudioRafId);
+        rfaStudioRafId = null;
+      }
+      if (rfaMixCancelHandle) {
+        try { rfaMixCancelHandle.cancel(); } catch {}
+        rfaMixCancelHandle = null;
+        rfaMixRecording = false;
+      }
+      const vEl = document.getElementById("rfaStudioVideo");
+      if (vEl) {
+        try { vEl.pause(); } catch {}
+      }
+    }
+
+    function getActiveRfaFormObj(clip) {
+      if (rfaV2Json) {
+        const hero = rfaV2Json.hero_metrics || (Array.isArray(rfaV2Json.metrics) ? rfaV2Json.metrics[0] : null);
+        const norm = hero ? normalizeRunningFormClient(hero) : null;
+        if (norm) return norm;
+      }
+      return getClipRunningForm(clip);
+    }
+
+    function getRfaActiveVideoUrl(clip) {
+      if (!clip) return "";
+      if (rfaVideoSource === "local" && rfaLocalVideoUrl) return rfaLocalVideoUrl;
+      if (rfaVideoSource === "normal" && clip.hires_normal_drive_id) {
+        return `/api/app?route=video-stream&id=${encodeURIComponent(clip.hires_normal_drive_id)}`;
+      }
+      if (rfaVideoSource === "slowmo" && clip.hires_slowmo_drive_id) {
+        return `/api/app?route=video-stream&id=${encodeURIComponent(clip.hires_slowmo_drive_id)}`;
+      }
+      if (clip.gdrive_file_id) {
+        return `/api/app?route=video-stream&id=${encodeURIComponent(clip.gdrive_file_id)}`;
+      }
+      return "";
+    }
+
+    function applyStyleFromV2Json(v2) {
+      if (!v2 || typeof v2 !== "object") return;
+      const st = v2.style && typeof v2.style === "object" ? v2.style : {};
+      if (st.laser_color) rfaLaserColor = String(st.laser_color);
+      if (st.opacity != null && Number.isFinite(Number(st.opacity))) rfaSkelOpacity = Number(st.opacity);
+      if (st.thickness != null && Number.isFinite(Number(st.thickness))) rfaSkelThickness = Number(st.thickness);
+      if (st.glow !== undefined) rfaSkelGlow = Boolean(st.glow);
+      if (st.show_angles !== undefined) rfaShowAngles = Boolean(st.show_angles);
+      if (st.show_status !== undefined) rfaShowStatus = Boolean(st.show_status);
+      if (st.scan_anim !== undefined) rfaScanAnim = Boolean(st.scan_anim);
+      if (v2.end_card && v2.end_card.enabled !== undefined) rfaIncludeEndCard = Boolean(v2.end_card.enabled);
+    }
+
+    async function fetchRfaV2JsonForClip(clip) {
+      const jsonId = clip?.form_json_drive_id ? String(clip.form_json_drive_id).trim() : "";
+      if (!jsonId) {
+        rfaV2Json = null;
+        rfaV2Loading = false;
+        rfaV2Error = "";
+        return;
+      }
+      if (rfaV2JsonCache.has(jsonId)) {
+        rfaV2Json = rfaV2JsonCache.get(jsonId);
+        applyStyleFromV2Json(rfaV2Json);
+        rfaV2Loading = false;
+        rfaV2Error = "";
+        return;
+      }
+      rfaV2Loading = true;
+      rfaV2Error = "";
+      renderRunningFormAnalyzerModal();
+      try {
+        const res = await fetch(`/api/app?route=form-json&id=${encodeURIComponent(jsonId)}`);
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok || !json.data) {
+          throw new Error(json.error || `HTTP ${res.status}`);
+        }
+        rfaV2Json = json.data;
+        rfaV2JsonCache.set(jsonId, rfaV2Json);
+        applyStyleFromV2Json(rfaV2Json);
+      } catch (err) {
+        rfaV2Error = err.message || "Gagal memuat Form Analyzer JSON.";
+      } finally {
+        rfaV2Loading = false;
+        if (rfaCurrentClip && String(rfaCurrentClip.gdrive_file_id) === String(clip.gdrive_file_id)) {
+          renderRunningFormAnalyzerModal();
+        }
+      }
+    }
+
+    window.handleRfaLocalFormJsonUpload = async function (inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      try {
+        const txt = await file.text();
+        const parsed = JSON.parse(txt);
+        if (!parsed || typeof parsed !== "object") throw new Error("Isi JSON tidak valid.");
+        rfaV2Json = parsed;
+        rfaV2Error = "";
+        applyStyleFromV2Json(parsed);
+        showToast(`✅ Berhasil memuat ${file.name} (${Array.isArray(parsed.tracks) ? parsed.tracks.length : 0} frame skeleton)!`);
+        renderRunningFormAnalyzerModal();
+      } catch (err) {
+        showToast(`Gagal membaca JSON: ${err.message}`, true);
+      } finally {
+        if (inputEl) inputEl.value = "";
+      }
+    };
+
+    window.handleRfaLocalVideoUpload = function (inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      if (rfaLocalVideoUrl) {
+        try { URL.revokeObjectURL(rfaLocalVideoUrl); } catch {}
+      }
+      rfaLocalVideoUrl = URL.createObjectURL(file);
+      rfaLocalVideoName = file.name;
+      rfaVideoSource = "local";
+      renderRunningFormAnalyzerModal();
+      showToast(`🎬 Video lokal "${file.name}" dimuat ke Wans Form Analyzer!`);
+    };
+
+    window.setRfaActiveTab = function (tab) {
+      stopRfaStudioLoop();
+      rfaActiveTab = tab === "metrics" || tab === "png" ? tab : "studio";
+      document.querySelectorAll("#rfaTabsBar .rfa-tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-rfatab") === rfaActiveTab);
+      });
+      renderRunningFormAnalyzerModal();
+    };
+
+    window.setRfaStudioOption = function (key, val) {
+      if (key === "source") {
+        stopRfaStudioLoop();
+        rfaVideoSource = String(val || "preview");
+        renderRunningFormAnalyzerModal();
+        return;
+      }
+      if (key === "syncMode") rfaSyncMode = String(val || "auto");
+      else if (key === "offset") rfaSyncOffsetSec = Number(val) || 0;
+      else if (key === "showSkeleton") rfaShowSkeleton = Boolean(val);
+      else if (key === "showAngles") rfaShowAngles = Boolean(val);
+      else if (key === "showStatus") rfaShowStatus = Boolean(val);
+      else if (key === "showHud") rfaShowHud = Boolean(val);
+      else if (key === "scanAnim") rfaScanAnim = Boolean(val);
+      else if (key === "respectWindow") rfaRespectWindow = Boolean(val);
+      else if (key === "includeEndCard") rfaIncludeEndCard = Boolean(val);
+      else if (key === "laserColor") {
+        rfaLaserColor = String(val || "#22d3ee");
+        document.querySelectorAll(".rfa-color-dot").forEach((d) => {
+          d.classList.toggle("active", d.getAttribute("data-color") === rfaLaserColor);
+        });
+      }
+      else if (key === "opacity") rfaSkelOpacity = Number(val) || 0.72;
+      else if (key === "thickness") rfaSkelThickness = Number(val) || 0.65;
+      else if (key === "glow") rfaSkelGlow = Boolean(val);
+
+      const offLbl = document.getElementById("rfaOffsetVal");
+      if (offLbl) offLbl.textContent = `${rfaSyncOffsetSec >= 0 ? "+" : ""}${rfaSyncOffsetSec.toFixed(2)}s`;
+      const opLbl = document.getElementById("rfaOpacityVal");
+      if (opLbl) opLbl.textContent = `${Math.round(rfaSkelOpacity * 100)}%`;
+      const thLbl = document.getElementById("rfaThickVal");
+      if (thLbl) thLbl.textContent = `${rfaSkelThickness.toFixed(2)}`;
+
+      drawRfaStudioOverlayOnce();
+    };
+
+    function getRfaOverlayDrawOpts() {
+      return {
+        showSkeleton: rfaShowSkeleton,
+        showAngles: rfaShowAngles,
+        showStatus: rfaShowStatus,
+        showHud: rfaShowHud,
+        scanAnim: rfaScanAnim,
+        respectWindow: rfaRespectWindow,
+        includeEndCard: rfaIncludeEndCard,
+        laserColor: rfaLaserColor,
+        opacity: rfaSkelOpacity,
+        thickness: rfaSkelThickness,
+        glow: rfaSkelGlow,
+        glowIntensity: rfaV2Json?.style?.glow_intensity ?? 0.85,
+        syncMode: rfaSyncMode,
+        offsetSec: rfaSyncOffsetSec
+      };
+    }
+
+    function drawRfaStudioOverlayOnce() {
+      const videoEl = document.getElementById("rfaStudioVideo");
+      const canvasEl = document.getElementById("rfaStudioCanvas");
+      if (!videoEl || !canvasEl || !window.WansFormAnalyzerV2) return;
+
+      const stageRect = videoEl.getBoundingClientRect();
+      const vw = videoEl.videoWidth || 0;
+      const vh = videoEl.videoHeight || 0;
+      if (!vw || !vh || !stageRect.width || !stageRect.height) return;
+
+      const vidAspect = vw / vh;
+      const boxAspect = stageRect.width / stageRect.height;
+      let drawW = stageRect.width;
+      let drawH = stageRect.height;
+      let offX = 0;
+      let offY = 0;
+      if (vidAspect > boxAspect) {
+        drawH = stageRect.width / vidAspect;
+        offY = (stageRect.height - drawH) / 2;
+      } else {
+        drawW = stageRect.height * vidAspect;
+        offX = (stageRect.width - drawW) / 2;
+      }
+
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const targetW = Math.round(stageRect.width * dpr);
+      const targetH = Math.round(stageRect.height * dpr);
+      if (canvasEl.width !== targetW || canvasEl.height !== targetH) {
+        canvasEl.width = targetW;
+        canvasEl.height = targetH;
+      }
+
+      const ctx = canvasEl.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, stageRect.width, stageRect.height);
+
+      ctx.save();
+      ctx.translate(offX, offY);
+      const formObj = getActiveRfaFormObj(rfaCurrentClip);
+      const trackInfo = rfaIncludeTrack && rfaTrackSyncResult ? rfaTrackSyncResult : null;
+      const opts = getRfaOverlayDrawOpts();
+
+      let mappedInfo = null;
+      if (rfaV2Json && rfaShowSkeleton) {
+        mappedInfo = window.WansFormAnalyzerV2.mapVideoTimeToSourceSec(
+          videoEl.currentTime,
+          videoEl.duration,
+          rfaV2Json,
+          rfaSyncMode,
+          rfaSyncOffsetSec
+        );
+        window.WansFormAnalyzerV2.drawTechSkeletonOverlay(
+          ctx,
+          drawW,
+          drawH,
+          rfaV2Json,
+          mappedInfo.srcTimeSec,
+          opts
+        );
+      }
+      if (rfaShowHud && formObj) {
+        window.WansFormAnalyzerV2.drawCompactVideoHud(
+          ctx,
+          drawW,
+          drawH,
+          rfaCurrentClip,
+          formObj,
+          trackInfo,
+          rfaLaserColor
+        );
+      }
+      ctx.restore();
+
+      const infoLbl = document.getElementById("rfaStudioTimeInfo");
+      if (infoLbl) {
+        const curT = Number(videoEl.currentTime || 0).toFixed(2);
+        const durT = Number(videoEl.duration || 0).toFixed(2);
+        if (mappedInfo) {
+          const modeTag = mappedInfo.isSlowmo
+            ? `Slowmo ${Math.round(mappedInfo.scale * 100)}%`
+            : "Normal 1x";
+          infoLbl.textContent = `Video ${curT}s/${durT}s · Track ${mappedInfo.srcTimeSec.toFixed(2)}s · ${modeTag}`;
+        } else {
+          infoLbl.textContent = `Video ${curT}s / ${durT}s`;
+        }
+      }
+    }
+
+    function startRfaStudioOverlayLoop() {
+      stopRfaStudioLoop();
+      const tick = () => {
+        if (!rfaOverlayEl || rfaOverlayEl.classList.contains("hidden") || rfaActiveTab !== "studio") {
+          rfaStudioRafId = null;
+          return;
+        }
+        drawRfaStudioOverlayOnce();
+        rfaStudioRafId = requestAnimationFrame(tick);
+      };
+      rfaStudioRafId = requestAnimationFrame(tick);
+    }
+
+    window.startRfaVideoMixExport = async function () {
+      if (rfaMixRecording) return;
+      const videoEl = document.getElementById("rfaStudioVideo");
+      if (!videoEl || !window.WansFormAnalyzerV2) {
+        showToast("Video atau engine Analyzer belum siap.", true);
+        return;
+      }
+      rfaMixRecording = true;
+      rfaMixProgressPct = 2;
+      rfaMixProgressText = "Menyiapkan perekaman Video Mix...";
+      const updateBox = () => {
+        const b = document.getElementById("rfaMixStatusBox");
+        if (!b) return;
+        b.style.display = rfaMixRecording ? "flex" : "none";
+        const t = document.getElementById("rfaMixStatusText");
+        const f = document.getElementById("rfaMixProgressFill");
+        if (t) t.textContent = `🎬 ${rfaMixProgressText} (${rfaMixProgressPct}%)`;
+        if (f) f.style.width = `${rfaMixProgressPct}%`;
+      };
+      updateBox();
+
+      try {
+        const formObj = getActiveRfaFormObj(rfaCurrentClip);
+        const trackInfo = rfaIncludeTrack && rfaTrackSyncResult ? rfaTrackSyncResult : null;
+        const result = await window.WansFormAnalyzerV2.exportVideoMix(
+          videoEl,
+          rfaV2Json,
+          rfaCurrentClip,
+          formObj,
+          trackInfo,
+          {
+            ...getRfaOverlayDrawOpts(),
+            onRegisterCancel: (h) => { rfaMixCancelHandle = h; }
+          },
+          (pct, txt) => {
+            rfaMixProgressPct = pct;
+            rfaMixProgressText = txt;
+            updateBox();
+          }
+        );
+
+        const stem = (rfaCurrentClip?.clip_stem || "video").replace(/[^A-Za-z0-9_-]+/g, "_");
+        const outName = `wans-form-mix_${stem}_${rfaVideoSource}.${result.ext}`;
+        const url = URL.createObjectURL(result.blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = outName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2500);
+        showToast(`✅ Video Mix (${outName}) selesai dirender & diunduh!`);
+      } catch (err) {
+        showToast(err.message || "Gagal mengekspor Video Mix.", true);
+      } finally {
+        rfaMixRecording = false;
+        rfaMixCancelHandle = null;
+        updateBox();
+      }
+    };
+
+    window.cancelRfaVideoMixExport = function () {
+      if (rfaMixCancelHandle) {
+        try { rfaMixCancelHandle.cancel(); } catch {}
+      }
+    };
+
     function renderRunningFormAnalyzerModal() {
       if (!rfaModalBodyEl || !rfaCurrentClip) return;
       const clip = rfaCurrentClip;
-      const f = getClipRunningForm(clip);
+      const f = getActiveRfaFormObj(clip);
       const cleanName = cleanVideoTitleForOrder(clip.orig_name || clip.file_name || "Video", clip.all_bibs || clip.bib_code);
       const subBits = [cleanName];
       if (clip.event_name) subBits.push(clip.event_name);
       if (clip.spot_name) subBits.push(clip.spot_name);
       if (rfaClipSubEl) rfaClipSubEl.textContent = subBits.join(" · ");
 
-      if (!f) {
-        rfaModalBodyEl.innerHTML = `<div class="empty-state">Video ini belum memiliki metadata Running Form AI.</div>`;
+      document.querySelectorAll("#rfaTabsBar .rfa-tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-rfatab") === rfaActiveTab);
+      });
+
+      if (rfaActiveTab === "studio") {
+        const videoUrl = getRfaActiveVideoUrl(clip);
+        const hasNormal = Boolean(clip.hires_normal_drive_id);
+        const hasSlowmo = Boolean(clip.hires_slowmo_drive_id);
+        const hasTracks = Boolean(rfaV2Json && Array.isArray(rfaV2Json.tracks) && rfaV2Json.tracks.length > 0);
+        const colors = ["#22d3ee", "#34d399", "#f43f5e", "#fbbf24", "#ffffff"];
+
+        const jsonStatusBar = rfaV2Loading
+          ? `<div style="font-size:11px;color:#7dd3fc;">⏳ Memuat <code>_Form Analyzer.json</code> dari Google Drive...</div>`
+          : hasTracks
+            ? `<div style="font-size:11px;color:#86efac;">✅ Skeleton v${rfaV2Json.v || 2} aktif · ${rfaV2Json.tracks.length} frame (${Number(rfaV2Json.duration_sec || 0).toFixed(2)}s · ${rfaV2Json.out_fps || rfaV2Json.fps || 30} fps)${Array.isArray(rfaV2Json.skel_window) ? ` · Window ${rfaV2Json.skel_window[0]}s–${rfaV2Json.skel_window[1]}s` : ""}</div>`
+            : `<div style="font-size:11px;color:#fde68a;">ℹ️ File <code>_Form Analyzer.json</code> belum terhubung di Drive${rfaV2Error ? ` (${escapeHtml(rfaV2Error)})` : ""}. Kamu bisa unggah file JSON lokal di kanan atas untuk overlay Tech Skeleton presisi.</div>`;
+
+        rfaModalBodyEl.innerHTML = `
+          <div class="rfa-section-box" style="gap:8px;">
+            <div class="rfa-section-title">
+              <span>🎬 Sumber Video &amp; Tech Skeleton</span>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <label class="album-add-file-btn" style="cursor:pointer;">
+                  📂 Muat Form JSON
+                  <input type="file" accept=".json,application/json" style="display:none;" onchange="handleRfaLocalFormJsonUpload(this)" />
+                </label>
+                <label class="daily-cal-reset" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;">
+                  📁 Video Lokal
+                  <input type="file" accept="video/mp4,video/quicktime,video/webm" style="display:none;" onchange="handleRfaLocalVideoUpload(this)" />
+                </label>
+              </div>
+            </div>
+
+            <div class="rfa-source-row">
+              <button type="button" class="gd-folder-chip ${rfaVideoSource === "preview" ? "active" : ""}" style="padding:5px 9px;font-size:11px;" onclick="setRfaStudioOption('source', 'preview')">Preview</button>
+              <button type="button" class="gd-folder-chip ${rfaVideoSource === "normal" ? "active" : ""}" style="padding:5px 9px;font-size:11px;" ${hasNormal ? "" : "disabled"} onclick="setRfaStudioOption('source', 'normal')">✨ Hi-Res Normal 1x</button>
+              <button type="button" class="gd-folder-chip ${rfaVideoSource === "slowmo" ? "active" : ""}" style="padding:5px 9px;font-size:11px;" ${hasSlowmo ? "" : "disabled"} onclick="setRfaStudioOption('source', 'slowmo')">🎞️ Hi-Res Slowmo</button>
+              ${rfaLocalVideoUrl ? `<button type="button" class="gd-folder-chip ${rfaVideoSource === "local" ? "active" : ""}" style="padding:5px 9px;font-size:11px;" onclick="setRfaStudioOption('source', 'local')">💻 ${escapeHtml(rfaLocalVideoName.slice(0, 18))}</button>` : ""}
+            </div>
+
+            ${jsonStatusBar}
+
+            <div class="rfa-video-stage">
+              <video id="rfaStudioVideo" class="rfa-video-el" src="${escapeHtml(videoUrl)}" controls playsinline preload="metadata" crossorigin="anonymous"></video>
+              <canvas id="rfaStudioCanvas" class="rfa-overlay-canvas"></canvas>
+            </div>
+            <div id="rfaStudioTimeInfo" style="font-size:10.5px;color:#94a3b8;font-variant-numeric:tabular-nums;text-align:center;">Memuat video...</div>
+          </div>
+
+          <div class="rfa-section-box">
+            <div class="rfa-section-title">
+              <span>⚙️ Presisi Sync &amp; Gaya Tech Skeleton</span>
+              <select class="spot-input" style="width:auto;padding:5px 8px;font-size:11px;" onchange="setRfaStudioOption('syncMode', this.value)">
+                <option value="auto" ${rfaSyncMode === "auto" ? "selected" : ""}>Auto (Normal / Slowmo)</option>
+                <option value="normal" ${rfaSyncMode === "normal" ? "selected" : ""}>Normal 1x</option>
+                <option value="slowmo_05" ${rfaSyncMode === "slowmo_05" ? "selected" : ""}>Slowmo 0.5x (50%)</option>
+                <option value="slowmo_04" ${rfaSyncMode === "slowmo_04" ? "selected" : ""}>Slowmo 0.4x (40%)</option>
+                <option value="slowmo_025" ${rfaSyncMode === "slowmo_025" ? "selected" : ""}>Slowmo 0.25x (25%)</option>
+              </select>
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <div class="rfa-color-dots">
+                <span style="font-size:11px;color:#94a3b8;font-weight:700;">Laser:</span>
+                ${colors.map((c) => `<button type="button" class="rfa-color-dot ${rfaLaserColor === c ? "active" : ""}" data-color="${c}" style="background:${c};" onclick="setRfaStudioOption('laserColor', '${c}')"></button>`).join("")}
+              </div>
+              <div style="display:flex;gap:9px;flex-wrap:wrap;font-size:11px;color:#cbd5e1;">
+                <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaShowSkeleton ? "checked" : ""} onchange="setRfaStudioOption('showSkeleton', this.checked)" />Skeleton</label>
+                <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaShowAngles ? "checked" : ""} onchange="setRfaStudioOption('showAngles', this.checked)" />Sudut</label>
+                <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaShowHud ? "checked" : ""} onchange="setRfaStudioOption('showHud', this.checked)" />HUD</label>
+                <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaScanAnim ? "checked" : ""} onchange="setRfaStudioOption('scanAnim', this.checked)" />Scan</label>
+                <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaRespectWindow ? "checked" : ""} onchange="setRfaStudioOption('respectWindow', this.checked)" />Window</label>
+                <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaIncludeEndCard ? "checked" : ""} onchange="setRfaStudioOption('includeEndCard', this.checked)" />End-Card</label>
+              </div>
+            </div>
+
+            <div class="rfa-metrics-grid">
+              <div class="vp-form-metric">
+                <span>Offset Sync: <b id="rfaOffsetVal">${rfaSyncOffsetSec >= 0 ? "+" : ""}${rfaSyncOffsetSec.toFixed(2)}s</b></span>
+                <input type="range" min="-0.5" max="0.5" step="0.02" value="${rfaSyncOffsetSec}" oninput="setRfaStudioOption('offset', this.value)" style="width:100%;accent-color:#38bdf8;" />
+              </div>
+              <div class="vp-form-metric">
+                <span>Opasitas: <b id="rfaOpacityVal">${Math.round(rfaSkelOpacity * 100)}%</b></span>
+                <input type="range" min="0.15" max="1" step="0.05" value="${rfaSkelOpacity}" oninput="setRfaStudioOption('opacity', this.value)" style="width:100%;accent-color:#38bdf8;" />
+              </div>
+              <div class="vp-form-metric">
+                <span>Ketebalan: <b id="rfaThickVal">${rfaSkelThickness.toFixed(2)}</b></span>
+                <input type="range" min="0.25" max="1.4" step="0.05" value="${rfaSkelThickness}" oninput="setRfaStudioOption('thickness', this.value)" style="width:100%;accent-color:#38bdf8;" />
+              </div>
+            </div>
+
+            <div id="rfaMixStatusBox" style="display:none;flex-direction:column;gap:5px;background:rgba(2,6,23,0.7);border-radius:10px;padding:9px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <span id="rfaMixStatusText" style="font-size:11px;font-weight:700;color:#7dd3fc;">🎬 Menyiapkan...</span>
+                <button type="button" class="daily-cal-reset" style="color:#fca5a5;" onclick="cancelRfaVideoMixExport()">✕ Batal</button>
+              </div>
+              <div class="sync-progress-bar"><div class="sync-progress-fill" id="rfaMixProgressFill" style="width:5%;"></div></div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:8px;">
+              <button type="button" class="btn-primary-vg" style="height:42px;font-size:12px;background:linear-gradient(135deg,#7c3aed,#0284c7);" onclick="startRfaVideoMixExport()">
+                🎬 Ekspor Video Mix (Overlay)
+              </button>
+              <button type="button" class="btn-secondary" style="height:42px;font-size:12px;" onclick="setRfaActiveTab('png')">
+                🖼️ Ekspor PNG
+              </button>
+            </div>
+          </div>
+        `;
+
+        requestAnimationFrame(() => {
+          const vEl = document.getElementById("rfaStudioVideo");
+          if (vEl) {
+            vEl.addEventListener("loadedmetadata", drawRfaStudioOverlayOnce);
+            vEl.addEventListener("seeked", drawRfaStudioOverlayOnce);
+            vEl.addEventListener("timeupdate", drawRfaStudioOverlayOnce);
+          }
+          startRfaStudioOverlayLoop();
+        });
         return;
       }
 
-      const gradeCls = getFormGradeClass(f.grade);
-      const ringCol = gradeCls === "excellent" ? "#34d399" : gradeCls === "good" ? "#38bdf8" : "#fbbf24";
-      const scorePct = f.score != null ? Math.max(0, Math.min(100, Number(f.score))) : 0;
+      if (!f) {
+        rfaModalBodyEl.innerHTML = `<div class="empty-state">Data metrik Running Form AI belum tersedia untuk klip ini. Muat file <code>_Form Analyzer.json</code> pada tab Skeleton &amp; Mix.</div>`;
+        return;
+      }
 
-      const metricCards = [];
-      const addMetric = (lbl, val) => metricCards.push(`<div class="vp-form-metric"><span>${escapeHtml(lbl)}</span><span>${escapeHtml(val)}</span></div>`);
-      if (f.cadence_est != null) addMetric("Cadence Est.", `${f.cadence_est} spm`);
-      if (f.sym != null) addMetric("Symmetry", `${f.sym}%`);
-      if (f.stab != null) addMetric("Stability", `${f.stab}%`);
-      if (f.lean != null) addMetric("Body Lean", `${f.lean}°${f.lean_score != null ? ` (${f.lean_score}%)` : ""}`);
-      if (f.knee != null) addMetric("Knee Angle", `${f.knee}°${f.knee_min != null && f.knee_max != null ? ` [${f.knee_min}–${f.knee_max}°]` : ""}`);
-      if (f.elbow != null) addMetric("Elbow (L/R)", `${f.elbow}°${f.elbow_l != null && f.elbow_r != null ? ` (${f.elbow_l}°/${f.elbow_r}°)` : ""}`);
-      if (f.hip != null) addMetric("Hip Angle", `${f.hip}°`);
-      if (f.bounce != null) addMetric("Vertical Bounce", `${f.bounce} cm`);
-      if (f.overstride != null) addMetric("Overstride", `${f.overstride}%${f.overstride_score != null ? ` (${f.overstride_score}%)` : ""}`);
-      if (f.sh_sym != null || f.hip_sym != null) addMetric("Shoulder / Hip Sym", `${f.sh_sym ?? "-"}% / ${f.hip_sym ?? "-"}%`);
-      if (f.view) addMetric("Camera View", String(f.view).toUpperCase());
-      if (f.win) addMetric("Window", `${f.win[0]}s–${f.win[1]}s`);
+      if (rfaActiveTab === "metrics") {
+        const gradeCls = getFormGradeClass(f.grade);
+        const ringCol = gradeCls === "excellent" ? "#34d399" : gradeCls === "good" ? "#38bdf8" : "#fbbf24";
+        const scorePct = f.score != null ? Math.max(0, Math.min(100, Number(f.score))) : 0;
 
-      const barRow = (label, valText, pct) => {
-        if (pct == null) return "";
-        const safePct = Math.max(4, Math.min(100, Number(pct)));
-        return `
-          <div class="form-bar-row">
-            <div class="form-bar-top"><span>${escapeHtml(label)}</span><span>${escapeHtml(valText)}</span></div>
-            <div class="form-bar-track"><div class="form-bar-fill" style="width:${safePct}%;"></div></div>
-          </div>
-        `;
-      };
+        const metricCards = [];
+        const addMetric = (lbl, val) => metricCards.push(`<div class="vp-form-metric"><span>${escapeHtml(lbl)}</span><span>${escapeHtml(val)}</span></div>`);
+        if (f.cadence_est != null) addMetric("Cadence Est.", `${f.cadence_est} spm`);
+        if (f.sym != null) addMetric("Symmetry", `${f.sym}%`);
+        if (f.stab != null) addMetric("Stability", `${f.stab}%`);
+        if (f.lean != null) addMetric("Body Lean", `${f.lean}°${f.lean_score != null ? ` (${f.lean_score}%)` : ""}`);
+        if (f.knee != null) addMetric("Knee Angle", `${f.knee}°${f.knee_min != null && f.knee_max != null ? ` [${f.knee_min}–${f.knee_max}°]` : ""}`);
+        if (f.elbow != null) addMetric("Elbow (L/R)", `${f.elbow}°${f.elbow_l != null && f.elbow_r != null ? ` (${f.elbow_l}°/${f.elbow_r}°)` : ""}`);
+        if (f.hip != null) addMetric("Hip Angle", `${f.hip}°`);
+        if (f.bounce_cm != null) addMetric("Vertical Bounce", `${f.bounce_cm} cm`);
+        else if (f.bounce != null) addMetric("Vertical Bounce", `${f.bounce} cm`);
+        if (f.overstride != null) addMetric("Overstride", `${f.overstride}%${f.overstride_score != null ? ` (${f.overstride_score}%)` : ""}`);
+        if (f.sh_sym != null || f.hip_sym != null) addMetric("Shoulder / Hip Sym", `${f.sh_sym ?? "-"}% / ${f.hip_sym ?? "-"}%`);
+        if (f.view) addMetric("Camera View", String(f.view).toUpperCase());
+        if (f.win) addMetric("Window", `${f.win[0]}s–${f.win[1]}s`);
 
-      const trackBoxHtml = rfaTrackSyncResult
-        ? `
-          <div style="background:rgba(20,83,45,0.28);border:1px solid rgba(52,211,153,0.45);border-radius:12px;padding:9px 11px;display:flex;flex-direction:column;gap:8px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-              <div style="font-size:11.5px;color:#dcfce7;font-weight:800;">
-                ✅ ${escapeHtml(rfaTrackSyncResult.fileName)} (${escapeHtml(rfaTrackSyncResult.format)} · ${escapeHtml(rfaTrackSyncResult.totalKm)} km)
+        const barRow = (label, valText, pct) => {
+          if (pct == null) return "";
+          const safePct = Math.max(4, Math.min(100, Number(pct)));
+          return `
+            <div class="form-bar-row">
+              <div class="form-bar-top"><span>${escapeHtml(label)}</span><span>${escapeHtml(valText)}</span></div>
+              <div class="form-bar-track"><div class="form-bar-fill" style="width:${safePct}%;"></div></div>
+            </div>
+          `;
+        };
+
+        const trackBoxHtml = rfaTrackSyncResult
+          ? `
+            <div style="background:rgba(20,83,45,0.28);border:1px solid rgba(52,211,153,0.45);border-radius:12px;padding:9px 11px;display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div style="font-size:11.5px;color:#dcfce7;font-weight:800;">
+                  ✅ ${escapeHtml(rfaTrackSyncResult.fileName)} (${escapeHtml(rfaTrackSyncResult.format)} · ${escapeHtml(rfaTrackSyncResult.totalKm)} km)
+                </div>
+                <button type="button" class="daily-cal-reset" style="color:#fca5a5;" onclick="clearRfaTrackSync()">✕ Lepas</button>
               </div>
-              <button type="button" class="daily-cal-reset" style="color:#fca5a5;" onclick="clearRfaTrackSync()">✕ Lepas</button>
+              <div class="rfa-metrics-grid">
+                ${rfaTrackSyncResult.estKm != null ? `<div class="vp-form-metric"><span>Posisi Spot</span><span>KM ${escapeHtml(rfaTrackSyncResult.estKm)}</span></div>` : ""}
+                ${rfaTrackSyncResult.spotPaceText ? `<div class="vp-form-metric"><span>Pace di Klip</span><span>${escapeHtml(rfaTrackSyncResult.spotPaceText)}</span></div>` : ""}
+                ${rfaTrackSyncResult.avgPaceText ? `<div class="vp-form-metric"><span>Avg Pace Sesi</span><span>${escapeHtml(rfaTrackSyncResult.avgPaceText)}</span></div>` : ""}
+                ${rfaTrackSyncResult.spotHr != null ? `<div class="vp-form-metric"><span>Heart Rate</span><span>${rfaTrackSyncResult.spotHr} bpm</span></div>` : ""}
+                ${rfaTrackSyncResult.spotEle != null ? `<div class="vp-form-metric"><span>Elevasi</span><span>${rfaTrackSyncResult.spotEle} m</span></div>` : ""}
+                ${rfaTrackSyncResult.spotCad != null ? `<div class="vp-form-metric"><span>Kadens Jam</span><span>${rfaTrackSyncResult.spotCad} spm</span></div>` : ""}
+                ${rfaTrackSyncResult.matchDistM != null ? `<div class="vp-form-metric"><span>Akurasi GPS</span><span>±${rfaTrackSyncResult.matchDistM} m${rfaTrackSyncResult.matchScore != null ? ` (${rfaTrackSyncResult.matchScore}%)` : ""}</span></div>` : ""}
+              </div>
+            </div>
+          `
+          : `
+            <div style="font-size:11.5px;color:#94a3b8;line-height:1.45;">
+              Upload file lari <b>.GPX, .FIT, .TCX, atau .KML</b> untuk menyinkronkan posisi KM, pace aktual, elevasi, dan heart rate tepat di momen klip ini. File diproses lokal di browser &amp; tidak disimpan di server.
+            </div>
+          `;
+
+        rfaModalBodyEl.innerHTML = `
+          <div class="rfa-hero">
+            <div class="rfa-score-ring" style="--rfa-pct:${scorePct};--rfa-ring-col:${ringCol};">
+              <span class="rfa-score-num">${f.score != null ? f.score : "-"}</span>
+              <span class="rfa-score-denom">/ 100</span>
+            </div>
+            <div style="flex:1;min-width:190px;display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                <span class="gd-form-pill ${gradeCls}" style="font-size:11px;padding:3px 9px;">${escapeHtml(f.grade || "ANALYZED")}</span>
+                ${f.view ? `<span class="meta-tag">${escapeHtml(String(f.view).toUpperCase())} VIEW</span>` : ""}
+                ${f.frames ? `<span class="meta-tag">${f.frames} frames</span>` : ""}
+              </div>
+              <div class="form-dash-bars" style="grid-template-columns:1fr;gap:5px;">
+                ${barRow("Symmetry", f.sym != null ? `${f.sym}%` : "-", f.sym)}
+                ${barRow("Stability", f.stab != null ? `${f.stab}%` : "-", f.stab)}
+              </div>
+            </div>
+          </div>
+
+          <div class="rfa-section-box">
+            <div class="rfa-section-title">
+              <span>📊 Detail Biomekanik Video</span>
+              <span style="font-size:10.5px;color:#94a3b8;font-weight:600;">${escapeHtml(formatRecordedWib(clip.recorded_at, clip.captured_time, getClipWibDateStr(clip)))}</span>
             </div>
             <div class="rfa-metrics-grid">
-              ${rfaTrackSyncResult.estKm != null ? `<div class="vp-form-metric"><span>Posisi Spot</span><span>KM ${escapeHtml(rfaTrackSyncResult.estKm)}</span></div>` : ""}
-              ${rfaTrackSyncResult.spotPaceText ? `<div class="vp-form-metric"><span>Pace di Klip</span><span>${escapeHtml(rfaTrackSyncResult.spotPaceText)}</span></div>` : ""}
-              ${rfaTrackSyncResult.avgPaceText ? `<div class="vp-form-metric"><span>Avg Pace Sesi</span><span>${escapeHtml(rfaTrackSyncResult.avgPaceText)}</span></div>` : ""}
-              ${rfaTrackSyncResult.spotHr != null ? `<div class="vp-form-metric"><span>Heart Rate</span><span>${rfaTrackSyncResult.spotHr} bpm</span></div>` : ""}
-              ${rfaTrackSyncResult.spotEle != null ? `<div class="vp-form-metric"><span>Elevasi</span><span>${rfaTrackSyncResult.spotEle} m</span></div>` : ""}
-              ${rfaTrackSyncResult.spotCad != null ? `<div class="vp-form-metric"><span>Kadens Jam</span><span>${rfaTrackSyncResult.spotCad} spm</span></div>` : ""}
-              ${rfaTrackSyncResult.matchDistM != null ? `<div class="vp-form-metric"><span>Akurasi GPS</span><span>±${rfaTrackSyncResult.matchDistM} m${rfaTrackSyncResult.matchScore != null ? ` (${rfaTrackSyncResult.matchScore}%)` : ""}</span></div>` : ""}
+              ${metricCards.join("")}
             </div>
           </div>
-        `
-        : `
-          <div style="font-size:11.5px;color:#94a3b8;line-height:1.45;">
-            Upload file lari <b>.GPX, .FIT, .TCX, atau .KML</b> untuk menyinkronkan posisi KM, pace aktual, elevasi, dan heart rate tepat di momen klip ini. File diproses lokal di browser &amp; tidak disimpan di server.
+
+          <div class="rfa-section-box">
+            <div class="rfa-section-title">
+              <span>📍 Sinkronisasi GPX / FIT / TCX / KML</span>
+              <label class="album-add-file-btn" style="cursor:pointer;">
+                ${rfaTrackSyncLoading ? "⏳ Memproses..." : (rfaTrackSyncResult ? "🔄 Ganti File Track" : "📂 Pilih File GPX / FIT")}
+                <input type="file" accept=".gpx,.fit,.tcx,.kml,application/gpx+xml" style="display:none;" onchange="handleRfaTrackFileSelected(this)" ${rfaTrackSyncLoading ? "disabled" : ""} />
+              </label>
+            </div>
+            ${trackBoxHtml}
           </div>
         `;
+        return;
+      }
 
       rfaModalBodyEl.innerHTML = `
-        <div class="rfa-hero">
-          <div class="rfa-score-ring" style="--rfa-pct:${scorePct};--rfa-ring-col:${ringCol};">
-            <span class="rfa-score-num">${f.score != null ? f.score : "-"}</span>
-            <span class="rfa-score-denom">/ 100</span>
-          </div>
-          <div style="flex:1;min-width:190px;display:flex;flex-direction:column;gap:6px;">
-            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-              <span class="gd-form-pill ${gradeCls}" style="font-size:11px;padding:3px 9px;">${escapeHtml(f.grade || "ANALYZED")}</span>
-              ${f.view ? `<span class="meta-tag">${escapeHtml(String(f.view).toUpperCase())} VIEW</span>` : ""}
-              ${f.frames ? `<span class="meta-tag">${f.frames} frames</span>` : ""}
-            </div>
-            <div class="form-dash-bars" style="grid-template-columns:1fr;gap:5px;">
-              ${barRow("Symmetry", f.sym != null ? `${f.sym}%` : "-", f.sym)}
-              ${barRow("Stability", f.stab != null ? `${f.stab}%` : "-", f.stab)}
-            </div>
-          </div>
-        </div>
-
-        <div class="rfa-section-box">
-          <div class="rfa-section-title">
-            <span>📊 Detail Biomekanik Video</span>
-            <span style="font-size:10.5px;color:#94a3b8;font-weight:600;">${escapeHtml(formatRecordedWib(clip.recorded_at, clip.captured_time, getClipWibDateStr(clip)))}</span>
-          </div>
-          <div class="rfa-metrics-grid">
-            ${metricCards.join("")}
-          </div>
-        </div>
-
-        <div class="rfa-section-box">
-          <div class="rfa-section-title">
-            <span>📍 Sinkronisasi GPX / FIT / TCX / KML</span>
-            <label class="album-add-file-btn" style="cursor:pointer;">
-              ${rfaTrackSyncLoading ? "⏳ Memproses..." : (rfaTrackSyncResult ? "🔄 Ganti File Track" : "📂 Pilih File GPX / FIT")}
-              <input type="file" accept=".gpx,.fit,.tcx,.kml,application/gpx+xml" style="display:none;" onchange="handleRfaTrackFileSelected(this)" ${rfaTrackSyncLoading ? "disabled" : ""} />
-            </label>
-          </div>
-          ${trackBoxHtml}
-        </div>
-
         <div class="rfa-section-box">
           <div class="rfa-section-title">
             <span>🖼️ Ekspor PNG Transparan</span>
@@ -19430,7 +20734,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   ? `<label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" ${rfaIncludeTrack ? "checked" : ""} onchange="setRfaExportOption('includeTrack', this.checked)" /><span>Sertakan GPX/FIT</span></label>`
                   : ""
               }
-              <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" ${rfaIncludeWatermark ? "checked" : ""} onchange="setRfaExportOption('includeWatermark', this.checked)" /><span>Watermark @wans_visual</span></label>
+              <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" ${rfaIncludeWatermark ? "checked" : ""} onchange="setRfaExportOption('includeWatermark', this.checked)" /><span>Credit Wans Studio</span></label>
             </div>
             <div class="ratio-pills-group">
               <button type="button" class="ratio-pill-btn ${rfaPreviewBg === "checker" ? "active" : ""}" onclick="setRfaExportOption('previewBg', 'checker')">Transparan</button>
@@ -19470,26 +20774,42 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       });
     }
 
-    window.openRunningFormAnalyzerModal = function (clipOverride = null) {
+    window.openRunningFormAnalyzerModal = async function (clipOverride = null) {
       const clip = clipOverride || (Array.isArray(vpPlaylist) ? vpPlaylist[vpCurrentIndex] : null);
-      if (!clip || !getClipRunningForm(clip)) {
-        showToast("Video ini belum memiliki data Running Form AI.", true);
+      if (!clip) {
+        showToast("Pilih klip video terlebih dahulu.", true);
         return;
       }
+      stopRfaStudioLoop();
       rfaCurrentClip = clip;
+      rfaV2Json = null;
+      rfaV2Error = "";
+      rfaVideoSource = "preview";
+      rfaSyncMode = "auto";
+      rfaSyncOffsetSec = 0;
+      rfaActiveTab = (clip.form_json_drive_id || clip.has_form_json) ? "studio" : "metrics";
+
       if (parsedRunnerTrack) {
         rfaTrackSyncResult = computeTrackTelemetryForClip(parsedRunnerTrack, clip, rfaExtraTelemetryPts);
       } else {
         rfaTrackSyncResult = null;
       }
+
       const wasHidden = rfaOverlayEl.classList.contains("hidden");
-      renderRunningFormAnalyzerModal();
       rfaOverlayEl.classList.remove("hidden");
       if (wasHidden) pushUiHistoryLayer("rfa-modal");
+      renderRunningFormAnalyzerModal();
+
+      await ensureFormAnalyzerV2Loaded().catch(() => {});
+      await fetchRfaV2JsonForClip(clip);
+      if (rfaActiveTab === "studio") {
+        drawRfaStudioOverlayOnce();
+      }
     };
 
     function closeRunningFormAnalyzerModal(fromPopState = false) {
       if (!rfaOverlayEl || rfaOverlayEl.classList.contains("hidden")) return;
+      stopRfaStudioLoop();
       rfaOverlayEl.classList.add("hidden");
       if (!fromPopState) popUiHistoryLayerIfPushed();
     }

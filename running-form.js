@@ -48,6 +48,7 @@ export function normalizeRunningFormObj(rawForm) {
     hip_sym: numOrNull(rawForm.hip_sym, 0),
     sym: numOrNull(rawForm.sym, 0),
     bounce: numOrNull(rawForm.bounce, 1),
+    bounce_cm: numOrNull(rawForm.bounce_cm, 1),
     stab: numOrNull(rawForm.stab, 0),
     cadence_est: numOrNull(rawForm.cadence_est, 0),
     frames: numOrNull(rawForm.frames, 0),
@@ -85,6 +86,9 @@ export function extractFormFromRow(row) {
   if (!row || typeof row !== "object") return null;
 
   const candidates = [];
+  const heroMetrics = parseJsonObjectSafe(row.hero_metrics);
+  if (heroMetrics) candidates.push(heroMetrics);
+
   const directForm = parseJsonObjectSafe(row.form);
   if (directForm) candidates.push(directForm);
 
@@ -277,4 +281,93 @@ export function parseIndexManifestPayload(payload) {
   }
 
   return [];
+}
+
+export function extractClipStem(rawName) {
+  let base = String(rawName || "").trim();
+  if (!base) return "";
+  // Ambil nama file saja jika berupa path
+  base = base.split(/[\\/]/).pop() || base;
+  // Buang ekstensi file (.mp4, .mov, .json, dll)
+  base = base.replace(/\.[a-z0-9]{2,5}$/i, "").trim();
+  if (!base) return "";
+
+  // Buang suffix khusus Wans Preview Studio / Premiere Pro
+  base = base
+    .replace(/[\s_-]*form[\s_-]*analyzer$/i, "")
+    .replace(/[\s_-]*(?:hires|hi-res|highres)[\s_-]*(?:normal|slowmo|slomo|1x)?$/i, "")
+    .replace(/[\s_-]*(?:slowmo|slomo|slow[\s_-]*mo|normal|1x|preview|export)$/i, "")
+    .trim();
+
+  // Jika berformat "{Kode}_{Event/BIB}_{Tanggal}_{Jam}" -> ambil elemen kode kamera di depan
+  const camMatch = base.match(/^([A-Za-z]{1,6}[-_]?\d{3,8})(?:[\s_-].*)?$/);
+  if (camMatch) {
+    return camMatch[1].toUpperCase();
+  }
+
+  // Fallback: buang tanggal/jam dan ambil token pertama sebelum underscore
+  const noDate = base
+    .replace(/[_.\-\s]*20\d{2}[-_.]?(?:0[1-9]|1[0-2])[-_.]?(?:0[1-9]|[12]\d|3[01])(?:[_.\-\s]*(?:[01]\d|2[0-3])[-.:_]?[0-5]\d[-.:_]?[0-5]\d)?/g, "")
+    .trim();
+  const firstToken = noDate.split("_")[0].trim();
+  return (firstToken || noDate || base).toUpperCase();
+}
+
+export function classifyDriveAssetFile(fileName, folderPath = "", explicitRole = "") {
+  const role = String(explicitRole || "").trim().toLowerCase();
+  const name = String(fileName || "").trim();
+  const lowName = name.toLowerCase();
+  const lowPath = String(folderPath || "").toLowerCase();
+
+  const isJson = lowName.endsWith(".json");
+  const isVideo = /\.(mp4|mov|m4v|mkv|webm)$/i.test(lowName);
+
+  if (role === "form_json") {
+    return isJson ? "form_json" : null;
+  }
+  if (role === "normal") {
+    return isVideo ? "normal" : null;
+  }
+  if (role === "slowmo") {
+    return isVideo ? "slowmo" : null;
+  }
+
+  // Mode auto-deteksi (1 folder gabungan atau subfolder otomatis)
+  if (isJson) {
+    if (lowName.includes("form") || lowPath.includes("form") || lowPath.includes("json")) {
+      return "form_json";
+    }
+    return null;
+  }
+  if (isVideo) {
+    if (
+      /(?:slowmo|slomo|slow[\s_-]*mo)/i.test(lowName) ||
+      /(?:slowmo|slomo|slow[\s_-]*mo)/i.test(lowPath)
+    ) {
+      return "slowmo";
+    }
+    if (
+      /(?:normal|1x|hires|hi-res|highres)/i.test(lowName) ||
+      /(?:normal|1x|hires|hi-res|highres)/i.test(lowPath)
+    ) {
+      return "normal";
+    }
+    return "normal";
+  }
+  return null;
+}
+
+export function extractFormFromV2Payload(payload) {
+  const obj = parseJsonObjectSafe(payload);
+  if (!obj) return null;
+  const hero = parseJsonObjectSafe(obj.hero_metrics) || (Array.isArray(obj.metrics) ? parseJsonObjectSafe(obj.metrics[0]) : null);
+  const normalized = hero ? normalizeRunningFormObj(hero) : extractFormFromRow(obj);
+  return {
+    v: Number(obj.v || 1),
+    stem: extractClipStem(obj.stem || obj.orig || ""),
+    form: normalized,
+    gps: obj.gps && typeof obj.gps === "object" ? obj.gps : null,
+    bibs: Array.isArray(obj.bibs) ? obj.bibs : [],
+    duration_sec: obj.duration_sec != null && Number.isFinite(Number(obj.duration_sec)) ? Number(obj.duration_sec) : null
+  };
 }
