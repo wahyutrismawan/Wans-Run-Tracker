@@ -751,7 +751,7 @@ export default async function handler(req, res) {
         supabaseKey,
         botUsername: botUsername || null,
         socialLinks,
-        version: "16.9"
+        version: "17.0"
       });
     }
 
