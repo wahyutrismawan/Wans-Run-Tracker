@@ -6180,6 +6180,81 @@
       background: rgba(15, 23, 42, 0.72);
       border: 1px solid rgba(139, 92, 246, 0.28);
     }
+
+    /* Compact Accordion Settings (v17.3) */
+    .rfa-acc-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .rfa-acc {
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(15, 23, 42, 0.86);
+      overflow: hidden;
+      transition: border-color 0.16s ease;
+    }
+    .rfa-acc[open] {
+      border-color: rgba(56, 189, 248, 0.48);
+    }
+    .rfa-acc-summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      user-select: none;
+      background: rgba(30, 41, 59, 0.42);
+    }
+    .rfa-acc-summary::-webkit-details-marker {
+      display: none;
+    }
+    .rfa-acc-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #f8fafc;
+      min-width: 0;
+    }
+    .rfa-acc-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+    .rfa-acc-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      color: #7dd3fc;
+      max-width: 175px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .rfa-acc-chevron {
+      font-size: 11px;
+      color: #94a3b8;
+      transition: transform 0.18s ease;
+    }
+    .rfa-acc[open] .rfa-acc-chevron {
+      transform: rotate(180deg);
+      color: #38bdf8;
+    }
+    .rfa-acc-body {
+      padding: 10px 12px 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
   </style>
 </head>
 <body>
@@ -6263,7 +6338,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.2</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.3</span>
             </div>
           </div>
         </div>
@@ -7249,7 +7324,7 @@
 
     function ensureFormAnalyzerV2Loaded() {
       if (window.WansFormAnalyzerV2) return Promise.resolve();
-      return loadScriptOnce("/form-analyzer-v2.js?v=172");
+      return loadScriptOnce("/form-analyzer-v2.js?v=173");
     }
 
     function setAppViewMode(mode) {
@@ -19304,14 +19379,17 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let rfaSkelGlow = true;
     let rfaEndCardTheme = "warna";    // "warna" | "putih" | "terang" | "gelap"
     let rfaEndCardPanel = "panel";    // "panel" | "hud"
-    let rfaRenderRes = "720p";        // "720p" | "1080p"
+    let rfaEndCardScale = 0.96;
+    let rfaEndCardDur = 3.5;
+    let rfaRenderRes = "1080p";       // "original" | "1080p" | "720p" | "480p"
     let rfaStudioRafId = null;
     let rfaMixRecording = false;
     let rfaMixProgressPct = 0;
     let rfaMixProgressText = "";
     let rfaMixCancelHandle = null;
-    let rfaMixFps = 24;
-    let rfaMixQuality = "balanced";
+    let rfaMixFps = "30";             // "source" | "60" | "30" | "24"
+    let rfaMixQuality = "balanced";   // "high" | "balanced" | "compact"
+    const rfaAccOpen = { skel: false, recap: false, export: false };
     let rfaPluginStatus = { state: "idle", pct: 0, text: "Menyiapkan plugin FFmpeg...", loadedMb: 0, totalMb: 31.5 };
     let rfaPluginUnsub = null;
 
@@ -20487,6 +20565,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (["panel", "hud"].includes(String(v2.end_card.panel || "").toLowerCase())) {
           rfaEndCardPanel = String(v2.end_card.panel).toLowerCase();
         }
+        if (v2.end_card.scale != null && Number.isFinite(Number(v2.end_card.scale))) {
+          rfaEndCardScale = Math.max(0.65, Math.min(1.15, Number(v2.end_card.scale)));
+        }
+        const dReq = v2.end_card.requested_duration_sec ?? v2.end_card.duration_sec;
+        if (dReq != null && Number.isFinite(Number(dReq)) && Number(dReq) >= 1.5) {
+          rfaEndCardDur = Math.max(1.5, Math.min(6.0, Number(dReq)));
+        }
       }
     }
 
@@ -20711,11 +20796,59 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       renderRunningFormAnalyzerModal();
     };
 
+    function buildRfaAccordionSummaries() {
+      const skelParts = [];
+      if (rfaShowSkeleton) skelParts.push("Skeleton");
+      if (rfaScanAnim) skelParts.push("Laser");
+      if (rfaShowAngles) skelParts.push("Sudut");
+      if (rfaShowStatus) skelParts.push("Skor");
+      const skelSum = skelParts.length > 0 ? `${skelParts.join(" · ")} · ${Math.round(rfaSkelOpacity * 100)}%` : "Nonaktif";
+
+      const themeLblMap = { warna: "Warna", putih: "Putih", terang: "Terang", gelap: "Gelap" };
+      const panelLbl = rfaEndCardPanel === "hud" ? "HUD" : "Panel";
+      const recapSum = rfaIncludeEndCard
+        ? `${panelLbl} · ${themeLblMap[rfaEndCardTheme] || "Warna"} · ${rfaEndCardDur.toFixed(1)}s`
+        : "Nonaktif";
+
+      const resLblMap = { original: "Asli", "1080p": "1080p", "720p": "720p", "480p": "480p" };
+      const fpsLbl = rfaMixFps === "source" ? "FPS Asli" : `${rfaMixFps} fps`;
+      const qLblMap = { high: "Tajam", balanced: "Seimbang", compact: "Hemat" };
+      const exportSum = `${resLblMap[rfaRenderRes] || "1080p"} · ${fpsLbl} · ${qLblMap[rfaMixQuality] || "Seimbang"}`;
+      return { skelSum, recapSum, exportSum };
+    }
+
+    function updateRfaAccordionSummaryPills() {
+      const s = buildRfaAccordionSummaries();
+      const e1 = document.getElementById("rfaAccSkelPill");
+      const e2 = document.getElementById("rfaAccRecapPill");
+      const e3 = document.getElementById("rfaAccExportPill");
+      if (e1) e1.textContent = s.skelSum;
+      if (e2) e2.textContent = s.recapSum;
+      if (e3) e3.textContent = s.exportSum;
+    }
+
+    window.onRfaAccordionToggle = function (name, detailsEl) {
+      if (!name || !detailsEl) return;
+      rfaAccOpen[name] = Boolean(detailsEl.open);
+    };
+
     window.setRfaStudioOption = function (key, val) {
       if (key === "syncMode") rfaSyncMode = String(val || "auto");
-      else if (key === "mixFps") { rfaMixFps = Number(val) === 30 ? 30 : 24; return; }
-      else if (key === "mixQuality") { rfaMixQuality = val === "high" ? "high" : "balanced"; return; }
-      else if (key === "renderRes") { rfaRenderRes = val === "1080p" ? "1080p" : "720p"; return; }
+      else if (key === "mixFps") {
+        rfaMixFps = ["source", "60", "30", "24"].includes(String(val)) ? String(val) : "30";
+        updateRfaAccordionSummaryPills();
+        return;
+      }
+      else if (key === "mixQuality") {
+        rfaMixQuality = ["high", "balanced", "compact"].includes(String(val)) ? String(val) : "balanced";
+        updateRfaAccordionSummaryPills();
+        return;
+      }
+      else if (key === "renderRes") {
+        rfaRenderRes = ["original", "1080p", "720p", "480p"].includes(String(val)) ? String(val) : "1080p";
+        updateRfaAccordionSummaryPills();
+        return;
+      }
       else if (key === "offset") rfaSyncOffsetSec = Number(val) || 0;
       else if (key === "showSkeleton") rfaShowSkeleton = Boolean(val);
       else if (key === "showAngles") rfaShowAngles = Boolean(val);
@@ -20728,6 +20861,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const strip = document.getElementById("rfaEndCardStyleStrip");
         if (strip) strip.style.display = rfaIncludeEndCard ? "flex" : "none";
       }
+      else if (key === "endCardScale") rfaEndCardScale = Number(val) || 0.96;
+      else if (key === "endCardDur") rfaEndCardDur = Number(val) || 3.5;
       else if (key === "endCardTheme") {
         rfaEndCardTheme = String(val || "warna");
         document.querySelectorAll("[data-rfa-ectheme]").forEach((b) => {
@@ -20756,7 +20891,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (opLbl) opLbl.textContent = `${Math.round(rfaSkelOpacity * 100)}%`;
       const thLbl = document.getElementById("rfaThickVal");
       if (thLbl) thLbl.textContent = `${Math.round(rfaSkelThickness * 100)}%`;
+      const ecScLbl = document.getElementById("rfaEcScaleVal");
+      if (ecScLbl) ecScLbl.textContent = `${Math.round(rfaEndCardScale * 100)}%`;
+      const ecDurLbl = document.getElementById("rfaEcDurVal");
+      if (ecDurLbl) ecDurLbl.textContent = `${rfaEndCardDur.toFixed(1)}s`;
 
+      updateRfaAccordionSummaryPills();
       drawRfaStudioOverlayOnce();
     };
 
@@ -20771,8 +20911,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         includeEndCard: rfaIncludeEndCard,
         endCardTheme: rfaEndCardTheme,
         endCardPanel: rfaEndCardPanel,
-        endCardScale: rfaV2Json?.end_card?.scale ?? 1.0,
-        endCardDur: rfaV2Json?.end_card?.requested_duration_sec ?? rfaV2Json?.end_card?.duration_sec ?? 3.5,
+        endCardScale: rfaEndCardScale,
+        endCardDur: rfaEndCardDur,
         laserColor: rfaLaserColor,
         opacity: rfaSkelOpacity,
         thickness: rfaSkelThickness,
@@ -20934,7 +21074,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         );
 
         const stem = (rfaCurrentClip?.clip_stem || "video").replace(/[^A-Za-z0-9_-]+/g, "_");
-        const outName = `WansForm_${stem}_${rfaRenderRes}.${result.ext}`;
+        const fpsTag = rfaMixFps === "source" ? "srcfps" : `${rfaMixFps}fps`;
+        const outName = `WansForm_${stem}_${rfaRenderRes}_${fpsTag}.${result.ext}`;
         const url = URL.createObjectURL(result.blob);
         const a = document.createElement("a");
         a.href = url;
@@ -20985,6 +21126,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           : { trackCount: Array.isArray(rfaV2Json?.tracks) ? rfaV2Json.tracks.length : 0, frameCount: Array.isArray(rfaV2Json?.tracks?.[0]) ? rfaV2Json.tracks[0].length : 0 };
         const hasTracks = Boolean(trackStats.frameCount > 0 && trackStats.trackCount > 0);
         const colors = ["#22d3ee", "#34d399", "#f43f5e", "#fbbf24", "#ffffff"];
+        const accSums = buildRfaAccordionSummaries();
 
         const jsonStatusBar = rfaV2Loading
           ? `<div style="font-size:11px;color:#7dd3fc;">⏳ Memuat data <code>_Form Analyzer.json</code> dari Google Drive...</div>`
@@ -21083,116 +21225,171 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             ${stageSectionHtml}
           </div>
 
-          <div class="rfa-section-box">
-            <div class="rfa-section-title">
-              <span>✨ Gaya Skeleton, Laser &amp; Recap Form</span>
-              <select class="spot-input" style="width:auto;padding:5px 8px;font-size:11px;" onchange="setRfaStudioOption('syncMode', this.value)">
-                <option value="auto" ${rfaSyncMode === "auto" ? "selected" : ""}>Auto Sync (Normal / Slowmo)</option>
-                <option value="normal" ${rfaSyncMode === "normal" ? "selected" : ""}>Normal 1x</option>
-                <option value="slowmo_05" ${rfaSyncMode === "slowmo_05" ? "selected" : ""}>Slowmo 0.5x (50%)</option>
-                <option value="slowmo_04" ${rfaSyncMode === "slowmo_04" ? "selected" : ""}>Slowmo 0.4x (40%)</option>
-                <option value="slowmo_025" ${rfaSyncMode === "slowmo_025" ? "selected" : ""}>Slowmo 0.25x (25%)</option>
-              </select>
-            </div>
+          <div class="rfa-acc-group">
+            <!-- AKORDEON 1: TAMPILAN SKELETON & LASER -->
+            <details class="rfa-acc" ${rfaAccOpen.skel ? "open" : ""} ontoggle="onRfaAccordionToggle('skel', this)">
+              <summary class="rfa-acc-summary">
+                <span class="rfa-acc-left"><span>✨</span><span>Tampilan Skeleton &amp; Laser</span></span>
+                <span class="rfa-acc-right">
+                  <span class="rfa-acc-pill" id="rfaAccSkelPill">${escapeHtml(accSums.skelSum)}</span>
+                  <span class="rfa-acc-chevron">▾</span>
+                </span>
+              </summary>
+              <div class="rfa-acc-body">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <div class="rfa-color-dots">
+                    <span style="font-size:11px;color:#94a3b8;font-weight:700;">Laser:</span>
+                    ${colors.map((c) => `<button type="button" class="rfa-color-dot ${rfaLaserColor === c ? "active" : ""}" data-color="${c}" style="background:${c};" onclick="setRfaStudioOption('laserColor', '${c}')"></button>`).join("")}
+                  </div>
+                  <select class="spot-input" style="width:auto;padding:5px 8px;font-size:11px;" onchange="setRfaStudioOption('syncMode', this.value)">
+                    <option value="auto" ${rfaSyncMode === "auto" ? "selected" : ""}>Auto Sync</option>
+                    <option value="normal" ${rfaSyncMode === "normal" ? "selected" : ""}>Normal 1x</option>
+                    <option value="slowmo_05" ${rfaSyncMode === "slowmo_05" ? "selected" : ""}>Slowmo 0.5x</option>
+                    <option value="slowmo_04" ${rfaSyncMode === "slowmo_04" ? "selected" : ""}>Slowmo 0.4x</option>
+                    <option value="slowmo_025" ${rfaSyncMode === "slowmo_025" ? "selected" : ""}>Slowmo 0.25x</option>
+                  </select>
+                </div>
 
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-              <div class="rfa-color-dots">
-                <span style="font-size:11px;color:#94a3b8;font-weight:700;">Laser:</span>
-                ${colors.map((c) => `<button type="button" class="rfa-color-dot ${rfaLaserColor === c ? "active" : ""}" data-color="${c}" style="background:${c};" onclick="setRfaStudioOption('laserColor', '${c}')"></button>`).join("")}
-              </div>
-              <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:#e2e8f0;font-weight:700;">
-                <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaShowSkeleton ? "checked" : ""} onchange="setRfaStudioOption('showSkeleton', this.checked)" />Skeleton</label>
-                <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaScanAnim ? "checked" : ""} onchange="setRfaStudioOption('scanAnim', this.checked)" />Transisi Laser</label>
-                <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaIncludeEndCard ? "checked" : ""} onchange="setRfaStudioOption('includeEndCard', this.checked)" />Recap Form</label>
-              </div>
-            </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:#e2e8f0;font-weight:700;">
+                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaShowSkeleton ? "checked" : ""} onchange="setRfaStudioOption('showSkeleton', this.checked)" />Skeleton</label>
+                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaScanAnim ? "checked" : ""} onchange="setRfaStudioOption('scanAnim', this.checked)" />Transisi Laser</label>
+                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaSkelGlow ? "checked" : ""} onchange="setRfaStudioOption('glow', this.checked)" />Glow</label>
+                </div>
 
-            <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:10.8px;color:#94a3b8;padding-top:2px;">
-              <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaShowAngles ? "checked" : ""} onchange="setRfaStudioOption('showAngles', this.checked)" />Busur Sudut</label>
-              <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaShowStatus ? "checked" : ""} onchange="setRfaStudioOption('showStatus', this.checked)" />Badge Skor Kepala</label>
-              <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaShowHud ? "checked" : ""} onchange="setRfaStudioOption('showHud', this.checked)" />HUD Pojok</label>
-              <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaSkelGlow ? "checked" : ""} onchange="setRfaStudioOption('glow', this.checked)" />Efek Glow</label>
-            </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:10.8px;color:#94a3b8;">
+                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaShowAngles ? "checked" : ""} onchange="setRfaStudioOption('showAngles', this.checked)" />Busur Sudut</label>
+                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaShowStatus ? "checked" : ""} onchange="setRfaStudioOption('showStatus', this.checked)" />Badge Skor Kepala</label>
+                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaShowHud ? "checked" : ""} onchange="setRfaStudioOption('showHud', this.checked)" />HUD Pojok</label>
+                </div>
 
-            <div class="rfa-endcard-strip" id="rfaEndCardStyleStrip" style="display:${rfaIncludeEndCard ? "flex" : "none"};">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-                <span style="font-size:11px;font-weight:700;color:#ddd6fe;">📊 Gaya Grafik Recap Form</span>
-                <div class="ratio-pills-group">
-                  <button type="button" class="ratio-pill-btn ${rfaEndCardPanel === "panel" ? "active" : ""}" data-rfa-ecpanel="panel" onclick="setRfaStudioOption('endCardPanel', 'panel')">Panel Tipis</button>
-                  <button type="button" class="ratio-pill-btn ${rfaEndCardPanel === "hud" ? "active" : ""}" data-rfa-ecpanel="hud" onclick="setRfaStudioOption('endCardPanel', 'hud')">HUD Transparan</button>
+                <div class="rfa-metrics-grid">
+                  <div class="vp-form-metric">
+                    <span>Offset Sync: <b id="rfaOffsetVal">${rfaSyncOffsetSec >= 0 ? "+" : ""}${rfaSyncOffsetSec.toFixed(2)}s</b></span>
+                    <input type="range" min="-0.5" max="0.5" step="0.02" value="${rfaSyncOffsetSec}" oninput="setRfaStudioOption('offset', this.value)" style="width:100%;accent-color:#38bdf8;" />
+                  </div>
+                  <div class="vp-form-metric">
+                    <span>Opasitas: <b id="rfaOpacityVal">${Math.round(rfaSkelOpacity * 100)}%</b></span>
+                    <input type="range" min="0.20" max="1" step="0.02" value="${rfaSkelOpacity}" oninput="setRfaStudioOption('opacity', this.value)" style="width:100%;accent-color:#38bdf8;" />
+                  </div>
+                  <div class="vp-form-metric">
+                    <span>Ketebalan: <b id="rfaThickVal">${Math.round(rfaSkelThickness * 100)}%</b></span>
+                    <input type="range" min="0.35" max="1.4" step="0.02" value="${rfaSkelThickness}" oninput="setRfaStudioOption('thickness', this.value)" style="width:100%;accent-color:#38bdf8;" />
+                  </div>
                 </div>
               </div>
-              <div class="rfa-theme-row">
-                <button type="button" class="rfa-theme-btn ${rfaEndCardTheme === "warna" ? "active" : ""}" data-rfa-ectheme="warna" onclick="setRfaStudioOption('endCardTheme', 'warna')">
-                  <span class="rfa-swatch" style="background:linear-gradient(135deg,#34d399,#38bdf8,#a78bfa);"></span><span>Warna</span>
-                </button>
-                <button type="button" class="rfa-theme-btn ${rfaEndCardTheme === "putih" ? "active" : ""}" data-rfa-ectheme="putih" onclick="setRfaStudioOption('endCardTheme', 'putih')">
-                  <span class="rfa-swatch" style="background:#ffffff;"></span><span>Putih</span>
-                </button>
-                <button type="button" class="rfa-theme-btn ${rfaEndCardTheme === "terang" ? "active" : ""}" data-rfa-ectheme="terang" onclick="setRfaStudioOption('endCardTheme', 'terang')">
-                  <span class="rfa-swatch" style="background:#cbd5e1;"></span><span>Terang</span>
-                </button>
-                <button type="button" class="rfa-theme-btn ${rfaEndCardTheme === "gelap" ? "active" : ""}" data-rfa-ectheme="gelap" onclick="setRfaStudioOption('endCardTheme', 'gelap')">
-                  <span class="rfa-swatch" style="background:#0f172a;border-color:#64748b;"></span><span>Gelap</span>
-                </button>
-              </div>
-            </div>
+            </details>
 
-            <div class="rfa-metrics-grid">
-              <div class="vp-form-metric">
-                <span>Offset Sync: <b id="rfaOffsetVal">${rfaSyncOffsetSec >= 0 ? "+" : ""}${rfaSyncOffsetSec.toFixed(2)}s</b></span>
-                <input type="range" min="-0.5" max="0.5" step="0.02" value="${rfaSyncOffsetSec}" oninput="setRfaStudioOption('offset', this.value)" style="width:100%;accent-color:#38bdf8;" />
-              </div>
-              <div class="vp-form-metric">
-                <span>Opasitas: <b id="rfaOpacityVal">${Math.round(rfaSkelOpacity * 100)}%</b></span>
-                <input type="range" min="0.20" max="1" step="0.02" value="${rfaSkelOpacity}" oninput="setRfaStudioOption('opacity', this.value)" style="width:100%;accent-color:#38bdf8;" />
-              </div>
-              <div class="vp-form-metric">
-                <span>Ketebalan: <b id="rfaThickVal">${Math.round(rfaSkelThickness * 100)}%</b></span>
-                <input type="range" min="0.35" max="1.4" step="0.02" value="${rfaSkelThickness}" oninput="setRfaStudioOption('thickness', this.value)" style="width:100%;accent-color:#38bdf8;" />
-              </div>
-            </div>
+            <!-- AKORDEON 2: TAMPILAN RECAP FORM -->
+            <details class="rfa-acc" ${rfaAccOpen.recap ? "open" : ""} ontoggle="onRfaAccordionToggle('recap', this)">
+              <summary class="rfa-acc-summary">
+                <span class="rfa-acc-left"><span>📊</span><span>Tampilan Recap Form</span></span>
+                <span class="rfa-acc-right">
+                  <span class="rfa-acc-pill" id="rfaAccRecapPill">${escapeHtml(accSums.recapSum)}</span>
+                  <span class="rfa-acc-chevron">▾</span>
+                </span>
+              </summary>
+              <div class="rfa-acc-body">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <label style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:#e2e8f0;cursor:pointer;">
+                    <input type="checkbox" ${rfaIncludeEndCard ? "checked" : ""} onchange="setRfaStudioOption('includeEndCard', this.checked)" />
+                    <span>Tampilkan Grafik Recap Form</span>
+                  </label>
+                  <div class="ratio-pills-group">
+                    <button type="button" class="ratio-pill-btn ${rfaEndCardPanel === "panel" ? "active" : ""}" data-rfa-ecpanel="panel" onclick="setRfaStudioOption('endCardPanel', 'panel')">Panel Tipis</button>
+                    <button type="button" class="ratio-pill-btn ${rfaEndCardPanel === "hud" ? "active" : ""}" data-rfa-ecpanel="hud" onclick="setRfaStudioOption('endCardPanel', 'hud')">HUD Transparan</button>
+                  </div>
+                </div>
 
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
-              <div class="vp-form-metric">
-                <span>Resolusi</span>
-                <select class="spot-input" style="padding:5px 6px;font-size:11px;margin-top:3px;" onchange="setRfaStudioOption('renderRes', this.value)">
-                  <option value="720p" ${rfaRenderRes === "720p" ? "selected" : ""}>720p (Cepat HP)</option>
-                  <option value="1080p" ${rfaRenderRes === "1080p" ? "selected" : ""}>1080p (Tajam)</option>
-                </select>
-              </div>
-              <div class="vp-form-metric">
-                <span>FPS</span>
-                <select class="spot-input" style="padding:5px 6px;font-size:11px;margin-top:3px;" onchange="setRfaStudioOption('mixFps', this.value)">
-                  <option value="24" ${rfaMixFps === 24 ? "selected" : ""}>24 fps</option>
-                  <option value="30" ${rfaMixFps === 30 ? "selected" : ""}>30 fps</option>
-                </select>
-              </div>
-              <div class="vp-form-metric">
-                <span>Kualitas</span>
-                <select class="spot-input" style="padding:5px 6px;font-size:11px;margin-top:3px;" onchange="setRfaStudioOption('mixQuality', this.value)">
-                  <option value="balanced" ${rfaMixQuality === "balanced" ? "selected" : ""}>Balanced</option>
-                  <option value="high" ${rfaMixQuality === "high" ? "selected" : ""}>High</option>
-                </select>
-              </div>
-            </div>
+                <div class="rfa-endcard-strip" id="rfaEndCardStyleStrip" style="display:${rfaIncludeEndCard ? "flex" : "none"};">
+                  <div class="rfa-theme-row">
+                    <button type="button" class="rfa-theme-btn ${rfaEndCardTheme === "warna" ? "active" : ""}" data-rfa-ectheme="warna" onclick="setRfaStudioOption('endCardTheme', 'warna')">
+                      <span class="rfa-swatch" style="background:linear-gradient(135deg,#34d399,#38bdf8,#a78bfa);"></span><span>Warna</span>
+                    </button>
+                    <button type="button" class="rfa-theme-btn ${rfaEndCardTheme === "putih" ? "active" : ""}" data-rfa-ectheme="putih" onclick="setRfaStudioOption('endCardTheme', 'putih')">
+                      <span class="rfa-swatch" style="background:#ffffff;"></span><span>Putih</span>
+                    </button>
+                    <button type="button" class="rfa-theme-btn ${rfaEndCardTheme === "terang" ? "active" : ""}" data-rfa-ectheme="terang" onclick="setRfaStudioOption('endCardTheme', 'terang')">
+                      <span class="rfa-swatch" style="background:#cbd5e1;"></span><span>Terang</span>
+                    </button>
+                    <button type="button" class="rfa-theme-btn ${rfaEndCardTheme === "gelap" ? "active" : ""}" data-rfa-ectheme="gelap" onclick="setRfaStudioOption('endCardTheme', 'gelap')">
+                      <span class="rfa-swatch" style="background:#0f172a;border-color:#64748b;"></span><span>Gelap</span>
+                    </button>
+                  </div>
 
-            <div id="rfaMixStatusBox" style="display:${rfaMixRecording ? "flex" : "none"};flex-direction:column;gap:6px;background:rgba(2,6,23,0.78);border:1px solid rgba(56,189,248,0.34);border-radius:11px;padding:10px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <span id="rfaMixStatusText" style="font-size:11px;font-weight:700;color:#7dd3fc;">⚙️ ${escapeHtml(rfaMixProgressText || "Menyiapkan...")} (${rfaMixProgressPct}%)</span>
-                <button type="button" class="daily-cal-reset" style="color:#fca5a5;" onclick="cancelRfaVideoMixExport()">✕ Batal</button>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+                    <div class="vp-form-metric">
+                      <span>Skala Kartu: <b id="rfaEcScaleVal">${Math.round(rfaEndCardScale * 100)}%</b></span>
+                      <input type="range" min="0.70" max="1.15" step="0.02" value="${rfaEndCardScale}" oninput="setRfaStudioOption('endCardScale', this.value)" style="width:100%;accent-color:#a78bfa;" />
+                    </div>
+                    <div class="vp-form-metric">
+                      <span>Durasi Recap: <b id="rfaEcDurVal">${rfaEndCardDur.toFixed(1)}s</b></span>
+                      <input type="range" min="1.5" max="6.0" step="0.5" value="${rfaEndCardDur}" oninput="setRfaStudioOption('endCardDur', this.value)" style="width:100%;accent-color:#a78bfa;" />
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div class="rfa-charge-track"><div class="rfa-charge-fill" id="rfaMixProgressFill" style="width:${Math.max(4, rfaMixProgressPct)}%;"></div></div>
-            </div>
+            </details>
 
-            <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:8px;">
-              <button type="button" id="btnRfaRenderFfmpeg" class="btn-primary-vg" style="height:43px;font-size:12px;background:linear-gradient(135deg,#6366f1,#06b6d4);" ${(!localUrl || rfaMixRecording) ? "disabled" : ""} onclick="startRfaVideoMixExport()">
-                ${!localUrl ? "📁 Unggah Video Offline Dulu" : (rfaMixRecording ? "⏳ Merender Video..." : "⚡ Render & Simpan Video Analisis (MP4)")}
-              </button>
-              <button type="button" class="btn-secondary" style="height:43px;font-size:12px;" onclick="setRfaActiveTab('png')">
-                🖼️ Ekspor PNG
-              </button>
+            <!-- AKORDEON 3: RESOLUSI, FRAMERATE & KUALITAS RENDER -->
+            <details class="rfa-acc" ${rfaAccOpen.export ? "open" : ""} ontoggle="onRfaAccordionToggle('export', this)">
+              <summary class="rfa-acc-summary">
+                <span class="rfa-acc-left"><span>🎞️</span><span>Resolusi, Framerate &amp; Kualitas</span></span>
+                <span class="rfa-acc-right">
+                  <span class="rfa-acc-pill" id="rfaAccExportPill">${escapeHtml(accSums.exportSum)}</span>
+                  <span class="rfa-acc-chevron">▾</span>
+                </span>
+              </summary>
+              <div class="rfa-acc-body">
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+                  <div class="vp-form-metric">
+                    <span>Resolusi</span>
+                    <select class="spot-input" style="padding:5px 6px;font-size:11px;margin-top:3px;" onchange="setRfaStudioOption('renderRes', this.value)">
+                      <option value="original" ${rfaRenderRes === "original" ? "selected" : ""}>Asli Video</option>
+                      <option value="1080p" ${rfaRenderRes === "1080p" ? "selected" : ""}>1080p (Full HD)</option>
+                      <option value="720p" ${rfaRenderRes === "720p" ? "selected" : ""}>720p (HD Cepat)</option>
+                      <option value="480p" ${rfaRenderRes === "480p" ? "selected" : ""}>480p (Ringan)</option>
+                    </select>
+                  </div>
+                  <div class="vp-form-metric">
+                    <span>Framerate</span>
+                    <select class="spot-input" style="padding:5px 6px;font-size:11px;margin-top:3px;" onchange="setRfaStudioOption('mixFps', this.value)">
+                      <option value="source" ${rfaMixFps === "source" ? "selected" : ""}>Ikuti Asli</option>
+                      <option value="60" ${rfaMixFps === "60" ? "selected" : ""}>60 fps (Halus)</option>
+                      <option value="30" ${rfaMixFps === "30" ? "selected" : ""}>30 fps (Standar)</option>
+                      <option value="24" ${rfaMixFps === "24" ? "selected" : ""}>24 fps (Cepat)</option>
+                    </select>
+                  </div>
+                  <div class="vp-form-metric">
+                    <span>Kualitas</span>
+                    <select class="spot-input" style="padding:5px 6px;font-size:11px;margin-top:3px;" onchange="setRfaStudioOption('mixQuality', this.value)">
+                      <option value="high" ${rfaMixQuality === "high" ? "selected" : ""}>Tajam (CRF 19)</option>
+                      <option value="balanced" ${rfaMixQuality === "balanced" ? "selected" : ""}>Seimbang (CRF 22)</option>
+                      <option value="compact" ${rfaMixQuality === "compact" ? "selected" : ""}>Hemat (CRF 26)</option>
+                    </select>
+                  </div>
+                </div>
+                <div style="font-size:10.2px;color:#94a3b8;line-height:1.4;">
+                  ✨ Overlay Skeleton &amp; Recap Form dirender <b>1:1 full-resolution</b> dengan <code>preset superfast</code> agar teks tajam &amp; video tidak pecah.
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <div id="rfaMixStatusBox" style="display:${rfaMixRecording ? "flex" : "none"};flex-direction:column;gap:6px;background:rgba(2,6,23,0.78);border:1px solid rgba(56,189,248,0.34);border-radius:11px;padding:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <span id="rfaMixStatusText" style="font-size:11px;font-weight:700;color:#7dd3fc;">⚙️ ${escapeHtml(rfaMixProgressText || "Menyiapkan...")} (${rfaMixProgressPct}%)</span>
+              <button type="button" class="daily-cal-reset" style="color:#fca5a5;" onclick="cancelRfaVideoMixExport()">✕ Batal</button>
             </div>
+            <div class="rfa-charge-track"><div class="rfa-charge-fill" id="rfaMixProgressFill" style="width:${Math.max(4, rfaMixProgressPct)}%;"></div></div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:8px;">
+            <button type="button" id="btnRfaRenderFfmpeg" class="btn-primary-vg" style="height:43px;font-size:12px;background:linear-gradient(135deg,#6366f1,#06b6d4);" ${(!localUrl || rfaMixRecording) ? "disabled" : ""} onclick="startRfaVideoMixExport()">
+              ${!localUrl ? "📁 Unggah Video Offline Dulu" : (rfaMixRecording ? "⏳ Merender Video..." : "⚡ Render & Simpan Video Analisis (MP4)")}
+            </button>
+            <button type="button" class="btn-secondary" style="height:43px;font-size:12px;" onclick="setRfaActiveTab('png')">
+              🖼️ Ekspor PNG
+            </button>
           </div>
         `;
 

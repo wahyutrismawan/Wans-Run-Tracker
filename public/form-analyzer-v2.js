@@ -1099,7 +1099,7 @@
     };
   }
 
-  // Port eksak drawFormEndCardCanvas dari desktop main.js + animasi fade-in/out dari lib.rs
+  // Grafik Rekap Form Data — Proporsional 100% di semua resolusi (Anti-Tabrakan, Tajam & Bersih)
   function drawEndCardFrame(ctx, width, height, clip, formObj, trackInfo, opts = {}) {
     if (!ctx || !formObj) return;
     const localT = Number(opts.localT ?? 1.5);
@@ -1116,7 +1116,7 @@
     const theme = String(opts.endCardTheme || "warna").toLowerCase();
     const panel = String(opts.endCardPanel || "panel").toLowerCase();
     const isHud = panel === "hud";
-    const uScale = clamp(Number(opts.endCardScale ?? 1.0), 0.60, 1.20);
+    const uScale = clamp(Number(opts.endCardScale ?? 0.96), 0.65, 1.18);
 
     const sc = clamp(Math.round(Number(formObj.score ?? 85)), 0, 100);
     const grade = String(
@@ -1146,41 +1146,61 @@
     ctx.save();
     ctx.globalAlpha = fadeAlpha;
 
-    // Scrim gelap halus di atas video bergerak (tidak membekukan video!)
+    // Scrim gelap lembut agar teks kontras namun video bergerak tetap jernih
     ctx.fillStyle = pal.backdrop;
     ctx.fillRect(0, 0, width, height);
 
     const baseRatio = height > width ? 0.88 : 0.62;
-    const cardW = Math.min(width - 16, width * baseRatio * uScale);
-    const cardH = Math.min(height * 0.82, cardW * (showGpx ? 0.74 : 0.66));
+    const cardW = Math.min(width * 0.94, width * baseRatio * uScale);
+    const cardH = Math.min(height * 0.84, cardW * (showGpx ? 0.82 : 0.72));
     const cardX = (width - cardW) * 0.5;
     const cardY = (height - cardH) * 0.5;
 
     if (!isHud) {
-      const rad = Math.max(10, cardW * 0.028);
+      const rad = Math.max(8, cardW * 0.030);
       roundRectPath(ctx, cardX, cardY, cardW, cardH, rad);
       ctx.fillStyle = pal.cardBg;
       ctx.fill();
       ctx.strokeStyle = pal.cardBorder;
-      ctx.lineWidth = Math.max(1.2, cardW * 0.0028);
+      ctx.lineWidth = Math.max(1, cardW * 0.0026);
       ctx.stroke();
     }
 
-    const padX = cardW * 0.045;
+    const padX = cardW * 0.048;
     const innerW = cardW - padX * 2;
     const xL = cardX + padX;
     const xR = cardX + cardW - padX;
 
-    // 1. Header: Ikon Pelari + Judul + Subtitle + Grade Pill
-    const headY = cardY + cardH * 0.055;
-    const iconS = cardH * 0.042;
-    const icX = xL + iconS * 0.65;
-    const icY = headY + cardH * 0.048;
+    const applyHudShadow = () => {
+      if (isHud) {
+        ctx.shadowColor = theme === "terang" ? "rgba(255,255,255,0.65)" : "rgba(0,0,0,0.82)";
+        ctx.shadowBlur = Math.max(3, cardH * 0.014);
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = Math.max(1, cardH * 0.004);
+      } else {
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+      }
+    };
 
+    // Zona vertikal proporsional ketat (total = 1.00 * cardH)
+    const div1Y = cardY + cardH * 0.205;
+    const div2Y = cardY + cardH * (showGpx ? 0.515 : 0.565);
+    const div3Y = cardY + cardH * (showGpx ? 0.770 : 0.900);
+    const div4Y = cardY + cardH * 0.915;
+
+    // 1. HEADER (0.00 .. 0.205)
+    const headMidY = cardY + (div1Y - cardY) * 0.50;
+    const iconS = cardH * 0.040;
+    const icX = xL + iconS * 0.65;
+    const icY = headMidY;
+
+    applyHudShadow();
     ctx.strokeStyle = pal.icon;
     ctx.fillStyle = pal.icon;
     ctx.lineCap = "round";
-    ctx.lineWidth = Math.max(1.8, iconS * 0.16);
+    ctx.lineJoin = "round";
+    ctx.lineWidth = Math.max(1.2, iconS * 0.16);
     ctx.beginPath();
     ctx.arc(icX + iconS * 0.25, icY - iconS * 0.65, iconS * 0.22, 0, Math.PI * 2);
     ctx.fill();
@@ -1197,77 +1217,77 @@
     ctx.lineTo(icX + iconS * 0.22, icY + iconS * 0.85);
     ctx.stroke();
 
-    const titleX = xL + iconS * 1.95;
-    const titleFz = Math.max(12, Math.round(cardH * 0.056));
-    const subFz = Math.max(8.5, Math.round(cardH * 0.029));
+    // Grade Pill kanan atas (ukur dulu agar subtitle/judul tidak pernah menabrak pill!)
+    const pillFz = cardH * 0.028;
+    ctx.font = `800 ${pillFz.toFixed(1)}px ${FONT_SANS}`;
+    const pillTxtW = ctx.measureText(grade).width;
+    const pillW = Math.max(cardW * 0.18, pillTxtW + cardW * 0.055);
+    const pillH = cardH * 0.078;
+    const pillX = xR - pillW;
+    const pillY = headMidY - pillH * 0.50;
 
-    if (isHud) {
-      ctx.shadowColor = "rgba(0,0,0,0.68)";
-      ctx.shadowBlur = 4;
-      ctx.shadowOffsetY = 1.5;
-    }
+    const titleX = xL + iconS * 2.05;
+    const maxTitleW = Math.max(40, pillX - titleX - cardW * 0.025);
+    const titleFz = cardH * 0.050;
+    const subFz = cardH * 0.025;
 
     ctx.textAlign = "left";
-    ctx.textBaseline = "top";
+    ctx.textBaseline = "bottom";
     ctx.fillStyle = pal.primary;
-    ctx.font = `800 ${titleFz}px ${FONT_SANS}`;
-    ctx.fillText("Wans Form Analyzer", titleX, headY);
+    ctx.font = `800 ${titleFz.toFixed(1)}px ${FONT_SANS}`;
+    ctx.fillText("Wans Form Analyzer", titleX, headMidY - cardH * 0.004, maxTitleW);
 
     const subParts = [
       clip?.event_name || opts.eventName || "",
       clip?.spot_name || opts.spotName || "",
       opts.dateLabel || ""
     ].filter(Boolean);
+    ctx.textBaseline = "top";
     ctx.fillStyle = pal.muted;
-    ctx.font = `600 ${subFz}px ${FONT_SANS}`;
-    ctx.fillText(subParts.length > 0 ? subParts.join(" · ") : "Wans Running Form AI", titleX, headY + titleFz * 1.18);
+    ctx.font = `600 ${subFz.toFixed(1)}px ${FONT_SANS}`;
+    ctx.fillText(subParts.length > 0 ? subParts.join(" · ") : "Wans Running Form AI", titleX, headMidY + cardH * 0.012, maxTitleW);
 
-    // Grade Pill kanan atas
-    const pillFz = Math.max(9, Math.round(cardH * 0.030));
-    ctx.font = `800 ${pillFz}px ${FONT_SANS}`;
-    const pillTxtW = ctx.measureText(grade).width;
-    const pillW = Math.max(cardW * 0.17, pillTxtW + cardW * 0.06);
-    const pillH = Math.max(18, cardH * 0.075);
-    const pillX = xR - pillW;
-    const pillY = headY + (cardH * 0.095 - pillH) * 0.5;
+    // Gambar Grade Pill
+    ctx.save();
     ctx.shadowBlur = 0;
     roundRectPath(ctx, pillX, pillY, pillW, pillH, pillH * 0.5);
     ctx.fillStyle = pal.pillBg;
     ctx.fill();
     ctx.strokeStyle = pal.pillBorder;
-    ctx.lineWidth = Math.max(1.2, cardH * 0.003);
+    ctx.lineWidth = Math.max(1.0, cardH * 0.0032);
     ctx.stroke();
     ctx.fillStyle = pal.pillText;
+    ctx.font = `800 ${pillFz.toFixed(1)}px ${FONT_SANS}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(grade, pillX + pillW * 0.5, pillY + pillH * 0.52);
+    ctx.restore();
 
-    // Dividers
-    const div1Y = cardY + cardH * 0.195;
-    const div2Y = cardY + cardH * (showGpx ? 0.505 : 0.560);
-    const div3Y = cardY + cardH * (showGpx ? 0.755 : 0.900);
-    const div4Y = cardY + cardH * 0.915;
-
+    // Garis pemisah horizontal
     const drawDiv = (y) => {
+      ctx.save();
+      ctx.shadowBlur = 0;
       ctx.strokeStyle = pal.divider;
       ctx.lineWidth = Math.max(0.8, cardH * 0.0022);
       ctx.beginPath();
       ctx.moveTo(xL, y);
       ctx.lineTo(xR, y);
       ctx.stroke();
+      ctx.restore();
     };
     drawDiv(div1Y);
     drawDiv(div2Y);
     drawDiv(div3Y);
     if (showGpx) drawDiv(div4Y);
 
-    // 2. Baris Tengah: Ring Score + 3 Progress Bars
+    // 2. ZONA TENGAH: SCORE RING + 3 PROGRESS BARS (SLOT-BASED -> ZERO OVERLAP)
     const midH = div2Y - div1Y;
-    const ringR = Math.min(midH * 0.37, cardW * 0.105);
-    const ringCx = xL + ringR + cardW * 0.015;
-    const ringCy = div1Y + midH * 0.5;
-    const ringLw = Math.max(3.5, ringR * 0.17);
+    const ringR = Math.min(midH * 0.36, cardW * 0.105);
+    const ringCx = xL + ringR + cardW * 0.018;
+    const ringCy = div1Y + midH * 0.50;
+    const ringLw = Math.max(2.5, ringR * 0.17);
 
+    applyHudShadow();
     ctx.beginPath();
     ctx.arc(ringCx, ringCy, ringR, 0, Math.PI * 2);
     ctx.strokeStyle = pal.ringTrack;
@@ -1288,33 +1308,43 @@
     ctx.fillStyle = pal.primary;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `800 ${Math.max(14, Math.round(ringR * 0.68))}px ${FONT_SANS}`;
-    ctx.fillText(String(animScore), ringCx, ringCy - ringR * 0.10);
+    ctx.font = `800 ${(ringR * 0.66).toFixed(1)}px ${FONT_SANS}`;
+    ctx.fillText(String(animScore), ringCx, ringCy - ringR * 0.12);
     ctx.fillStyle = pal.muted;
-    ctx.font = `600 ${Math.max(8, Math.round(ringR * 0.24))}px ${FONT_SANS}`;
-    ctx.fillText("/ 100", ringCx, ringCy + ringR * 0.40);
+    ctx.font = `600 ${(ringR * 0.25).toFixed(1)}px ${FONT_SANS}`;
+    ctx.fillText("/ 100", ringCx, ringCy + ringR * 0.38);
 
     const barX0 = ringCx + ringR + cardW * 0.055;
-    const barW = Math.max(36, xR - barX0);
-    const barH = Math.max(4, cardH * 0.016);
-    const barLblFz = Math.max(9, Math.round(cardH * 0.031));
+    const barW = Math.max(24, xR - barX0);
+    const midPadV = midH * 0.09;
+    const slotH = (midH - midPadV * 2) / 3;
+    const barLblFz = Math.min(slotH * 0.35, cardH * 0.030);
+    const barH = Math.max(2.2, Math.min(slotH * 0.23, cardH * 0.018));
+
     const bars = [
       { label: "Symmetry", pct: sym },
       { label: "Stability", pct: stab },
       { label: "Knee Mechanics", pct: kneeSc }
     ];
     bars.forEach((b, bi) => {
-      const by = div1Y + midH * (0.24 + bi * 0.29);
+      const slotTop = div1Y + midPadV + bi * slotH;
       const be = barEase(bi);
-      ctx.font = `700 ${barLblFz}px ${FONT_SANS}`;
-      ctx.textBaseline = "bottom";
+      const lblY = slotTop + slotH * 0.04;
+      const by = slotTop + slotH * 0.58;
+
+      applyHudShadow();
+      ctx.font = `700 ${barLblFz.toFixed(1)}px ${FONT_SANS}`;
+      ctx.textBaseline = "top";
       ctx.textAlign = "left";
       ctx.fillStyle = pal.secondary;
-      ctx.fillText(b.label, barX0, by - barH * 0.7);
+      ctx.fillText(b.label, barX0, lblY, barW * 0.78);
+
       ctx.textAlign = "right";
       ctx.fillStyle = pal.primary;
-      ctx.fillText(`${Math.round(b.pct * be)}%`, xR, by - barH * 0.7);
+      ctx.fillText(`${Math.round(b.pct * be)}%`, xR, lblY);
 
+      ctx.save();
+      ctx.shadowBlur = 0;
       roundRectPath(ctx, barX0, by, barW, barH, barH * 0.5);
       ctx.fillStyle = pal.barTrack;
       ctx.fill();
@@ -1325,58 +1355,71 @@
         ctx.fillStyle = pal.barFills[bi];
         ctx.fill();
       }
+      ctx.restore();
     });
 
-    // 3. Grid 3x2 Metrik Biomekanik
+    // 3. GRID 3x2 METRIK BIOMEKANIK (2 BARIS RAPI DENGAN JARAK LEGA)
     const gridH = div3Y - div2Y;
-    const mLblFz = Math.max(7.5, Math.round(cardH * 0.023));
-    const mValFz = Math.max(12, Math.round(cardH * 0.052));
-    const mUnitFz = Math.max(8.5, Math.round(mValFz * 0.54));
-    const cols = [xL, xL + innerW * 0.34, xL + innerW * 0.68];
-    const r1y = div2Y + gridH * 0.14;
-    const r2y = div2Y + gridH * 0.58;
+    const gPadV = gridH * 0.09;
+    const rowH = (gridH - gPadV * 2) / 2;
+    const mLblFz = Math.min(rowH * 0.22, cardH * 0.022);
+    const mValFz = Math.min(rowH * 0.44, cardH * 0.047);
+    const mUnitFz = mValFz * 0.54;
+
+    const colW = innerW / 3;
+    const cols = [xL, xL + colW, xL + colW * 2];
+    const r1Top = div2Y + gPadV;
+    const r2Top = div2Y + gPadV + rowH;
+
     const metricsList = [
-      [cols[0], r1y, "CADENCE", cadenceNum, " spm"],
-      [cols[1], r1y, "BODY LEAN", leanStr, ""],
-      [cols[2], r1y, "KNEE ANGLE", kneeStr, ""],
-      [cols[0], r2y, "ELBOW ANGLE", elbowStr, ""],
-      [cols[1], r2y, "HIP ANGLE", hipStr, ""],
-      [cols[2], r2y, "BOUNCE", bounceNum, bounceNum !== "--" ? " cm" : ""]
+      [cols[0], r1Top, "CADENCE", cadenceNum, " spm"],
+      [cols[1], r1Top, "BODY LEAN", leanStr, ""],
+      [cols[2], r1Top, "KNEE ANGLE", kneeStr, ""],
+      [cols[0], r2Top, "ELBOW ANGLE", elbowStr, ""],
+      [cols[1], r2Top, "HIP ANGLE", hipStr, ""],
+      [cols[2], r2Top, "BOUNCE", bounceNum, bounceNum !== "--" ? " cm" : ""]
     ];
+
     ctx.save();
     ctx.globalAlpha = fadeAlpha * metricsEase;
+    applyHudShadow();
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    metricsList.forEach(([mx, my, mlbl, mval, munit]) => {
+    metricsList.forEach(([mx, rTop, mlbl, mval, munit]) => {
+      const lblY = rTop + rowH * 0.06;
+      const valY = rTop + rowH * 0.36;
       ctx.fillStyle = pal.muted;
-      ctx.font = `700 ${mLblFz}px ${FONT_SANS}`;
-      ctx.fillText(mlbl, mx, my);
+      ctx.font = `700 ${mLblFz.toFixed(1)}px ${FONT_SANS}`;
+      ctx.fillText(mlbl, mx, lblY, colW * 0.94);
+
       ctx.fillStyle = pal.primary;
-      ctx.font = `800 ${mValFz}px ${FONT_SANS}`;
-      const valY = my + mLblFz * 1.42;
-      ctx.fillText(mval, mx, valY);
+      ctx.font = `800 ${mValFz.toFixed(1)}px ${FONT_SANS}`;
+      ctx.fillText(mval, mx, valY, colW * 0.72);
       if (munit) {
-        const vw = ctx.measureText(mval).width;
+        const vw = Math.min(colW * 0.72, ctx.measureText(mval).width);
         ctx.fillStyle = pal.unitColor;
-        ctx.font = `700 ${mUnitFz}px ${FONT_SANS}`;
-        ctx.fillText(munit, mx + vw, valY + (mValFz - mUnitFz) * 0.72);
+        ctx.font = `700 ${mUnitFz.toFixed(1)}px ${FONT_SANS}`;
+        ctx.fillText(munit, mx + vw, valY + (mValFz - mUnitFz) * 0.78);
       }
     });
     ctx.restore();
 
-    // 4. Baris Opsional GPX/FIT
+    // 4. BARIS OPSIONAL GPX/FIT
     if (showGpx) {
       const gpxH = div4Y - div3Y;
       ctx.save();
       ctx.globalAlpha = fadeAlpha * metricsEase;
+      applyHudShadow();
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
+      const gpxHeadFz = Math.min(gpxH * 0.17, cardH * 0.022);
       ctx.fillStyle = pal.secondary;
-      ctx.font = `700 ${Math.max(8, Math.round(cardH * 0.024))}px ${FONT_SANS}`;
+      ctx.font = `700 ${gpxHeadFz.toFixed(1)}px ${FONT_SANS}`;
       ctx.fillText(`SYNC · ${String(trackInfo.format || "GPX").toUpperCase()}`, xL, div3Y + gpxH * 0.10);
 
       const gpxLblY = div3Y + gpxH * 0.36;
-      const gpxValY = gpxLblY + mLblFz * 1.38;
+      const gpxValY = div3Y + gpxH * 0.56;
+      const gpxValFz = Math.min(gpxH * 0.30, cardH * 0.038);
       const gpxItems = [
         [cols[0], "TOTAL DISTANCE", trackInfo.totalKm ? `${trackInfo.totalKm} km` : "--"],
         [cols[1], "PACE", trackInfo.spotPaceText || trackInfo.avgPaceText || "--"],
@@ -1384,22 +1427,25 @@
       ];
       gpxItems.forEach(([gx, glbl, gval]) => {
         ctx.fillStyle = pal.muted;
-        ctx.font = `700 ${mLblFz}px ${FONT_SANS}`;
-        ctx.fillText(glbl, gx, gpxLblY);
+        ctx.font = `700 ${mLblFz.toFixed(1)}px ${FONT_SANS}`;
+        ctx.fillText(glbl, gx, gpxLblY, colW * 0.94);
         ctx.fillStyle = pal.primary;
-        ctx.font = `800 ${Math.max(11, Math.round(cardH * 0.044))}px ${FONT_SANS}`;
-        ctx.fillText(gval, gx, gpxValY);
+        ctx.font = `800 ${gpxValFz.toFixed(1)}px ${FONT_SANS}`;
+        ctx.fillText(gval, gx, gpxValY, colW * 0.94);
       });
       ctx.restore();
     }
 
-    // 5. Footer: Wans Studio kanan bawah
+    // 5. FOOTER (strictly below div3Y / div4Y -> zero collision)
     const footTop = showGpx ? div4Y : div3Y;
-    const footCy = footTop + (cardY + cardH - footTop) * 0.54;
+    const footH = Math.max(10, cardY + cardH - footTop);
+    const footCy = footTop + footH * 0.52;
+    const footFz = Math.min(footH * 0.44, cardH * 0.029);
+    applyHudShadow();
     ctx.fillStyle = pal.secondary;
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
-    ctx.font = `800 ${Math.max(9, Math.round(cardH * 0.032))}px ${FONT_SANS}`;
+    ctx.font = `800 ${footFz.toFixed(1)}px ${FONT_SANS}`;
     ctx.fillText("Wans Studio", xR, footCy);
 
     ctx.restore();
@@ -1793,13 +1839,13 @@
     }
   }
 
-  // ==================== 6. TRUE ANIMATED FFMPEG.WASM RENDERER (FRAME-EXACT + LOW RAM) ====================
+  // ==================== 6. TRUE ANIMATED FFMPEG.WASM RENDERER (FULL-RES CRISP + MULTI-FPS) ====================
   async function renderSkeletonVideoWithFfmpeg(videoEl, localFile, v2Json, clip, formObj, trackInfo, opts = {}, onProgress = null) {
     if (!localFile && (!videoEl || !videoEl.src)) {
       throw new Error("Unggah video offline terlebih dahulu sebelum merender.");
     }
 
-    const maxBytes = Number(opts.maxInputBytes || 240 * 1024 * 1024);
+    const maxBytes = Number(opts.maxInputBytes || 260 * 1024 * 1024);
     let cancelled = false;
     let activeFf = null;
 
@@ -1831,7 +1877,7 @@
     activeFf = ff;
     if (cancelled) throw new Error("Render dibatalkan.");
 
-    // 2. Baca file video lokal langsung ke memori (tanpa lewat jaringan/Vercel!)
+    // 2. Baca file video lokal langsung ke memori
     report(20, "Membaca video lokal ke memori FFmpeg...");
     let videoBuf;
     if (localFile && typeof localFile.arrayBuffer === "function") {
@@ -1846,16 +1892,32 @@
     }
     if (cancelled) throw new Error("Render dibatalkan.");
 
-    const vw = Number(videoEl?.videoWidth || 720);
-    const vh = Number(videoEl?.videoHeight || 1280);
+    const makeEven = (n) => Math.max(64, Math.floor(Number(n || 720) / 2) * 2);
+    const vw = makeEven(videoEl?.videoWidth || 1080);
+    const vh = makeEven(videoEl?.videoHeight || 1920);
     const isLandscape = vw > vh;
-    const targetRes = opts.renderRes === "1080p" ? 1080 : 720;
-    const outW = isLandscape ? Math.round((targetRes * 16) / 9 / 2) * 2 : targetRes;
-    const outH = isLandscape ? targetRes : Math.round((targetRes * 16) / 9 / 2) * 2;
-    const outFps = opts.fps === 30 ? 30 : 24;
+    const renderRes = String(opts.renderRes || "1080p").toLowerCase();
+
+    let outW = vw;
+    let outH = vh;
+    let needVideoScale = false;
+    if (renderRes !== "original") {
+      const shortEdge = renderRes === "480p" ? 480 : (renderRes === "720p" ? 720 : 1080);
+      const curShort = Math.min(vw, vh);
+      if (curShort !== shortEdge) {
+        const ratio = shortEdge / Math.max(1, curShort);
+        outW = makeEven(Math.round(vw * ratio));
+        outH = makeEven(Math.round(vh * ratio));
+        needVideoScale = (outW !== vw || outH !== vh);
+      }
+    }
+
+    const reqFpsRaw = String(opts.fps ?? "30").toLowerCase();
+    const keepSourceFps = reqFpsRaw === "source" || reqFpsRaw === "original" || reqFpsRaw === "0";
+    const outFpsNum = keepSourceFps ? 30 : clamp(Number(reqFpsRaw) || 30, 15, 60);
     const videoDur = Math.max(0.5, Number(videoEl?.duration || v2Json?.duration_sec || 8));
 
-    // 3. Hitung jendela waktu aktif overlay (hanya render frame yang ada Skeleton / Recap Form!)
+    // 3. Hitung jendela waktu aktif overlay
     const win = computeTimelineWindows(v2Json, videoDur, opts.syncMode || "auto", opts.offsetSec || 0, opts);
     const hasSkel = Boolean(v2Json && opts.showSkeleton !== false);
     const hasEc = Boolean(formObj && opts.includeEndCard !== false && win.ecDurVid >= 0.5);
@@ -1877,22 +1939,30 @@
     }
 
     const activeSpan = Math.max(0.2, ovEnd - ovStart);
-    // Resolusi overlay 50% (identik div=2.0 di lib.rs desktop!) -> super hemat RAM & tajam saat scale bilinear
-    const ovW = Math.max(240, Math.round((outW * 0.5) / 2) * 2);
-    const ovH = Math.max(240, Math.round((outH * 0.5) / 2) * 2);
 
-    // FPS overlay dinamis agar jumlah PNG selalu aman untuk RAM HP 6 GB (maks ~420 frame PNG ~4-7 MB)
-    const maxOvFrames = targetRes === 1080 ? 520 : 420;
-    let ovFps = Math.min(outFps, 20);
+    // 1:1 FULL RESOLUTION OVERLAY (maks 1080px sisi pendek bila video 4K agar RAM aman & teks 100% tajam tanpa blur!)
+    let ovW = outW;
+    let ovH = outH;
+    const ovShort = Math.min(ovW, ovH);
+    if (ovShort > 1080) {
+      const ovRatio = 1080 / ovShort;
+      ovW = makeEven(Math.round(ovW * ovRatio));
+      ovH = makeEven(Math.round(ovH * ovRatio));
+    }
+    const needOvScale = (ovW !== outW || ovH !== outH);
+
+    // FPS overlay mulus (maks 560 frame PNG transparan, dengan reuse otomatis untuk frame hold Recap!)
+    const maxOvFrames = 560;
+    let ovFps = Math.min(keepSourceFps ? 24 : outFpsNum, 24);
     if (activeSpan * ovFps > maxOvFrames) {
-      ovFps = Math.max(10, Math.floor(maxOvFrames / activeSpan));
+      ovFps = Math.max(12, Math.floor(maxOvFrames / activeSpan));
     }
     const totalOvFrames = Math.max(2, Math.min(maxOvFrames, Math.ceil(activeSpan * ovFps) + 1));
 
     const inputName = "in_vid.mp4";
     const outName = "out_wans.mp4";
     await ff.writeFile(inputName, videoBuf);
-    videoBuf = null; // Lepas referensi JS agar GC segera bebaskan RAM
+    videoBuf = null;
 
     const ovCanvas = document.createElement("canvas");
     ovCanvas.width = ovW;
@@ -1902,50 +1972,88 @@
     const writtenFiles = [inputName];
     const pad5 = (n) => String(n).padStart(5, "0");
 
-    // 4. Render frame animasi transparan (Lock Box -> Laser Wipe IN -> Moving Skeleton -> Wipe OUT -> Animated Recap Form!)
+    // Pre-hitung batas static hold Recap Card agar frame identik bisa di-reuse (lebih cepat & hemat CPU!)
+    const ecAnimEndT = win.ecStartVid + Math.min(1.42, win.ecDurVid * 0.65);
+    const ecFadeOutStartT = win.ecEndVid - Math.max(0.28, win.ecDurVid * 0.16);
+    let cachedStaticHoldPng = null;
+
+    // 4. Render urutan PNG transparan FULL-RES tajam (Skeleton + Laser Wipe + Recap Form!)
     for (let i = 0; i < totalOvFrames; i += 1) {
       if (cancelled) {
         for (const fn of writtenFiles) { try { await ff.deleteFile(fn); } catch {} }
         throw new Error("Render dibatalkan.");
       }
       const tVid = ovStart + i / ovFps;
-      ovCtx.clearRect(0, 0, ovW, ovH);
-      drawCompositeOverlayAtVideoTime(ovCtx, ovW, ovH, tVid, videoDur, v2Json, clip, formObj, trackInfo, opts);
+      const inStaticRecapHold =
+        hasEc &&
+        !hasHud &&
+        tVid > win.skEndVid + 0.05 &&
+        tVid >= ecAnimEndT &&
+        tVid <= ecFadeOutStartT;
 
-      const pngBlob = await new Promise((resolve) => ovCanvas.toBlob(resolve, "image/png"));
-      if (pngBlob) {
-        const fname = `ov_${pad5(i + 1)}.png`;
-        await ff.writeFile(fname, new Uint8Array(await pngBlob.arrayBuffer()));
+      const fname = `ov_${pad5(i + 1)}.png`;
+      if (inStaticRecapHold && cachedStaticHoldPng) {
+        await ff.writeFile(fname, new Uint8Array(cachedStaticHoldPng));
         writtenFiles.push(fname);
+      } else {
+        ovCtx.clearRect(0, 0, ovW, ovH);
+        drawCompositeOverlayAtVideoTime(ovCtx, ovW, ovH, tVid, videoDur, v2Json, clip, formObj, trackInfo, opts);
+        const pngBlob = await new Promise((resolve) => ovCanvas.toBlob(resolve, "image/png"));
+        if (pngBlob) {
+          const bytes = new Uint8Array(await pngBlob.arrayBuffer());
+          if (inStaticRecapHold) {
+            cachedStaticHoldPng = new Uint8Array(bytes);
+          }
+          await ff.writeFile(fname, bytes);
+          writtenFiles.push(fname);
+        }
       }
 
       if (i % 6 === 0 || i === totalOvFrames - 1) {
         const frac = (i + 1) / totalOvFrames;
-        report(22 + frac * 34, `Menyiapkan animasi skeleton & recap (${i + 1}/${totalOvFrames} frame)...`);
+        report(22 + frac * 34, `Menyiapkan animasi tajam ${ovW}×${ovH} (${i + 1}/${totalOvFrames} frame)...`);
         await new Promise((r) => setTimeout(r, 0));
       }
     }
+    cachedStaticHoldPng = null;
 
     if (cancelled) {
       for (const fn of writtenFiles) { try { await ff.deleteFile(fn); } catch {} }
       throw new Error("Render dibatalkan.");
     }
 
-    // 5. Jalankan FFmpeg.wasm 1-Pass (dengan progress callback real-time!)
-    report(58, "FFmpeg menggabungkan animasi & encoding MP4...");
+    // 5. Encoding FFmpeg.wasm dengan kualitas tajam (superfast + lanczos + CRF 19/22/26)
+    report(58, `FFmpeg merender MP4 ${outW}×${outH}${keepSourceFps ? "" : ` @${outFpsNum}fps`}...`);
     const onFfProgress = ({ progress }) => {
       if (cancelled) return;
       const p = clamp(Number(progress || 0), 0, 1);
-      report(58 + p * 38, `FFmpeg merender MP4 (${Math.round(p * 100)}%)...`);
+      report(58 + p * 38, `FFmpeg merender MP4 ${outW}×${outH} (${Math.round(p * 100)}%)...`);
     };
     if (typeof ff.on === "function") {
       try { ff.on("progress", onFfProgress); } catch {}
     }
 
-    const crf = opts.mixQuality === "high" ? "21" : "25";
+    const crf = opts.mixQuality === "high" ? "19" : (opts.mixQuality === "compact" ? "26" : "22");
+    const vBaseFilters = [];
+    if (needVideoScale) {
+      vBaseFilters.push(`scale=${outW}:${outH}:flags=lanczos`);
+    }
+    vBaseFilters.push("setsar=1");
+    if (!keepSourceFps) {
+      vBaseFilters.push(`fps=${outFpsNum}`);
+    }
+    vBaseFilters.push("format=yuv420p");
+
+    const vOvFilters = [];
+    if (needOvScale) {
+      vOvFilters.push(`scale=${outW}:${outH}:flags=lanczos`);
+    }
+    vOvFilters.push("format=yuva420p");
+    vOvFilters.push(`setpts=PTS-STARTPTS+${ovStart.toFixed(3)}/TB`);
+
     const filterComplex = [
-      `[0:v]scale=${outW}:${outH}:force_original_aspect_ratio=decrease,pad=${outW}:${outH}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=${outFps},format=yuv420p[vbase]`,
-      `[1:v]scale=${outW}:${outH}:flags=bilinear,format=yuva420p,setpts=PTS-STARTPTS+${ovStart.toFixed(3)}/TB[vov]`,
+      `[0:v]${vBaseFilters.join(",")}[vbase]`,
+      `[1:v]${vOvFilters.join(",")}[vov]`,
       `[vbase][vov]overlay=0:0:enable='between(t,${ovStart.toFixed(3)},${ovEnd.toFixed(3)})':eof_action=pass:shortest=0,format=yuv420p[vout]`
     ].join(";");
 
@@ -1962,16 +2070,15 @@
       await ff.exec([
         ...baseArgs,
         "-c:v", "libx264",
-        "-preset", "ultrafast",
+        "-preset", "superfast",
         "-crf", crf,
         "-pix_fmt", "yuv420p",
         "-c:a", "copy",
         "-movflags", "+faststart",
         outName
       ]);
-    } catch (encErr) {
+    } catch {
       if (cancelled) throw new Error("Render dibatalkan.");
-      // Fallback bila audio copy tidak cocok atau libx264 tidak tersedia
       try {
         await ff.exec([
           ...baseArgs,
@@ -1987,7 +2094,7 @@
         await ff.exec([
           ...baseArgs,
           "-c:v", "mpeg4",
-          "-q:v", "4",
+          "-q:v", "3",
           "-an",
           outName
         ]);
@@ -2004,13 +2111,12 @@
     const outData = await ff.readFile(outName);
     const blob = new Blob([outData.buffer], { type: "video/mp4" });
 
-    // Bersihkan seluruh file dari MEMFS agar RAM HP kembali lega!
     try { await ff.deleteFile(outName); } catch {}
     for (const fn of writtenFiles) {
       try { await ff.deleteFile(fn); } catch {}
     }
 
-    report(100, "Selesai! Video siap disimpan.");
+    report(100, "Selesai! Video tajam siap disimpan.");
     return {
       blob,
       ext: "mp4",
