@@ -1722,7 +1722,7 @@
 
   async function ensureFfmpegWasmReady(onProgress = null) {
     if (_ffmpegInstance && _ffmpegReady) {
-      const st = { state: "ready", pct: 100, text: "Plugin FFmpeg Siap (Offline-Ready)" };
+      const st = { state: "ready", pct: 100, text: "FFmpeg Siap" };
       notifyFfmpegStatus(st);
       if (typeof onProgress === "function") onProgress(100, st.text, _ffmpegLastStatus);
       return _ffmpegInstance;
@@ -1796,7 +1796,7 @@
 
       _ffmpegInstance = ff;
       _ffmpegReady = true;
-      notifyFfmpegStatus({ state: "ready", pct: 100, text: "Plugin FFmpeg Siap (Offline-Ready)" });
+      notifyFfmpegStatus({ state: "ready", pct: 100, text: "FFmpeg Siap" });
       return ff;
     })().catch((err) => {
       _ffmpegLoadingPromise = null;
@@ -2138,7 +2138,7 @@
       throw new Error("Browser ini belum mendukung WebCodecs API.");
     }
     if (_webCodecsLibsReady && global.MP4Box && global.Mp4Muxer) {
-      const st = { state: "ready", pct: 100, text: "WebCodecs GPU Siap (Hardware Accelerated • 150 KB)", engine: "webcodecs" };
+      const st = { state: "ready", pct: 100, text: "WebCodecs GPU Siap", engine: "webcodecs" };
       notifyFfmpegStatus(st);
       if (typeof onProgress === "function") onProgress(100, st.text, st);
       return true;
@@ -2169,7 +2169,7 @@
       if (!okMux || !global.Mp4Muxer) throw new Error("Gagal memuat MP4-Muxer.");
 
       _webCodecsLibsReady = true;
-      notifyFfmpegStatus({ state: "ready", pct: 100, text: "WebCodecs GPU Siap (Hardware Accelerated • 150 KB)", engine: "webcodecs" });
+      notifyFfmpegStatus({ state: "ready", pct: 100, text: "WebCodecs GPU Siap", engine: "webcodecs" });
       return true;
     })().catch((err) => {
       _webCodecsLibsPromise = null;
@@ -2620,6 +2620,160 @@
     return { ...res, engine: "ffmpeg" };
   }
 
+
+  // ==================== 8. BANDWIDTH VIDEO LOADER (DIRECT DRIVE CORS -> CHUNKED RANGE STREAM) ====================
+  async function fetchVideoViaBandwidth(opts = {}, onProgress = null) {
+    const fileId = String(opts.fileId || "").trim();
+    const apiKey = String(opts.drivePublicApiKey || "").trim();
+    const expectedBytes = Number(opts.expectedBytes || 0);
+    const fileName = String(opts.fileName || "video.mp4");
+
+    if (!fileId) throw new Error("ID file video tidak ditemukan.");
+
+    const controller = new AbortController();
+    let cancelled = false;
+    const cancelHandle = {
+      cancel: () => {
+        cancelled = true;
+        try { controller.abort(); } catch {}
+      }
+    };
+    if (typeof opts.onRegisterCancel === "function") {
+      opts.onRegisterCancel(cancelHandle);
+    }
+
+    const report = (pct, txt) => {
+      if (typeof onProgress === "function") {
+        onProgress(clamp(Math.round(pct), 1, 100), txt);
+      }
+    };
+
+    // 1. Coba Direct Drive API v3 (0 MB bandwidth Vercel) bila API key publik tersedia
+    if (apiKey) {
+      const directUrl = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true&key=${encodeURIComponent(apiKey)}`;
+      report(3, "Menghubungkan ke Drive...");
+      try {
+        const resp = await fetch(directUrl, { mode: "cors", signal: controller.signal });
+        if (resp.ok && resp.body && typeof resp.body.getReader === "function") {
+          const totalBytes = Number(resp.headers.get("content-length") || expectedBytes || 0);
+          const reader = resp.body.getReader();
+          const chunks = [];
+          let received = 0;
+          let lastEmit = 0;
+          while (true) {
+            if (cancelled) throw new Error("Dibatalkan.");
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (value) {
+              chunks.push(value);
+              received += value.byteLength;
+              const now = Date.now();
+              if (now - lastEmit >= 120) {
+                lastEmit = now;
+                const recMb = (received / 1048576).toFixed(1);
+                if (totalBytes > 0) {
+                  const totMb = (totalBytes / 1048576).toFixed(1);
+                  report(clamp(Math.round((received / totalBytes) * 96) + 2, 3, 98), `Memuat ${recMb} / ${totMb} MB`);
+                } else {
+                  report(45, `Memuat ${recMb} MB`);
+                }
+              }
+            }
+          }
+          if (cancelled) throw new Error("Dibatalkan.");
+          const blob = new Blob(chunks, { type: "video/mp4" });
+          const file = new File([blob], fileName, { type: "video/mp4" });
+          report(100, "Siap diproses");
+          return { file, via: "drive_direct" };
+        }
+      } catch (e) {
+        if (cancelled || e?.name === "AbortError") throw new Error("Dibatalkan.");
+      }
+    }
+
+    // 2. Chunked Range Fetch lewat /api/app?route=video-stream (3 MB/chunk, paralel 2 worker + auto-retry)
+    const streamUrl = `/api/app?route=video-stream&id=${encodeURIComponent(fileId)}`;
+    const CHUNK = 3 * 1024 * 1024;
+    report(3, "Mengambil video...");
+
+    const fetchChunkWithRetry = async (start, end, retries = 2) => {
+      let lastErr = null;
+      for (let attempt = 0; attempt <= retries; attempt += 1) {
+        if (cancelled) throw new Error("Dibatalkan.");
+        try {
+          const r = await fetch(streamUrl, {
+            headers: { Range: `bytes=${start}-${end}` },
+            signal: controller.signal
+          });
+          if (!r.ok && r.status !== 206) {
+            throw new Error(`HTTP ${r.status}`);
+          }
+          const cr = r.headers.get("Content-Range") || "";
+          const mTot = cr.match(/\/(\d+)$/);
+          const total = mTot ? Number(mTot[1]) : 0;
+          const buf = new Uint8Array(await r.arrayBuffer());
+          return { buf, total };
+        } catch (err) {
+          if (cancelled || err?.name === "AbortError") throw new Error("Dibatalkan.");
+          lastErr = err;
+          if (attempt < retries) {
+            await new Promise((res) => setTimeout(res, 400 * (attempt + 1)));
+          }
+        }
+      }
+      throw lastErr || new Error("Gagal mengambil potongan video.");
+    };
+
+    const firstEnd = expectedBytes > 0 ? Math.min(CHUNK - 1, expectedBytes - 1) : CHUNK - 1;
+    const first = await fetchChunkWithRetry(0, firstEnd);
+    const totalSize = first.total || expectedBytes || first.buf.byteLength;
+
+    if (first.buf.byteLength >= totalSize || first.buf.byteLength < CHUNK) {
+      const blob = new Blob([first.buf], { type: "video/mp4" });
+      const file = new File([blob], fileName, { type: "video/mp4" });
+      report(100, "Siap diproses");
+      return { file, via: "bandwidth" };
+    }
+
+    const totalChunks = Math.ceil(totalSize / CHUNK);
+    const parts = new Array(totalChunks);
+    parts[0] = first.buf;
+    let receivedBytes = first.buf.byteLength;
+
+    const emitChunkProg = () => {
+      const recMb = (receivedBytes / 1048576).toFixed(1);
+      const totMb = (totalSize / 1048576).toFixed(1);
+      const pct = clamp(Math.round((receivedBytes / Math.max(1, totalSize)) * 96) + 2, 4, 98);
+      report(pct, `Memuat ${recMb} / ${totMb} MB`);
+    };
+    emitChunkProg();
+
+    let nextIdx = 1;
+    const workerCount = Math.min(2, totalChunks - 1);
+    const runWorker = async () => {
+      while (true) {
+        if (cancelled) return;
+        const idx = nextIdx++;
+        if (idx >= totalChunks) return;
+        const start = idx * CHUNK;
+        const end = Math.min(start + CHUNK - 1, totalSize - 1);
+        const { buf } = await fetchChunkWithRetry(start, end);
+        if (cancelled) return;
+        parts[idx] = buf;
+        receivedBytes += buf.byteLength;
+        emitChunkProg();
+      }
+    };
+
+    await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+    if (cancelled) throw new Error("Dibatalkan.");
+
+    const blob = new Blob(parts, { type: "video/mp4" });
+    const file = new File([blob], fileName, { type: "video/mp4" });
+    report(100, "Siap diproses");
+    return { file, via: "bandwidth" };
+  }
+
   global.WansFormAnalyzerV2 = {
     COCO_BONES,
     getTracksStats,
@@ -2639,6 +2793,7 @@
     ensureActiveEngineReady,
     renderSkeletonVideoWithWebCodecs,
     renderSkeletonVideoWithFfmpeg,
-    renderSkeletonVideoAuto
+    renderSkeletonVideoAuto,
+    fetchVideoViaBandwidth
   };
 })(window);

@@ -6407,7 +6407,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.6</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.7</span>
             </div>
           </div>
         </div>
@@ -7245,7 +7245,6 @@
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border-bottom:1px solid var(--border);padding-bottom:10px;">
         <div>
           <div style="font-size:15px;font-weight:800;color:#f8fafc;">Konfirmasi Data Video &amp; Metadata Tertanam</div>
-          <div style="font-size:11.5px;color:#94a3b8;margin-top:3px;">Seluruh hasil analisis sudah dikemas langsung di dalam file video MP4—tidak perlu mengunggah file JSON/CSV terpisah.</div>
         </div>
         <button type="button" class="close-btn" id="btnCloseEmbedConfirm" aria-label="Tutup">✕</button>
       </div>
@@ -7393,7 +7392,7 @@
 
     function ensureFormAnalyzerV2Loaded() {
       if (window.WansFormAnalyzerV2) return Promise.resolve();
-      return loadScriptOnce("/form-analyzer-v2.js?v=176");
+      return loadScriptOnce("/form-analyzer-v2.js?v=177");
     }
 
     function setAppViewMode(mode) {
@@ -15675,9 +15674,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           return `
             <div class="social-editor-form">
               <div style="font-size:11.5px;font-weight:800;color:#6ee7b7;">✨ Sinkronisasi Folder Hi-Res &amp; Form JSON — "${escapeHtml(ev.event_name)}"</div>
-              <div style="font-size:10.5px;color:#94a3b8;line-height:1.45;">
-                Tempel <b>1 Link Folder Hi-Res</b> (atau kosongkan jika folder <code>hires</code> berada di dalam folder Preview — otomatis terdeteksi!). Mendukung <code>C0502/C0502_Grading.mp4</code> &amp; <code>C0502_Slowmo.mp4</code> serta toleransi typo <code>CO523</code> ↔ <code>C0523</code>.<br/>
-                File <code>_Form Analyzer.json</code> yang berada di <b>Drive Preview</b> otomatis ikut dipindai &amp; dipasangkan!
+              <div style="font-size:10.5px;color:#94a3b8;">
+                Kosongkan jika folder <code>hires</code> ada di dalam Drive Preview.
               </div>
               <div class="spot-field">
                 <label class="spot-label">Link / ID Folder Drive Hi-Res (Normal &amp; Slowmo)</label>
@@ -18976,6 +18974,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             BOT_USERNAME = String(cfg.botUsername).replace(/^@/, "").trim();
             syncRunnerRegisterButton();
           }
+          if (cfg.drivePublicApiKey) {
+            window.DRIVE_PUBLIC_API_KEY = String(cfg.drivePublicApiKey).trim();
+          }
           if (cfg.socialLinks) {
             applySocialLinks(cfg.socialLinks);
           } else {
@@ -19490,6 +19491,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let rfaLocalVideoName = "";
     let rfaLocalVideoClipId = "";
     let rfaOfflineDownloaded = false;
+    let rfaBwFetching = false;
+    let rfaBwPct = 0;
+    let rfaBwText = "";
+    let rfaBwCancel = null;
     let rfaSyncMode = "normal";       // Khusus Video Normal 1x (tanpa Slowmo)
     let rfaLocalVideoError = "";
     let rfaSyncOffsetSec = 0;
@@ -19655,65 +19660,40 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       const waUrl = buildWaOrderUrl(shortCode || displayName, evLabel);
       const igUrl = buildIgDmUrl();
-      const noneAvailableBox = !hasNormal && !hasSlowmo && !hasForm
+      const noneAvailableBox = !hasNormal && !hasSlowmo
         ? `
           <div class="dl-fallback-box">
-            <div>💡 <b>File Hi-Res &amp; Form Analyzer belum tersedia</b> untuk video ini. Kamu bisa langsung memesan file asli tanpa watermark ke videografer:</div>
+            <div style="font-size:11.5px;color:#cbd5e1;font-weight:700;">File Hi-Res belum tersedia — order ke videografer:</div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
-              ${waUrl ? `<a class="btn-wa-order" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener">💬 Order WhatsApp</a>` : ""}
+              ${waUrl ? `<a class="btn-wa-order" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ""}
               ${igUrl ? `<a class="btn-ig-dm" href="${escapeHtml(igUrl)}" target="_blank" rel="noopener">📷 DM Instagram</a>` : ""}
             </div>
           </div>
         `
-        : (!hasNormal && !hasSlowmo)
-          ? `
-            <div class="dl-fallback-box">
-              <div>✨ Data <b>Running Form Analyzer</b> siap digunakan! Untuk file video Hi-Res Normal/Slowmo tanpa watermark, hubungi videografer:</div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
-                ${waUrl ? `<a class="btn-wa-order" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener">💬 Order Hi-Res WA</a>` : ""}
-                ${igUrl ? `<a class="btn-ig-dm" href="${escapeHtml(igUrl)}" target="_blank" rel="noopener">📷 DM Instagram</a>` : ""}
-              </div>
-            </div>
-          `
-          : "";
+        : "";
 
       dlModalBodyEl.innerHTML = `
-        <button type="button" class="dl-menu-card menu-normal ${hasNormal ? "" : "is-disabled"}" ${hasNormal ? "" : "disabled"} onclick="triggerAssetDownload('normal')">
+        <button type="button" class="dl-menu-card menu-normal ${hasNormal ? "" : "is-disabled"}" style="align-items:center;" ${hasNormal ? "" : "disabled"} onclick="triggerAssetDownload('normal')">
           <div class="dl-menu-ico">🎬</div>
-          <div style="flex:1;min-width:0;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-              <span style="font-size:13.5px;font-weight:800;color:#f8fafc;">Video Normal (Hi-Res 1x)</span>
-              <span class="dl-status-pill ${hasNormal ? "ready" : "empty"}">${hasNormal ? `Tersedia${normalSizeStr ? ` · ${normalSizeStr}` : ""}` : "Belum Tersedia"}</span>
-            </div>
-            <div style="font-size:11.5px;color:#94a3b8;margin-top:3px;line-height:1.4;">
-              Kualitas asli full durasi tanpa watermark (kecepatan normal 1x).
-            </div>
+          <div style="flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:13.5px;font-weight:800;color:#f8fafc;">Video Normal (1x)</span>
+            <span class="dl-status-pill ${hasNormal ? "ready" : "empty"}">${hasNormal ? (normalSizeStr || "Tersedia") : "Belum Tersedia"}</span>
           </div>
         </button>
 
-        <button type="button" class="dl-menu-card menu-slowmo ${hasSlowmo ? "" : "is-disabled"}" ${hasSlowmo ? "" : "disabled"} onclick="triggerAssetDownload('slowmo')">
+        <button type="button" class="dl-menu-card menu-slowmo ${hasSlowmo ? "" : "is-disabled"}" style="align-items:center;" ${hasSlowmo ? "" : "disabled"} onclick="triggerAssetDownload('slowmo')">
           <div class="dl-menu-ico">🎞️</div>
-          <div style="flex:1;min-width:0;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-              <span style="font-size:13.5px;font-weight:800;color:#f8fafc;">Video Slowmo (Hi-Res)</span>
-              <span class="dl-status-pill ${hasSlowmo ? "ready" : "empty"}">${hasSlowmo ? `Tersedia${slowmoSizeStr ? ` · ${slowmoSizeStr}` : ""}` : "Belum Tersedia"}</span>
-            </div>
-            <div style="font-size:11.5px;color:#94a3b8;margin-top:3px;line-height:1.4;">
-              Kualitas asli full durasi efek slow-motion halus tanpa watermark.
-            </div>
+          <div style="flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:13.5px;font-weight:800;color:#f8fafc;">Video Slowmo</span>
+            <span class="dl-status-pill ${hasSlowmo ? "ready" : "empty"}">${hasSlowmo ? (slowmoSizeStr || "Tersedia") : "Belum Tersedia"}</span>
           </div>
         </button>
 
-        <button type="button" class="dl-menu-card menu-analyzer ${hasForm ? "" : "is-disabled"}" onclick="openAnalyzerFromDownloadModal()">
+        <button type="button" class="dl-menu-card menu-analyzer ${hasForm ? "" : "is-disabled"}" style="align-items:center;" onclick="openAnalyzerFromDownloadModal()">
           <div class="dl-menu-ico">🏃</div>
-          <div style="flex:1;min-width:0;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-              <span style="font-size:13.5px;font-weight:800;color:#f8fafc;">Running Form Analyzer</span>
-              ${formScorePill}
-            </div>
-            <div style="font-size:11.5px;color:#94a3b8;margin-top:3px;line-height:1.4;">
-              Analisis biomekanik lari, overlay Tech Skeleton presisi, sinkronisasi GPX/FIT, ekspor PNG &amp; video mix.
-            </div>
+          <div style="flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:13.5px;font-weight:800;color:#f8fafc;">Running Form Analyzer</span>
+            ${formScorePill}
           </div>
         </button>
 
@@ -20720,7 +20700,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       if (txtEl) {
         txtEl.textContent = st.state === "ready"
-          ? (st.text || (st.engine === "webcodecs" ? "WebCodecs GPU Siap (Hardware Accelerated)" : "Plugin FFmpeg Siap (Software x264)"))
+          ? (st.text || (st.engine === "webcodecs" ? "WebCodecs GPU Siap" : "FFmpeg Siap"))
           : (st.text || "Menyiapkan mesin render video...");
       }
       if (pctEl) {
@@ -20738,7 +20718,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const hasLocal = Boolean(getRfaActiveVideoUrl(rfaCurrentClip));
         renderBtn.disabled = !hasLocal || st.state === "loading";
         if (!hasLocal) {
-          renderBtn.textContent = "📁 Unggah Video Offline Dulu";
+          renderBtn.textContent = "Pilih Metode Video di Atas";
         } else if (st.state === "loading") {
           renderBtn.textContent = `⏳ Memuat Mesin Render (${Math.round(st.pct || 0)}%)...`;
         } else {
@@ -20765,6 +20745,83 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
     window.retryRfaFfmpegPlugin = function () {
       preloadRfaFfmpegPlugin(true);
+    };
+
+
+    window.cancelRfaBandwidthLoad = function () {
+      if (rfaBwCancel) {
+        try { rfaBwCancel.cancel(); } catch {}
+      }
+    };
+
+    window.startRfaBandwidthLoad = async function (kind = "normal") {
+      if (rfaBwFetching || rfaMixRecording) return;
+      const clip = rfaCurrentClip;
+      if (!clip) return;
+
+      await ensureFormAnalyzerV2Loaded().catch(() => {});
+      if (!window.WansFormAnalyzerV2 || typeof window.WansFormAnalyzerV2.fetchVideoViaBandwidth !== "function") {
+        showToast("Engine pemuat video belum siap.", true);
+        return;
+      }
+
+      const fileId = kind === "normal" && clip.hires_normal_drive_id
+        ? clip.hires_normal_drive_id
+        : clip.gdrive_file_id;
+      const expectedBytes = kind === "normal" && clip.hires_normal_drive_id
+        ? Number(clip.hires_normal_size || 0)
+        : Number(clip.file_size_bytes || 0);
+      if (!fileId) {
+        showToast("File video belum tersedia.", true);
+        return;
+      }
+
+      const stem = clip.clip_stem || formatShortClipCode(clip.orig_name || clip.file_name || "video");
+      const fileName = kind === "normal" && clip.hires_normal_drive_id ? `${stem}_Normal.mp4` : `${stem}_Preview.mp4`;
+
+      rfaBwFetching = true;
+      rfaBwPct = 4;
+      rfaBwText = "Memuat video...";
+      rfaLocalVideoError = "";
+
+      const syncBwUi = () => {
+        const box = document.getElementById("rfaBwStatusBox");
+        if (box) box.style.display = rfaBwFetching ? "flex" : "none";
+        const t = document.getElementById("rfaBwStatusText");
+        const f = document.getElementById("rfaBwProgressFill");
+        if (t) t.textContent = `⚡ ${rfaBwText} (${rfaBwPct}%)`;
+        if (f) f.style.width = `${Math.max(4, rfaBwPct)}%`;
+      };
+      renderRunningFormAnalyzerModal();
+      syncBwUi();
+
+      try {
+        const { file } = await window.WansFormAnalyzerV2.fetchVideoViaBandwidth(
+          {
+            fileId,
+            drivePublicApiKey: window.DRIVE_PUBLIC_API_KEY || "",
+            expectedBytes,
+            fileName,
+            onRegisterCancel: (h) => { rfaBwCancel = h; }
+          },
+          (pct, txt) => {
+            rfaBwPct = pct;
+            rfaBwText = txt;
+            syncBwUi();
+          }
+        );
+        rfaBwFetching = false;
+        rfaBwCancel = null;
+        loadRfaLocalVideoFile(file);
+      } catch (err) {
+        rfaBwFetching = false;
+        rfaBwCancel = null;
+        renderRunningFormAnalyzerModal();
+        const msg = String(err?.message || "");
+        if (msg && !/dibatalkan/i.test(msg)) {
+          showToast(`Gagal memuat video: ${msg}`, true);
+        }
+      }
     };
 
     window.triggerRfaOfflineDownload = function (kind) {
@@ -21298,11 +21355,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const accSums = buildRfaAccordionSummaries();
 
         const jsonStatusBar = rfaV2Loading
-          ? `<div style="font-size:11px;color:#7dd3fc;">⏳ Memuat data <code>_Form Analyzer.json</code> dari Google Drive...</div>`
+          ? `<div style="font-size:11px;color:#7dd3fc;">⏳ Memuat data skeleton...</div>`
           : hasTracks
-            ? `<div style="font-size:11px;color:#86efac;">✅ Data Skeleton AI siap · ${trackStats.trackCount} pelari · ${trackStats.frameCount} frame (${Number(rfaV2Json.duration_sec || 0).toFixed(2)}s)${Array.isArray(rfaV2Json.skel_window) ? ` · Window ${rfaV2Json.skel_window[0]}s–${rfaV2Json.skel_window[1]}s` : ""}</div>`
+            ? `<div style="font-size:11px;color:#86efac;">✅ ${trackStats.trackCount} pelari · ${trackStats.frameCount} frame · ${Number(rfaV2Json.duration_sec || 0).toFixed(1)}s</div>`
             : `<div style="font-size:11px;color:#fde68a;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                <span style="flex:1;min-width:180px;">ℹ️ ${rfaV2Error ? escapeHtml(rfaV2Error) : "Data <code>_Form Analyzer.json</code> belum terhubung. Kamu bisa unggah file JSON lokal di kanan atas."}</span>
+                <span>${rfaV2Error ? escapeHtml(rfaV2Error) : "Data skeleton belum tersedia"}</span>
                 ${clip.form_json_drive_id ? `<button type="button" class="daily-cal-reset" onclick="retryFetchRfaV2Json()">🔄 Muat Ulang</button>` : ""}
               </div>`;
 
@@ -21324,7 +21381,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               <video id="rfaStudioVideo" class="rfa-video-el" src="${escapeHtml(localUrl)}" controls playsinline preload="auto"></video>
               <canvas id="rfaStudioCanvas" class="rfa-overlay-canvas"></canvas>
             </div>
-            <div id="rfaStudioTimeInfo" style="font-size:10.5px;color:#94a3b8;font-variant-numeric:tabular-nums;text-align:center;">Siap diputar — preview lokal 100% bebas buffering</div>
+            <div id="rfaStudioTimeInfo" style="font-size:10.5px;color:#94a3b8;font-variant-numeric:tabular-nums;text-align:center;">Siap diputar</div>
             <div class="rfa-quick-jump-row">
               <button type="button" class="rfa-jump-pill" onclick="seekRfaPreviewMoment('scan_in')">⚡ Cek Laser Wipe</button>
               <button type="button" class="rfa-jump-pill" onclick="seekRfaPreviewMoment('skeleton')">🏃 Cek Skeleton</button>
@@ -21333,39 +21390,36 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           `
           : `
             ${rfaLocalVideoError ? `<div class="rfa-slowmo-alert">⚠️ ${escapeHtml(rfaLocalVideoError)}</div>` : ""}
+            <div id="rfaBwStatusBox" style="display:${rfaBwFetching ? "flex" : "none"};flex-direction:column;gap:6px;background:rgba(2,6,23,0.78);border:1px solid rgba(56,189,248,0.38);border-radius:11px;padding:9px 10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <span id="rfaBwStatusText" style="font-size:11px;font-weight:700;color:#7dd3fc;">⚡ ${escapeHtml(rfaBwText || "Memuat video...")} (${rfaBwPct}%)</span>
+                <button type="button" class="daily-cal-reset" style="color:#fca5a5;" onclick="cancelRfaBandwidthLoad()">✕ Batal</button>
+              </div>
+              <div class="rfa-charge-track"><div class="rfa-charge-fill" id="rfaBwProgressFill" style="width:${Math.max(4, rfaBwPct)}%;"></div></div>
+            </div>
             <div class="rfa-two-col-grid">
-              <!-- KOLOM 1: BELUM PUNYA VIDEO -> UNDUH VIDEO NORMAL 1x -->
-              <div class="rfa-col-card ${rfaOfflineDownloaded ? "is-downloaded" : ""}" id="rfaStepDownloadCard">
-                <div style="display:flex;flex-direction:column;gap:5px;">
-                  <div class="rfa-col-title">
-                    <span>${rfaOfflineDownloaded ? "✅" : "⬇️"}</span>
-                    <span>Belum Punya Video?</span>
-                  </div>
-                  <div class="rfa-col-sub">
-                    Unduh file <b>Normal 1x</b> ke perangkat dulu agar proses render lokal mulus &amp; tajam.
-                  </div>
+              <!-- METODE 1: LANGSUNG DARI BANDWIDTH -->
+              <div class="rfa-col-card" style="border-color:rgba(16,185,129,0.38);">
+                <div class="rfa-col-title">
+                  <span>⚡</span>
+                  <span>Langsung</span>
                 </div>
                 ${
                   hasNormal
-                    ? `<button type="button" class="btn-primary-vg" style="height:40px;font-size:11.2px;width:100%;background:linear-gradient(135deg,#059669,#0284c7);" onclick="triggerRfaOfflineDownload('normal')">⬇️ Unduh Normal 1x${normalSizeStr ? ` (${normalSizeStr})` : ""}</button>`
-                    : `<button type="button" class="btn-primary-vg" style="height:40px;font-size:11.2px;width:100%;background:linear-gradient(135deg,#0284c7,#0ea5e9);" onclick="triggerRfaOfflineDownload('preview')">⬇️ Unduh Video Preview</button>`
+                    ? `<button type="button" class="btn-primary-vg" style="height:42px;font-size:11.5px;width:100%;background:linear-gradient(135deg,#059669,#0284c7);" ${rfaBwFetching ? "disabled" : ""} onclick="startRfaBandwidthLoad('normal')">⚡ Muat Normal 1x${normalSizeStr ? ` (${normalSizeStr})` : ""}</button>`
+                    : `<button type="button" class="btn-primary-vg" style="height:42px;font-size:11.5px;width:100%;background:linear-gradient(135deg,#0284c7,#0ea5e9);" ${rfaBwFetching ? "disabled" : ""} onclick="startRfaBandwidthLoad('preview')">⚡ Muat Preview</button>`
                 }
               </div>
 
-              <!-- KOLOM 2: SUDAH DOWNLOAD -> LANGSUNG UNGGAH -->
+              <!-- METODE 2: LANGSUNG UNGGAH DARI GALERI -->
               <div class="rfa-col-card is-upload">
-                <div style="display:flex;flex-direction:column;gap:5px;">
-                  <div class="rfa-col-title">
-                    <span>📁</span>
-                    <span>Sudah Download?</span>
-                  </div>
-                  <div class="rfa-col-sub">
-                    Langsung unggah <b>Video Normal 1x</b> dari galeri (tidak mendukung Slowmo).
-                  </div>
+                <div class="rfa-col-title">
+                  <span>📂</span>
+                  <span>Unggah Galeri</span>
                 </div>
-                <label class="rfa-upload-dropzone" id="rfaUploadDropzone" style="padding:10px 8px;gap:3px;">
-                  <span style="font-size:12px;font-weight:800;">📂 Unggah Video Normal</span>
-                  <span style="font-size:9.8px;color:#94a3b8;">MP4 / MOV · 100% Lokal</span>
+                <label class="rfa-upload-dropzone" id="rfaUploadDropzone" style="padding:8px;gap:2px;min-height:42px;justify-content:center;">
+                  <span style="font-size:11.5px;font-weight:800;">📁 Pilih Video Normal</span>
+                  <span style="font-size:9.5px;color:#94a3b8;">MP4 / MOV · 1x</span>
                   <input type="file" accept="video/mp4,video/quicktime,video/webm" style="display:none;" onchange="handleRfaLocalVideoUpload(this)" />
                 </label>
               </div>
@@ -21541,15 +21595,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   </div>
                 </div>
                 <div class="vp-form-metric">
-                  <span>Mesin Render Video</span>
+                  <span>Mesin Render</span>
                   <select class="spot-input" style="padding:5px 7px;font-size:11px;margin-top:3px;" onchange="setRfaStudioOption('renderEngine', this.value)">
-                    <option value="auto" ${rfaRenderEngine === "auto" ? "selected" : ""}>⚡ Auto — WebCodecs GPU (Cepat 1080p60) → Fallback FFmpeg</option>
-                    <option value="webcodecs" ${rfaRenderEngine === "webcodecs" ? "selected" : ""}>🚀 WebCodecs GPU Saja (150 KB, Hemat RAM HP)</option>
-                    <option value="ffmpeg" ${rfaRenderEngine === "ffmpeg" ? "selected" : ""}>⚙️ FFmpeg.wasm (Software x264, 31 MB)</option>
+                    <option value="auto" ${rfaRenderEngine === "auto" ? "selected" : ""}>Auto (GPU → FFmpeg)</option>
+                    <option value="webcodecs" ${rfaRenderEngine === "webcodecs" ? "selected" : ""}>WebCodecs GPU</option>
+                    <option value="ffmpeg" ${rfaRenderEngine === "ffmpeg" ? "selected" : ""}>FFmpeg.wasm</option>
                   </select>
-                </div>
-                <div style="font-size:10.2px;color:#94a3b8;line-height:1.4;">
-                  ⚡ Mode <b>WebCodecs GPU</b> memakai chip hardware HP (3–8× lebih cepat untuk <b>1080p 60fps</b>, hemat RAM &amp; audio asli ikut tanpa re-encode). Otomatis fallback ke FFmpeg jika format video tidak didukung.
                 </div>
               </div>
             </details>
@@ -21565,7 +21616,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
           <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:8px;">
             <button type="button" id="btnRfaRenderFfmpeg" class="btn-primary-vg" style="height:43px;font-size:12px;background:linear-gradient(135deg,#6366f1,#06b6d4);" ${(!localUrl || rfaMixRecording) ? "disabled" : ""} onclick="startRfaVideoMixExport()">
-              ${!localUrl ? "📁 Unggah Video Offline Dulu" : (rfaMixRecording ? "⏳ Merender Video..." : "⚡ Render & Simpan Video Analisis (MP4)")}
+              ${!localUrl ? "Pilih Metode Video di Atas" : (rfaMixRecording ? "⏳ Merender..." : "⚡ Render & Simpan MP4")}
             </button>
             <button type="button" class="btn-secondary" style="height:43px;font-size:12px;" onclick="setRfaActiveTab('png')">
               🖼️ Ekspor PNG
@@ -21677,8 +21728,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             </div>
           `
           : `
-            <div style="font-size:11.5px;color:#94a3b8;line-height:1.45;">
-              Upload file lari <b>.GPX, .FIT, .TCX, atau .KML</b> untuk menyinkronkan posisi KM, pace aktual, elevasi, dan heart rate tepat di momen klip ini. File diproses lokal di browser &amp; tidak disimpan di server.
+            <div style="font-size:11px;color:#94a3b8;">
+              Diproses lokal · .GPX / .FIT / .TCX / .KML
             </div>
           `;
 
@@ -21774,16 +21825,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             <canvas id="rfaExportCanvas" class="rfa-preview-canvas"></canvas>
           </div>
 
-          <div style="font-size:10.5px;color:#94a3b8;">
-            ${
-              rfaPngTheme === "light" || rfaPngTheme === "white"
-                ? "✨ Tema Terang & Putih otomatis menggunakan drop shadow agar tetap tajam di atas foto/video."
-                : rfaPngTheme === "dark"
-                  ? "🌑 Tema Gelap tanpa background — cocok ditempel pada area foto/video yang cerah."
-                  : "🎨 Tema Warna vibran dengan aksen skor & drop shadow untuk Reels / Story / CapCut."
-            }
-          </div>
-
           <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:8px;">
             <button type="button" class="btn-primary-vg" style="height:42px;font-size:12.5px;background:linear-gradient(135deg,#0284c7,#10b981);" onclick="downloadRfaTransparentPng()">
               ⬇️ Download PNG Transparan
@@ -21857,6 +21898,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     function closeRunningFormAnalyzerModal(fromPopState = false) {
       if (!rfaOverlayEl || rfaOverlayEl.classList.contains("hidden")) return;
       stopRfaStudioLoop();
+      if (rfaBwCancel) { try { rfaBwCancel.cancel(); } catch {} rfaBwCancel = null; rfaBwFetching = false; }
       rfaOverlayEl.classList.add("hidden");
       if (!fromPopState) popUiHistoryLayerIfPushed();
     }
