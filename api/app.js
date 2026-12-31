@@ -188,27 +188,184 @@ function extractHeroFromPartialV2Json(rawChunk) {
   return (stem || form) ? { stem, form } : null;
 }
 
-async function fetchDriveJsonHeroFast(fileId, auth, timeoutMs = 4000) {
-  const mediaUrl = new URL(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`);
-  mediaUrl.searchParams.set("alt", "media");
-  mediaUrl.searchParams.set("supportsAllDrives", "true");
-  const headers = { Range: "bytes=0-32767" };
-  if (auth.mode === "service_account" && auth.accessToken) {
-    headers.Authorization = `Bearer ${auth.accessToken}`;
-  } else if (auth.apiKey) {
-    mediaUrl.searchParams.set("key", auth.apiKey);
-  }
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+function parseGoogleDriveErrorDetail(rawText, status) {
+  let reason = "";
+  let message = "";
   try {
-    const resp = await fetch(mediaUrl.toString(), { headers, signal: ctrl.signal });
-    if (!resp.ok && resp.status !== 206) return null;
-    const txt = await resp.text();
+    const obj = JSON.parse(String(rawText || ""));
+    reason = String(obj?.error?.errors?.[0]?.reason || obj?.error?.status || "").trim();
+    message = String(obj?.error?.message || "").trim();
+  } catch {}
+  if (reason && message) return `HTTP ${status} (${reason}: ${message.slice(0, 120)})`;
+  if (message) return `HTTP ${status} (${message.slice(0, 120)})`;
+  return `HTTP ${status}`;
+}
+
+function buildPublicConfirmUrlFromHtml(htmlText, fileId) {
+  const html = String(htmlText || "");
+  if (!html) return null;
+  // Ekstrak action + hidden input dari form virus-scan warning Google Drive (usercontent)
+  const formMatch = html.match(/<form[^>]+id=["']download-form["'][^>]+action=["']([^"']+)["'][^>]*>([\s\S]*?)<\/form>/i);
+  if (formMatch) {
+    const actionUrl = formMatch[1].replace(/&amp;/g, "&");
+    const inner = formMatch[2];
+    try {
+      const u = new URL(actionUrl);
+      const inputRe = /<input[^>]+type=["']hidden["'][^>]*>/gi;
+      let m;
+      while ((m = inputRe.exec(inner)) !== null) {
+        const tag = m[0];
+        const nameM = tag.match(/name=["']([^"']+)["']/i);
+        const valM = tag.match(/value=["']([^"']*)["']/i);
+        if (nameM && valM) {
+          u.searchParams.set(nameM[1], valM[1]);
+        }
+      }
+      if (!u.searchParams.has("id")) u.searchParams.set("id", fileId);
+      return u.toString();
+    } catch {}
+  }
+  const uuidM = html.match(/name=["']uuid["'][^>]+value=["']([^"']+)["']/i) || html.match(/uuid=([A-Za-z0-9_-]+)/i);
+  if (uuidM) {
+    return `https://drive.usercontent.google.com/download?id=${encodeURIComponent(fileId)}&export=download&confirm=t&uuid=${encodeURIComponent(uuidM[1])}`;
+  }
+  return null;
+}
+
+// Resilient Drive Media Fetcher:
+// 1) Drive API v3 alt=media + acknowledgeAbuse=true
+// 2) Fallback otomatis ke Public Direct CDN (drive.usercontent.google.com) saat 401/403/404/429/5xx
+//    termasuk auto-bypass halaman konfirmasi virus-scan untuk file Hi-Res besar!
+async function fetchDriveMediaResilient(fileId, auth, opts = {}) {
+  const rangeHeader = opts.range || "";
+  const timeoutMs = Number(opts.timeoutMs || 15000);
+  const expectType = opts.expectType || "any"; // "video" | "json" | "any"
+  const browserUa = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
+
+  const isHtmlContentType = (ct) => {
+    const c = String(ct || "").toLowerCase();
+    return c.includes("text/html") || c.includes("application/xhtml");
+  };
+
+  let apiErrDetail = "";
+
+  // ---- Attempt 1: Google Drive API v3 alt=media (dengan acknowledgeAbuse=true) ----
+  if (auth) {
+    const mediaUrl = new URL(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`);
+    mediaUrl.searchParams.set("alt", "media");
+    mediaUrl.searchParams.set("supportsAllDrives", "true");
+    mediaUrl.searchParams.set("acknowledgeAbuse", "true");
+
+    const headers = {};
+    if (rangeHeader) headers.Range = rangeHeader;
+    if (auth.mode === "service_account" && auth.accessToken) {
+      headers.Authorization = `Bearer ${auth.accessToken}`;
+    } else if (auth.apiKey) {
+      mediaUrl.searchParams.set("key", auth.apiKey);
+    }
+
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), Math.min(timeoutMs, 10000));
+    try {
+      const resp = await fetch(mediaUrl.toString(), { method: "GET", headers, signal: ctrl.signal });
+      clearTimeout(t);
+      if (resp.status === 416) {
+        return { ok: false, status: 416, resp, source: "api" };
+      }
+      if ((resp.ok || resp.status === 206) && !isHtmlContentType(resp.headers.get("content-type"))) {
+        return { ok: true, status: resp.status, resp, source: "api" };
+      }
+      const errTxt = await resp.text().catch(() => "");
+      apiErrDetail = parseGoogleDriveErrorDetail(errTxt, resp.status);
+    } catch (e) {
+      clearTimeout(t);
+      apiErrDetail = e?.message || "Drive API timeout";
+    }
+  }
+
+  // ---- Attempt 2: Public Direct Download CDN (drive.usercontent.google.com) ----
+  const publicUrls = [
+    `https://drive.usercontent.google.com/download?id=${encodeURIComponent(fileId)}&export=download&confirm=t`,
+    `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}&confirm=t`
+  ];
+
+  for (const pubUrl of publicUrls) {
+    const headers = { "User-Agent": browserUa };
+    if (rangeHeader) headers.Range = rangeHeader;
+
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), Math.min(timeoutMs, 10000));
+    try {
+      let resp = await fetch(pubUrl, {
+        method: "GET",
+        headers,
+        redirect: "follow",
+        signal: ctrl.signal
+      });
+      clearTimeout(t);
+
+      if (resp.status === 416) {
+        return { ok: false, status: 416, resp, source: "public" };
+      }
+
+      const ct = String(resp.headers.get("content-type") || "").toLowerCase();
+
+      // Jika Drive menampilkan halaman HTML virus-scan warning untuk file besar -> parse form confirm & retry!
+      if (resp.ok && isHtmlContentType(ct)) {
+        const htmlTxt = await resp.text().catch(() => "");
+        const confirmUrl = buildPublicConfirmUrlFromHtml(htmlTxt, fileId);
+        if (confirmUrl) {
+          const ctrl2 = new AbortController();
+          const t2 = setTimeout(() => ctrl2.abort(), Math.min(timeoutMs, 10000));
+          try {
+            const resp2 = await fetch(confirmUrl, {
+              method: "GET",
+              headers,
+              redirect: "follow",
+              signal: ctrl2.signal
+            });
+            clearTimeout(t2);
+            const ct2 = String(resp2.headers.get("content-type") || "").toLowerCase();
+            if ((resp2.ok || resp2.status === 206) && !isHtmlContentType(ct2)) {
+              return { ok: true, status: resp2.status, resp: resp2, source: "public_confirm" };
+            }
+          } catch {
+            clearTimeout(t2);
+          }
+        }
+        continue;
+      }
+
+      if (resp.ok || resp.status === 206) {
+        if (expectType === "video" && ct.startsWith("text/")) continue;
+        return { ok: true, status: resp.status, resp, source: "public" };
+      }
+    } catch {
+      clearTimeout(t);
+    }
+  }
+
+  return {
+    ok: false,
+    status: 403,
+    source: "failed",
+    error: apiErrDetail || "HTTP 403 (File tidak bisa diunduh — pastikan izin folder Drive = Siapa saja yang memiliki link / Pelihat)"
+  };
+}
+
+async function fetchDriveJsonHeroFast(fileId, auth, timeoutMs = 4500) {
+  const res = await fetchDriveMediaResilient(fileId, auth, {
+    range: "bytes=0-32767",
+    timeoutMs,
+    expectType: "json"
+  });
+  if (!res.ok || !res.resp) return null;
+  try {
+    const txt = await res.resp.text();
+    if (!txt || txt.trim().startsWith("<")) return null;
     return extractHeroFromPartialV2Json(txt);
   } catch {
     return null;
-  } finally {
-    clearTimeout(t);
   }
 }
 
@@ -594,7 +751,7 @@ export default async function handler(req, res) {
         supabaseKey,
         botUsername: botUsername || null,
         socialLinks,
-        version: "16.3"
+        version: "16.4"
       });
     }
 
@@ -1319,6 +1476,15 @@ export default async function handler(req, res) {
     //       Memungkinkan Custom HTML5 Video Player tanpa UI iframe Google Drive
     // =========================================================================
     if (route === "video-stream") {
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.setHeader("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Range");
+      res.setHeader("Access-Control-Expose-Headers", "Content-Range, Content-Length, Accept-Ranges");
+      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+
+      if (req.method === "OPTIONS") {
+        return res.status(204).end();
+      }
       if (req.method !== "GET" && req.method !== "HEAD") {
         return res.status(405).json({ error: "Method not allowed" });
       }
@@ -1348,12 +1514,10 @@ export default async function handler(req, res) {
         return res.status(404).json({ error: "Video tidak ditemukan di katalog." });
       }
 
-      let auth;
+      let auth = null;
       try {
         auth = await resolveDriveAuth();
-      } catch (authErr) {
-        return res.status(503).json({ error: authErr.message || "Auth Drive belum siap." });
-      }
+      } catch {}
 
       // Batasi 2 MB per chunk agar selalu aman di bawah limit payload 4.5 MB Serverless Vercel
       const MAX_CHUNK_BYTES = 2 * 1024 * 1024;
@@ -1373,44 +1537,26 @@ export default async function handler(req, res) {
           ? Math.min(reqEnd, start + MAX_CHUNK_BYTES - 1)
           : start + MAX_CHUNK_BYTES - 1;
 
-      const mediaUrl = new URL(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`);
-      mediaUrl.searchParams.set("alt", "media");
-      mediaUrl.searchParams.set("supportsAllDrives", "true");
+      const fetchResult = await fetchDriveMediaResilient(fileId, auth, {
+        range: `bytes=${start}-${end}`,
+        timeoutMs: 15000,
+        expectType: "video"
+      });
 
-      const driveHeaders = {
-        Range: `bytes=${start}-${end}`
-      };
-      if (auth.mode === "service_account" && auth.accessToken) {
-        driveHeaders.Authorization = `Bearer ${auth.accessToken}`;
-      } else if (auth.apiKey) {
-        mediaUrl.searchParams.set("key", auth.apiKey);
-      }
-
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 16000);
-      let driveRes;
-      try {
-        driveRes = await fetch(mediaUrl.toString(), {
-          method: "GET",
-          headers: driveHeaders,
-          signal: controller.signal
-        });
-      } catch (fetchErr) {
-        clearTimeout(timer);
-        return res.status(502).json({ error: "Timeout menghubungi Google Drive.", detail: fetchErr?.message });
-      }
-      clearTimeout(timer);
-
-      if (driveRes.status === 416) {
-        const cr = driveRes.headers.get("content-range");
+      if (fetchResult.status === 416 && fetchResult.resp) {
+        const cr = fetchResult.resp.headers.get("content-range");
         if (cr) res.setHeader("Content-Range", cr);
         return res.status(416).end();
       }
 
-      if (!driveRes.ok && driveRes.status !== 206) {
-        return res.status(502).json({ error: `Google Drive stream HTTP ${driveRes.status}` });
+      if (!fetchResult.ok || !fetchResult.resp) {
+        res.setHeader("Cache-Control", "no-store");
+        return res.status(502).json({
+          error: `Google Drive stream gagal: ${fetchResult.error || "HTTP 403"}`
+        });
       }
 
+      const driveRes = fetchResult.resp;
       const rawCt = String(driveRes.headers.get("content-type") || "").toLowerCase();
       const lowerName = String(indexedRow.file_name || "").toLowerCase();
       const contentType =
@@ -1521,7 +1667,7 @@ export default async function handler(req, res) {
     // =========================================================================
     if (route === "form-json") {
       if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
-      setPublicEdgeCache(300, 600, 120);
+      res.setHeader("Cache-Control", "no-store");
 
       let jsonDriveId = String(req.query?.id || "").trim();
       const clipId = String(req.query?.clip || "").trim();
@@ -1554,49 +1700,38 @@ export default async function handler(req, res) {
         return res.status(404).json({ error: "File Form Analyzer JSON tidak ditemukan di indeks." });
       }
 
-      let auth;
+      let auth = null;
       try {
         auth = await resolveDriveAuth();
-      } catch (authErr) {
-        return res.status(503).json({ error: authErr.message || "Auth Drive belum siap." });
+      } catch {}
+
+      const fetchResult = await fetchDriveMediaResilient(jsonDriveId, auth, {
+        timeoutMs: 15000,
+        expectType: "json"
+      });
+
+      if (!fetchResult.ok || !fetchResult.resp) {
+        return res.status(502).json({
+          error: `Gagal mengunduh Form JSON (${fetchResult.error || "HTTP 403"}). Pastikan izin folder Drive = "Siapa saja yang memiliki link" (Pelihat).`
+        });
       }
 
-      const mediaUrl = new URL(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(jsonDriveId)}`);
-      mediaUrl.searchParams.set("alt", "media");
-      mediaUrl.searchParams.set("supportsAllDrives", "true");
-      const headers = {};
-      if (auth.mode === "service_account" && auth.accessToken) {
-        headers.Authorization = `Bearer ${auth.accessToken}`;
-      } else if (auth.apiKey) {
-        mediaUrl.searchParams.set("key", auth.apiKey);
-      }
-
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 16000);
-      let dRes;
-      try {
-        dRes = await fetch(mediaUrl.toString(), { headers, signal: controller.signal });
-      } catch (err) {
-        clearTimeout(timer);
-        return res.status(502).json({ error: "Timeout memuat Form Analyzer JSON dari Drive.", detail: err?.message });
-      }
-      clearTimeout(timer);
-
-      if (!dRes.ok) {
-        return res.status(502).json({ error: `Gagal mengunduh Form JSON (HTTP ${dRes.status})` });
-      }
-
-      const rawText = await dRes.text();
+      const rawText = await fetchResult.resp.text();
       let parsed = null;
       try {
         parsed = JSON.parse(rawText);
       } catch {
-        return res.status(422).json({ error: "Format isi Form Analyzer JSON tidak valid." });
+        return res.status(422).json({
+          error: "Isi Form Analyzer JSON tidak valid atau file Google Drive masih dibatasi (private)."
+        });
       }
 
+      // Hanya cache response 200 OK yang valid!
+      setPublicEdgeCache(300, 600, 120);
       return res.status(200).json({
         ok: true,
         drive_id: jsonDriveId,
+        source: fetchResult.source,
         data: parsed
       });
     }
