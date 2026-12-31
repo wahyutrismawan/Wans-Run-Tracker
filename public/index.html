@@ -4824,19 +4824,159 @@
       top: 0;
       left: 0;
       right: 0;
-      z-index: 25;
-      padding: max(8px, env(safe-area-inset-top, 0px)) 8px 20px;
-      background: linear-gradient(to bottom, rgba(2, 6, 23, 0.86) 0%, rgba(2, 6, 23, 0.42) 65%, transparent 100%);
+      z-index: 28;
+      padding: max(8px, env(safe-area-inset-top, 0px)) 8px 18px;
+      background: linear-gradient(to bottom, rgba(2, 6, 23, 0.94) 0%, rgba(2, 6, 23, 0.72) 68%, transparent 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      pointer-events: none;
+    }
+
+    .vp-header-row-1 {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
       flex-wrap: nowrap;
+      width: 100%;
+      pointer-events: auto;
+    }
+
+    .vp-header-row-2 {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 7px;
+      flex-wrap: wrap;
+      width: 100%;
       pointer-events: none;
     }
 
-    .vp-header-bar > * {
+    .vp-header-row-2 > * {
       pointer-events: auto;
+    }
+
+    .vp-top-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 31px;
+      padding: 0 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      white-space: nowrap;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .vp-top-pill:active {
+      transform: scale(0.95);
+    }
+    .vp-top-pill.hidden {
+      display: none;
+    }
+    .vp-top-pill.form-pill {
+      border: 1px solid rgba(52, 211, 153, 0.65);
+      background: rgba(9, 15, 28, 0.86);
+      color: #f8fafc;
+    }
+    .vp-top-pill.form-pill.good {
+      border-color: rgba(56, 189, 248, 0.7);
+    }
+    .vp-top-pill.form-pill.fair {
+      border-color: rgba(251, 191, 36, 0.7);
+    }
+    .vp-top-pill.hires-pill {
+      border: 1px solid rgba(52, 211, 153, 0.82);
+      background: linear-gradient(135deg, rgba(6, 95, 70, 0.94), rgba(8, 145, 178, 0.94));
+      color: #ecfeff;
+      box-shadow: 0 4px 12px rgba(6, 95, 70, 0.45);
+    }
+
+    /* Shield penutup tombol Pop-Out / Open in Drive bawaan iframe Google Drive di pojok kanan atas */
+    .vp-drive-popout-shield {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 115px;
+      height: 84px;
+      z-index: 26;
+      background: transparent;
+      pointer-events: auto;
+    }
+
+    .btn-cart-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 8px;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.34);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-cart-bottom.cart-added {
+      background: rgba(22, 163, 74, 0.32);
+      border-color: #4ade80;
+      color: #bbf7d0;
+    }
+
+    .ig-redirect-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 3050;
+      background: rgba(2, 6, 23, 0.84);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .ig-redirect-overlay.hidden {
+      display: none;
+    }
+    .ig-redirect-box {
+      width: 100%;
+      max-width: 340px;
+      background: #0f172a;
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      border-radius: 18px;
+      padding: 20px 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 11px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.78);
+    }
+    .ig-spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid rgba(244, 63, 94, 0.24);
+      border-top-color: #f43f5e;
+      animation: igSpin 0.75s linear infinite;
+    }
+    @keyframes igSpin {
+      to { transform: rotate(360deg); }
+    }
+    .rfa-lock-card {
+      border-radius: 15px;
+      padding: 20px 16px;
+      background: linear-gradient(155deg, rgba(30, 41, 59, 0.88), rgba(15, 23, 42, 0.96));
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
     }
 
     .vp-file-meta {
@@ -6407,7 +6547,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.7.3</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.8</span>
             </div>
           </div>
         </div>
@@ -7083,40 +7223,45 @@
     <div class="video-player-shell">
       <div class="vp-main-split">
         <div class="video-player-stage" id="vpStage">
+          <div class="vp-drive-popout-shield" aria-hidden="true"></div>
           <div class="vp-header-bar">
-            <div class="vp-file-meta">
-              <div id="vpTitle" style="font-size:12.5px;font-weight:800;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;">Preview Video</div>
-              <div id="vpSub" style="font-size:10px;color:rgba(226,232,240,0.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;">-</div>
-            </div>
-            <div class="vp-toolbar-actions">
-
-              <div class="vp-nav-pill">
-                <button type="button" id="btnVpPrev" title="Video sebelumnya (←)" aria-label="Video sebelumnya">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-                </button>
-                <span id="vpCounter">1/1</span>
-                <button type="button" id="btnVpNext" title="Video berikutnya (→)" aria-label="Video berikutnya">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-                </button>
+            <div class="vp-header-row-1">
+              <div class="vp-file-meta">
+                <div id="vpTitle" style="font-size:12.5px;font-weight:800;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;">Preview Video</div>
+                <div id="vpSub" style="font-size:10px;color:rgba(226,232,240,0.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;">-</div>
               </div>
-              <button type="button" class="vp-icon-btn" id="btnVpDownload" title="Unduh File (Normal, Slowmo &amp; Form Analyzer)" aria-label="Unduh File">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                <span class="vp-btn-txt">Unduh</span>
+              <div class="vp-toolbar-actions">
+                <div class="vp-nav-pill">
+                  <button type="button" id="btnVpPrev" title="Video sebelumnya (←)" aria-label="Video sebelumnya">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                  </button>
+                  <span id="vpCounter">1/1</span>
+                  <button type="button" id="btnVpNext" title="Video berikutnya (→)" aria-label="Video berikutnya">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                  </button>
+                </div>
+                <button type="button" class="vp-icon-btn" id="btnVpInfo" title="Detail Metadata Video" aria-label="Info metadata">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                  <span class="vp-btn-txt">Info</span>
+                </button>
+                <button type="button" class="vp-icon-btn" id="btnVpCopyLink" title="Salin / Bagikan Link Preview Video" aria-label="Salin link preview">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                  <span class="vp-btn-txt">Salin</span>
+                </button>
+                <button type="button" class="close-btn" id="btnCloseVideoPlayer" title="Tutup Video (Esc)" aria-label="Tutup">✕</button>
+              </div>
+            </div>
+            <div class="vp-header-row-2" id="vpHeaderActionsRow2">
+              <button type="button" class="vp-top-pill form-pill hidden" id="btnVpFormAnalyzerFab" title="Wans Form Analyzer">
+                <span class="vp-form-fab-ico" style="width:19px;height:19px;">
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg>
+                </span>
+                <span>Wans Form</span>
+                <span class="vp-form-fab-score" id="vpFormFabScore">-</span>
               </button>
-              <button type="button" class="vp-icon-btn" id="btnVpInfo" title="Detail Metadata Video" aria-label="Info metadata">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                <span class="vp-btn-txt">Info</span>
+              <button type="button" class="vp-top-pill hires-pill hidden" id="btnVpHiResBadge" title="Unduh File Hi-Res">
+                <span>⬇️</span><span>Unduh Hi-Res</span>
               </button>
-              <button type="button" class="vp-icon-btn" id="btnVpCopyLink" title="Salin / Bagikan Link Preview Video" aria-label="Salin link preview">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-                <span class="vp-btn-txt">Salin</span>
-              </button>
-              <button type="button" class="vp-icon-btn" id="btnVpToggleCart" title="Tambah / Hapus dari Keranjang Pesanan" aria-label="Tambah ke keranjang">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-                <span id="vpCartIco" class="vp-cart-plus">+</span>
-                <span class="vp-btn-txt" id="vpCartTxt">Pesanan</span>
-              </button>
-              <button type="button" class="close-btn" id="btnCloseVideoPlayer" title="Tutup Video (Esc)" aria-label="Tutup">✕</button>
             </div>
           </div>
 
@@ -7127,18 +7272,6 @@
           </button>
 
           <div class="vp-buffering-pill hidden" id="vpBufferingPill">⏳ Memuat video...</div>
-
-          <button type="button" class="vp-hires-fab hidden" id="btnVpHiResBadge" title="File Hi-Res tersedia — klik untuk Unduh File">
-            <span>✨</span><span>HI-RES</span>
-          </button>
-
-          <button type="button" class="vp-form-fab hidden" id="btnVpFormAnalyzerFab" title="Buka Wans Form Analyzer untuk video ini">
-            <span class="vp-form-fab-ico">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg>
-            </span>
-            <span>Wans Form</span>
-            <span class="vp-form-fab-score" id="vpFormFabScore">-</span>
-          </button>
 
           <div class="vp-custom-controls hidden" id="vpCustomControls">
             <div class="vp-seek-wrap">
@@ -7161,9 +7294,13 @@
       </div>
 
       <div class="video-player-bottom" id="vpBottomBar">
-        <a class="btn-drive-open" id="vpOpenDrive" href="#" target="_blank" rel="noopener">Buka di Drive ↗</a>
-        <a class="btn-ig-dm" id="vpDmIg" href="#" target="_blank" rel="noopener">DM Instagram</a>
-        <a class="btn-wa-order" id="vpOrderWa" href="#" target="_blank" rel="noopener">Order WhatsApp</a>
+        <button type="button" class="btn-cart-bottom" id="btnVpToggleCart" title="Tambah / Hapus dari Keranjang Pesanan">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          <span id="vpCartIco" class="vp-cart-plus">+</span>
+          <span id="vpCartTxt">Keranjang</span>
+        </button>
+        <a class="btn-ig-dm" id="vpDmIg" href="#" target="_blank" rel="noopener">📷 DM Instagram</a>
+        <a class="btn-wa-order" id="vpOrderWa" href="#" target="_blank" rel="noopener">💬 Order WA</a>
       </div>
     </div>
   </div>
@@ -7315,6 +7452,23 @@
   </div>
 
   <!-- Lightbox Foto -->
+
+  <!-- POPUP NOTIFIKASI & LOADING SEBELUM REDIRECT KE DM INSTAGRAM -->
+  <div class="ig-redirect-overlay hidden" id="igRedirectOverlay">
+    <div class="ig-redirect-box" onclick="event.stopPropagation()">
+      <div class="ig-spinner"></div>
+      <div style="font-size:14px;font-weight:800;color:#f8fafc;">📋 Kode File Sudah Disalin!</div>
+      <div id="igRedirectSub" style="font-size:12px;color:#cbd5e1;line-height:1.45;">
+        Silakan <b>Paste (Tempel)</b> di DM Instagram. Mengarahkan ke Instagram...
+      </div>
+      <div id="igRedirectCode" style="width:100%;font-size:11px;color:#fda4af;background:rgba(244,63,94,0.12);border:1px solid rgba(244,63,94,0.3);border-radius:10px;padding:7px 9px;word-break:break-word;font-family:ui-monospace,monospace;">-</div>
+      <div style="display:flex;gap:8px;width:100%;margin-top:2px;">
+        <button type="button" class="btn-secondary" style="flex:1;height:36px;font-size:12px;" onclick="closeIgRedirectModal()">Batal</button>
+        <a class="btn-ig-dm" id="igRedirectManualLink" href="#" target="_blank" rel="noopener" style="flex:1.4;height:36px;font-size:12px;" onclick="closeIgRedirectModal()">Buka Instagram ↗</a>
+      </div>
+    </div>
+  </div>
+
   <div class="lightbox hidden" id="lightbox">
     <img id="lightboxImg" src="" alt="Foto Outfit" />
     <div class="lightbox-caption" id="lightboxCaption"></div>
@@ -7392,7 +7546,7 @@
 
     function ensureFormAnalyzerV2Loaded() {
       if (window.WansFormAnalyzerV2) return Promise.resolve();
-      return loadScriptOnce("/form-analyzer-v2.js?v=177");
+      return loadScriptOnce("/form-analyzer-v2.js?v=178");
     }
 
     function setAppViewMode(mode) {
@@ -13616,16 +13770,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         return;
       }
       const text = buildCartOrderMessage();
-      try {
-        await navigator.clipboard.writeText(text);
-        showToast("📋 Format pesanan otomatis disalin! Tinggal tempel (Paste) di DM Instagram.");
-      } catch {
-        window.prompt("Salin format pesanan ini lalu tempel ke DM Instagram:", text);
-      }
       const igDm = buildIgDmUrl() || SOCIAL_LINKS.ig_url;
-      if (igDm) {
-        setTimeout(() => window.open(igDm, "_blank", "noopener"), 280);
-      }
+      window.triggerInstagramDmWithPopup(text, igDm);
     };
 
     function renderCartDrawer() {
@@ -13760,8 +13906,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     function mountDriveIframeFallback(clip, silent = true) {
       if (!clip || !vpMediaMountEl) return;
       stopAndCleanActiveVideo();
-      const previewUrl =
-        clip.preview_url || `https://drive.google.com/file/d/${encodeURIComponent(clip.gdrive_file_id)}/preview`;
+      const playId = clip.hires_normal_drive_id || clip.gdrive_file_id;
+      const previewUrl = `https://drive.google.com/file/d/${encodeURIComponent(playId)}/preview`;
       vpMediaMountEl.innerHTML = `
         <div class="video-player-loading">
           <span>Memuat preview Google Drive...</span>
@@ -13850,7 +13996,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const ico = document.getElementById("vpCartIco");
       const txt = document.getElementById("vpCartTxt");
       if (ico) ico.textContent = added ? "✓" : "+";
-      if (txt) txt.textContent = added ? "Dipilih" : "Pesanan";
+      if (txt) txt.textContent = added ? "Di Keranjang" : "Keranjang";
     }
 
     function renderVideoPlayerCurrent() {
@@ -13899,7 +14045,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       btnVpInfoEl.classList.toggle("active", vpMetaOpen);
       vpMetaDrawerEl.classList.toggle("hidden", !vpMetaOpen);
 
-      vpOpenDriveEl.href = openUrl;
+      if (vpOpenDriveEl) vpOpenDriveEl.href = openUrl;
       const igDm = buildIgDmUrl();
       const vpWa = buildWaOrderUrl(shortCode || displayName, evLabel);
       let visibleCount = 1;
@@ -14004,14 +14150,17 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         }
       `;
 
-      // Mode Fallback Google Drive Iframe bila user pilih manual atau tidak punya gdrive_file_id
-      if (vpUseDriveIframe || !clip.gdrive_file_id) {
+      // Video yang sudah memiliki file Hi-Res langsung memutar versi Hi-Res tanpa watermark!
+      const playbackFileId = clip.hires_normal_drive_id || clip.gdrive_file_id;
+
+      // Mode Fallback Google Drive Iframe bila user pilih manual atau tidak punya ID file
+      if (vpUseDriveIframe || !playbackFileId) {
         mountDriveIframeFallback(clip, true);
         return;
       }
 
       // Mode Custom HTML5 Video Player (Full-height + Seekbar Rapi di Bawah, Tanpa UI Google Drive)
-      const streamUrl = `/api/app?route=video-stream&id=${encodeURIComponent(clip.gdrive_file_id)}`;
+      const streamUrl = `/api/app?route=video-stream&id=${encodeURIComponent(playbackFileId)}`;
       const videoEl = document.createElement("video");
       videoEl.className = "vp-native-video";
       videoEl.playsInline = true;
@@ -14202,11 +14351,40 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (clip) window.toggleVideoInCartById(clip.gdrive_file_id);
     });
 
-    vpDmIgEl.addEventListener("click", () => {
-      if (currentPreviewCopyText && navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(currentPreviewCopyText).catch(() => {});
-        showToast("📋 Info video disalin! Tinggal tempel di DM Instagram");
+    let igRedirectTimer = null;
+    window.closeIgRedirectModal = function () {
+      clearTimeout(igRedirectTimer);
+      igRedirectTimer = null;
+      const ov = document.getElementById("igRedirectOverlay");
+      if (ov) ov.classList.add("hidden");
+    };
+
+    window.triggerInstagramDmWithPopup = function (copyText, igUrl) {
+      const targetUrl = igUrl || buildIgDmUrl() || SOCIAL_LINKS.ig_url;
+      const textToCopy = String(copyText || "").trim();
+      if (textToCopy && navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(textToCopy).catch(() => {});
       }
+      const ov = document.getElementById("igRedirectOverlay");
+      const codeEl = document.getElementById("igRedirectCode");
+      const linkEl = document.getElementById("igRedirectManualLink");
+      if (codeEl) codeEl.textContent = textToCopy || "Info video siap ditempel";
+      if (linkEl) linkEl.href = targetUrl || "#";
+      if (ov) ov.classList.remove("hidden");
+
+      clearTimeout(igRedirectTimer);
+      if (targetUrl) {
+        igRedirectTimer = setTimeout(() => {
+          window.closeIgRedirectModal();
+          window.open(targetUrl, "_blank", "noopener");
+        }, 1250);
+      }
+    };
+
+    vpDmIgEl.addEventListener("click", (e) => {
+      e.preventDefault();
+      const targetUrl = vpDmIgEl.getAttribute("href") || buildIgDmUrl() || SOCIAL_LINKS.ig_url;
+      window.triggerInstagramDmWithPopup(currentPreviewCopyText, targetUrl);
     });
 
     document.getElementById("btnCloseVideoPlayer").addEventListener("click", closeVideoPlayerModal);
@@ -15910,13 +16088,15 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 ${bibsLabel ? `<span class="gd-meta-bib">#${escapeHtml(bibsLabel)}</span>` : ""}
                 <span class="gd-meta-line-text">${escapeHtml(oneLineMetaText || "-")}</span>
               </div>
-              <div class="gd-card-actions">
+              <div class="gd-card-actions" style="${hasHiRes ? "" : "grid-template-columns:1fr;"}">
                 <button type="button" class="gd-cart-btn ${inCart ? "added" : ""}" onclick="toggleVideoInCartById('${escapeHtml(clip.gdrive_file_id)}', event)">
                   ${inCart ? "✓ Dipilih" : "+ Pesanan"}
                 </button>
-                <button type="button" class="gd-dl-btn ${hasHiRes ? "has-hires" : ""}" title="Unduh File (Normal, Slowmo &amp; Form Analyzer)" onclick="openDownloadModalById('${escapeHtml(clip.gdrive_file_id)}', event)">
-                  <span>⬇️</span><span>Unduh File</span>
-                </button>
+                ${
+                  hasHiRes
+                    ? `<button type="button" class="gd-dl-btn has-hires" title="Unduh Hi-Res" onclick="openDownloadModalById('${escapeHtml(clip.gdrive_file_id)}', event)"><span>⬇️</span><span>Unduh Hi-Res</span></button>`
+                    : ""
+                }
               </div>
             </div>
           </div>
@@ -16237,10 +16417,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             if (dailyGdFolderFilter) {
               vids = vids.filter((v) => getClipEffectiveSpot(v) === dailyGdFolderFilter);
             }
-            if (dailyGdFormOnly) {
+            if (isVg && dailyGdFormOnly) {
               vids = vids.filter((v) => clipHasFormAny(v));
             }
-            if (dailyGdHiResOnly) {
+            if (isVg && dailyGdHiResOnly) {
               vids = vids.filter((v) => clipHasHiRes(v));
             }
             if (dailyGdSearchQuery.trim()) {
@@ -16348,29 +16528,31 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   <option value="time_asc" ${dailyGdSortMode === "time_asc" ? "selected" : ""}>🕒 Terlama</option>
                   <option value="dur_desc" ${dailyGdSortMode === "dur_desc" ? "selected" : ""}>⏱️ Terpanjang</option>
                   <option value="dur_asc" ${dailyGdSortMode === "dur_asc" ? "selected" : ""}>⏱️ Terpendek</option>
-                  <option value="form_desc" ${dailyGdSortMode === "form_desc" ? "selected" : ""}>🏃 Form Terbaik</option>
+                  ${isVg ? `<option value="form_desc" ${dailyGdSortMode === "form_desc" ? "selected" : ""}>🏃 Form Terbaik</option>` : ""}
                 </select>
                 <button type="button" class="vg-mini-btn" style="padding:0 10px;" title="Ubah tampilan Grid / List" onclick="setDailyDriveGalleryFilter('view', '${dailyGdViewMode === "grid" ? "list" : "grid"}')">
                   ${dailyGdViewMode === "grid" ? "☰" : "⊞"}
                 </button>
               </div>
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                  <button type="button" class="gd-folder-chip ${dailyGdFormOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:11px;" onclick="setDailyDriveGalleryFilter('form_only', ${dailyGdFormOnly ? "false" : "true"})">
-                    ${RUNNER_MINI_SVG}
-                    <span>${dailyGdFormOnly ? "✓ Running Form" : "Running Form"} (${dailyFormIndexedCount})</span>
-                  </button>
-                  <button type="button" class="gd-folder-chip ${dailyGdHiResOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:11px;" onclick="setDailyDriveGalleryFilter('hires_only', ${dailyGdHiResOnly ? "false" : "true"})">
-                    <span>✨</span>
-                    <span>${dailyGdHiResOnly ? "✓ Hanya Hi-Res" : "Hi-Res"} (${dailyHiResCount})</span>
-                  </button>
-                </div>
-                ${
-                  isVg
-                    ? `<label class="album-add-file-btn" style="cursor:pointer;">📥 Impor Manifest<input type="file" accept=".json,.csv,application/json,text/csv" style="display:none;" onchange="importManifestFileForGallery(this, 'daily', '${selectedDailyEventId || ""}')" /></label>`
-                    : ""
-                }
-              </div>
+              ${
+                isVg
+                  ? `
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                        <button type="button" class="gd-folder-chip ${dailyGdFormOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:11px;" onclick="setDailyDriveGalleryFilter('form_only', ${dailyGdFormOnly ? "false" : "true"})">
+                          ${RUNNER_MINI_SVG}
+                          <span>${dailyGdFormOnly ? "✓ Running Form" : "Running Form"} (${dailyFormIndexedCount})</span>
+                        </button>
+                        <button type="button" class="gd-folder-chip ${dailyGdHiResOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:11px;" onclick="setDailyDriveGalleryFilter('hires_only', ${dailyGdHiResOnly ? "false" : "true"})">
+                          <span>✨</span>
+                          <span>${dailyGdHiResOnly ? "✓ Hanya Hi-Res" : "Hi-Res"} (${dailyHiResCount})</span>
+                        </button>
+                      </div>
+                      <label class="album-add-file-btn" style="cursor:pointer;">📥 Impor Manifest<input type="file" accept=".json,.csv,application/json,text/csv" style="display:none;" onchange="importManifestFileForGallery(this, 'daily', '${selectedDailyEventId || ""}')" /></label>
+                    </div>
+                  `
+                  : ""
+              }
             </div>
           `;
 
@@ -16885,10 +17067,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           if (gdFolderFilter) {
             vids = vids.filter((v) => getClipEffectiveSpot(v) === gdFolderFilter);
           }
-          if (gdFormOnly) {
+          if (isVg && gdFormOnly) {
             vids = vids.filter((v) => clipHasFormAny(v));
           }
-          if (gdHiResOnly) {
+          if (isVg && gdHiResOnly) {
             vids = vids.filter((v) => clipHasHiRes(v));
           }
           if (gdSearchQuery.trim()) {
@@ -16992,29 +17174,31 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 <option value="time_asc" ${gdSortMode === "time_asc" ? "selected" : ""}>🕒 Terlama</option>
                 <option value="dur_desc" ${gdSortMode === "dur_desc" ? "selected" : ""}>⏱️ Terpanjang</option>
                 <option value="dur_asc" ${gdSortMode === "dur_asc" ? "selected" : ""}>⏱️ Terpendek</option>
-                <option value="form_desc" ${gdSortMode === "form_desc" ? "selected" : ""}>🏃 Form Terbaik</option>
+                ${isVg ? `<option value="form_desc" ${gdSortMode === "form_desc" ? "selected" : ""}>🏃 Form Terbaik</option>` : ""}
               </select>
               <button type="button" class="vg-mini-btn" style="padding:0 10px;" title="Ubah tampilan Grid / List" onclick="setDriveGalleryFilter('view', '${gdViewMode === "grid" ? "list" : "grid"}')">
                 ${gdViewMode === "grid" ? "☰" : "⊞"}
               </button>
             </div>
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <button type="button" class="gd-folder-chip ${gdFormOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:11px;" onclick="setDriveGalleryFilter('form_only', ${gdFormOnly ? "false" : "true"})">
-                  ${RUNNER_MINI_SVG}
-                  <span>${gdFormOnly ? "✓ Running Form" : "Running Form"} (${eventFormIndexedCount})</span>
-                </button>
-                <button type="button" class="gd-folder-chip ${gdHiResOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:11px;" onclick="setDriveGalleryFilter('hires_only', ${gdHiResOnly ? "false" : "true"})">
-                  <span>✨</span>
-                  <span>${gdHiResOnly ? "✓ Hanya Hi-Res" : "Hi-Res"} (${eventHiResCount})</span>
-                </button>
-              </div>
-              ${
-                isVg
-                  ? `<label class="album-add-file-btn" style="cursor:pointer;">📥 Impor Manifest<input type="file" accept=".json,.csv,application/json,text/csv" style="display:none;" onchange="importManifestFileForGallery(this, 'event', '${selectedBibEventId || ""}')" /></label>`
-                  : ""
-              }
-            </div>
+            ${
+              isVg
+                ? `
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <button type="button" class="gd-folder-chip ${gdFormOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:11px;" onclick="setDriveGalleryFilter('form_only', ${gdFormOnly ? "false" : "true"})">
+                        ${RUNNER_MINI_SVG}
+                        <span>${gdFormOnly ? "✓ Running Form" : "Running Form"} (${eventFormIndexedCount})</span>
+                      </button>
+                      <button type="button" class="gd-folder-chip ${gdHiResOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:11px;" onclick="setDriveGalleryFilter('hires_only', ${gdHiResOnly ? "false" : "true"})">
+                        <span>✨</span>
+                        <span>${gdHiResOnly ? "✓ Hanya Hi-Res" : "Hi-Res"} (${eventHiResCount})</span>
+                      </button>
+                    </div>
+                    <label class="album-add-file-btn" style="cursor:pointer;">📥 Impor Manifest<input type="file" accept=".json,.csv,application/json,text/csv" style="display:none;" onchange="importManifestFileForGallery(this, 'event', '${selectedBibEventId || ""}')" /></label>
+                  </div>
+                `
+                : ""
+            }
           </div>
         `;
 
@@ -19505,6 +19689,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let rfaShowAngles = false;
     let rfaShowStatus = false;
     let rfaShowHud = false;
+    let rfaMetaPace = true;
+    let rfaMetaDate = true;
+    let rfaMetaBib = true;
+    let rfaMetaCoord = true;
     let rfaRespectWindow = true;
     let rfaLaserColor = "#22d3ee";
     let rfaSkelOpacity = 0.62;
@@ -19563,7 +19751,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       btnVpFormAnalyzerFabEl.classList.remove("hidden", "excellent", "good", "fair");
       btnVpFormAnalyzerFabEl.classList.add(cls);
       if (vpFormFabScoreEl) {
-        vpFormFabScoreEl.textContent = f?.score != null ? String(f.score) : "AI";
+        const scTxt = f?.score != null ? String(f.score) : "AI";
+        vpFormFabScoreEl.textContent = clipHasHiRes(clip) ? scTxt : `🔒 ${scTxt}`;
       }
     }
 
@@ -19652,11 +19841,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const normalSizeStr = formatBytesReadable(clip.hires_normal_size);
       const slowmoSizeStr = formatBytesReadable(clip.hires_slowmo_size);
 
-      const formScorePill = formObj?.score != null
-        ? `<span class="dl-status-pill ready">⚡ Form ${formObj.score}${formObj.grade ? ` · ${escapeHtml(formObj.grade)}` : ""}</span>`
-        : hasFormJson
-          ? `<span class="dl-status-pill ready">⚡ JSON v2 Siap</span>`
-          : `<span class="dl-status-pill empty">Belum Tersedia</span>`;
+      const dlHasHiRes = hasNormal || hasSlowmo;
+      const formScorePill = !dlHasHiRes
+        ? `<span class="dl-status-pill empty">🔒 Terkunci</span>`
+        : formObj?.score != null
+          ? `<span class="dl-status-pill ready">⚡ Form ${formObj.score}${formObj.grade ? ` · ${escapeHtml(formObj.grade)}` : ""}</span>`
+          : hasFormJson
+            ? `<span class="dl-status-pill ready">⚡ JSON v2 Siap</span>`
+            : `<span class="dl-status-pill empty">Belum Tersedia</span>`;
 
       const waUrl = buildWaOrderUrl(shortCode || displayName, evLabel);
       const igUrl = buildIgDmUrl();
@@ -21076,6 +21268,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       else if (key === "showAngles") rfaShowAngles = Boolean(val);
       else if (key === "showStatus") rfaShowStatus = Boolean(val);
       else if (key === "showHud") rfaShowHud = Boolean(val);
+      else if (key === "metaPace") rfaMetaPace = Boolean(val);
+      else if (key === "metaDate") rfaMetaDate = Boolean(val);
+      else if (key === "metaBib") rfaMetaBib = Boolean(val);
+      else if (key === "metaCoord") rfaMetaCoord = Boolean(val);
       else if (key === "scanAnim") rfaScanAnim = Boolean(val);
       else if (key === "respectWindow") rfaRespectWindow = Boolean(val);
       else if (key === "includeEndCard") {
@@ -21128,6 +21324,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         showAngles: rfaShowAngles,
         showStatus: rfaShowStatus,
         showHud: rfaShowHud,
+        metaShowPace: rfaMetaPace,
+        metaShowDate: rfaMetaDate,
+        metaShowBib: rfaMetaBib,
+        metaShowCoord: rfaMetaCoord,
         scanAnim: rfaScanAnim,
         respectWindow: rfaRespectWindow,
         includeEndCard: rfaIncludeEndCard,
@@ -21239,6 +21439,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     }
 
     window.startRfaVideoMixExport = async function () {
+      if (!clipHasHiRes(rfaCurrentClip)) { showToast('🔒 Terkunci — beli/unggah file Hi-Res terlebih dahulu.', true); return; }
       if (rfaMixRecording) return;
       const videoEl = document.getElementById("rfaStudioVideo");
       if (!rfaLocalVideoFile || !videoEl || !window.WansFormAnalyzerV2) {
@@ -21335,11 +21536,39 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (clip.spot_name) subBits.push(clip.spot_name);
       if (rfaClipSubEl) rfaClipSubEl.textContent = subBits.join(" · ");
 
+      const isStudioUnlocked = clipHasHiRes(clip);
       document.querySelectorAll("#rfaTabsBar .rfa-tab-btn").forEach((b) => {
-        b.classList.toggle("active", b.getAttribute("data-rfatab") === rfaActiveTab);
+        const tName = b.getAttribute("data-rfatab");
+        b.classList.toggle("active", tName === rfaActiveTab);
+        if (tName === "studio") {
+          b.innerHTML = isStudioUnlocked ? "🎥 Skeleton &amp; Mix" : "🔒 Skeleton &amp; Mix";
+        }
       });
 
       if (rfaActiveTab === "studio") {
+        if (!isStudioUnlocked) {
+          const shortCodeLock = formatShortClipCode(clip.orig_name || clip.file_name, clip.bib_code || clip.all_bibs);
+          const evLblLock = String(clip.event_name || "").trim();
+          const waLock = buildWaOrderUrl(shortCodeLock || clip.file_name, evLblLock);
+          const igLock = buildIgDmUrl();
+          const copyLock = cleanVideoTitleForOrder(clip.orig_name || clip.file_name || "Video", clip.all_bibs || clip.bib_code);
+          const safeCopyJs = escapeHtml(copyLock).replace(/'/g, "");
+          const safeIgJs = escapeHtml(igLock || "").replace(/'/g, "");
+          rfaModalBodyEl.innerHTML = `
+            <div class="rfa-lock-card">
+              <div style="font-size:34px;line-height:1;">🔒</div>
+              <div style="font-size:14.5px;font-weight:800;color:#fde68a;">Skeleton &amp; Mix Terkunci</div>
+              <div style="font-size:12px;color:#cbd5e1;line-height:1.45;max-width:340px;">
+                Fitur ini aktif otomatis setelah file <b>Hi-Res</b> tersedia (dibeli).
+              </div>
+              <div style="display:grid;grid-template-columns:${waLock && igLock ? "1fr 1fr" : "1fr"};gap:8px;width:100%;max-width:340px;margin-top:4px;">
+                ${igLock ? `<button type="button" class="btn-ig-dm" style="border:none;cursor:pointer;" onclick="triggerInstagramDmWithPopup('${safeCopyJs}', '${safeIgJs}')">📷 DM Instagram</button>` : ""}
+                ${waLock ? `<a class="btn-wa-order" href="${escapeHtml(waLock)}" target="_blank" rel="noopener">💬 Order WA</a>` : ""}
+              </div>
+            </div>
+          `;
+          return;
+        }
         const localUrl = getRfaActiveVideoUrl(clip);
         const hasNormal = Boolean(clip.hires_normal_drive_id || clip.hires_normal_url);
         const hasSlowmo = Boolean(clip.hires_slowmo_drive_id || clip.hires_slowmo_url);
@@ -21487,6 +21716,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaShowAngles ? "checked" : ""} onchange="setRfaStudioOption('showAngles', this.checked)" />Busur Sudut</label>
                   <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaShowStatus ? "checked" : ""} onchange="setRfaStudioOption('showStatus', this.checked)" />Badge Skor Kepala</label>
                   <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaShowHud ? "checked" : ""} onchange="setRfaStudioOption('showHud', this.checked)" />HUD Pojok</label>
+                </div>
+
+                <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:11px;color:#cbd5e1;padding-top:6px;border-top:1px solid rgba(148,163,184,0.14);">
+                  <span style="font-size:10px;font-weight:800;color:#7dd3fc;text-transform:uppercase;">Info Klip:</span>
+                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaPace ? "checked" : ""} onchange="setRfaStudioOption('metaPace', this.checked)" />Pace</label>
+                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaDate ? "checked" : ""} onchange="setRfaStudioOption('metaDate', this.checked)" />Tanggal</label>
+                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaBib ? "checked" : ""} onchange="setRfaStudioOption('metaBib', this.checked)" />No BIB</label>
+                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaCoord ? "checked" : ""} onchange="setRfaStudioOption('metaCoord', this.checked)" />Koordinat</label>
                 </div>
 
                 <div class="rfa-metrics-grid">
@@ -21867,6 +22104,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       rfaShowAngles = false;
       rfaShowStatus = false;
       rfaShowHud = false;
+      rfaMetaPace = true;
+      rfaMetaDate = true;
+      rfaMetaBib = true;
+      rfaMetaCoord = true;
       rfaRespectWindow = true;
 
       if (prevClipId !== nextClipId) {

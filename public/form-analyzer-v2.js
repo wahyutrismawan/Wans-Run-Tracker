@@ -26,6 +26,19 @@
     return c * c * (3 - 2 * c);
   }
 
+  // Kurva Ease-In-Out ekspresif (mulai lembut -> melesat dinamis di tengah -> melambat mulus di ujung)
+  function easeInOutQuart(x) {
+    const t = clamp(x, 0, 1);
+    return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
+  }
+
+  // Turunan kecepatan ternormalisasi (0..1) agar glow & trail laser ikut memanjang saat melesat di tengah
+  function easeInOutVelocity(x) {
+    const t = clamp(x, 0, 1);
+    const d = t < 0.5 ? 32 * t * t * t : 4 * Math.pow(2 - 2 * t, 3);
+    return clamp(d / 4, 0, 1);
+  }
+
   function roundRectPath(ctx, x, y, w, h, r) {
     const rr = Math.min(r, w / 2, h / 2);
     ctx.beginPath();
@@ -541,30 +554,35 @@
     let skelVisible = false;
     let wipeFrac = 0;
     let laserIntensity = 0;
+    let laserVel = 0;
     let laserTrailUp = true;
 
     if (!scanAnim) {
       skelVisible = fadePlain > 0.01;
       wipeFrac = 1.05;
       laserIntensity = 0;
-    } else if (u < 0.16) {
+    } else if (u < 0.14) {
       skelVisible = false;
       wipeFrac = 0;
       laserIntensity = 0;
-    } else if (u < 0.40) {
-      const p = clamp((u - 0.16) / 0.24, 0, 1);
-      wipeFrac = smoothstep(p);
-      laserIntensity = Math.min(1, p / 0.12) * Math.min(1, (1 - p) / 0.15);
+    } else if (u < 0.42) {
+      const p = clamp((u - 0.14) / 0.28, 0, 1);
+      wipeFrac = easeInOutQuart(p);
+      laserVel = easeInOutVelocity(p);
+      const env = Math.min(1, p / 0.14) * Math.min(1, (1 - p) / 0.16);
+      laserIntensity = env * (0.65 + 0.35 * laserVel);
       skelVisible = true;
       laserTrailUp = true;
-    } else if (u < 0.76) {
+    } else if (u < 0.74) {
       skelVisible = true;
       wipeFrac = 1.05;
       laserIntensity = 0;
     } else if (u < 0.94) {
-      const p = clamp((u - 0.76) / 0.18, 0, 1);
-      wipeFrac = 1 - smoothstep(p);
-      laserIntensity = Math.min(1, p / 0.12) * Math.min(1, (1 - p) / 0.15);
+      const p = clamp((u - 0.74) / 0.20, 0, 1);
+      wipeFrac = 1 - easeInOutQuart(p);
+      laserVel = easeInOutVelocity(p);
+      const env = Math.min(1, p / 0.14) * Math.min(1, (1 - p) / 0.16);
+      laserIntensity = env * (0.65 + 0.35 * laserVel);
       skelVisible = true;
       laserTrailUp = false;
     } else {
@@ -803,7 +821,7 @@
         const padX = clamp(bwS * 0.18, 12, 68);
         const lx0 = Math.max(0, x0 - padX);
         const lx1 = Math.min(width, x1 + padX);
-        const beamH = clamp(bhS * 0.045 * (0.55 + 0.50 * glowLvl), 10, 38);
+        const beamH = clamp(bhS * (0.032 + 0.034 * laserVel) * (0.55 + 0.50 * glowLvl), 10, 48);
 
         ctx.save();
         ctx.globalAlpha = laserIntensity * (0.48 + 0.52 * masterOp);
@@ -1424,6 +1442,168 @@
     ctx.restore();
   }
 
+
+  // ==================== 3B. INDIKATOR META ALA RECAP DESKTOP (PACE · TANGGAL · BIB · KOORDINAT + ANIMASI IN/OUT) ====================
+  function formatRecapDateLocal(clip, v2Json) {
+    const rawIso = clip?.recorded_at || v2Json?.recorded_at || "";
+    if (rawIso) {
+      const dt = new Date(rawIso);
+      if (Number.isFinite(dt.getTime())) {
+        const wib = new Date(dt.getTime() + 7 * 3600000);
+        const dd = String(wib.getUTCDate()).padStart(2, "0");
+        const mm = String(wib.getUTCMonth() + 1).padStart(2, "0");
+        const yyyy = wib.getUTCFullYear();
+        const hh = String(wib.getUTCHours()).padStart(2, "0");
+        const mi = String(wib.getUTCMinutes()).padStart(2, "0");
+        return `${dd}/${mm}/${yyyy} · ${hh}:${mi}`;
+      }
+    }
+    const dStr = String(v2Json?.date_local || clip?.event_date || "").trim();
+    const tStr = String(clip?.captured_time || "").trim().replace(/^(\d{2}:\d{2}):\d{2}$/, "$1");
+    if (dStr && tStr) return `${dStr} · ${tStr}`;
+    return dStr || tStr || "";
+  }
+
+  function drawRecapMetaIndicators(ctx, width, height, videoTimeSec, videoDurSec, win, clip, formObj, trackInfo, v2Json, opts = {}) {
+    const showPace = Boolean(opts.metaShowPace);
+    const showDate = Boolean(opts.metaShowDate);
+    const showBib = Boolean(opts.metaShowBib);
+    const showCoord = Boolean(opts.metaShowCoord);
+    if (!showPace && !showDate && !showBib && !showCoord) return false;
+
+    const line1Parts = [];
+    if (showBib) {
+      const rawBib = String(clip?.all_bibs || clip?.bib_code || "").trim();
+      if (rawBib) {
+        const firstBibs = rawBib.split(/[,\s/|]+/).filter(Boolean).slice(0, 2).join(" / ");
+        if (firstBibs) line1Parts.push(`#${firstBibs}`);
+      }
+    }
+    if (showDate) {
+      const dTxt = formatRecapDateLocal(clip, v2Json);
+      if (dTxt) line1Parts.push(dTxt);
+    }
+    if (showPace) {
+      const paceStr = String(trackInfo?.spotPaceText || trackInfo?.avgPaceText || "").trim();
+      if (paceStr) {
+        line1Parts.push(paceStr);
+      } else if (formObj?.cadence_est != null && Number.isFinite(Number(formObj.cadence_est))) {
+        line1Parts.push(`${Math.round(Number(formObj.cadence_est))} spm`);
+      }
+    }
+
+    let line2Text = "";
+    if (showCoord) {
+      const lat = clip?.lat != null ? Number(clip.lat) : (trackInfo?.lat != null ? Number(trackInfo.lat) : NaN);
+      const lon = clip?.lon != null ? Number(clip.lon) : (trackInfo?.lon != null ? Number(trackInfo.lon) : NaN);
+      if (Number.isFinite(lat) && Number.isFinite(lon)) {
+        line2Text = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+      }
+    }
+
+    if (line1Parts.length === 0 && !line2Text) return false;
+
+    // Jendela animasi masuk & keluar (selaras fase skeleton & keluar halus sebelum Recap Form End-Card muncul)
+    const effDur = Math.max(1.2, Number(videoDurSec || win?.effVidDur || 8));
+    const hasEc = opts.includeEndCard !== false && formObj && win && win.ecDurVid >= 0.5;
+    const tStart = clamp(win ? Math.max(0.18, win.skStartVid * 0.7) : 0.25, 0.15, effDur * 0.25);
+    const tEnd = hasEc
+      ? Math.max(tStart + 0.9, Math.min(effDur - 0.2, win.ecStartVid + 0.12))
+      : Math.max(tStart + 0.9, effDur - 0.25);
+    if (videoTimeSec < tStart - 0.02 || videoTimeSec > tEnd + 0.02) return false;
+
+    const span = Math.max(0.6, tEnd - tStart);
+    const inDur = clamp(span * 0.18, 0.26, 0.55);
+    const outDur = clamp(span * 0.15, 0.22, 0.45);
+    const shiftPx = Math.max(10, Math.round(height * 0.015));
+
+    const slotState = (delayFrac) => {
+      const s0 = tStart + delayFrac * 0.14;
+      const e0 = tEnd - (1 - delayFrac) * 0.10;
+      if (videoTimeSec <= s0 || videoTimeSec >= e0) return { alpha: 0, dy: shiftPx };
+      let aIn = 1;
+      let dyIn = 0;
+      if (videoTimeSec < s0 + inDur) {
+        const p = easeInOutQuart((videoTimeSec - s0) / inDur);
+        aIn = p;
+        dyIn = (1 - p) * shiftPx;
+      }
+      let aOut = 1;
+      let dyOut = 0;
+      if (videoTimeSec > e0 - outDur) {
+        const p = easeInOutQuart((e0 - videoTimeSec) / outDur);
+        aOut = p;
+        dyOut = -(1 - p) * (shiftPx * 0.75);
+      }
+      return { alpha: clamp(aIn * aOut, 0, 1), dy: dyIn + dyOut };
+    };
+
+    const stAccent = slotState(0.0);
+    const stLine1 = slotState(0.35);
+    const stLine2 = slotState(0.70);
+    if (stAccent.alpha < 0.01 && stLine1.alpha < 0.01 && stLine2.alpha < 0.01) return false;
+
+    const minDim = Math.min(width, height);
+    const padX = Math.round(width * 0.055);
+    const baseY = Math.round(height * 0.855);
+    const fz1 = clamp(Math.round(minDim * 0.029), 11, 30);
+    const fz2 = clamp(Math.round(minDim * 0.023), 9.5, 23);
+    const laserHex = normalizeHex(opts.laserColor || v2Json?.style?.laser_color || "#22d3ee");
+
+    ctx.save();
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+
+    // Garis aksen vertikal editorial tipis (ala mode recap desktop)
+    const blockH = line1Parts.length > 0 && line2Text ? Math.round(fz1 + fz2 + 10) : Math.round((line1Parts.length > 0 ? fz1 : fz2) + 6);
+    const barW = Math.max(2.5, Math.round(minDim * 0.0042));
+    if (stAccent.alpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = stAccent.alpha * 0.92;
+      ctx.fillStyle = laserHex;
+      ctx.shadowColor = laserHex;
+      ctx.shadowBlur = 10;
+      const growH = blockH * stAccent.alpha;
+      roundRectPath(ctx, padX, baseY - blockH * 0.5 + (blockH - growH) * 0.5 + stAccent.dy * 0.4, barW, growH, barW / 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    const textX = padX + barW + Math.round(minDim * 0.016);
+    const yLine1 = line2Text ? baseY - Math.round(fz2 * 0.62) : baseY;
+    const yLine2 = line1Parts.length > 0 ? baseY + Math.round(fz1 * 0.66) : baseY;
+
+    // Baris 1: #BIB · Tanggal · Jam · Pace
+    if (line1Parts.length > 0 && stLine1.alpha > 0.01) {
+      const txt1 = line1Parts.join("  ·  ");
+      ctx.save();
+      ctx.globalAlpha = stLine1.alpha * 0.95;
+      ctx.font = `700 ${fz1}px ${FONT_SANS}`;
+      ctx.fillStyle = "#f8fafc";
+      ctx.shadowColor = "rgba(0, 0, 0, 0.78)";
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 2;
+      ctx.fillText(txt1, textX, yLine1 + stLine1.dy);
+      ctx.restore();
+    }
+
+    // Baris 2: Koordinat GPS tipis
+    if (line2Text && stLine2.alpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = stLine2.alpha * 0.80;
+      ctx.font = `500 ${fz2}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+      ctx.fillStyle = "#e2e8f0";
+      ctx.shadowColor = "rgba(0, 0, 0, 0.72)";
+      ctx.shadowBlur = 6;
+      ctx.shadowOffsetY = 1;
+      ctx.fillText(line2Text, textX, yLine2 + stLine2.dy);
+      ctx.restore();
+    }
+
+    ctx.restore();
+    return true;
+  }
+
   // ==================== 4. UNIFIED COMPOSITE FRAME DRAWER (LIVE PREVIEW === FFMPEG EXPORT) ====================
   function drawCompositeOverlayAtVideoTime(ctx, width, height, videoTimeSec, videoDurSec, v2Json, clip, formObj, trackInfo, opts = {}) {
     const syncMode = opts.syncMode || "auto";
@@ -1442,6 +1622,10 @@
 
     if (opts.showHud && formObj) {
       drawCompactVideoHud(ctx, width, height, clip, formObj, trackInfo, opts.laserColor || v2Json?.style?.laser_color || "#22d3ee");
+      drewAnything = true;
+    }
+
+    if (drawRecapMetaIndicators(ctx, width, height, videoTimeSec, videoDurSec, win, clip, formObj, trackInfo, v2Json, opts)) {
       drewAnything = true;
     }
 
