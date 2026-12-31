@@ -6407,7 +6407,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.7.1</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.7.3</span>
             </div>
           </div>
         </div>
@@ -20722,9 +20722,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         } else if (st.state === "loading") {
           renderBtn.textContent = `⏳ Memuat Mesin Render (${Math.round(st.pct || 0)}%)...`;
         } else {
-          renderBtn.textContent = st.engine === "webcodecs"
-            ? "⚡ Render GPU & Simpan MP4"
-            : "⚙️ Render FFmpeg & Simpan MP4";
+          renderBtn.textContent = "⚡ Render & Download";
         }
       }
     }
@@ -20842,8 +20840,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       rfaOfflineDownloaded = true;
       showToast(
         kind === "normal"
-          ? "⬇️ Mengunduh Normal 1x — setelah selesai, pilih di Unggah Galeri."
-          : "⬇️ Mengunduh Preview — setelah selesai, pilih di Unggah Galeri."
+          ? "⬇️ Mengunduh Normal 1x — setelah selesai, pilih di Unggah dari Galeri."
+          : "⬇️ Mengunduh Preview — setelah selesai, pilih di Unggah dari Galeri."
       );
       const step1 = document.getElementById("rfaStepDownloadCard");
       if (step1) step1.classList.add("is-downloaded", "step-done");
@@ -21260,7 +21258,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const btn = document.getElementById("btnRfaRenderFfmpeg");
         if (btn) {
           btn.disabled = rfaMixRecording;
-          btn.textContent = rfaMixRecording ? `⏳ Merender (${rfaMixProgressPct}%)...` : "⚡ Render & Simpan Video Analisis (MP4)";
+          btn.textContent = rfaMixRecording ? `⏳ Merender (${rfaMixProgressPct}%)...` : "⚡ Render & Download";
         }
       };
       updateBox();
@@ -21415,17 +21413,17 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               <div class="rfa-col-card is-upload">
                 <div class="rfa-col-title">
                   <span>📂</span>
-                  <span>Unggah Galeri</span>
+                  <span>Unggah dari Galeri</span>
                 </div>
                 <label class="rfa-upload-dropzone" id="rfaUploadDropzone" style="padding:8px;gap:2px;min-height:42px;justify-content:center;">
-                  <span style="font-size:11.5px;font-weight:800;">📁 Pilih Video Normal</span>
+                  <span style="font-size:11.5px;font-weight:800;">📁 Pilih Video Hi-Res</span>
                   <span style="font-size:9.5px;color:#94a3b8;">MP4 / MOV · 1x</span>
                   <input type="file" accept="video/mp4,video/quicktime,video/webm" style="display:none;" onchange="handleRfaLocalVideoUpload(this)" />
                 </label>
               </div>
             </div>
             <div style="font-size:10.5px;color:#94a3b8;text-align:center;line-height:1.45;padding:2px 4px 0;">
-              💡 <a href="#" style="color:#38bdf8;font-weight:700;text-decoration:underline;text-underline-offset:2px;" onclick="event.preventDefault();triggerRfaOfflineDownload('${hasNormal ? "normal" : "preview"}')">Download ke galeri${hasNormal && normalSizeStr ? ` (${normalSizeStr})` : ""}</a> lalu pilih di <b>Unggah Galeri</b> untuk render lebih cepat.
+              💡 <a href="#" style="color:#38bdf8;font-weight:700;text-decoration:underline;text-underline-offset:2px;" onclick="event.preventDefault();triggerRfaOfflineDownload('${hasNormal ? "normal" : "preview"}')">Download ke galeri${hasNormal && normalSizeStr ? ` (${normalSizeStr})` : ""}</a> lalu pilih di <b>Unggah dari Galeri</b> untuk render lebih cepat.
             </div>
           `;
 
@@ -21619,7 +21617,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
           <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:8px;">
             <button type="button" id="btnRfaRenderFfmpeg" class="btn-primary-vg" style="height:43px;font-size:12px;background:linear-gradient(135deg,#6366f1,#06b6d4);" ${(!localUrl || rfaMixRecording) ? "disabled" : ""} onclick="startRfaVideoMixExport()">
-              ${!localUrl ? "Pilih Metode Video di Atas" : (rfaMixRecording ? "⏳ Merender..." : "⚡ Render & Simpan MP4")}
+              ${!localUrl ? "Pilih Metode Video di Atas" : (rfaMixRecording ? "⏳ Merender..." : "⚡ Render & Download")}
             </button>
             <button type="button" class="btn-secondary" style="height:43px;font-size:12px;" onclick="setRfaActiveTab('png')">
               🖼️ Ekspor PNG
