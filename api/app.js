@@ -111,12 +111,82 @@ function classifyDriveAssetFile(fileName, folderPath = "", explicitRole = "") {
   if (role === "slowmo") return isVideo ? "slowmo" : null;
   if (isJson) return "form_json";
   if (isVideo) {
-    if (/(?:slowmo|slomo|slow[\s_-]*mo|0\.5x|0\.4x|0\.25x|50%)/i.test(lowName) || /(?:slowmo|slomo|slow[\s_-]*mo)/i.test(lowPath)) {
+    const slowRe = /(?:slowmo|slomo|slow[\s_-]*mo|0\.5x|0\.4x|0\.25x|50%|40%|25%|\b2x\b|2\.5x|\b4x\b|\bslow\b)/i;
+    if (slowRe.test(lowName) || /(?:slowmo|slomo|slow[\s_-]*mo|\bslow\b)/i.test(lowPath)) {
       return "slowmo";
     }
     return "normal";
   }
   return null;
+}
+
+// Ambil SELURUH baris bib_videos untuk 1 event dengan paginasi 1000 baris/halaman (bypass limit default 1000 PostgREST!)
+async function fetchAllEventVideoRows(supabase, eventId, selectCols = "*") {
+  const all = [];
+  const pageSize = 1000;
+  for (let from = 0; from < 10000; from += pageSize) {
+    const { data, error } = await supabase
+      .from("bib_videos")
+      .select(selectCols)
+      .eq("event_id", eventId)
+      .order("id", { ascending: true })
+      .range(from, from + pageSize - 1);
+    if (error) return { data: all.length > 0 ? all : null, error };
+    const rows = Array.isArray(data) ? data : [];
+    all.push(...rows);
+    if (rows.length < pageSize) break;
+  }
+  return { data: all, error: null };
+}
+
+// Resolusi cerdas bila dalam 1 subfolder klip (mis. C0176/) terdapat 2+ file video (Normal & Slowmo)
+// Bahkan bila file slowmo tidak memakai kata kunci "slowmo", file lebih besar otomatis dikenali sebagai Slowmo!
+function resolveBucketVideosSmart(bucket) {
+  let normal = bucket.explicitNormal || null;
+  let slowmo = bucket.explicitSlowmo || null;
+  const pool = Array.isArray(bucket.autoVideos) ? bucket.autoVideos : [];
+  if (pool.length === 0) return { normal, slowmo };
+
+  const slowRe = /(?:slowmo|slomo|slow[\s_-]*mo|0\.5x|0\.4x|0\.25x|50%|40%|25%|\b2x\b|2\.5x|\b4x\b|\bslow\b)/i;
+  const normRe = /(?:normal|\b1x\b|realtime|real[\s_-]*time|asli|original)/i;
+
+  const taggedSlow = [];
+  const taggedNorm = [];
+  const untagged = [];
+
+  for (const f of pool) {
+    const hay = `${f.name || ""} ${f.folderPath || ""}`;
+    if (slowRe.test(hay)) taggedSlow.push(f);
+    else if (normRe.test(hay)) taggedNorm.push(f);
+    else untagged.push(f);
+  }
+
+  if (!slowmo && taggedSlow.length > 0) slowmo = taggedSlow[0];
+  if (!normal && taggedNorm.length > 0) normal = taggedNorm[0];
+
+  const remaining = [
+    ...taggedNorm.filter((f) => f !== normal),
+    ...taggedSlow.filter((f) => f !== slowmo),
+    ...untagged
+  ];
+
+  if (!normal && !slowmo && remaining.length >= 2) {
+    // 2+ video tanpa label eksplisit di folder klip yang sama: urutkan berdasarkan ukuran file (kecil = Normal 1x, besar = Slowmo durasi panjang)
+    const sorted = remaining.slice().sort((a, b) => (Number(a.size || 0) - Number(b.size || 0)));
+    normal = sorted[0];
+    slowmo = sorted[sorted.length - 1];
+  } else {
+    if (!normal && remaining.length > 0) {
+      const pick = remaining.find((f) => !slowmo || f.id !== slowmo.id);
+      if (pick) normal = pick;
+    }
+    if (!slowmo && remaining.length > 0) {
+      const pick = remaining.find((f) => !normal || f.id !== normal.id);
+      if (pick) slowmo = pick;
+    }
+  }
+
+  return { normal, slowmo };
 }
 
 function detectHiResSubfolderRole(folderPath = "", fileName = "") {
@@ -751,7 +821,7 @@ export default async function handler(req, res) {
         supabaseKey,
         botUsername: botUsername || null,
         socialLinks,
-        version: "17.3"
+        version: "17.4"
       });
     }
 
@@ -5150,11 +5220,7 @@ export default async function handler(req, res) {
           }
 
           if (jsonFilesFound.length > 0 || inlineHiResVideos.length > 0) {
-            const { data: evVidRows } = await supabase
-              .from("bib_videos")
-              .select("*")
-              .eq("event_id", eventRow.id)
-              .limit(5000);
+            const { data: evVidRows } = await fetchAllEventVideoRows(supabase, eventRow.id, "*");
 
             const byStem = new Map();
             for (const vr of evVidRows || []) {
@@ -5201,10 +5267,11 @@ export default async function handler(req, res) {
               }
             });
 
-            // Cocokkan video di subfolder Hi-Res Normal / Slowmo (jika ada di dalam folder Preview)
+            // Cocokkan video di subfolder Hi-Res Normal / Slowmo (mendukung subfolder bernama kode asli file!)
             for (const hvf of inlineHiResVideos) {
-              const st = extractClipStem(hvf.name);
-              const targets = st ? byStem.get(st) : null;
+              const cands = resolveAssetCandidateStems(hvf.name, hvf.folderPath || "", "");
+              const matchedSt = cands.find((st) => byStem.has(st)) || "";
+              const targets = matchedSt ? byStem.get(matchedSt) : null;
               if (!targets || targets.length === 0) continue;
               let linkedThis = false;
               for (const tr of targets) {
@@ -5304,6 +5371,9 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: "event_id wajib diisi untuk sinkronisasi Hi-Res." });
       }
 
+      const dirOffset = Math.max(0, Math.floor(Number(body?.dir_offset || 0) || 0));
+      const dirBatchSize = Math.max(10, Math.min(60, Math.floor(Number(body?.dir_batch_size || 32) || 32)));
+
       const { data: eventRow, error: evFetchErr } = await supabase
         .from("bib_events")
         .select("*")
@@ -5341,13 +5411,8 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: authErr.message || "Auth Google Drive belum terkonfigurasi." });
       }
 
-      // Ambil seluruh baris bib_videos di event ini dulu agar pencocokan stem (file vs subfolder) super presisi
-      const { data: videoRows, error: vrErr } = await supabase
-        .from("bib_videos")
-        .select("*")
-        .eq("event_id", eventRow.id)
-        .limit(5000);
-
+      // Ambil SELURUH baris bib_videos album ini (dengan paginasi 1000/halaman — bebas limit PostgREST!)
+      const { data: videoRows, error: vrErr } = await fetchAllEventVideoRows(supabase, eventRow.id, "*");
       if (vrErr) {
         return res.status(500).json({ error: "Gagal membaca daftar video album.", detail: vrErr.message });
       }
@@ -5362,6 +5427,62 @@ export default async function handler(req, res) {
           rowsByStem.get(st).push(vr);
         }
       }
+
+      const syncStartMs = Date.now();
+      let scannedFoldersCount = 0;
+
+      const listSingleDriveDir = async (folderId) => {
+        scannedFoldersCount += 1;
+        const dirs = [];
+        const files = [];
+        let pageToken = "";
+        do {
+          const url = new URL("https://www.googleapis.com/drive/v3/files");
+          url.searchParams.set("q", `'${folderId}' in parents and trashed = false`);
+          url.searchParams.set("fields", "nextPageToken,files(id,name,mimeType,size,modifiedTime,webViewLink)");
+          url.searchParams.set("pageSize", "1000");
+          url.searchParams.set("supportsAllDrives", "true");
+          url.searchParams.set("includeItemsFromAllDrives", "true");
+          if (pageToken) url.searchParams.set("pageToken", pageToken);
+
+          const headers = {};
+          if (auth.mode === "service_account" && auth.accessToken) {
+            headers.Authorization = `Bearer ${auth.accessToken}`;
+          } else if (auth.apiKey) {
+            url.searchParams.set("key", auth.apiKey);
+          }
+
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 5500);
+          let resp;
+          try {
+            resp = await fetch(url.toString(), { headers, signal: ctrl.signal });
+          } finally {
+            clearTimeout(t);
+          }
+
+          if (!resp.ok) {
+            const txt = await resp.text().catch(() => "");
+            throw new Error(`Google Drive list HTTP ${resp.status}: ${txt.slice(0, 140)}`);
+          }
+          const json = await resp.json().catch(() => ({}));
+          for (const f of Array.isArray(json.files) ? json.files : []) {
+            if (f.mimeType === "application/vnd.google-apps.folder") {
+              dirs.push({ id: f.id, name: String(f.name || "").trim() });
+            } else {
+              files.push({
+                id: f.id,
+                name: String(f.name || "").trim(),
+                size: f.size != null ? Number(f.size) : null,
+                mimeType: f.mimeType || "",
+                viewUrl: f.webViewLink || `https://drive.google.com/file/d/${encodeURIComponent(f.id)}/view`
+              });
+            }
+          }
+          pageToken = json.nextPageToken || "";
+        } while (pageToken && files.length + dirs.length < 4000);
+        return { dirs, files };
+      };
 
       const fetchFolderDisplayName = async (fid) => {
         try {
@@ -5380,15 +5501,10 @@ export default async function handler(req, res) {
         }
       };
 
-      const syncStartMs = Date.now();
-      let scannedFoldersCount = 0;
-
-      // Helper rekursif PARALEL (concurrency 10 per level!) -> 50 subfolder selesai ~1.2 detik, anti-timeout Vercel!
-      const listDriveAssetsRecursive = async (rootFolderId, maxDepth = 4) => {
-        const rootName = await fetchFolderDisplayName(rootFolderId);
+      const scanSubtreeParallel = async (seedDirs, rootName = "", maxDepth = 3) => {
         const outFiles = [];
         const visited = new Set();
-        let currentLevel = [{ id: rootFolderId, path: "", depth: 0 }];
+        let currentLevel = seedDirs.slice();
 
         while (currentLevel.length > 0 && outFiles.length < 4000) {
           const nextLevel = [];
@@ -5399,65 +5515,25 @@ export default async function handler(req, res) {
           });
           if (batchDirs.length === 0) break;
 
-          await mapWithConcurrency(batchDirs, 10, async (cur) => {
-            scannedFoldersCount += 1;
-            let pageToken = "";
-            do {
-              const url = new URL("https://www.googleapis.com/drive/v3/files");
-              url.searchParams.set("q", `'${cur.id}' in parents and trashed = false`);
-              url.searchParams.set("fields", "nextPageToken,files(id,name,mimeType,size,modifiedTime,webViewLink)");
-              url.searchParams.set("pageSize", "1000");
-              url.searchParams.set("supportsAllDrives", "true");
-              url.searchParams.set("includeItemsFromAllDrives", "true");
-              if (pageToken) url.searchParams.set("pageToken", pageToken);
-
-              const headers = {};
-              if (auth.mode === "service_account" && auth.accessToken) {
-                headers.Authorization = `Bearer ${auth.accessToken}`;
-              } else if (auth.apiKey) {
-                url.searchParams.set("key", auth.apiKey);
+          await mapWithConcurrency(batchDirs, 12, async (cur) => {
+            const { dirs, files } = await listSingleDriveDir(cur.id);
+            for (const sub of dirs) {
+              if (cur.depth < maxDepth) {
+                nextLevel.push({
+                  id: sub.id,
+                  path: cur.path ? `${cur.path}/${sub.name}` : sub.name,
+                  depth: cur.depth + 1
+                });
               }
-
-              const ctrl = new AbortController();
-              const t = setTimeout(() => ctrl.abort(), 5500);
-              let resp;
-              try {
-                resp = await fetch(url.toString(), { headers, signal: ctrl.signal });
-              } finally {
-                clearTimeout(t);
-              }
-
-              if (!resp.ok) {
-                const txt = await resp.text().catch(() => "");
-                throw new Error(`Google Drive list HTTP ${resp.status}: ${txt.slice(0, 140)}`);
-              }
-              const json = await resp.json().catch(() => ({}));
-              const files = Array.isArray(json.files) ? json.files : [];
-              for (const f of files) {
-                if (f.mimeType === "application/vnd.google-apps.folder") {
-                  if (cur.depth < maxDepth) {
-                    nextLevel.push({
-                      id: f.id,
-                      path: cur.path ? `${cur.path}/${f.name}` : f.name,
-                      depth: cur.depth + 1
-                    });
-                  }
-                } else {
-                  outFiles.push({
-                    id: f.id,
-                    name: String(f.name || "").trim(),
-                    size: f.size != null ? Number(f.size) : null,
-                    mimeType: f.mimeType || "",
-                    folderPath: cur.path,
-                    rootFolderName: rootName,
-                    viewUrl: f.webViewLink || `https://drive.google.com/file/d/${encodeURIComponent(f.id)}/view`
-                  });
-                }
-              }
-              pageToken = json.nextPageToken || "";
-            } while (pageToken && outFiles.length < 4000);
+            }
+            for (const f of files) {
+              outFiles.push({
+                ...f,
+                folderPath: cur.path,
+                rootFolderName: rootName
+              });
+            }
           });
-
           currentLevel = nextLevel;
         }
         return outFiles;
@@ -5466,44 +5542,111 @@ export default async function handler(req, res) {
       const assetByStem = new Map();
       const ensureStemBucket = (stem) => {
         if (!assetByStem.has(stem)) {
-          assetByStem.set(stem, { normal: null, slowmo: null, form_json: null });
+          assetByStem.set(stem, {
+            explicitNormal: null,
+            explicitSlowmo: null,
+            autoVideos: [],
+            form_json: null
+          });
         }
         return assetByStem.get(stem);
       };
 
+      const pushAssetFile = (f, explicitRole = "") => {
+        const kind = classifyDriveAssetFile(f.name, f.folderPath, explicitRole);
+        if (!kind) return;
+        const cands = resolveAssetCandidateStems(f.name, f.folderPath, f.rootFolderName);
+        if (cands.length === 0) return;
+        const matchedStem = cands.find((st) => rowsByStem.has(st)) || cands[0];
+        const bucket = ensureStemBucket(matchedStem);
+        if (kind === "form_json") {
+          if (!bucket.form_json) bucket.form_json = f;
+        } else if (explicitRole === "normal") {
+          bucket.explicitNormal = f;
+        } else if (explicitRole === "slowmo") {
+          bucket.explicitSlowmo = f;
+        } else {
+          if (!bucket.autoVideos.some((x) => x.id === f.id)) {
+            bucket.autoVideos.push(f);
+          }
+        }
+      };
+
       let scannedTotal = 0;
-      const scanTargets = [];
-      if (combinedFolderId) scanTargets.push({ id: combinedFolderId, role: "" });
-      if (normalFolderId) scanTargets.push({ id: normalFolderId, role: "normal" });
-      if (slowmoFolderId) scanTargets.push({ id: slowmoFolderId, role: "slowmo" });
-      if (explicitFormJsonFolderId) {
-        scanTargets.push({ id: explicitFormJsonFolderId, role: "form_json" });
-      } else if (previewFolderId && previewFolderId !== combinedFolderId) {
-        // File _Form Analyzer.json ikut 1 folder bersama video Preview -> otomatis ikut dipindai!
-        scanTargets.push({ id: previewFolderId, role: "form_json" });
-      }
+      let totalSubfolders = 0;
+      let processedSubfolders = 0;
+      let hasMore = false;
+      let nextOffset = dirOffset;
 
       try {
-        await Promise.all(
-          scanTargets.map(async (t) => {
-            const listed = await listDriveAssetsRecursive(t.id, 4);
-            scannedTotal += listed.length;
-            for (const f of listed) {
-              const kind = classifyDriveAssetFile(f.name, f.folderPath, t.role);
-              if (!kind) continue;
-              const cands = resolveAssetCandidateStems(f.name, f.folderPath, f.rootFolderName);
-              if (cands.length === 0) continue;
-              const matchedStem = cands.find((st) => rowsByStem.has(st)) || cands[0];
-              const bucket = ensureStemBucket(matchedStem);
-              if (!bucket[kind]) bucket[kind] = f;
+        // 1. Folder Hi-Res utama (mendukung ratusan subfolder per-klip via paginasi dir_offset!)
+        if (combinedFolderId) {
+          const [rootName, topListing] = await Promise.all([
+            fetchFolderDisplayName(combinedFolderId),
+            listSingleDriveDir(combinedFolderId)
+          ]);
+
+          // Pada batch pertama (dirOffset === 0), masukkan file yang ada langsung di root folder Hi-Res
+          if (dirOffset === 0) {
+            scannedTotal += topListing.files.length;
+            for (const f of topListing.files) {
+              pushAssetFile({ ...f, folderPath: "", rootFolderName: rootName }, "");
             }
-          })
-        );
+          }
+
+          // Urutkan subfolder stabil agar paginasi deterministik
+          const sortedDirs = topListing.dirs
+            .slice()
+            .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+          totalSubfolders = sortedDirs.length;
+
+          const sliceDirs = sortedDirs.slice(dirOffset, dirOffset + dirBatchSize);
+          processedSubfolders = sliceDirs.length;
+          nextOffset = dirOffset + sliceDirs.length;
+          hasMore = nextOffset < totalSubfolders;
+
+          if (sliceDirs.length > 0) {
+            const subFiles = await scanSubtreeParallel(
+              sliceDirs.map((d) => ({ id: d.id, path: d.name, depth: 1 })),
+              rootName,
+              3
+            );
+            scannedTotal += subFiles.length;
+            for (const f of subFiles) {
+              pushAssetFile(f, "");
+            }
+          }
+        }
+
+        // 2. Folder opsional terpisah & scan JSON dari folder Preview hanya pada batch 0
+        if (dirOffset === 0) {
+          const extraTargets = [];
+          if (normalFolderId) extraTargets.push({ id: normalFolderId, role: "normal" });
+          if (slowmoFolderId) extraTargets.push({ id: slowmoFolderId, role: "slowmo" });
+          if (explicitFormJsonFolderId) {
+            extraTargets.push({ id: explicitFormJsonFolderId, role: "form_json" });
+          } else if (previewFolderId && previewFolderId !== combinedFolderId) {
+            extraTargets.push({ id: previewFolderId, role: "form_json" });
+          }
+
+          if (extraTargets.length > 0) {
+            await Promise.all(
+              extraTargets.map(async (t) => {
+                const rName = await fetchFolderDisplayName(t.id);
+                const listed = await scanSubtreeParallel([{ id: t.id, path: "", depth: 0 }], rName, 3);
+                scannedTotal += listed.length;
+                for (const f of listed) {
+                  pushAssetFile(f, t.role);
+                }
+              })
+            );
+          }
+        }
       } catch (scanErr) {
         return res.status(502).json({ error: `Gagal memindai folder Google Drive: ${scanErr.message}` });
       }
 
-      // Hanya baca 32 KB awal _Form Analyzer.json jika baris videonya belum punya form_score (atau belum ketemu stem)
+      // Baca cepat 32 KB awal _Form Analyzer.json bila baris videonya belum punya form_score
       const jsonJobsToFetch = [];
       for (const [stem, bucket] of assetByStem.entries()) {
         if (!bucket.form_json) continue;
@@ -5516,13 +5659,10 @@ export default async function handler(req, res) {
 
       const parsedFormByStem = new Map();
       if (jsonJobsToFetch.length > 0) {
-        await mapWithConcurrency(jsonJobsToFetch.slice(0, 150), 8, async (job) => {
-          // Jaga agar tidak melewati batas waktu serverless Vercel
-          if (Date.now() - syncStartMs > 7200) return;
-          const parsed = await fetchDriveJsonHeroFast(job.file.id, auth, 3200);
-          if (parsed) {
-            parsedFormByStem.set(job.stem, parsed);
-          }
+        await mapWithConcurrency(jsonJobsToFetch.slice(0, 120), 8, async (job) => {
+          if (Date.now() - syncStartMs > 6800) return;
+          const parsed = await fetchDriveJsonHeroFast(job.file.id, auth, 3000);
+          if (parsed) parsedFormByStem.set(job.stem, parsed);
         });
       }
 
@@ -5543,22 +5683,23 @@ export default async function handler(req, res) {
           continue;
         }
 
+        const { normal: resolvedNormal, slowmo: resolvedSlowmo } = resolveBucketVideosSmart(bucket);
         let gotNormal = false;
         let gotSlowmo = false;
         let gotJson = false;
 
         for (const tr of targetRows) {
           const patch = updatesByRowId.get(tr.id) || {};
-          if (bucket.normal && bucket.normal.id !== tr.gdrive_file_id) {
-            patch.hires_normal_drive_id = bucket.normal.id;
-            patch.hires_normal_url = bucket.normal.viewUrl;
-            patch.hires_normal_size = bucket.normal.size;
+          if (resolvedNormal && resolvedNormal.id !== tr.gdrive_file_id) {
+            patch.hires_normal_drive_id = resolvedNormal.id;
+            patch.hires_normal_url = resolvedNormal.viewUrl;
+            patch.hires_normal_size = resolvedNormal.size;
             gotNormal = true;
           }
-          if (bucket.slowmo && bucket.slowmo.id !== tr.gdrive_file_id) {
-            patch.hires_slowmo_drive_id = bucket.slowmo.id;
-            patch.hires_slowmo_url = bucket.slowmo.viewUrl;
-            patch.hires_slowmo_size = bucket.slowmo.size;
+          if (resolvedSlowmo && resolvedSlowmo.id !== tr.gdrive_file_id) {
+            patch.hires_slowmo_drive_id = resolvedSlowmo.id;
+            patch.hires_slowmo_url = resolvedSlowmo.viewUrl;
+            patch.hires_slowmo_size = resolvedSlowmo.size;
             gotSlowmo = true;
           }
           if (bucket.form_json) {
@@ -5597,7 +5738,7 @@ export default async function handler(req, res) {
       const updateEntries = Array.from(updatesByRowId.entries());
       let schemaErrorMsg = null;
 
-      await mapWithConcurrency(updateEntries, 8, async ([rowId, patch]) => {
+      await mapWithConcurrency(updateEntries, 12, async ([rowId, patch]) => {
         const { error: uErr } = await supabase
           .from("bib_videos")
           .update(patch)
@@ -5618,30 +5759,37 @@ export default async function handler(req, res) {
         });
       }
 
-      // Simpan URL folder Hi-Res ke sync_summary agar tidak perlu menempel ulang di sync berikutnya
-      const nextSummary = {
-        ...prevSummary,
-        ...(combinedFolderId ? { hires_folder_url: hiresMainUrlInput || `https://drive.google.com/drive/folders/${combinedFolderId}`, hires_combined_folder_url: hiresMainUrlInput || `https://drive.google.com/drive/folders/${combinedFolderId}` } : {}),
-        ...(normalFolderId ? { hires_normal_folder_url: normalUrlInput || `https://drive.google.com/drive/folders/${normalFolderId}` } : {}),
-        ...(slowmoFolderId ? { hires_slowmo_folder_url: slowmoUrlInput || `https://drive.google.com/drive/folders/${slowmoFolderId}` } : {}),
-        ...(explicitFormJsonFolderId ? { form_json_folder_url: formJsonUrlInput || `https://drive.google.com/drive/folders/${explicitFormJsonFolderId}` } : {}),
-        hires_last_synced_at: new Date().toISOString(),
-        hires_matched_normal: matchedNormal,
-        hires_matched_slowmo: matchedSlowmo,
-        hires_matched_form_json: matchedFormJson
-      };
+      if (!hasMore) {
+        const nextSummary = {
+          ...prevSummary,
+          ...(combinedFolderId ? { hires_folder_url: hiresMainUrlInput || `https://drive.google.com/drive/folders/${combinedFolderId}`, hires_combined_folder_url: hiresMainUrlInput || `https://drive.google.com/drive/folders/${combinedFolderId}` } : {}),
+          ...(normalFolderId ? { hires_normal_folder_url: normalUrlInput || `https://drive.google.com/drive/folders/${normalFolderId}` } : {}),
+          ...(slowmoFolderId ? { hires_slowmo_folder_url: slowmoUrlInput || `https://drive.google.com/drive/folders/${slowmoFolderId}` } : {}),
+          ...(explicitFormJsonFolderId ? { form_json_folder_url: formJsonUrlInput || `https://drive.google.com/drive/folders/${explicitFormJsonFolderId}` } : {}),
+          hires_last_synced_at: new Date().toISOString(),
+          hires_matched_normal: Number(body?.acc_normal || 0) + matchedNormal,
+          hires_matched_slowmo: Number(body?.acc_slowmo || 0) + matchedSlowmo,
+          hires_matched_form_json: Number(body?.acc_form_json || 0) + matchedFormJson
+        };
 
-      await supabase
-        .from("bib_events")
-        .update({ sync_summary: nextSummary, updated_at: new Date().toISOString() })
-        .eq("id", eventRow.id)
-        .then(() => {})
-        .catch(() => {});
+        await supabase
+          .from("bib_events")
+          .update({ sync_summary: nextSummary, updated_at: new Date().toISOString() })
+          .eq("id", eventRow.id)
+          .then(() => {})
+          .catch(() => {});
+      }
 
       return res.status(200).json({
         ok: true,
         event_id: eventRow.id,
         event_name: eventRow.event_name,
+        total_album_rows: (videoRows || []).length,
+        total_subfolders: totalSubfolders,
+        processed_subfolders: processedSubfolders,
+        dir_offset: dirOffset,
+        next_offset: nextOffset,
+        has_more: hasMore,
         scanned_folders: scannedFoldersCount,
         scanned_files: scannedTotal,
         elapsed_ms: Date.now() - syncStartMs,
