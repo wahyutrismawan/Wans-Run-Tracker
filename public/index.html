@@ -6066,7 +6066,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v16.8</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v16.9</span>
             </div>
           </div>
         </div>
@@ -7052,7 +7052,7 @@
 
     function ensureFormAnalyzerV2Loaded() {
       if (window.WansFormAnalyzerV2) return Promise.resolve();
-      return loadScriptOnce("/form-analyzer-v2.js?v=168");
+      return loadScriptOnce("/form-analyzer-v2.js?v=169");
     }
 
     function setAppViewMode(mode) {
@@ -19106,6 +19106,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let rfaMixProgressPct = 0;
     let rfaMixProgressText = "";
     let rfaMixCancelHandle = null;
+    let rfaMixFps = 24;
+    let rfaMixQuality = "balanced";
 
     function getDownloadEndpointUrl(clip, kind) {
       if (!clip) return "";
@@ -20374,6 +20376,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         return;
       }
       if (key === "syncMode") rfaSyncMode = String(val || "auto");
+      else if (key === "mixFps") { rfaMixFps = Number(val) === 30 ? 30 : 24; return; }
+      else if (key === "mixQuality") { rfaMixQuality = val === "high" ? "high" : "balanced"; return; }
       else if (key === "offset") rfaSyncOffsetSec = Number(val) || 0;
       else if (key === "showSkeleton") rfaShowSkeleton = Boolean(val);
       else if (key === "showAngles") rfaShowAngles = Boolean(val);
@@ -20552,6 +20556,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       };
       updateBox();
 
+      if (rfaStudioRafId !== null) {
+        cancelAnimationFrame(rfaStudioRafId);
+        rfaStudioRafId = null;
+      }
       try {
         const formObj = getActiveRfaFormObj(rfaCurrentClip);
         const trackInfo = rfaIncludeTrack && rfaTrackSyncResult ? rfaTrackSyncResult : null;
@@ -20563,6 +20571,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           trackInfo,
           {
             ...getRfaOverlayDrawOpts(),
+            fps: rfaMixFps,
+            videoBitsPerSecond: rfaMixQuality === "high" ? 7500000 : 4500000,
             onRegisterCancel: (h) => { rfaMixCancelHandle = h; }
           },
           (pct, txt) => {
@@ -20705,15 +20715,34 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               </div>
             </div>
 
-            <div style="background:rgba(14,116,144,0.16);border:1px solid rgba(56,189,248,0.34);border-radius:12px;padding:10px 11px;font-size:11px;color:#cbd5e1;line-height:1.45;">
-              💡 <b>Ekspor Video + Skeleton Mulus (Tanpa Patah-Patah):</b><br/>
-              1. Klik <b>⬇️ Unduh Hi-Res</b> untuk mengunduh video <b>Normal 1x</b> atau <b>Slowmo</b> asli.<br/>
-              2. Klik <b>📁 Video Lokal</b> di atas untuk memuat file Hi-Res tersebut ke web (preview skeleton lebih halus &amp; bebas buffering), lalu ekspor <b>PNG Transparan</b> untuk digabung di editor video.
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              <div class="vp-form-metric">
+                <span>FPS Mix</span>
+                <select class="spot-input" id="rfaMixFpsSelect" style="padding:5px 7px;font-size:11px;margin-top:3px;" onchange="setRfaStudioOption('mixFps', this.value)">
+                  <option value="24" ${rfaMixFps === 24 ? "selected" : ""}>24 fps (Stabil / Hemat)</option>
+                  <option value="30" ${rfaMixFps === 30 ? "selected" : ""}>30 fps (Smooth)</option>
+                </select>
+              </div>
+              <div class="vp-form-metric">
+                <span>Kualitas Mix</span>
+                <select class="spot-input" id="rfaMixQualitySelect" style="padding:5px 7px;font-size:11px;margin-top:3px;" onchange="setRfaStudioOption('mixQuality', this.value)">
+                  <option value="balanced" ${rfaMixQuality === "balanced" ? "selected" : ""}>Balanced (4.5 Mbps)</option>
+                  <option value="high" ${rfaMixQuality === "high" ? "selected" : ""}>High (7.5 Mbps)</option>
+                </select>
+              </div>
             </div>
 
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-              <button type="button" class="btn-primary-vg" style="height:42px;font-size:12px;background:linear-gradient(135deg,#059669,#0284c7);" onclick="openDownloadModalForClip(rfaCurrentClip)">
-                ⬇️ Unduh Hi-Res
+            <div id="rfaMixStatusBox" style="display:none;flex-direction:column;gap:5px;background:rgba(2,6,23,0.7);border-radius:10px;padding:9px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <span id="rfaMixStatusText" style="font-size:11px;font-weight:700;color:#7dd3fc;">🎬 Menyiapkan...</span>
+                <button type="button" class="daily-cal-reset" style="color:#fca5a5;" onclick="cancelRfaVideoMixExport()">✕ Batal</button>
+              </div>
+              <div class="sync-progress-bar"><div class="sync-progress-fill" id="rfaMixProgressFill" style="width:5%;"></div></div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:8px;">
+              <button type="button" class="btn-primary-vg" style="height:42px;font-size:12px;background:linear-gradient(135deg,#7c3aed,#0284c7);" ${rfaMixRecording ? "disabled" : ""} onclick="startRfaVideoMixExport()">
+                ${rfaMixRecording ? "⏳ Merender Video..." : "🎬 Ekspor Video Skeleton"}
               </button>
               <button type="button" class="btn-secondary" style="height:42px;font-size:12px;" onclick="setRfaActiveTab('png')">
                 🖼️ Ekspor PNG

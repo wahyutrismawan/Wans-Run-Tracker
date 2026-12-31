@@ -874,9 +874,11 @@
     const ctx = canvas.getContext("2d");
 
     const mimeType = pickSupportedVideoMimeType();
-    const stream = canvas.captureStream(30);
+    const mixFps = opts.fps === 30 ? 30 : 24;
+    const mixBps = Number(opts.videoBitsPerSecond) || 4500000;
+    const stream = canvas.captureStream(mixFps);
     const chunks = [];
-    const recOpts = mimeType ? { mimeType, videoBitsPerSecond: 6500000 } : { videoBitsPerSecond: 6500000 };
+    const recOpts = mimeType ? { mimeType, videoBitsPerSecond: mixBps } : { videoBitsPerSecond: mixBps };
     const recorder = new MediaRecorder(stream, recOpts);
     recorder.ondataavailable = (ev) => {
       if (ev.data && ev.data.size > 0) chunks.push(ev.data);
