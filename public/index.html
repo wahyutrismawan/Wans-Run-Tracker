@@ -6037,7 +6037,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v16.0</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v16.2</span>
             </div>
           </div>
         </div>
@@ -14462,6 +14462,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         preset?.force_rescan ??
         Boolean(document.getElementById(isDailySync ? "chkDailySyncForceRescan" : "chkSyncForceRescan")?.checked);
       const eventId = preset?.event_id || null;
+      const hiResCombinedUrl =
+        preset?.hires_folder_url ||
+        preset?.hires_combined_folder_url ||
+        document.getElementById(isDailySync ? "inputDailySyncHiResCombined" : "inputSyncHiResCombined")?.value.trim() ||
+        "";
 
       if (!folderUrl && !eventId) {
         showToast("Masukkan Link atau ID Folder Google Drive terlebih dahulu.", true);
@@ -14480,6 +14485,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       let totalNoBib = 0;
       let totalWithGps = 0;
       let totalWithForm = 0;
+      let totalFormJsonAuto = 0;
+      let totalHiResAuto = 0;
+      let v16SchemaMissing = false;
       let allErrors = [];
       let syncedEventId = eventId;
 
@@ -14514,6 +14522,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           totalNoBib += Number(json.synced_no_bib || 0);
           totalWithGps += Number(json.synced_with_gps || 0);
           totalWithForm += Number(json.synced_with_form || 0);
+          totalFormJsonAuto += Number(json.synced_form_json || 0);
+          totalHiResAuto += Number(json.synced_hires_auto || 0);
+          if (json.v16_schema_missing) v16SchemaMissing = true;
           if (Array.isArray(json.errors)) allErrors.push(...json.errors);
 
           const pendingTotal = Math.max(1, Number(json.pending_total || totalProcessed || 1));
@@ -14525,6 +14536,35 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
           if (!json.has_more) break;
           offset = Number(json.next_offset || offset + 18);
+        }
+
+        // Jika folder Hi-Res diisi langsung di form Sync, langsung pasangkan sekarang!
+        let hiResExtraNote = "";
+        if (syncedEventId && hiResCombinedUrl) {
+          vgSyncProgressPct = 97;
+          vgSyncProgressText = "Memindai & memasangkan Folder Hi-Res (Normal & Slowmo)...";
+          renderGalleryBody();
+          const hrRes = await fetch("/api/app?route=vg-hires-sync", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              token: VG_TOKEN,
+              event_id: Number(syncedEventId),
+              hires_folder_url: hiResCombinedUrl
+            })
+          });
+          const hrJson = await hrRes.json().catch(() => ({}));
+          if (!hrRes.ok || !hrJson.ok) {
+            const rawMsg = hrJson.detail || hrJson.error || `Sync Hi-Res HTTP ${hrRes.status}`;
+            if (/tidak ditemukan/i.test(rawMsg) && /vg-hires-sync/i.test(rawMsg)) {
+              throw new Error("Backend api/app.js belum ter-update di GitHub/Vercel! Pastikan file api/app.js & lib/running-form.js ikut ditimpa lalu redeploy.");
+            }
+            throw new Error(rawMsg);
+          }
+          totalFormJsonAuto = Math.max(totalFormJsonAuto, Number(hrJson.matched_form_json || 0));
+          totalWithForm = Math.max(totalWithForm, Number(hrJson.matched_form_json || 0));
+          totalHiResAuto += Number(hrJson.matched_normal || 0) + Number(hrJson.matched_slowmo || 0);
+          hiResExtraNote = ` · Hi-Res (N:${hrJson.matched_normal || 0}, S:${hrJson.matched_slowmo || 0}, JSON:${hrJson.matched_form_json || 0})`;
         }
 
         eventVideosCache.clear();
@@ -14548,8 +14588,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
         const errNote = allErrors.length > 0 ? ` (${allErrors.length} file fallback nama)` : "";
         const formNote = totalWithForm > 0 ? `, ${totalWithForm} Running Form AI` : "";
+        const jsonNote = totalFormJsonAuto > 0 && !hiResExtraNote ? `, ${totalFormJsonAuto} Form JSON` : "";
+        const hrAutoNote = totalHiResAuto > 0 && !hiResExtraNote ? `, ${totalHiResAuto} Hi-Res` : "";
+        const schemaWarn = v16SchemaMissing ? " ⚠️ Jalankan SQL migrasi v16 di Supabase agar link JSON & Hi-Res tersimpan!" : "";
         showToast(
-          `✅ 1-Klik Sync selesai! ${totalProcessed} diproses (${totalWithBib} ber-BIB, ${totalNoBib} galeri, ${totalWithGps} ber-GPS${formNote}), ${totalSkipped} unchanged.${errNote}`
+          `✅ Sync selesai! ${totalProcessed} diproses (${totalWithBib} BIB, ${totalWithGps} GPS${formNote}${jsonNote}${hrAutoNote})${hiResExtraNote}, ${totalSkipped} unchanged.${errNote}${schemaWarn}`,
+          v16SchemaMissing
         );
         if (totalWithForm > 0 && typeof window.openFormIndexResultPopup === "function") {
           window.openFormIndexResultPopup({
@@ -14705,11 +14749,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const formJsonUrl = document.getElementById(`hiResFormJson_${idStr}`)?.value.trim() || "";
       const combinedUrl = document.getElementById(`hiResCombined_${idStr}`)?.value.trim() || "";
 
-      if (!normalUrl && !slowmoUrl && !formJsonUrl && !combinedUrl) {
-        showToast("Masukkan minimal satu Link / ID Folder Google Drive (Hi-Res Normal, Slowmo, Form JSON, atau Folder Gabungan).", true);
-        return;
-      }
-
       vgSavingHiResSync = true;
       renderGalleryBody();
 
@@ -14720,15 +14759,19 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           body: JSON.stringify({
             token: VG_TOKEN,
             event_id: Number(idStr),
+            hires_folder_url: combinedUrl || undefined,
             hires_normal_folder_url: normalUrl || undefined,
             hires_slowmo_folder_url: slowmoUrl || undefined,
-            form_json_folder_url: formJsonUrl || undefined,
-            combined_folder_url: combinedUrl || undefined
+            form_json_folder_url: formJsonUrl || undefined
           })
         });
         const json = await res.json().catch(() => ({}));
         if (!res.ok || !json.ok) {
-          throw new Error(json.detail || json.error || `HTTP ${res.status}`);
+          const rawMsg = json.detail || json.error || `HTTP ${res.status}`;
+          if (/tidak ditemukan/i.test(rawMsg) && /vg-hires-sync/i.test(rawMsg)) {
+            throw new Error("Backend api/app.js di GitHub/Vercel masih versi lama! Upload juga folder api/app.js & lib/running-form.js (bukan cuma public/index.html).");
+          }
+          throw new Error(rawMsg);
         }
         vgHiResAlbumId = null;
         eventVideosCache.clear();
@@ -14738,8 +14781,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         } else {
           await ensureCatalogVideosLoaded("event", selectedBibEventId, "", true);
         }
+        const unmatchedHint =
+          (json.updated_rows || 0) === 0 && Array.isArray(json.unmatched_samples) && json.unmatched_samples.length > 0
+            ? ` (Tidak cocok kode: ${json.unmatched_samples.slice(0, 4).join(", ")})`
+            : "";
         showToast(
-          `✨ Sync Hi-Res selesai! Normal: ${json.matched_normal || 0} · Slowmo: ${json.matched_slowmo || 0} · Form JSON: ${json.matched_form_json || 0} (${json.updated_rows || 0} baris diupdate).`
+          `✨ Sync Hi-Res selesai! Scan ${json.scanned_files || 0} file → Normal: ${json.matched_normal || 0} · Slowmo: ${json.matched_slowmo || 0} · Form JSON: ${json.matched_form_json || 0} (${json.updated_rows || 0} baris diupdate).${unmatchedHint}`,
+          (json.updated_rows || 0) === 0
         );
       } catch (err) {
         showToast(`Sync Hi-Res gagal: ${err.message}`, true);
@@ -15174,28 +15222,35 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
         if (vgHiResAlbumId === idStr) {
           const ss = ev?.sync_summary && typeof ev.sync_summary === "object" ? ev.sync_summary : {};
+          const mainHiResVal = ss.hires_folder_url || ss.hires_combined_folder_url || "";
           return `
             <div class="social-editor-form">
-              <div style="font-size:11.5px;font-weight:800;color:#6ee7b7;">✨ Sinkronisasi Hi-Res &amp; Form Analyzer JSON — "${escapeHtml(ev.event_name)}"</div>
-              <div style="font-size:10.5px;color:#94a3b8;line-height:1.4;">
-                Cocokkan otomatis berdasarkan kode video (<code>stem</code>, mis. <code>C0176</code>). Bisa isi folder terpisah atau cukup 1 folder gabungan berisi subfolder <i>Hi-Res Normal</i>, <i>Hi-Res Slowmo</i>, dan <i>_Form Analyzer.json</i>.
+              <div style="font-size:11.5px;font-weight:800;color:#6ee7b7;">✨ Sinkronisasi Folder Hi-Res &amp; Form JSON — "${escapeHtml(ev.event_name)}"</div>
+              <div style="font-size:10.5px;color:#94a3b8;line-height:1.45;">
+                Tempel <b>1 Link Folder Hi-Res</b> (berisi subfolder nama asli file seperti <code>C0176/Normal.mp4</code> &amp; <code>C0176/Slowmo.mp4</code>, atau file langsung).<br/>
+                File <code>_Form Analyzer.json</code> yang berada di <b>Drive Preview</b> otomatis ikut dipindai &amp; dipasangkan!
               </div>
               <div class="spot-field">
-                <label class="spot-label">Folder Drive Hi-Res Normal (1x full durasi)</label>
-                <input class="spot-input" id="hiResNormal_${idStr}" type="text" value="${escapeHtml(ss.hires_normal_folder_url || "")}" placeholder="https://drive.google.com/drive/folders/..." style="padding:8px 9px;font-size:12px;" />
+                <label class="spot-label">Link / ID Folder Drive Hi-Res (Normal &amp; Slowmo)</label>
+                <input class="spot-input" id="hiResCombined_${idStr}" type="text" value="${escapeHtml(mainHiResVal)}" placeholder="https://drive.google.com/drive/folders/..." style="padding:8px 9px;font-size:12px;" />
               </div>
-              <div class="spot-field">
-                <label class="spot-label">Folder Drive Hi-Res Slowmo (full durasi Premiere Pro)</label>
-                <input class="spot-input" id="hiResSlowmo_${idStr}" type="text" value="${escapeHtml(ss.hires_slowmo_folder_url || "")}" placeholder="https://drive.google.com/drive/folders/..." style="padding:8px 9px;font-size:12px;" />
-              </div>
-              <div class="spot-field">
-                <label class="spot-label">Folder Drive File _Form Analyzer.json (v2)</label>
-                <input class="spot-input" id="hiResFormJson_${idStr}" type="text" value="${escapeHtml(ss.form_json_folder_url || "")}" placeholder="https://drive.google.com/drive/folders/..." style="padding:8px 9px;font-size:12px;" />
-              </div>
-              <div class="spot-field">
-                <label class="spot-label">Atau 1 Folder Gabungan (Auto-deteksi subfolder / nama file)</label>
-                <input class="spot-input" id="hiResCombined_${idStr}" type="text" value="${escapeHtml(ss.hires_combined_folder_url || "")}" placeholder="Opsional — scan rekursif Normal, Slowmo &amp; Form JSON sekaligus" style="padding:8px 9px;font-size:12px;" />
-              </div>
+              <details style="font-size:11px;color:#94a3b8;">
+                <summary style="cursor:pointer;font-weight:700;color:#cbd5e1;">⚙️ Opsi Lanjutan (jika folder Normal / Slowmo / JSON dipisah)</summary>
+                <div style="display:flex;flex-direction:column;gap:7px;margin-top:7px;">
+                  <div class="spot-field">
+                    <label class="spot-label">Folder Hi-Res Normal (Terpisah, Opsional)</label>
+                    <input class="spot-input" id="hiResNormal_${idStr}" type="text" value="${escapeHtml(ss.hires_normal_folder_url || "")}" placeholder="Kosongkan jika pakai 1 Folder Hi-Res di atas" style="padding:8px 9px;font-size:12px;" />
+                  </div>
+                  <div class="spot-field">
+                    <label class="spot-label">Folder Hi-Res Slowmo (Terpisah, Opsional)</label>
+                    <input class="spot-input" id="hiResSlowmo_${idStr}" type="text" value="${escapeHtml(ss.hires_slowmo_folder_url || "")}" placeholder="Kosongkan jika pakai 1 Folder Hi-Res di atas" style="padding:8px 9px;font-size:12px;" />
+                  </div>
+                  <div class="spot-field">
+                    <label class="spot-label">Folder _Form Analyzer.json (Terpisah, Opsional)</label>
+                    <input class="spot-input" id="hiResFormJson_${idStr}" type="text" value="${escapeHtml(ss.form_json_folder_url || "")}" placeholder="Kosongkan — otomatis baca dari Drive Preview" style="padding:8px 9px;font-size:12px;" />
+                  </div>
+                </div>
+              </details>
               ${
                 ss.hires_last_synced_at
                   ? `<div style="font-size:10px;color:#86efac;">Terakhir sync: Normal ${ss.hires_matched_normal || 0} · Slowmo ${ss.hires_matched_slowmo || 0} · Form JSON ${ss.hires_matched_form_json || 0}</div>`
@@ -15204,7 +15259,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               <div style="display:flex;gap:7px;">
                 <button type="button" class="btn-secondary" style="height:36px;padding:0 14px;font-size:12px;" onclick="toggleVgAlbumHiResForm('${idStr}', event)">Batal</button>
                 <button type="button" class="btn-primary-vg" style="flex:1;height:36px;font-size:12px;background:linear-gradient(135deg,#059669,#0284c7);" ${vgSavingHiResSync ? "disabled" : ""} onclick="submitVgAlbumHiResSync('${idStr}', '${category}', event)">
-                  ${vgSavingHiResSync ? "⏳ Memindai &amp; Memasangkan..." : "✨ Sinkronkan Hi-Res &amp; Form JSON"}
+                  ${vgSavingHiResSync ? "⏳ Memindai &amp; Memasangkan..." : "✨ Sinkronkan Hi-Res &amp; JSON"}
                 </button>
               </div>
             </div>
@@ -15645,12 +15700,21 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                       <label class="spot-label">Lokasi / Spot (Opsional — kosongkan agar otomatis dari video)</label>
                       <input class="spot-input" id="inputDailySyncSpot" type="text" placeholder="Kosong = ambil dari video · Isi untuk ganti spot album" />
                     </div>
+                    <div style="border-top:1px dashed rgba(52,211,153,0.35);padding-top:8px;margin-top:2px;display:flex;flex-direction:column;gap:7px;">
+                      <div class="spot-field">
+                        <label class="spot-label" style="color:#6ee7b7;">✨ Link / ID Folder Drive Hi-Res (Opsional — Normal &amp; Slowmo per subfolder nama file)</label>
+                        <input class="spot-input" id="inputDailySyncHiResCombined" type="text" placeholder="https://drive.google.com/drive/folders/... (opsional)" style="padding:8px 9px;font-size:12px;" />
+                      </div>
+                      <div style="font-size:10px;color:#94a3b8;line-height:1.4;">
+                        ✅ File <code>_Form Analyzer.json</code> yang berada di folder Preview di atas otomatis ikut disinkronkan!
+                      </div>
+                    </div>
                     <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:#cbd5e1;cursor:pointer;">
                       <input type="checkbox" id="chkDailySyncForceRescan" />
                       <span>Paksa scan ulang semua file di folder ini</span>
                     </label>
                     <button class="btn-primary-vg" style="width:100%;height:41px;font-size:12.5px;background:linear-gradient(135deg,#0284c7,#10b981);" ${vgSyncRunning ? "disabled" : ""} onclick="runOneClickGdriveSync()">
-                      ${vgSyncRunning ? "⏳ Sedang Sync 128 KB..." : "⚡ Mulai 1-Klik Sync Daily (128 KB)"}
+                      ${vgSyncRunning ? "⏳ Sedang Sync Video + JSON + Hi-Res..." : "⚡ Mulai 1-Klik Sync Daily (Video + JSON + Hi-Res)"}
                     </button>
                   `
                   : ""
@@ -16098,12 +16162,21 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                     <label class="spot-label">Lokasi / Spot (Opsional — kosongkan agar otomatis dari video)</label>
                     <input class="spot-input" id="inputSyncSpot" type="text" placeholder="Kosong = ambil dari video · Isi untuk ganti spot event" />
                   </div>
+                  <div style="border-top:1px dashed rgba(52,211,153,0.35);padding-top:8px;margin-top:2px;display:flex;flex-direction:column;gap:7px;">
+                    <div class="spot-field">
+                      <label class="spot-label" style="color:#6ee7b7;">✨ Link / ID Folder Drive Hi-Res (Opsional — Normal &amp; Slowmo per subfolder nama file)</label>
+                      <input class="spot-input" id="inputSyncHiResCombined" type="text" placeholder="https://drive.google.com/drive/folders/... (opsional)" style="padding:8px 9px;font-size:12px;" />
+                    </div>
+                    <div style="font-size:10px;color:#94a3b8;line-height:1.4;">
+                      ✅ File <code>_Form Analyzer.json</code> yang berada di folder Preview di atas otomatis ikut disinkronkan!
+                    </div>
+                  </div>
                   <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:#cbd5e1;cursor:pointer;">
                     <input type="checkbox" id="chkSyncForceRescan" />
                     <span>Paksa scan ulang semua file (abaikan cache modifiedTime)</span>
                   </label>
                   <button class="btn-primary-vg" style="width:100%;height:41px;font-size:12.5px;background:linear-gradient(135deg,#0284c7,#10b981);" ${vgSyncRunning ? "disabled" : ""} onclick="runOneClickGdriveSync()">
-                    ${vgSyncRunning ? "⏳ Sedang Sync 128 KB..." : "⚡ Mulai 1-Klik Sync Header MP4 (128 KB)"}
+                    ${vgSyncRunning ? "⏳ Sedang Sync Video + JSON + Hi-Res..." : "⚡ Mulai 1-Klik Sync Event (Video + JSON + Hi-Res)"}
                   </button>
                   <div style="font-size:10px;color:#94a3b8;line-height:1.4;">
                     Membaca <code>Range: bytes=0-131071</code> tiap MP4 baru/berubah untuk ekstrak <b>creation_time</b>, <b>ISO 6709 GPS</b>, <b>duration</b>, &amp; <b>comment JSON Tauri</b> (event, orig, spot, bibs, lat/lon).
