@@ -1445,7 +1445,7 @@
     return { mapped, win, drewAnything };
   }
 
-  // ==================== 5. INTERACTIVE FFMPEG.WASM PLUGIN LOADER (REAL STREAM PROGRESS) ====================
+  // ==================== 5. SAME-ORIGIN INLINE FFMPEG.WASM WORKER (ANTI-CORS + CACHE API) ====================
   let _ffmpegInstance = null;
   let _ffmpegLoadingPromise = null;
   let _ffmpegReady = false;
@@ -1470,48 +1470,235 @@
     return { ..._ffmpegLastStatus, ready: _ffmpegReady };
   }
 
-  function loadScriptTagOnce(src) {
-    return new Promise((resolve, reject) => {
-      const existing = document.querySelector(`script[src="${src}"]`);
-      if (existing && existing.dataset.loaded === "1") {
-        resolve();
+  // Worker klasik same-origin (Blob URL) yang memuat langsung @ffmpeg/core UMD via importScripts
+  // Bebas 100% dari error "Failed to construct 'Worker': Script at https://cdn.jsdelivr.net/... cannot be accessed from origin"
+  function createSameOriginFfmpegWorkerClient() {
+    const workerSource = [
+      '"use strict";',
+      'var core = null;',
+      'self.onmessage = async function (ev) {',
+      '  var msg = ev.data || {};',
+      '  var id = msg.id;',
+      '  var type = msg.type;',
+      '  var payload = msg.payload || {};',
+      '  try {',
+      '    if (type === "load") {',
+      '      var coreURL = payload.coreURL;',
+      '      var wasmURL = payload.wasmURL;',
+      '      self.importScripts(coreURL);',
+      '      var factory = self.createFFmpegCore;',
+      '      if (typeof factory !== "function") {',
+      '        throw new Error("Factory createFFmpegCore tidak ditemukan di ffmpeg-core.js");',
+      '      }',
+      '      var hashCfg = btoa(JSON.stringify({ wasmURL: wasmURL, workerURL: "" }));',
+      '      core = await factory({',
+      '        mainScriptUrlOrBlob: coreURL + "#" + hashCfg,',
+      '        locateFile: function (p) {',
+      '          return String(p || "").indexOf(".wasm") !== -1 ? wasmURL : p;',
+      '        }',
+      '      });',
+      '      if (typeof core.setLogger === "function") {',
+      '        core.setLogger(function (d) {',
+      '          self.postMessage({ type: "log", data: d });',
+      '        });',
+      '      }',
+      '      if (typeof core.setProgress === "function") {',
+      '        core.setProgress(function (d) {',
+      '          self.postMessage({ type: "progress", data: d });',
+      '        });',
+      '      }',
+      '      self.postMessage({ id: id, ok: true });',
+      '      return;',
+      '    }',
+      '    if (!core) throw new Error("Mesin FFmpeg belum dimuat.");',
+      '    if (type === "writeFile") {',
+      '      var u8 = payload.data instanceof Uint8Array ? payload.data : new Uint8Array(payload.data);',
+      '      core.FS.writeFile(payload.path, u8);',
+      '      self.postMessage({ id: id, ok: true });',
+      '      return;',
+      '    }',
+      '    if (type === "readFile") {',
+      '      var raw = core.FS.readFile(payload.path);',
+      '      var out = new Uint8Array(raw.byteLength);',
+      '      out.set(raw);',
+      '      self.postMessage({ id: id, ok: true, result: out }, [out.buffer]);',
+      '      return;',
+      '    }',
+      '    if (type === "deleteFile") {',
+      '      try { core.FS.unlink(payload.path); } catch (_e) {}',
+      '      self.postMessage({ id: id, ok: true });',
+      '      return;',
+      '    }',
+      '    if (type === "exec") {',
+      '      var args = Array.isArray(payload.args) ? payload.args : [];',
+      '      if (typeof core.setTimeout === "function") core.setTimeout(-1);',
+      '      var exitCode = 0;',
+      '      try {',
+      '        var r = core.exec.apply(core, args);',
+      '        if (typeof core.ret === "number") exitCode = core.ret;',
+      '        else if (typeof r === "number") exitCode = r;',
+      '      } catch (ex) {',
+      '        if (ex && ex.name === "ExitStatus" && typeof ex.status === "number") {',
+      '          exitCode = ex.status;',
+      '        } else {',
+      '          throw ex;',
+      '        }',
+      '      } finally {',
+      '        if (typeof core.reset === "function") {',
+      '          try { core.reset(); } catch (_r) {}',
+      '        }',
+      '      }',
+      '      self.postMessage({ id: id, ok: true, result: exitCode });',
+      '      return;',
+      '    }',
+      '    throw new Error("Perintah worker tidak dikenal: " + type);',
+      '  } catch (err) {',
+      '    self.postMessage({ id: id, ok: false, error: (err && err.message) ? err.message : String(err) });',
+      '  }',
+      '};'
+    ].join("\n");
+
+    const workerBlobUrl = URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" }));
+    const worker = new Worker(workerBlobUrl);
+    let nextId = 1;
+    const pending = new Map();
+    const progressHandlers = new Set();
+    const logHandlers = new Set();
+    let recentErrorLogs = [];
+
+    worker.onmessage = (ev) => {
+      const msg = ev.data || {};
+      if (msg.type === "progress") {
+        progressHandlers.forEach((fn) => {
+          try { fn(msg.data || {}); } catch {}
+        });
         return;
       }
-      const s = document.createElement("script");
-      s.src = src;
-      s.async = true;
-      s.crossOrigin = "anonymous";
-      s.onload = () => {
-        s.dataset.loaded = "1";
-        resolve();
-      };
-      s.onerror = () => reject(new Error(`Gagal memuat skrip: ${src}`));
-      document.head.appendChild(s);
-    });
+      if (msg.type === "log") {
+        const line = String(msg.data?.message || "").trim();
+        if (line) {
+          recentErrorLogs.push(line);
+          if (recentErrorLogs.length > 12) recentErrorLogs.shift();
+        }
+        logHandlers.forEach((fn) => {
+          try { fn(msg.data || {}); } catch {}
+        });
+        return;
+      }
+      const p = pending.get(msg.id);
+      if (!p) return;
+      pending.delete(msg.id);
+      if (msg.ok) p.resolve(msg.result);
+      else p.reject(new Error(msg.error || "Kesalahan di worker FFmpeg."));
+    };
+
+    worker.onerror = (errEv) => {
+      const errMsg = errEv?.message || "Worker FFmpeg mengalami error tak terduga.";
+      pending.forEach((p) => p.reject(new Error(errMsg)));
+      pending.clear();
+    };
+
+    const call = (type, payload, transferables = []) =>
+      new Promise((resolve, reject) => {
+        const id = nextId++;
+        pending.set(id, { resolve, reject });
+        try {
+          worker.postMessage({ id, type, payload }, transferables);
+        } catch (err) {
+          pending.delete(id);
+          reject(err);
+        }
+      });
+
+    return {
+      load: ({ coreURL, wasmURL }) => call("load", { coreURL, wasmURL }),
+      writeFile: (path, data) => {
+        const u8 = data instanceof Uint8Array ? data : new Uint8Array(data);
+        const canTransfer = u8.byteOffset === 0 && u8.byteLength === u8.buffer.byteLength;
+        return call("writeFile", { path, data: u8 }, canTransfer ? [u8.buffer] : []);
+      },
+      readFile: (path) => call("readFile", { path }),
+      deleteFile: (path) => call("deleteFile", { path }),
+      exec: async (args) => {
+        recentErrorLogs = [];
+        const code = await call("exec", { args });
+        if (typeof code === "number" && code !== 0) {
+          const tail = recentErrorLogs.slice(-2).join(" | ");
+          throw new Error(`FFmpeg keluar dengan kode ${code}${tail ? `: ${tail}` : ""}`);
+        }
+        return code;
+      },
+      on: (evt, fn) => {
+        if (evt === "progress") progressHandlers.add(fn);
+        else if (evt === "log") logHandlers.add(fn);
+      },
+      off: (evt, fn) => {
+        if (evt === "progress") progressHandlers.delete(fn);
+        else if (evt === "log") logHandlers.delete(fn);
+      },
+      terminate: () => {
+        pending.forEach((p) => p.reject(new Error("Render dibatalkan.")));
+        pending.clear();
+        try { worker.terminate(); } catch {}
+        try { URL.revokeObjectURL(workerBlobUrl); } catch {}
+      }
+    };
   }
 
   async function fetchBlobUrlWithProgress(url, mimeType, onBytes) {
-    const resp = await fetch(url, { mode: "cors" });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status} saat mengunduh ${url}`);
+    const cacheName = "wans-ffmpeg-core-v1";
+    let resp = null;
+    let fromCache = false;
+
+    if (typeof caches !== "undefined" && caches && typeof caches.open === "function") {
+      try {
+        const cache = await caches.open(cacheName);
+        const hit = await cache.match(url);
+        if (hit && hit.ok) {
+          resp = hit;
+          fromCache = true;
+        }
+      } catch {}
+    }
+
+    if (!resp) {
+      resp = await fetch(url, { mode: "cors" });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status} saat mengunduh ${url}`);
+    }
+
     const total = Number(resp.headers.get("content-length") || 0);
+    let blob;
     if (!resp.body || typeof resp.body.getReader !== "function") {
       const buf = await resp.arrayBuffer();
-      if (typeof onBytes === "function") onBytes(buf.byteLength, buf.byteLength);
-      return URL.createObjectURL(new Blob([buf], { type: mimeType }));
-    }
-    const reader = resp.body.getReader();
-    const chunks = [];
-    let received = 0;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (value) {
-        chunks.push(value);
-        received += value.byteLength;
-        if (typeof onBytes === "function") onBytes(received, total || Math.max(received, 31_000_000));
+      if (typeof onBytes === "function") onBytes(buf.byteLength, buf.byteLength, fromCache);
+      blob = new Blob([buf], { type: mimeType });
+    } else {
+      const reader = resp.body.getReader();
+      const chunks = [];
+      let received = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          chunks.push(value);
+          received += value.byteLength;
+          if (typeof onBytes === "function") {
+            onBytes(received, total || Math.max(received, 31_000_000), fromCache);
+          }
+        }
       }
+      blob = new Blob(chunks, { type: mimeType });
     }
-    return URL.createObjectURL(new Blob(chunks, { type: mimeType }));
+
+    // Simpan ke Cache API browser agar kunjungan berikutnya langsung siap offline (< 0.5 dtk)!
+    if (!fromCache && typeof caches !== "undefined" && caches && typeof caches.open === "function") {
+      try {
+        const cache = await caches.open(cacheName);
+        await cache.put(url, new Response(blob, { headers: { "Content-Type": mimeType } }));
+      } catch {}
+    }
+
+    return URL.createObjectURL(blob);
   }
 
   async function ensureFfmpegWasmReady(onProgress = null) {
@@ -1535,31 +1722,7 @@
     }
 
     _ffmpegLoadingPromise = (async () => {
-      notifyFfmpegStatus({ state: "loading", pct: 6, text: "Menghubungkan ke CDN Plugin FFmpeg...", loadedMb: 0, totalMb: 31.5 });
-
-      const scriptCdns = [
-        "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js",
-        "https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js"
-      ];
-      let scriptLoaded = false;
-      let lastErr = null;
-      for (const u of scriptCdns) {
-        try {
-          await loadScriptTagOnce(u);
-          scriptLoaded = true;
-          break;
-        } catch (e) {
-          lastErr = e;
-        }
-      }
-      if (!scriptLoaded) throw lastErr || new Error("Gagal mengunduh loader FFmpeg.wasm.");
-
-      const FFmpegGlobal = global.FFmpegWASM || global.FFmpeg;
-      if (!FFmpegGlobal || !FFmpegGlobal.FFmpeg) {
-        throw new Error("Engine FFmpeg.wasm tidak dikenali oleh browser ini.");
-      }
-
-      notifyFfmpegStatus({ state: "loading", pct: 14, text: "Mengunduh Core FFmpeg..." });
+      notifyFfmpegStatus({ state: "loading", pct: 8, text: "Menyiapkan Core FFmpeg...", loadedMb: 0, totalMb: 31.5 });
 
       const coreCdns = [
         "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd",
@@ -1569,14 +1732,15 @@
       let coreBlobUrl = null;
       let wasmBlobUrl = null;
       let loadedCore = false;
+      let lastErr = null;
 
       for (const base of coreCdns) {
         try {
           coreBlobUrl = await fetchBlobUrlWithProgress(`${base}/ffmpeg-core.js`, "text/javascript", () => {});
-          notifyFfmpegStatus({ state: "loading", pct: 20, text: "Mengunduh Mesin Video WASM..." });
-          wasmBlobUrl = await fetchBlobUrlWithProgress(`${base}/ffmpeg-core.wasm`, "application/wasm", (rec, tot) => {
+          notifyFfmpegStatus({ state: "loading", pct: 18, text: "Mengunduh Mesin Video WASM..." });
+          wasmBlobUrl = await fetchBlobUrlWithProgress(`${base}/ffmpeg-core.wasm`, "application/wasm", (rec, tot, fromCache) => {
             const frac = clamp(rec / Math.max(1, tot), 0, 1);
-            const pct = Math.round(20 + frac * 70);
+            const pct = Math.round(18 + frac * 72);
             const recMb = (rec / (1024 * 1024)).toFixed(1);
             const totMb = (tot / (1024 * 1024)).toFixed(1);
             notifyFfmpegStatus({
@@ -1584,7 +1748,9 @@
               pct,
               loadedMb: Number(recMb),
               totalMb: Number(totMb),
-              text: `Mengunduh Mesin FFmpeg WASM (${recMb} / ${totMb} MB)...`
+              text: fromCache
+                ? `Memuat Mesin FFmpeg dari Cache (${recMb} MB)...`
+                : `Mengunduh Mesin FFmpeg WASM (${recMb} / ${totMb} MB)...`
             });
           });
           loadedCore = true;
@@ -1597,12 +1763,17 @@
       }
       if (!loadedCore) throw lastErr || new Error("Gagal mengunduh file core FFmpeg.wasm.");
 
-      notifyFfmpegStatus({ state: "loading", pct: 94, text: "Menginisialisasi Engine FFmpeg di Browser..." });
-      const ff = new FFmpegGlobal.FFmpeg();
-      await ff.load({
-        coreURL: coreBlobUrl,
-        wasmURL: wasmBlobUrl
-      });
+      notifyFfmpegStatus({ state: "loading", pct: 94, text: "Menginisialisasi Worker FFmpeg Lokal..." });
+      const ff = createSameOriginFfmpegWorkerClient();
+      try {
+        await ff.load({
+          coreURL: coreBlobUrl,
+          wasmURL: wasmBlobUrl
+        });
+      } catch (loadErr) {
+        try { ff.terminate(); } catch {}
+        throw loadErr;
+      }
 
       _ffmpegInstance = ff;
       _ffmpegReady = true;
