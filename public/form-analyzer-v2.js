@@ -1553,9 +1553,10 @@
     const showCode = opts.metaShowCode !== false;
     const showPace = Boolean(opts.metaShowPace);
     const showDate = Boolean(opts.metaShowDate);
+    const showTime = opts.metaShowTime !== undefined ? Boolean(opts.metaShowTime) : showDate;
     const showBib = Boolean(opts.metaShowBib);
     const showCoord = Boolean(opts.metaShowCoord);
-    if (!showCode && !showPace && !showDate && !showBib && !showCoord) return false;
+    if (!showCode && !showPace && !showDate && !showTime && !showBib && !showCoord) return false;
 
     const baseEpochMs = resolveBaseStartEpochMs(clip, v2Json, trackInfo);
     const curEpochMs = baseEpochMs != null ? baseEpochMs + Math.max(0, Number(videoTimeSec || 0)) * 1000 : null;
@@ -1573,16 +1574,16 @@
         if (firstBibs) line1Parts.push(`#${firstBibs}`);
       }
     }
-    if (showDate) {
+    if (showDate || showTime) {
       if (curEpochMs != null) {
         const { dateStr, timeStr } = formatEpochWibDateAndClock(curEpochMs);
-        if (dateStr) line1Parts.push(dateStr);
-        if (timeStr) line1Parts.push(timeStr);
+        if (showDate && dateStr) line1Parts.push(dateStr);
+        if (showTime && timeStr) line1Parts.push(timeStr);
       } else {
         const dStr = String(v2Json?.date_local || clip?.event_date || "").trim();
         const tStr = String(clip?.captured_time || "").trim();
-        if (dStr) line1Parts.push(dStr);
-        if (tStr) line1Parts.push(tStr);
+        if (showDate && dStr) line1Parts.push(dStr);
+        if (showTime && tStr) line1Parts.push(tStr);
       }
     }
     if (showPace) {

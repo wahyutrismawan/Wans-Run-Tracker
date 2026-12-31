@@ -6547,7 +6547,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.10</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.11</span>
             </div>
           </div>
         </div>
@@ -7546,7 +7546,7 @@
 
     function ensureFormAnalyzerV2Loaded() {
       if (window.WansFormAnalyzerV2) return Promise.resolve();
-      return loadScriptOnce("/form-analyzer-v2.js?v=1710");
+      return loadScriptOnce("/form-analyzer-v2.js?v=1711");
     }
 
     function setAppViewMode(mode) {
@@ -19692,6 +19692,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let rfaMetaCode = true;
     let rfaMetaPace = true;
     let rfaMetaDate = true;
+    let rfaMetaTime = true;
     let rfaMetaBib = true;
     let rfaMetaCoord = true;
     let rfaMetaScale = 1.0;
@@ -21294,6 +21295,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       else if (key === "metaCode") rfaMetaCode = Boolean(val);
       else if (key === "metaPace") rfaMetaPace = Boolean(val);
       else if (key === "metaDate") rfaMetaDate = Boolean(val);
+      else if (key === "metaTime") rfaMetaTime = Boolean(val);
       else if (key === "metaBib") rfaMetaBib = Boolean(val);
       else if (key === "metaCoord") rfaMetaCoord = Boolean(val);
       else if (key === "metaScale") rfaMetaScale = Math.max(0.6, Math.min(1.5, Number(val) || 1.0));
@@ -21355,6 +21357,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         metaShowCode: rfaMetaCode,
         metaShowPace: rfaMetaPace,
         metaShowDate: rfaMetaDate,
+        metaShowTime: rfaMetaTime,
         metaShowBib: rfaMetaBib,
         metaShowCoord: rfaMetaCoord,
         metaScale: rfaMetaScale,
@@ -21842,6 +21845,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                     <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaCode ? "checked" : ""} onchange="setRfaStudioOption('metaCode', this.checked)" />Kode</label>
                     <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaPace ? "checked" : ""} onchange="setRfaStudioOption('metaPace', this.checked)" />Pace</label>
                     <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaDate ? "checked" : ""} onchange="setRfaStudioOption('metaDate', this.checked)" />Tanggal</label>
+                    <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaTime ? "checked" : ""} onchange="setRfaStudioOption('metaTime', this.checked)" />Jam</label>
                     <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaBib ? "checked" : ""} onchange="setRfaStudioOption('metaBib', this.checked)" />No BIB</label>
                     <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaCoord ? "checked" : ""} onchange="setRfaStudioOption('metaCoord', this.checked)" />Koordinat</label>
                   </div>
@@ -22241,6 +22245,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       rfaMetaCode = true;
       rfaMetaPace = true;
       rfaMetaDate = true;
+      rfaMetaTime = true;
       rfaMetaBib = true;
       rfaMetaCoord = true;
       rfaMetaScale = 1.0;
