@@ -149,43 +149,16 @@
     return (nx, ny) => [nx * sw * sc - cx, ny * sh * sc - cy];
   }
 
-  // Pemetaan waktu presisi: Normal 1x maupun Slowmo konstan dari Premiere Pro -> sourceTimeSec
-  function mapVideoTimeToSourceSec(videoTimeSec, videoDurSec, v2Json, syncMode = "auto", offsetSec = 0) {
+  // Pemetaan waktu presisi 1:1 (Khusus Video Normal 1x)
+  function mapVideoTimeToSourceSec(videoTimeSec, videoDurSec, v2Json, _syncMode = "normal", offsetSec = 0) {
     const jsonDur = Number(v2Json?.duration_sec || 0);
-    const vDur = Number(videoDurSec || 0);
     const t = Math.max(0, Number(videoTimeSec || 0));
-
-    let scale = 1.0;
-    let detectedSlowmo = false;
-
-    if (syncMode === "normal") {
-      scale = 1.0;
-    } else if (syncMode === "slowmo_05") {
-      scale = 0.5;
-      detectedSlowmo = true;
-    } else if (syncMode === "slowmo_04") {
-      scale = 0.4;
-      detectedSlowmo = true;
-    } else if (syncMode === "slowmo_025") {
-      scale = 0.25;
-      detectedSlowmo = true;
-    } else {
-      if (jsonDur > 0.5 && vDur > jsonDur * 1.15) {
-        scale = jsonDur / vDur;
-        detectedSlowmo = true;
-      } else if (jsonDur > 0.5 && vDur > 0.5 && Math.abs(vDur - jsonDur) > 0.25 && vDur < jsonDur * 0.9) {
-        scale = jsonDur / vDur;
-      } else {
-        scale = 1.0;
-      }
-    }
-
-    const rawSrc = t * scale + (Number(offsetSec) || 0);
+    const rawSrc = t + (Number(offsetSec) || 0);
     const clampedSrc = jsonDur > 0 ? clamp(rawSrc, 0, jsonDur) : Math.max(0, rawSrc);
     return {
       srcTimeSec: clampedSrc,
-      scale,
-      isSlowmo: detectedSlowmo
+      scale: 1.0,
+      isSlowmo: false
     };
   }
 

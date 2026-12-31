@@ -6150,6 +6150,75 @@
     .rfa-upload-dropzone:active {
       transform: scale(0.99);
     }
+
+    /* 2-Column Side-by-Side Offline Match Layout (v17.5 — Normal 1x Only) */
+    .rfa-two-col-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+      align-items: stretch;
+    }
+    @media (max-width: 350px) {
+      .rfa-two-col-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .rfa-col-card {
+      border-radius: 13px;
+      padding: 11px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 9px;
+      min-width: 0;
+    }
+    .rfa-col-card.is-upload {
+      border-color: rgba(56, 189, 248, 0.42);
+      background: linear-gradient(155deg, rgba(14, 116, 144, 0.16), rgba(15, 23, 42, 0.92));
+    }
+    .rfa-col-card.is-downloaded {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(6, 78, 59, 0.18);
+    }
+    .rfa-col-title {
+      font-size: 11.8px;
+      font-weight: 800;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      line-height: 1.3;
+    }
+    .rfa-col-sub {
+      font-size: 10.4px;
+      color: #94a3b8;
+      line-height: 1.4;
+    }
+    .rfa-normal-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      color: #6ee7b7;
+      white-space: nowrap;
+    }
+    .rfa-slowmo-alert {
+      border-radius: 10px;
+      padding: 8px 10px;
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.48);
+      color: #fecdd3;
+      font-size: 11px;
+      line-height: 1.4;
+      font-weight: 600;
+    }
     .rfa-quick-jump-row {
       display: flex;
       align-items: center;
@@ -6338,7 +6407,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.4</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.5</span>
             </div>
           </div>
         </div>
@@ -7324,7 +7393,7 @@
 
     function ensureFormAnalyzerV2Loaded() {
       if (window.WansFormAnalyzerV2) return Promise.resolve();
-      return loadScriptOnce("/form-analyzer-v2.js?v=174");
+      return loadScriptOnce("/form-analyzer-v2.js?v=175");
     }
 
     function setAppViewMode(mode) {
@@ -15071,6 +15140,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     };
 
     let vgHiResProgressText = "";
+    const vgHiResDraftUrls = {};
 
     window.submitVgAlbumHiResSync = async function (albumId, category = "event", event = null) {
       if (event) event.stopPropagation();
@@ -15081,6 +15151,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const slowmoUrl = document.getElementById(`hiResSlowmo_${idStr}`)?.value.trim() || "";
       const formJsonUrl = document.getElementById(`hiResFormJson_${idStr}`)?.value.trim() || "";
       const combinedUrl = document.getElementById(`hiResCombined_${idStr}`)?.value.trim() || "";
+      vgHiResDraftUrls[idStr] = { combined: combinedUrl, normal: normalUrl, slowmo: slowmoUrl, formJson: formJsonUrl };
 
       vgSavingHiResSync = true;
       vgHiResProgressText = "Memindai folder Hi-Res...";
@@ -15599,12 +15670,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
         if (vgHiResAlbumId === idStr) {
           const ss = ev?.sync_summary && typeof ev.sync_summary === "object" ? ev.sync_summary : {};
-          const mainHiResVal = ss.hires_folder_url || ss.hires_combined_folder_url || "";
+          const draftHr = vgHiResDraftUrls[idStr] || {};
+          const mainHiResVal = draftHr.combined !== undefined ? draftHr.combined : (ss.hires_folder_url || ss.hires_combined_folder_url || "");
           return `
             <div class="social-editor-form">
               <div style="font-size:11.5px;font-weight:800;color:#6ee7b7;">✨ Sinkronisasi Folder Hi-Res &amp; Form JSON — "${escapeHtml(ev.event_name)}"</div>
               <div style="font-size:10.5px;color:#94a3b8;line-height:1.45;">
-                Tempel <b>1 Link Folder Hi-Res</b> (berisi subfolder nama asli file seperti <code>C0176/Normal.mp4</code> &amp; <code>C0176/Slowmo.mp4</code>, atau file langsung).<br/>
+                Tempel <b>1 Link Folder Hi-Res</b> (atau kosongkan jika folder <code>hires</code> berada di dalam folder Preview — otomatis terdeteksi!). Mendukung <code>C0502/C0502_Grading.mp4</code> &amp; <code>C0502_Slowmo.mp4</code> serta toleransi typo <code>CO523</code> ↔ <code>C0523</code>.<br/>
                 File <code>_Form Analyzer.json</code> yang berada di <b>Drive Preview</b> otomatis ikut dipindai &amp; dipasangkan!
               </div>
               <div class="spot-field">
@@ -19418,7 +19490,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let rfaLocalVideoName = "";
     let rfaLocalVideoClipId = "";
     let rfaOfflineDownloaded = false;
-    let rfaSyncMode = "auto";         // "auto" | "normal" | "slowmo_05" | "slowmo_04" | "slowmo_025"
+    let rfaSyncMode = "normal";       // Khusus Video Normal 1x (tanpa Slowmo)
+    let rfaLocalVideoError = "";
     let rfaSyncOffsetSec = 0;
     // Default sesuai preferensi: HANYA Skeleton, Transisi Laser, dan Recap Form yang tercentang!
     let rfaShowSkeleton = true;
@@ -20711,12 +20784,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       a.remove();
       rfaOfflineDownloaded = true;
       showToast(
-        kind === "slowmo"
-          ? "⬇️ Mengunduh Video Slowmo Hi-Res — setelah selesai, unggah di Langkah 2!"
-          : kind === "normal"
-            ? "⬇️ Mengunduh Video Normal Hi-Res 1x — setelah selesai, unggah di Langkah 2!"
-            : "⬇️ Mengunduh Video Preview — setelah selesai, unggah di Langkah 2!"
+        kind === "normal"
+          ? "⬇️ Mengunduh Video Normal 1x — setelah selesai, langsung unggah di kolom kanan!"
+          : "⬇️ Mengunduh Video Preview — setelah selesai, langsung unggah di kolom kanan!"
       );
+      const step1 = document.getElementById("rfaStepDownloadCard");
+      if (step1) step1.classList.add("is-downloaded");
       const step1 = document.getElementById("rfaStepDownloadCard");
       if (step1) step1.classList.add("step-done");
     };
@@ -20753,6 +20826,15 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       } finally {
         rfaV2Loading = false;
         if (rfaCurrentClip && String(rfaCurrentClip.gdrive_file_id) === String(clip.gdrive_file_id)) {
+          const vCheck = document.getElementById("rfaStudioVideo");
+          const jDur = Number(rfaV2Json?.duration_sec || 0);
+          const vDur = Number(vCheck?.duration || 0);
+          if (rfaLocalVideoUrl && jDur > 0.5 && vDur > jDur * 1.25 + 1.2) {
+            rejectSlowmoLocalVideo(
+              `Durasi video (${vDur.toFixed(1)}s) jauh lebih panjang dari video Normal (${jDur.toFixed(1)}s) — terdeteksi Slowmo. Unggah versi Normal 1x saja.`
+            );
+            return;
+          }
           renderRunningFormAnalyzerModal();
         }
       }
@@ -20784,18 +20866,44 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     };
 
-    function loadRfaLocalVideoFile(file) {
-      if (!file) return;
+    function isSlowmoFilename(name) {
+      return /(?:slowmo|slomo|slow[\s_-]*mo|0\.5x|0\.4x|0\.25x)/i.test(String(name || ""));
+    }
+
+    function rejectSlowmoLocalVideo(reasonMsg) {
+      stopRfaStudioLoop();
       if (rfaLocalVideoUrl) {
         try { URL.revokeObjectURL(rfaLocalVideoUrl); } catch {}
       }
+      rfaLocalVideoUrl = null;
+      rfaLocalVideoFile = null;
+      rfaLocalVideoName = "";
+      rfaLocalVideoClipId = "";
+      rfaLocalVideoError = reasonMsg || "Video Slowmo tidak didukung. Fitur Running Form Analyzer hanya untuk Video Normal 1x.";
+      renderRunningFormAnalyzerModal();
+      showToast(`⚠️ ${rfaLocalVideoError}`, true);
+    }
+
+    function loadRfaLocalVideoFile(file) {
+      if (!file) return;
+      if (isSlowmoFilename(file.name)) {
+        rejectSlowmoLocalVideo(
+          `File "${file.name}" terdeteksi sebagai video Slowmo. Fitur Running Form Analyzer hanya mendukung Video Normal 1x (Grading/Normal).`
+        );
+        return;
+      }
+      if (rfaLocalVideoUrl) {
+        try { URL.revokeObjectURL(rfaLocalVideoUrl); } catch {}
+      }
+      rfaLocalVideoError = "";
       rfaLocalVideoFile = file;
       rfaLocalVideoUrl = URL.createObjectURL(file);
       rfaLocalVideoName = file.name;
       rfaLocalVideoClipId = String(rfaCurrentClip?.gdrive_file_id || "");
       rfaVideoSource = "local";
+      rfaSyncMode = "normal";
       renderRunningFormAnalyzerModal();
-      showToast(`🎬 Video "${file.name}" siap dianalisis & dirender lokal!`);
+      showToast(`🎬 Video Normal "${file.name}" siap dianalisis & dirender!`);
     }
 
     window.handleRfaLocalVideoUpload = function (inputEl) {
@@ -20814,6 +20922,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       rfaLocalVideoFile = null;
       rfaLocalVideoName = "";
       rfaLocalVideoClipId = "";
+      rfaLocalVideoError = "";
       renderRunningFormAnalyzerModal();
     };
 
@@ -21225,31 +21334,40 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             </div>
           `
           : `
-            <div class="rfa-offline-guide">
-              <div class="rfa-step-card ${rfaOfflineDownloaded ? "step-done" : ""}" id="rfaStepDownloadCard">
-                <div class="rfa-step-head">
-                  <span class="rfa-step-num">${rfaOfflineDownloaded ? "✓" : "1"}</span>
-                  <span>Unduh Video Secara Offline Terlebih Dahulu</span>
+            ${rfaLocalVideoError ? `<div class="rfa-slowmo-alert">⚠️ ${escapeHtml(rfaLocalVideoError)}</div>` : ""}
+            <div class="rfa-two-col-grid">
+              <!-- KOLOM 1: BELUM PUNYA VIDEO -> UNDUH VIDEO NORMAL 1x -->
+              <div class="rfa-col-card ${rfaOfflineDownloaded ? "is-downloaded" : ""}" id="rfaStepDownloadCard">
+                <div style="display:flex;flex-direction:column;gap:5px;">
+                  <div class="rfa-col-title">
+                    <span>${rfaOfflineDownloaded ? "✅" : "⬇️"}</span>
+                    <span>Belum Punya Video?</span>
+                  </div>
+                  <div class="rfa-col-sub">
+                    Unduh file <b>Normal 1x</b> ke perangkat dulu agar proses render lokal mulus &amp; tajam.
+                  </div>
                 </div>
-                <div style="font-size:11px;color:#94a3b8;line-height:1.45;">
-                  Agar hasil render animasi <b>Skeleton + Laser Scanner + Recap Form</b> mulus &amp; tajam tanpa buffering, unduh video ke perangkat kamu terlebih dahulu:
-                </div>
-                <div style="display:grid;grid-template-columns:${hasNormal && hasSlowmo ? "1fr 1fr" : "1fr"};gap:7px;">
-                  ${hasNormal ? `<button type="button" class="btn-primary-vg" style="height:38px;font-size:11.5px;background:linear-gradient(135deg,#059669,#0284c7);" onclick="triggerRfaOfflineDownload('normal')">⬇️ Unduh Normal 1x${normalSizeStr ? ` (${normalSizeStr})` : ""}</button>` : ""}
-                  ${hasSlowmo ? `<button type="button" class="btn-primary-vg" style="height:38px;font-size:11.5px;background:linear-gradient(135deg,#0284c7,#6366f1);" onclick="triggerRfaOfflineDownload('slowmo')">🎞️ Unduh Slowmo${slowmoSizeStr ? ` (${slowmoSizeStr})` : ""}</button>` : ""}
-                  ${!hasNormal && !hasSlowmo ? `<button type="button" class="btn-primary-vg" style="height:38px;font-size:11.5px;background:linear-gradient(135deg,#0284c7,#0ea5e9);" onclick="triggerRfaOfflineDownload('preview')">⬇️ Unduh Video Preview</button>` : ""}
-                </div>
+                ${
+                  hasNormal
+                    ? `<button type="button" class="btn-primary-vg" style="height:40px;font-size:11.2px;width:100%;background:linear-gradient(135deg,#059669,#0284c7);" onclick="triggerRfaOfflineDownload('normal')">⬇️ Unduh Normal 1x${normalSizeStr ? ` (${normalSizeStr})` : ""}</button>`
+                    : `<button type="button" class="btn-primary-vg" style="height:40px;font-size:11.2px;width:100%;background:linear-gradient(135deg,#0284c7,#0ea5e9);" onclick="triggerRfaOfflineDownload('preview')">⬇️ Unduh Video Preview</button>`
+                }
               </div>
 
-              <div class="rfa-step-card">
-                <div class="rfa-step-head">
-                  <span class="rfa-step-num">2</span>
-                  <span>Unggah Video Offline ke Sini untuk Analisis &amp; Render</span>
+              <!-- KOLOM 2: SUDAH DOWNLOAD -> LANGSUNG UNGGAH -->
+              <div class="rfa-col-card is-upload">
+                <div style="display:flex;flex-direction:column;gap:5px;">
+                  <div class="rfa-col-title">
+                    <span>📁</span>
+                    <span>Sudah Download?</span>
+                  </div>
+                  <div class="rfa-col-sub">
+                    Langsung unggah <b>Video Normal 1x</b> dari galeri (tidak mendukung Slowmo).
+                  </div>
                 </div>
-                <label class="rfa-upload-dropzone" id="rfaUploadDropzone">
-                  <span style="font-size:24px;">📁</span>
-                  <span style="font-size:12.5px;font-weight:800;">Pilih / Unggah Video dari Galeri Perangkat</span>
-                  <span style="font-size:10.5px;color:#94a3b8;">Mendukung Video Normal 1x &amp; Slowmo (MP4 / MOV) — diproses 100% lokal di HP/PC</span>
+                <label class="rfa-upload-dropzone" id="rfaUploadDropzone" style="padding:10px 8px;gap:3px;">
+                  <span style="font-size:12px;font-weight:800;">📂 Unggah Video Normal</span>
+                  <span style="font-size:9.8px;color:#94a3b8;">MP4 / MOV · 100% Lokal</span>
                   <input type="file" accept="video/mp4,video/quicktime,video/webm" style="display:none;" onchange="handleRfaLocalVideoUpload(this)" />
                 </label>
               </div>
@@ -21276,7 +21394,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
           <div class="rfa-section-box" style="gap:8px;">
             <div class="rfa-section-title">
-              <span>🎬 Studio Analisis &amp; Video Offline</span>
+              <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>🎬 Studio Analisis Form</span><span class="rfa-normal-pill">Khusus Normal 1x</span></span>
               <label class="album-add-file-btn" style="cursor:pointer;">
                 📂 Muat JSON
                 <input type="file" accept=".json,application/json" style="display:none;" onchange="handleRfaLocalFormJsonUpload(this)" />
@@ -21303,13 +21421,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                     <span style="font-size:11px;color:#94a3b8;font-weight:700;">Laser:</span>
                     ${colors.map((c) => `<button type="button" class="rfa-color-dot ${rfaLaserColor === c ? "active" : ""}" data-color="${c}" style="background:${c};" onclick="setRfaStudioOption('laserColor', '${c}')"></button>`).join("")}
                   </div>
-                  <select class="spot-input" style="width:auto;padding:5px 8px;font-size:11px;" onchange="setRfaStudioOption('syncMode', this.value)">
-                    <option value="auto" ${rfaSyncMode === "auto" ? "selected" : ""}>Auto Sync</option>
-                    <option value="normal" ${rfaSyncMode === "normal" ? "selected" : ""}>Normal 1x</option>
-                    <option value="slowmo_05" ${rfaSyncMode === "slowmo_05" ? "selected" : ""}>Slowmo 0.5x</option>
-                    <option value="slowmo_04" ${rfaSyncMode === "slowmo_04" ? "selected" : ""}>Slowmo 0.4x</option>
-                    <option value="slowmo_025" ${rfaSyncMode === "slowmo_025" ? "selected" : ""}>Slowmo 0.25x</option>
-                  </select>
+                  <span class="rfa-normal-pill">⚡ Sync 1:1 Normal 1x</span>
                 </div>
 
                 <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:#e2e8f0;font-weight:700;">
@@ -21480,7 +21592,17 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           }
           const vEl = document.getElementById("rfaStudioVideo");
           if (vEl) {
-            vEl.addEventListener("loadedmetadata", () => drawRfaStudioOverlayOnce());
+            vEl.addEventListener("loadedmetadata", () => {
+              const jsonDur = Number(rfaV2Json?.duration_sec || 0);
+              const vidDur = Number(vEl.duration || 0);
+              if (jsonDur > 0.5 && vidDur > jsonDur * 1.25 + 1.2) {
+                rejectSlowmoLocalVideo(
+                  `Durasi video (${vidDur.toFixed(1)}s) jauh lebih panjang dari video Normal (${jsonDur.toFixed(1)}s) — terdeteksi Slowmo. Unggah versi Normal 1x saja.`
+                );
+                return;
+              }
+              drawRfaStudioOverlayOnce();
+            });
             vEl.addEventListener("loadeddata", () => drawRfaStudioOverlayOnce());
             vEl.addEventListener("seeked", () => drawRfaStudioOverlayOnce());
             vEl.addEventListener("timeupdate", () => drawRfaStudioOverlayOnce());
@@ -21694,8 +21816,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       rfaV2Json = null;
       rfaV2Error = "";
       rfaVideoSource = "local";
-      rfaSyncMode = "auto";
+      rfaSyncMode = "normal";
       rfaSyncOffsetSec = 0;
+      rfaLocalVideoError = "";
 
       // Reset default checkboxes sesuai preferensi: HANYA Skeleton, Transisi Laser & Recap Form!
       rfaShowSkeleton = true;
