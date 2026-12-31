@@ -851,7 +851,7 @@ export default async function handler(req, res) {
         botUsername: botUsername || null,
         socialLinks,
         drivePublicApiKey: drivePublicApiKey || null,
-        version: "17.7"
+        version: "17.8"
       });
     }
 
@@ -1279,8 +1279,23 @@ export default async function handler(req, res) {
         });
       }
 
-      const out = [];
+      // Kumpulkan seluruh Drive ID yang sudah terhubung sebagai aset Hi-Res milik klip lain
+      const linkedHiResFileIds = new Set();
       for (const item of byClipKey.values()) {
+        if (item.hires_normal_drive_id && item.hires_normal_drive_id !== item.gdrive_file_id) {
+          linkedHiResFileIds.add(String(item.hires_normal_drive_id));
+        }
+        if (item.hires_slowmo_drive_id && item.hires_slowmo_drive_id !== item.gdrive_file_id) {
+          linkedHiResFileIds.add(String(item.hires_slowmo_drive_id));
+        }
+      }
+
+      const rawList = [];
+      for (const item of byClipKey.values()) {
+        // Buang baris mandiri bila gdrive_file_id-nya sebenarnya adalah file Hi-Res (Grading/Slowmo) milik klip lain
+        if (linkedHiResFileIds.has(String(item.gdrive_file_id)) && !item.hires_normal_drive_id && !item.hires_slowmo_drive_id) {
+          continue;
+        }
         item.all_bibs = item.bibs.join(", ");
         item.form = extractFormFromRow(item);
         if (item.form) {
@@ -1298,8 +1313,113 @@ export default async function handler(req, res) {
           item.hires_slowmo_url
         );
         item.has_form_json = Boolean(item.form_json_drive_id || item.form_json_url);
-        delete item._bibSet;
-        out.push(item);
+        rawList.push(item);
+      }
+
+      // Deduplikasi tahap 2: gabungkan video ganda/double dalam 1 event dengan kode klip (stem kanonik) yang sama
+      const canonicalStemOf = (it) => {
+        const st = String(it.clip_stem || extractClipStem(it.orig_name || it.file_name || "") || "").toUpperCase();
+        if (!st) return "";
+        const aliases = expandCameraStemAliases(st);
+        const digitCanon = aliases.find((a) => /^[A-Z]\d{3,8}$/.test(a));
+        return digitCanon || aliases[0] || st;
+      };
+      const isHiResNamedRow = (it) => {
+        return detectHiResSubfolderRole(it.folder_path || "", it.file_name || it.orig_name || "");
+      };
+      const scorePrimaryClip = (it) => {
+        let s = 0;
+        const hrRole = isHiResNamedRow(it);
+        if (!hrRole) s += 50;
+        if (it.has_hires) s += 30;
+        if (it.hires_normal_drive_id) s += 15;
+        if (it.hires_slowmo_drive_id) s += 10;
+        if (it.form_json_drive_id || it.form_score != null) s += 12;
+        if (it.lat != null && it.lon != null) s += 8;
+        if (it.bibs && it.bibs.length > 0) s += 5;
+        if (it.recorded_at) s += 3;
+        return s;
+      };
+
+      const byEventStem = new Map();
+      const out = [];
+      for (const item of rawList) {
+        const cStem = canonicalStemOf(item);
+        const dedupKey = cStem ? `${item.event_id}:${cStem}` : `${item.event_id}:${item.gdrive_file_id}`;
+        if (!byEventStem.has(dedupKey)) {
+          byEventStem.set(dedupKey, item);
+          out.push(item);
+          continue;
+        }
+        const prev = byEventStem.get(dedupKey);
+        let primary = prev;
+        let dup = item;
+        if (scorePrimaryClip(item) > scorePrimaryClip(prev)) {
+          primary = item;
+          dup = prev;
+          byEventStem.set(dedupKey, primary);
+          const idx = out.indexOf(prev);
+          if (idx >= 0) out[idx] = primary;
+        }
+        for (const b of dup.bibs || []) {
+          if (b && !primary._bibSet.has(b)) {
+            primary._bibSet.add(b);
+            primary.bibs.push(b);
+          }
+        }
+        primary.all_bibs = primary.bibs.join(", ");
+        if (!primary.bib_code && dup.bib_code) primary.bib_code = dup.bib_code;
+        if (primary.lat == null && dup.lat != null) primary.lat = dup.lat;
+        if (primary.lon == null && dup.lon != null) primary.lon = dup.lon;
+        if (!primary.recorded_at && dup.recorded_at) primary.recorded_at = dup.recorded_at;
+        if (!primary.spot_name && dup.spot_name) primary.spot_name = dup.spot_name;
+        if (primary.duration_sec == null && dup.duration_sec != null) primary.duration_sec = dup.duration_sec;
+        if (!primary.form_json && dup.form_json) primary.form_json = dup.form_json;
+        if (!primary.form && dup.form) primary.form = dup.form;
+        if (primary.form_score == null && dup.form_score != null) primary.form_score = dup.form_score;
+        if (!primary.form_grade && dup.form_grade) primary.form_grade = dup.form_grade;
+        if (primary.form_cadence_est == null && dup.form_cadence_est != null) primary.form_cadence_est = dup.form_cadence_est;
+        if (primary.form_sym == null && dup.form_sym != null) primary.form_sym = dup.form_sym;
+        if (!primary.form_view && dup.form_view) primary.form_view = dup.form_view;
+        if (!primary.form_json_drive_id && dup.form_json_drive_id) primary.form_json_drive_id = dup.form_json_drive_id;
+        if (!primary.form_json_url && dup.form_json_url) primary.form_json_url = dup.form_json_url;
+
+        // Jika duplikat adalah file Grading/Slowmo yang sempat terindeks, serap jadi tautan Hi-Res
+        const dupRole = isHiResNamedRow(dup);
+        if (!primary.hires_normal_drive_id) {
+          if (dup.hires_normal_drive_id) {
+            primary.hires_normal_drive_id = dup.hires_normal_drive_id;
+            primary.hires_normal_url = dup.hires_normal_url;
+            primary.hires_normal_size = dup.hires_normal_size;
+          } else if (dupRole === "normal" && dup.gdrive_file_id !== primary.gdrive_file_id) {
+            primary.hires_normal_drive_id = dup.gdrive_file_id;
+            primary.hires_normal_url = dup.open_url;
+            primary.hires_normal_size = dup.file_size_bytes;
+          }
+        }
+        if (!primary.hires_slowmo_drive_id) {
+          if (dup.hires_slowmo_drive_id) {
+            primary.hires_slowmo_drive_id = dup.hires_slowmo_drive_id;
+            primary.hires_slowmo_url = dup.hires_slowmo_url;
+            primary.hires_slowmo_size = dup.hires_slowmo_size;
+          } else if (dupRole === "slowmo" && dup.gdrive_file_id !== primary.gdrive_file_id) {
+            primary.hires_slowmo_drive_id = dup.gdrive_file_id;
+            primary.hires_slowmo_url = dup.open_url;
+            primary.hires_slowmo_size = dup.file_size_bytes;
+          }
+        }
+        primary.has_hires = Boolean(
+          primary.has_hires ||
+          primary.hires_normal_drive_id ||
+          primary.hires_normal_url ||
+          primary.hires_slowmo_drive_id ||
+          primary.hires_slowmo_url
+        );
+        primary.has_form_json = Boolean(primary.form_json_drive_id || primary.form_json_url);
+      }
+
+      for (const it of out) {
+        delete it._bibSet;
       }
       return out;
     }
@@ -5183,11 +5303,7 @@ export default async function handler(req, res) {
         try {
           const driveFileIdSet = new Set((driveFiles || []).map((f) => String(f.id || "").trim()).filter(Boolean));
           if (driveFileIdSet.size > 0) {
-            const { data: dbIdsRows } = await supabase
-              .from("bib_videos")
-              .select("id, gdrive_file_id")
-              .eq("event_id", eventRow.id)
-              .limit(10000);
+            const { data: dbIdsRows } = await fetchAllEventVideoRows(supabase, eventRow.id, "id, gdrive_file_id");
             const staleIds = (dbIdsRows || [])
               .filter((r) => r?.gdrive_file_id && !driveFileIdSet.has(String(r.gdrive_file_id).trim()))
               .map((r) => r.id);
