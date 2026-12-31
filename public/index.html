@@ -6037,7 +6037,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v16.2</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v16.3</span>
             </div>
           </div>
         </div>
@@ -14553,11 +14553,20 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               hires_folder_url: hiResCombinedUrl
             })
           });
-          const hrJson = await hrRes.json().catch(() => ({}));
+          const hrRawText = await hrRes.text().catch(() => "");
+          let hrJson = {};
+          try {
+            hrJson = hrRawText ? JSON.parse(hrRawText) : {};
+          } catch {
+            hrJson = {};
+          }
           if (!hrRes.ok || !hrJson.ok) {
-            const rawMsg = hrJson.detail || hrJson.error || `Sync Hi-Res HTTP ${hrRes.status}`;
+            const plainSnippet = hrRawText && !hrRawText.trim().startsWith("{")
+              ? ` (${hrRawText.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 120)})`
+              : "";
+            const rawMsg = hrJson.detail || hrJson.error || `Sync Hi-Res HTTP ${hrRes.status}${plainSnippet}`;
             if (/tidak ditemukan/i.test(rawMsg) && /vg-hires-sync/i.test(rawMsg)) {
-              throw new Error("Backend api/app.js belum ter-update di GitHub/Vercel! Pastikan file api/app.js & lib/running-form.js ikut ditimpa lalu redeploy.");
+              throw new Error("Backend api/app.js belum ter-update di GitHub/Vercel! Pastikan api/app.js & lib/running-form.js ikut ditimpa lalu redeploy.");
             }
             throw new Error(rawMsg);
           }
@@ -14765,11 +14774,20 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             form_json_folder_url: formJsonUrl || undefined
           })
         });
-        const json = await res.json().catch(() => ({}));
+        const rawBodyText = await res.text().catch(() => "");
+        let json = {};
+        try {
+          json = rawBodyText ? JSON.parse(rawBodyText) : {};
+        } catch {
+          json = {};
+        }
         if (!res.ok || !json.ok) {
-          const rawMsg = json.detail || json.error || `HTTP ${res.status}`;
+          const plainSnippet = rawBodyText && !rawBodyText.trim().startsWith("{")
+            ? ` (${rawBodyText.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 120)})`
+            : "";
+          const rawMsg = json.detail || json.error || `HTTP ${res.status}${plainSnippet}`;
           if (/tidak ditemukan/i.test(rawMsg) && /vg-hires-sync/i.test(rawMsg)) {
-            throw new Error("Backend api/app.js di GitHub/Vercel masih versi lama! Upload juga folder api/app.js & lib/running-form.js (bukan cuma public/index.html).");
+            throw new Error("Backend api/app.js di GitHub/Vercel masih versi lama! Upload juga api/app.js & lib/running-form.js.");
           }
           throw new Error(rawMsg);
         }
