@@ -6338,7 +6338,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.3</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.4</span>
             </div>
           </div>
         </div>
@@ -7324,7 +7324,7 @@
 
     function ensureFormAnalyzerV2Loaded() {
       if (window.WansFormAnalyzerV2) return Promise.resolve();
-      return loadScriptOnce("/form-analyzer-v2.js?v=173");
+      return loadScriptOnce("/form-analyzer-v2.js?v=174");
     }
 
     function setAppViewMode(mode) {
@@ -14841,42 +14841,60 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           offset = Number(json.next_offset || offset + 18);
         }
 
-        // Jika folder Hi-Res diisi langsung di form Sync, langsung pasangkan sekarang!
+        // Jika folder Hi-Res diisi langsung di form Sync, pasangkan per-batch (anti-timeout Vercel 10s!)
         let hiResExtraNote = "";
         if (syncedEventId && hiResCombinedUrl) {
-          vgSyncProgressPct = 97;
-          vgSyncProgressText = "Memindai & memasangkan Folder Hi-Res (Normal & Slowmo)...";
-          renderGalleryBody();
-          const hrRes = await fetch("/api/app?route=vg-hires-sync", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              token: VG_TOKEN,
-              event_id: Number(syncedEventId),
-              hires_folder_url: hiResCombinedUrl
-            })
-          });
-          const hrRawText = await hrRes.text().catch(() => "");
-          let hrJson = {};
-          try {
-            hrJson = hrRawText ? JSON.parse(hrRawText) : {};
-          } catch {
-            hrJson = {};
-          }
-          if (!hrRes.ok || !hrJson.ok) {
-            const plainSnippet = hrRawText && !hrRawText.trim().startsWith("{")
-              ? ` (${hrRawText.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 120)})`
-              : "";
-            const rawMsg = hrJson.detail || hrJson.error || `Sync Hi-Res HTTP ${hrRes.status}${plainSnippet}`;
-            if (/tidak ditemukan/i.test(rawMsg) && /vg-hires-sync/i.test(rawMsg)) {
-              throw new Error("Backend api/app.js belum ter-update di GitHub/Vercel! Pastikan api/app.js & lib/running-form.js ikut ditimpa lalu redeploy.");
+          let hrOffset = 0;
+          let accNormal = 0;
+          let accSlowmo = 0;
+          let accJson = 0;
+          while (true) {
+            vgSyncProgressPct = 97;
+            vgSyncProgressText = hrOffset === 0
+              ? "Memindai & memasangkan Folder Hi-Res (Normal & Slowmo)..."
+              : `Memindai subfolder Hi-Res (${hrOffset} selesai)...`;
+            renderGalleryBody();
+            const hrRes = await fetch("/api/app?route=vg-hires-sync", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                token: VG_TOKEN,
+                event_id: Number(syncedEventId),
+                hires_folder_url: hiResCombinedUrl,
+                dir_offset: hrOffset,
+                dir_batch_size: 32,
+                acc_normal: accNormal,
+                acc_slowmo: accSlowmo,
+                acc_form_json: accJson
+              })
+            });
+            const hrRawText = await hrRes.text().catch(() => "");
+            let hrJson = {};
+            try {
+              hrJson = hrRawText ? JSON.parse(hrRawText) : {};
+            } catch {
+              hrJson = {};
             }
-            throw new Error(rawMsg);
+            if (!hrRes.ok || !hrJson.ok) {
+              const plainSnippet = hrRawText && !hrRawText.trim().startsWith("{")
+                ? ` (${hrRawText.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 120)})`
+                : "";
+              const rawMsg = hrJson.detail || hrJson.error || `Sync Hi-Res HTTP ${hrRes.status}${plainSnippet}`;
+              if (/tidak ditemukan/i.test(rawMsg) && /vg-hires-sync/i.test(rawMsg)) {
+                throw new Error("Backend api/app.js belum ter-update di GitHub/Vercel! Pastikan api/app.js & lib/running-form.js ikut ditimpa lalu redeploy.");
+              }
+              throw new Error(rawMsg);
+            }
+            accNormal += Number(hrJson.matched_normal || 0);
+            accSlowmo += Number(hrJson.matched_slowmo || 0);
+            accJson += Number(hrJson.matched_form_json || 0);
+            if (!hrJson.has_more) break;
+            hrOffset = Number(hrJson.next_offset || hrOffset + 32);
           }
-          totalFormJsonAuto = Math.max(totalFormJsonAuto, Number(hrJson.matched_form_json || 0));
-          totalWithForm = Math.max(totalWithForm, Number(hrJson.matched_form_json || 0));
-          totalHiResAuto += Number(hrJson.matched_normal || 0) + Number(hrJson.matched_slowmo || 0);
-          hiResExtraNote = ` · Hi-Res (N:${hrJson.matched_normal || 0}, S:${hrJson.matched_slowmo || 0}, JSON:${hrJson.matched_form_json || 0})`;
+          totalFormJsonAuto = Math.max(totalFormJsonAuto, accJson);
+          totalWithForm = Math.max(totalWithForm, accJson);
+          totalHiResAuto += accNormal + accSlowmo;
+          hiResExtraNote = ` · Hi-Res (N:${accNormal}, S:${accSlowmo}, JSON:${accJson})`;
         }
 
         eventVideosCache.clear();
@@ -15052,6 +15070,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       renderGalleryBody();
     };
 
+    let vgHiResProgressText = "";
+
     window.submitVgAlbumHiResSync = async function (albumId, category = "event", event = null) {
       if (event) event.stopPropagation();
       if (VIEW_MODE !== "vg" || !VG_TOKEN || vgSavingHiResSync) return;
@@ -15063,38 +15083,72 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const combinedUrl = document.getElementById(`hiResCombined_${idStr}`)?.value.trim() || "";
 
       vgSavingHiResSync = true;
+      vgHiResProgressText = "Memindai folder Hi-Res...";
       renderGalleryBody();
 
+      let dirOffset = 0;
+      let totalScannedFiles = 0;
+      let totalMatchedNormal = 0;
+      let totalMatchedSlowmo = 0;
+      let totalMatchedJson = 0;
+      let totalUpdatedRows = 0;
+      const allUnmatched = [];
+
       try {
-        const res = await fetch("/api/app?route=vg-hires-sync", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            token: VG_TOKEN,
-            event_id: Number(idStr),
-            hires_folder_url: combinedUrl || undefined,
-            hires_normal_folder_url: normalUrl || undefined,
-            hires_slowmo_folder_url: slowmoUrl || undefined,
-            form_json_folder_url: formJsonUrl || undefined
-          })
-        });
-        const rawBodyText = await res.text().catch(() => "");
-        let json = {};
-        try {
-          json = rawBodyText ? JSON.parse(rawBodyText) : {};
-        } catch {
-          json = {};
-        }
-        if (!res.ok || !json.ok) {
-          const plainSnippet = rawBodyText && !rawBodyText.trim().startsWith("{")
-            ? ` (${rawBodyText.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 120)})`
-            : "";
-          const rawMsg = json.detail || json.error || `HTTP ${res.status}${plainSnippet}`;
-          if (/tidak ditemukan/i.test(rawMsg) && /vg-hires-sync/i.test(rawMsg)) {
-            throw new Error("Backend api/app.js di GitHub/Vercel masih versi lama! Upload juga api/app.js & lib/running-form.js.");
+        while (true) {
+          const res = await fetch("/api/app?route=vg-hires-sync", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              token: VG_TOKEN,
+              event_id: Number(idStr),
+              hires_folder_url: combinedUrl || undefined,
+              hires_normal_folder_url: normalUrl || undefined,
+              hires_slowmo_folder_url: slowmoUrl || undefined,
+              form_json_folder_url: formJsonUrl || undefined,
+              dir_offset: dirOffset,
+              dir_batch_size: 32,
+              acc_normal: totalMatchedNormal,
+              acc_slowmo: totalMatchedSlowmo,
+              acc_form_json: totalMatchedJson
+            })
+          });
+          const rawBodyText = await res.text().catch(() => "");
+          let json = {};
+          try {
+            json = rawBodyText ? JSON.parse(rawBodyText) : {};
+          } catch {
+            json = {};
           }
-          throw new Error(rawMsg);
+          if (!res.ok || !json.ok) {
+            const plainSnippet = rawBodyText && !rawBodyText.trim().startsWith("{")
+              ? ` (${rawBodyText.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 120)})`
+              : "";
+            const rawMsg = json.detail || json.error || `HTTP ${res.status}${plainSnippet}`;
+            if (/tidak ditemukan/i.test(rawMsg) && /vg-hires-sync/i.test(rawMsg)) {
+              throw new Error("Backend api/app.js di GitHub/Vercel masih versi lama! Upload juga api/app.js & lib/running-form.js.");
+            }
+            throw new Error(rawMsg);
+          }
+
+          totalScannedFiles += Number(json.scanned_files || 0);
+          totalMatchedNormal += Number(json.matched_normal || 0);
+          totalMatchedSlowmo += Number(json.matched_slowmo || 0);
+          totalMatchedJson += Number(json.matched_form_json || 0);
+          totalUpdatedRows += Number(json.updated_rows || 0);
+          if (Array.isArray(json.unmatched_samples)) {
+            for (const u of json.unmatched_samples) {
+              if (allUnmatched.length < 6 && !allUnmatched.includes(u)) allUnmatched.push(u);
+            }
+          }
+
+          if (!json.has_more) break;
+          dirOffset = Number(json.next_offset || dirOffset + 32);
+          const totSub = Number(json.total_subfolders || dirOffset);
+          vgHiResProgressText = `Memindai folder ${Math.min(dirOffset, totSub)}/${totSub}...`;
+          renderGalleryBody();
         }
+
         vgHiResAlbumId = null;
         eventVideosCache.clear();
         await loadGalleryData(true);
@@ -15104,17 +15158,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           await ensureCatalogVideosLoaded("event", selectedBibEventId, "", true);
         }
         const unmatchedHint =
-          (json.updated_rows || 0) === 0 && Array.isArray(json.unmatched_samples) && json.unmatched_samples.length > 0
-            ? ` (Tidak cocok kode: ${json.unmatched_samples.slice(0, 4).join(", ")})`
+          totalUpdatedRows === 0 && allUnmatched.length > 0
+            ? ` (Tidak cocok kode: ${allUnmatched.slice(0, 4).join(", ")})`
             : "";
         showToast(
-          `✨ Sync Hi-Res selesai! Scan ${json.scanned_files || 0} file → Normal: ${json.matched_normal || 0} · Slowmo: ${json.matched_slowmo || 0} · Form JSON: ${json.matched_form_json || 0} (${json.updated_rows || 0} baris diupdate).${unmatchedHint}`,
-          (json.updated_rows || 0) === 0
+          `✨ Sync Hi-Res selesai! Scan ${totalScannedFiles} file → Normal: ${totalMatchedNormal} · Slowmo: ${totalMatchedSlowmo} · Form JSON: ${totalMatchedJson} (${totalUpdatedRows} baris diupdate).${unmatchedHint}`,
+          totalUpdatedRows === 0
         );
       } catch (err) {
         showToast(`Sync Hi-Res gagal: ${err.message}`, true);
       } finally {
         vgSavingHiResSync = false;
+        vgHiResProgressText = "";
         renderGalleryBody();
       }
     };
@@ -15581,7 +15636,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               <div style="display:flex;gap:7px;">
                 <button type="button" class="btn-secondary" style="height:36px;padding:0 14px;font-size:12px;" onclick="toggleVgAlbumHiResForm('${idStr}', event)">Batal</button>
                 <button type="button" class="btn-primary-vg" style="flex:1;height:36px;font-size:12px;background:linear-gradient(135deg,#059669,#0284c7);" ${vgSavingHiResSync ? "disabled" : ""} onclick="submitVgAlbumHiResSync('${idStr}', '${category}', event)">
-                  ${vgSavingHiResSync ? "⏳ Memindai &amp; Memasangkan..." : "✨ Sinkronkan Hi-Res &amp; JSON"}
+                  ${vgSavingHiResSync ? `⏳ ${escapeHtml(vgHiResProgressText || "Memindai & Memasangkan...")}` : "✨ Sinkronkan Hi-Res &amp; JSON"}
                 </button>
               </div>
             </div>
@@ -19389,6 +19444,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let rfaMixCancelHandle = null;
     let rfaMixFps = "30";             // "source" | "60" | "30" | "24"
     let rfaMixQuality = "balanced";   // "high" | "balanced" | "compact"
+    let rfaRenderEngine = "auto";     // "auto" | "webcodecs" | "ffmpeg"
     const rfaAccOpen = { skel: false, recap: false, export: false };
     let rfaPluginStatus = { state: "idle", pct: 0, text: "Menyiapkan plugin FFmpeg...", loadedMb: 0, totalMb: 31.5 };
     let rfaPluginUnsub = null;
@@ -20591,11 +20647,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       if (txtEl) {
         txtEl.textContent = st.state === "ready"
-          ? "Plugin FFmpeg Siap — Render Video Lokal Aktif"
-          : (st.text || "Memuat plugin FFmpeg...");
+          ? (st.text || (st.engine === "webcodecs" ? "WebCodecs GPU Siap (Hardware Accelerated)" : "Plugin FFmpeg Siap (Software x264)"))
+          : (st.text || "Menyiapkan mesin render video...");
       }
       if (pctEl) {
-        pctEl.textContent = st.state === "ready" ? "✓ SIAP" : (st.state === "error" ? "GAGAL" : `${Math.round(st.pct || 0)}%`);
+        pctEl.textContent = st.state === "ready"
+          ? (st.engine === "webcodecs" ? "⚡ GPU SIAP" : "✓ FFmpeg SIAP")
+          : (st.state === "error" ? "GAGAL" : `${Math.round(st.pct || 0)}%`);
         pctEl.style.color = st.state === "ready" ? "#6ee7b7" : (st.state === "error" ? "#fda4af" : "#7dd3fc");
       }
       if (trackEl) trackEl.style.display = st.state === "ready" ? "none" : "block";
@@ -20609,16 +20667,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (!hasLocal) {
           renderBtn.textContent = "📁 Unggah Video Offline Dulu";
         } else if (st.state === "loading") {
-          renderBtn.textContent = `⏳ Memuat Plugin FFmpeg (${Math.round(st.pct || 0)}%)...`;
+          renderBtn.textContent = `⏳ Memuat Mesin Render (${Math.round(st.pct || 0)}%)...`;
         } else {
-          renderBtn.textContent = "⚡ Render & Simpan Video Analisis (MP4)";
+          renderBtn.textContent = st.engine === "webcodecs"
+            ? "⚡ Render GPU & Simpan MP4"
+            : "⚙️ Render FFmpeg & Simpan MP4";
         }
       }
     }
 
     async function preloadRfaFfmpegPlugin(forceRetry = false) {
       await ensureFormAnalyzerV2Loaded().catch(() => {});
-      if (!window.WansFormAnalyzerV2 || typeof window.WansFormAnalyzerV2.ensureFfmpegWasmReady !== "function") return;
+      if (!window.WansFormAnalyzerV2 || typeof window.WansFormAnalyzerV2.ensureActiveEngineReady !== "function") return;
       if (rfaPluginUnsub) {
         try { rfaPluginUnsub(); } catch {}
         rfaPluginUnsub = null;
@@ -20627,13 +20687,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         rfaPluginStatus = st;
         updateRfaPluginBarDom();
       });
-      const cur = window.WansFormAnalyzerV2.getFfmpegStatus();
-      if (cur.ready && !forceRetry) {
-        rfaPluginStatus = cur;
-        updateRfaPluginBarDom();
-        return;
-      }
-      window.WansFormAnalyzerV2.ensureFfmpegWasmReady().catch(() => {});
+      window.WansFormAnalyzerV2.ensureActiveEngineReady(rfaRenderEngine).catch(() => {});
     }
 
     window.retryRfaFfmpegPlugin = function () {
@@ -20812,8 +20866,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       const resLblMap = { original: "Asli", "1080p": "1080p", "720p": "720p", "480p": "480p" };
       const fpsLbl = rfaMixFps === "source" ? "FPS Asli" : `${rfaMixFps} fps`;
-      const qLblMap = { high: "Tajam", balanced: "Seimbang", compact: "Hemat" };
-      const exportSum = `${resLblMap[rfaRenderRes] || "1080p"} · ${fpsLbl} · ${qLblMap[rfaMixQuality] || "Seimbang"}`;
+      const engLbl = rfaRenderEngine === "ffmpeg" ? "FFmpeg" : "GPU";
+      const exportSum = `${engLbl} · ${resLblMap[rfaRenderRes] || "1080p"} · ${fpsLbl}`;
       return { skelSum, recapSum, exportSum };
     }
 
@@ -20847,6 +20901,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       else if (key === "renderRes") {
         rfaRenderRes = ["original", "1080p", "720p", "480p"].includes(String(val)) ? String(val) : "1080p";
         updateRfaAccordionSummaryPills();
+        return;
+      }
+      else if (key === "renderEngine") {
+        rfaRenderEngine = ["auto", "webcodecs", "ffmpeg"].includes(String(val)) ? String(val) : "auto";
+        updateRfaAccordionSummaryPills();
+        preloadRfaFfmpegPlugin(true);
         return;
       }
       else if (key === "offset") rfaSyncOffsetSec = Number(val) || 0;
@@ -21052,7 +21112,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       try {
         const formObj = getActiveRfaFormObj(rfaCurrentClip);
         const trackInfo = rfaIncludeTrack && rfaTrackSyncResult ? rfaTrackSyncResult : null;
-        const result = await window.WansFormAnalyzerV2.renderSkeletonVideoWithFfmpeg(
+        const result = await window.WansFormAnalyzerV2.renderSkeletonVideoAuto(
           videoEl,
           rfaLocalVideoFile,
           rfaV2Json,
@@ -21061,6 +21121,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           trackInfo,
           {
             ...getRfaOverlayDrawOpts(),
+            engineMode: rfaRenderEngine,
             fps: rfaMixFps,
             mixQuality: rfaMixQuality,
             renderRes: rfaRenderRes,
@@ -21084,7 +21145,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 4000);
-        showToast(`✅ Video Analisis (${outName}) selesai dirender FFmpeg & disimpan!`);
+        const engTag = result?.engine === "webcodecs" ? "WebCodecs GPU" : "FFmpeg";
+        showToast(`✅ Video Analisis (${outName}) selesai dirender via ${engTag} & disimpan!`);
       } catch (err) {
         showToast(err.message || "Gagal merender video dengan FFmpeg.", true);
       } finally {
@@ -21368,8 +21430,16 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                     </select>
                   </div>
                 </div>
+                <div class="vp-form-metric">
+                  <span>Mesin Render Video</span>
+                  <select class="spot-input" style="padding:5px 7px;font-size:11px;margin-top:3px;" onchange="setRfaStudioOption('renderEngine', this.value)">
+                    <option value="auto" ${rfaRenderEngine === "auto" ? "selected" : ""}>⚡ Auto — WebCodecs GPU (Cepat 1080p60) → Fallback FFmpeg</option>
+                    <option value="webcodecs" ${rfaRenderEngine === "webcodecs" ? "selected" : ""}>🚀 WebCodecs GPU Saja (150 KB, Hemat RAM HP)</option>
+                    <option value="ffmpeg" ${rfaRenderEngine === "ffmpeg" ? "selected" : ""}>⚙️ FFmpeg.wasm (Software x264, 31 MB)</option>
+                  </select>
+                </div>
                 <div style="font-size:10.2px;color:#94a3b8;line-height:1.4;">
-                  ✨ Overlay Skeleton &amp; Recap Form dirender <b>1:1 full-resolution</b> dengan <code>preset superfast</code> agar teks tajam &amp; video tidak pecah.
+                  ⚡ Mode <b>WebCodecs GPU</b> memakai chip hardware HP (3–8× lebih cepat untuk <b>1080p 60fps</b>, hemat RAM &amp; audio asli ikut tanpa re-encode). Otomatis fallback ke FFmpeg jika format video tidak didukung.
                 </div>
               </div>
             </details>

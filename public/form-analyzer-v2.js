@@ -2126,6 +2126,527 @@
     };
   }
 
+
+  // ==================== 7. HARDWARE WEBCODECS API ENGINE (1080p 60fps GPU + ~150 KB!) ====================
+  let _webCodecsLibsReady = false;
+  let _webCodecsLibsPromise = null;
+
+  function isWebCodecsSupported() {
+    return (
+      typeof VideoDecoder === "function" &&
+      typeof VideoEncoder === "function" &&
+      typeof EncodedVideoChunk === "function" &&
+      typeof VideoFrame === "function"
+    );
+  }
+
+  function loadScriptOnce(url) {
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector(`script[src="${url}"]`);
+      if (existing && existing.dataset.loaded === "1") {
+        resolve();
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = url;
+      s.async = true;
+      s.crossOrigin = "anonymous";
+      s.onload = () => {
+        s.dataset.loaded = "1";
+        resolve();
+      };
+      s.onerror = () => reject(new Error(`Gagal memuat modul ${url}`));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function ensureWebCodecsLibsReady(onProgress = null) {
+    if (!isWebCodecsSupported()) {
+      throw new Error("Browser ini belum mendukung WebCodecs API.");
+    }
+    if (_webCodecsLibsReady && global.MP4Box && global.Mp4Muxer) {
+      const st = { state: "ready", pct: 100, text: "WebCodecs GPU Siap (Hardware Accelerated • 150 KB)", engine: "webcodecs" };
+      notifyFfmpegStatus(st);
+      if (typeof onProgress === "function") onProgress(100, st.text, st);
+      return true;
+    }
+    if (_webCodecsLibsPromise) return _webCodecsLibsPromise;
+
+    _webCodecsLibsPromise = (async () => {
+      notifyFfmpegStatus({ state: "loading", pct: 15, text: "Memuat modul MP4 Demuxer (~90 KB)...", engine: "webcodecs" });
+      const mp4boxUrls = [
+        "https://cdn.jsdelivr.net/npm/mp4box@0.5.2/dist/mp4box.all.min.js",
+        "https://unpkg.com/mp4box@0.5.2/dist/mp4box.all.min.js"
+      ];
+      let okBox = false;
+      for (const u of mp4boxUrls) {
+        try { await loadScriptOnce(u); if (global.MP4Box) { okBox = true; break; } } catch {}
+      }
+      if (!okBox || !global.MP4Box) throw new Error("Gagal memuat MP4Box demuxer.");
+
+      notifyFfmpegStatus({ state: "loading", pct: 60, text: "Memuat modul MP4 Muxer (~55 KB)...", engine: "webcodecs" });
+      const muxerUrls = [
+        "https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js",
+        "https://unpkg.com/mp4-muxer@5.1.3/build/mp4-muxer.min.js"
+      ];
+      let okMux = false;
+      for (const u of muxerUrls) {
+        try { await loadScriptOnce(u); if (global.Mp4Muxer) { okMux = true; break; } } catch {}
+      }
+      if (!okMux || !global.Mp4Muxer) throw new Error("Gagal memuat MP4-Muxer.");
+
+      _webCodecsLibsReady = true;
+      notifyFfmpegStatus({ state: "ready", pct: 100, text: "WebCodecs GPU Siap (Hardware Accelerated • 150 KB)", engine: "webcodecs" });
+      return true;
+    })().catch((err) => {
+      _webCodecsLibsPromise = null;
+      _webCodecsLibsReady = false;
+      throw err;
+    });
+
+    return _webCodecsLibsPromise;
+  }
+
+  async function ensureActiveEngineReady(engineMode = "auto", onProgress = null) {
+    const mode = String(engineMode || "auto").toLowerCase();
+    if (mode !== "ffmpeg" && isWebCodecsSupported()) {
+      try {
+        await ensureWebCodecsLibsReady(onProgress);
+        return "webcodecs";
+      } catch (e) {
+        if (mode === "webcodecs") {
+          notifyFfmpegStatus({ state: "error", pct: 0, text: e?.message || "WebCodecs gagal dimuat.", engine: "webcodecs" });
+          throw e;
+        }
+      }
+    }
+    await ensureFfmpegWasmReady(onProgress);
+    return "ffmpeg";
+  }
+
+  // Ekstrak box deskripsi codec (avcC / hvcC / vpcC / av1C) dari MP4Box track
+  function extractMp4BoxCodecDescription(mp4File, trackId) {
+    try {
+      const trak = mp4File.getTrackById(trackId);
+      const entries = trak?.mdia?.minf?.stbl?.stsd?.entries || [];
+      for (const entry of entries) {
+        const box = entry.avcC || entry.hvcC || entry.vpcC || entry.av1C;
+        if (box && typeof box.write === "function" && global.DataStream) {
+          const stream = new global.DataStream(undefined, 0, global.DataStream.BIG_ENDIAN);
+          box.write(stream);
+          return new Uint8Array(stream.buffer, 8);
+        }
+      }
+    } catch {}
+    return undefined;
+  }
+
+  function extractMp4TrackRotationDeg(track) {
+    const m = track?.matrix;
+    if (!Array.isArray(m) || m.length < 6) return 0;
+    const a = Number(m[0]) / 65536;
+    const b = Number(m[1]) / 65536;
+    const deg = Math.round((Math.atan2(b, a) * 180) / Math.PI);
+    const norm = ((deg % 360) + 360) % 360;
+    if (norm === 90 || norm === 180 || norm === 270) return norm;
+    return 0;
+  }
+
+  async function pickBestHardwareAvcEncoderConfig(width, height, fps, bitrate) {
+    const codecs = [
+      "avc1.640033", // High L5.1 (1080p60+ / 4K)
+      "avc1.64002a", // High L4.2 (1080p60)
+      "avc1.4d002a", // Main L4.2
+      "avc1.42002a", // Baseline L4.2
+      "avc1.42E01F"  // Baseline L3.1 fallback
+    ];
+    for (const hw of ["prefer-hardware", "no-preference"]) {
+      for (const codec of codecs) {
+        const cfg = {
+          codec,
+          width,
+          height,
+          bitrate,
+          framerate: fps,
+          hardwareAcceleration: hw,
+          avc: { format: "avc" }
+        };
+        try {
+          const sup = await VideoEncoder.isConfigSupported(cfg);
+          if (sup?.supported) return sup.config || cfg;
+        } catch {}
+      }
+    }
+    throw new Error("Hardware/Browser H.264 VideoEncoder tidak tersedia di perangkat ini.");
+  }
+
+  // Demux local MP4/MOV file into video & audio sample arrays via MP4Box
+  function demuxLocalMp4File(arrayBuffer) {
+    return new Promise((resolve, reject) => {
+      const mp4boxfile = global.MP4Box.createFile();
+      let videoTrack = null;
+      let audioTrack = null;
+      let videoDesc = undefined;
+      const videoSamples = [];
+      const audioSamples = [];
+      let readyFired = false;
+
+      mp4boxfile.onError = (e) => reject(new Error(`MP4 demux error: ${e}`));
+      mp4boxfile.onReady = (info) => {
+        readyFired = true;
+        videoTrack = (info.videoTracks || [])[0] || null;
+        audioTrack = (info.audioTracks || [])[0] || null;
+        if (!videoTrack) {
+          reject(new Error("Track video MP4 tidak ditemukan."));
+          return;
+        }
+        videoDesc = extractMp4BoxCodecDescription(mp4boxfile, videoTrack.id);
+        mp4boxfile.setExtractionOptions(videoTrack.id, "video", { nbSamples: 100000 });
+        if (audioTrack) {
+          mp4boxfile.setExtractionOptions(audioTrack.id, "audio", { nbSamples: 200000 });
+        }
+        mp4boxfile.start();
+      };
+
+      mp4boxfile.onSamples = (_id, user, samples) => {
+        if (user === "video") {
+          for (const s of samples) {
+            videoSamples.push({
+              data: new Uint8Array(s.data),
+              isSync: Boolean(s.is_sync),
+              timestampUs: Math.round((s.cts * 1_000_000) / s.timescale),
+              durationUs: Math.max(1, Math.round((s.duration * 1_000_000) / s.timescale))
+            });
+          }
+        } else if (user === "audio") {
+          for (const s of samples) {
+            audioSamples.push({
+              data: new Uint8Array(s.data),
+              timestampUs: Math.round((s.cts * 1_000_000) / s.timescale),
+              durationUs: Math.max(1, Math.round((s.duration * 1_000_000) / s.timescale))
+            });
+          }
+        }
+      };
+
+      try {
+        const ab = arrayBuffer.slice(0);
+        ab.fileStart = 0;
+        mp4boxfile.appendBuffer(ab);
+        mp4boxfile.flush();
+      } catch (err) {
+        reject(new Error(`Format file bukan MP4/MOV standar: ${err?.message || err}`));
+        return;
+      }
+
+      setTimeout(() => {
+        if (!readyFired || !videoTrack || videoSamples.length === 0) {
+          reject(new Error("Gagal mengekstrak frame MP4 (format mungkin tidak didukung WebCodecs)."));
+          return;
+        }
+        resolve({ videoTrack, audioTrack, videoDesc, videoSamples, audioSamples });
+      }, 25);
+    });
+  }
+
+  async function renderSkeletonVideoWithWebCodecs(videoEl, localFile, v2Json, clip, formObj, trackInfo, opts = {}, onProgress = null) {
+    if (!localFile && (!videoEl || !videoEl.src)) {
+      throw new Error("Unggah video offline terlebih dahulu sebelum merender.");
+    }
+    let cancelled = false;
+    let decoder = null;
+    let encoder = null;
+    const cancelHandle = {
+      cancel: () => {
+        cancelled = true;
+        try { if (decoder && decoder.state !== "closed") decoder.close(); } catch {}
+        try { if (encoder && encoder.state !== "closed") encoder.close(); } catch {}
+      }
+    };
+    if (typeof opts.onRegisterCancel === "function") {
+      opts.onRegisterCancel(cancelHandle);
+    }
+
+    const report = (pct, txt) => {
+      if (typeof onProgress === "function") onProgress(clamp(Math.round(pct), 1, 100), txt);
+    };
+
+    report(4, "Menyiapkan WebCodecs GPU...");
+    await ensureWebCodecsLibsReady();
+    if (cancelled) throw new Error("Render dibatalkan.");
+
+    report(8, "Membaca & memisahkan track MP4 lokal...");
+    let ab;
+    if (localFile && typeof localFile.arrayBuffer === "function") {
+      ab = await localFile.arrayBuffer();
+    } else {
+      const r = await fetch(videoEl.src);
+      if (!r.ok) throw new Error(`Gagal memuat video lokal (HTTP ${r.status}).`);
+      ab = await r.arrayBuffer();
+    }
+    if (cancelled) throw new Error("Render dibatalkan.");
+
+    const { videoTrack, audioTrack, videoDesc, videoSamples, audioSamples } = await demuxLocalMp4File(ab);
+    ab = null;
+    if (cancelled) throw new Error("Render dibatalkan.");
+
+    const rotDeg = extractMp4TrackRotationDeg(videoTrack);
+    const makeEven = (n) => Math.max(64, Math.floor(Number(n || 720) / 2) * 2);
+    const rawW = Number(videoTrack.video?.width || videoTrack.track_width || videoEl?.videoWidth || 1080);
+    const rawH = Number(videoTrack.video?.height || videoTrack.track_height || videoEl?.videoHeight || 1920);
+    const dispW = makeEven((rotDeg === 90 || rotDeg === 270) ? rawH : rawW);
+    const dispH = makeEven((rotDeg === 90 || rotDeg === 270) ? rawW : rawH);
+
+    const renderRes = String(opts.renderRes || "1080p").toLowerCase();
+    let outW = dispW;
+    let outH = dispH;
+    if (renderRes !== "original") {
+      const shortEdge = renderRes === "480p" ? 480 : (renderRes === "720p" ? 720 : 1080);
+      const curShort = Math.min(dispW, dispH);
+      if (curShort !== shortEdge) {
+        const ratio = shortEdge / Math.max(1, curShort);
+        outW = makeEven(Math.round(dispW * ratio));
+        outH = makeEven(Math.round(dispH * ratio));
+      }
+    }
+
+    const srcDurSec = Math.max(
+      0.5,
+      Number(videoEl?.duration || (videoTrack.duration && videoTrack.timescale ? videoTrack.duration / videoTrack.timescale : 0) || v2Json?.duration_sec || 8)
+    );
+    const srcFpsEst = clamp(Math.round(videoSamples.length / Math.max(0.2, srcDurSec)), 15, 120);
+    const reqFpsRaw = String(opts.fps ?? "30").toLowerCase();
+    const keepSourceFps = reqFpsRaw === "source" || reqFpsRaw === "original" || reqFpsRaw === "0";
+    const targetFps = keepSourceFps ? srcFpsEst : clamp(Number(reqFpsRaw) || 30, 15, 60);
+
+    // Hitung bitrate proporsional tajam untuk 1080p 60fps / 30fps / 720p
+    const pixelRatio = (outW * outH) / (1080 * 1920);
+    const fpsRatio = targetFps / 30;
+    const qualMult = opts.mixQuality === "high" ? 12_500_000 : (opts.mixQuality === "compact" ? 5_200_000 : 8_800_000);
+    const targetBitrate = Math.round(clamp(qualMult * Math.pow(pixelRatio, 0.85) * Math.pow(fpsRatio, 0.72), 2_200_000, 22_000_000));
+
+    // Verifikasi dukungan VideoDecoder untuk codec sumber
+    const decConfig = {
+      codec: videoTrack.codec,
+      codedWidth: rawW,
+      codedHeight: rawH,
+      hardwareAcceleration: "prefer-hardware"
+    };
+    if (videoDesc && videoDesc.byteLength > 0) decConfig.description = videoDesc;
+
+    let decSupport = { supported: false };
+    try { decSupport = await VideoDecoder.isConfigSupported(decConfig); } catch {}
+    if (!decSupport.supported) {
+      delete decConfig.hardwareAcceleration;
+      try { decSupport = await VideoDecoder.isConfigSupported(decConfig); } catch {}
+    }
+    if (!decSupport.supported) {
+      throw new Error(`Codec video sumber (${videoTrack.codec}) belum didukung WebCodecs di perangkat ini.`);
+    }
+
+    const encConfig = await pickBestHardwareAvcEncoderConfig(outW, outH, targetFps, targetBitrate);
+
+    // Siapkan Audio Passthrough (hanya jika codec AAC mp4a.40.*)
+    const audioCodecStr = String(audioTrack?.codec || "").toLowerCase();
+    const canCopyAudio = Boolean(
+      audioTrack &&
+      audioSamples.length > 0 &&
+      (audioCodecStr.startsWith("mp4a") || audioCodecStr === "opus")
+    );
+    const muxAudioCfg = canCopyAudio
+      ? {
+          codec: audioCodecStr.startsWith("mp4a") ? "aac" : "opus",
+          numberOfChannels: Number(audioTrack.audio?.channel_count || 2),
+          sampleRate: Number(audioTrack.audio?.sample_rate || 48000)
+        }
+      : undefined;
+
+    const muxTarget = new global.Mp4Muxer.ArrayBufferTarget();
+    const muxer = new global.Mp4Muxer.Muxer({
+      target: muxTarget,
+      video: { codec: "avc", width: outW, height: outH },
+      ...(muxAudioCfg ? { audio: muxAudioCfg } : {}),
+      fastStart: "in-memory",
+      firstTimestampBehavior: "offset"
+    });
+
+    let fatalError = null;
+    const canvas = document.createElement("canvas");
+    canvas.width = outW;
+    canvas.height = outH;
+    const ctx = canvas.getContext("2d", { alpha: false });
+
+    encoder = new VideoEncoder({
+      output: (chunk, meta) => {
+        try { muxer.addVideoChunk(chunk, meta); } catch (e) { fatalError = e; }
+      },
+      error: (e) => { fatalError = e; }
+    });
+    encoder.configure(encConfig);
+
+    // Resampling frame: bila user memilih FPS lebih rendah (mis. 60->30), lompati frame di antara slot target
+    const targetFrameDurUs = Math.round(1_000_000 / targetFps);
+    const shouldDownsample = !keepSourceFps && targetFps < srcFpsEst - 1;
+    let nextEmitUs = -1;
+    let encodedCount = 0;
+    let decodedCount = 0;
+    const totalInputSamples = videoSamples.length;
+    const keyFrameInterval = Math.max(15, Math.round(targetFps * 2));
+
+    const drawVideoFrameOriented = (vf) => {
+      ctx.save();
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, outW, outH);
+      if (rotDeg === 90) {
+        ctx.translate(outW, 0);
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(vf, 0, 0, outH, outW);
+      } else if (rotDeg === 180) {
+        ctx.translate(outW, outH);
+        ctx.rotate(Math.PI);
+        ctx.drawImage(vf, 0, 0, outW, outH);
+      } else if (rotDeg === 270) {
+        ctx.translate(0, outH);
+        ctx.rotate(-Math.PI / 2);
+        ctx.drawImage(vf, 0, 0, outH, outW);
+      } else {
+        ctx.drawImage(vf, 0, 0, outW, outH);
+      }
+      ctx.restore();
+    };
+
+    decoder = new VideoDecoder({
+      output: (vFrame) => {
+        try {
+          if (cancelled || fatalError) return;
+          decodedCount += 1;
+          const tsUs = Number(vFrame.timestamp || 0);
+          if (shouldDownsample) {
+            if (nextEmitUs < 0) nextEmitUs = tsUs;
+            if (tsUs + targetFrameDurUs * 0.25 < nextEmitUs) return;
+            while (nextEmitUs <= tsUs + targetFrameDurUs * 0.25) {
+              nextEmitUs += targetFrameDurUs;
+            }
+          }
+
+          drawVideoFrameOriented(vFrame);
+          const videoSec = tsUs / 1_000_000;
+          drawCompositeOverlayAtVideoTime(ctx, outW, outH, videoSec, srcDurSec, v2Json, clip, formObj, trackInfo, opts);
+
+          const outDurUs = shouldDownsample
+            ? targetFrameDurUs
+            : Math.max(1000, Number(vFrame.duration || targetFrameDurUs));
+          const outVf = new VideoFrame(canvas, { timestamp: tsUs, duration: outDurUs });
+          try {
+            encoder.encode(outVf, { keyFrame: encodedCount % keyFrameInterval === 0 });
+            encodedCount += 1;
+          } finally {
+            outVf.close();
+          }
+        } catch (err) {
+          fatalError = err;
+        } finally {
+          vFrame.close();
+        }
+      },
+      error: (e) => { fatalError = e; }
+    });
+    decoder.configure(decConfig);
+
+    report(14, `Merender GPU ${outW}×${outH} @${targetFps}fps...`);
+
+    // Stream samples dengan ketat backpressure agar RAM HP 6 GB selalu flat & tidak crash!
+    const waitDrain = async () => {
+      while (
+        !cancelled &&
+        !fatalError &&
+        ((decoder && decoder.decodeQueueSize > 8) || (encoder && encoder.encodeQueueSize > 6))
+      ) {
+        await new Promise((r) => setTimeout(r, 8));
+      }
+    };
+
+    for (let i = 0; i < totalInputSamples; i += 1) {
+      if (cancelled) throw new Error("Render dibatalkan.");
+      if (fatalError) throw fatalError;
+
+      const s = videoSamples[i];
+      decoder.decode(new EncodedVideoChunk({
+        type: s.isSync ? "key" : "delta",
+        timestamp: s.timestampUs,
+        duration: s.durationUs,
+        data: s.data
+      }));
+      videoSamples[i] = null; // Lepas memori segera setelah dimasukkan ke decoder
+
+      if (i % 4 === 0) {
+        await waitDrain();
+      }
+      if (i % 12 === 0 || i === totalInputSamples - 1) {
+        const pct = 14 + ((i + 1) / totalInputSamples) * 76;
+        report(pct, `GPU WebCodecs merender ${outW}×${outH} (${i + 1}/${totalInputSamples} frame)...`);
+        await new Promise((r) => setTimeout(r, 0));
+      }
+    }
+
+    await decoder.flush();
+    if (fatalError) throw fatalError;
+    if (cancelled) throw new Error("Render dibatalkan.");
+
+    report(92, "Menyelesaikan encoding GPU & audio passthrough...");
+    await encoder.flush();
+    if (fatalError) throw fatalError;
+
+    try { decoder.close(); } catch {}
+    try { encoder.close(); } catch {}
+
+    // Mux audio asli langsung (0 ms re-encode!)
+    if (canCopyAudio) {
+      for (let ai = 0; ai < audioSamples.length; ai += 1) {
+        const a = audioSamples[ai];
+        try {
+          muxer.addAudioChunkRaw(a.data, "key", a.timestampUs, a.durationUs);
+        } catch {}
+        audioSamples[ai] = null;
+      }
+    }
+
+    report(97, "Menyusun file MP4 akhir...");
+    muxer.finalize();
+    const blob = new Blob([muxTarget.buffer], { type: "video/mp4" });
+    report(100, "Selesai! Video GPU siap disimpan.");
+    return {
+      blob,
+      ext: "mp4",
+      engine: "webcodecs",
+      outWidth: outW,
+      outHeight: outH,
+      framesEncoded: encodedCount
+    };
+  }
+
+  // Dispatcher utama: Auto (WebCodecs GPU -> fallback FFmpeg.wasm), atau paksa WebCodecs / FFmpeg
+  async function renderSkeletonVideoAuto(videoEl, localFile, v2Json, clip, formObj, trackInfo, opts = {}, onProgress = null) {
+    const mode = String(opts.engineMode || "auto").toLowerCase();
+    const wantWebCodecs = mode === "webcodecs" || (mode === "auto" && isWebCodecsSupported());
+
+    if (wantWebCodecs) {
+      try {
+        return await renderSkeletonVideoWithWebCodecs(videoEl, localFile, v2Json, clip, formObj, trackInfo, opts, onProgress);
+      } catch (wcErr) {
+        if (mode === "webcodecs" || /dibatalkan/i.test(String(wcErr?.message || ""))) {
+          throw wcErr;
+        }
+        if (typeof onProgress === "function") {
+          onProgress(10, `Fallback ke FFmpeg.wasm (${wcErr?.message || "format khusus"})...`);
+        }
+      }
+    }
+
+    const res = await renderSkeletonVideoWithFfmpeg(videoEl, localFile, v2Json, clip, formObj, trackInfo, opts, onProgress);
+    return { ...res, engine: "ffmpeg" };
+  }
+
   global.WansFormAnalyzerV2 = {
     COCO_BONES,
     getTracksStats,
@@ -2140,6 +2661,11 @@
     ensureFfmpegWasmReady,
     subscribeFfmpegStatus,
     getFfmpegStatus,
-    renderSkeletonVideoWithFfmpeg
+    isWebCodecsSupported,
+    ensureWebCodecsLibsReady,
+    ensureActiveEngineReady,
+    renderSkeletonVideoWithWebCodecs,
+    renderSkeletonVideoWithFfmpeg,
+    renderSkeletonVideoAuto
   };
 })(window);
