@@ -6547,7 +6547,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.8</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.9</span>
             </div>
           </div>
         </div>
@@ -7546,7 +7546,7 @@
 
     function ensureFormAnalyzerV2Loaded() {
       if (window.WansFormAnalyzerV2) return Promise.resolve();
-      return loadScriptOnce("/form-analyzer-v2.js?v=178");
+      return loadScriptOnce("/form-analyzer-v2.js?v=179");
     }
 
     function setAppViewMode(mode) {
@@ -19689,6 +19689,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let rfaShowAngles = false;
     let rfaShowStatus = false;
     let rfaShowHud = false;
+    let rfaMetaCode = true;
     let rfaMetaPace = true;
     let rfaMetaDate = true;
     let rfaMetaBib = true;
@@ -20189,6 +20190,20 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         ? Math.round(Number(parserMatch.match_score))
         : (finalDistM != null ? Math.max(20, Math.min(100, Math.round(100 - finalDistM * 0.15))) : null);
 
+      // Simpan potongan titik GPX (-45s..+120s sekitar klip) untuk realtime pace & koordinat bergerak per detik!
+      let clipStartMs = clipTimeMs;
+      if (clipStartMs == null && bestIdx >= 0 && normPts[bestIdx]?.timeMs != null) {
+        clipStartMs = normPts[bestIdx].timeMs;
+      }
+      let timelinePoints = [];
+      if (clipStartMs != null && normPts.length >= 2) {
+        timelinePoints = normPts
+          .filter((p) => p.timeMs != null && p.timeMs >= clipStartMs - 45000 && p.timeMs <= clipStartMs + 120000)
+          .map((p) => ({ lat: p.lat, lon: p.lon, timeMs: p.timeMs, cumDistM: p.cumDistM }));
+      }
+      const centerLat = bestIdx >= 0 && normPts[bestIdx] ? normPts[bestIdx].lat : null;
+      const centerLon = bestIdx >= 0 && normPts[bestIdx] ? normPts[bestIdx].lon : null;
+
       return {
         fileName: track.fileName || "Track.gpx",
         format: String(track.format || "gpx").toUpperCase(),
@@ -20201,6 +20216,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         spotEle,
         spotCad,
         spotTimeStr,
+        lat: centerLat,
+        lon: centerLon,
+        clipStartMs,
+        timelinePoints,
         matchDistM: finalDistM,
         matchScore: finalMatchScore,
         timeDiffSec: bestTimeDiffSec,
@@ -21268,6 +21287,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       else if (key === "showAngles") rfaShowAngles = Boolean(val);
       else if (key === "showStatus") rfaShowStatus = Boolean(val);
       else if (key === "showHud") rfaShowHud = Boolean(val);
+      else if (key === "metaCode") rfaMetaCode = Boolean(val);
       else if (key === "metaPace") rfaMetaPace = Boolean(val);
       else if (key === "metaDate") rfaMetaDate = Boolean(val);
       else if (key === "metaBib") rfaMetaBib = Boolean(val);
@@ -21324,6 +21344,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         showAngles: rfaShowAngles,
         showStatus: rfaShowStatus,
         showHud: rfaShowHud,
+        metaShowCode: rfaMetaCode,
         metaShowPace: rfaMetaPace,
         metaShowDate: rfaMetaDate,
         metaShowBib: rfaMetaBib,
@@ -21677,10 +21698,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           <div class="rfa-section-box" style="gap:8px;">
             <div class="rfa-section-title">
               <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>🎬 Studio Analisis Form</span><span class="rfa-normal-pill">Khusus Normal 1x</span></span>
-              <label class="album-add-file-btn" style="cursor:pointer;">
-                📂 Muat JSON
-                <input type="file" accept=".json,application/json" style="display:none;" onchange="handleRfaLocalFormJsonUpload(this)" />
-              </label>
             </div>
 
             ${jsonStatusBar}
@@ -21720,6 +21737,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
                 <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:11px;color:#cbd5e1;padding-top:6px;border-top:1px solid rgba(148,163,184,0.14);">
                   <span style="font-size:10px;font-weight:800;color:#7dd3fc;text-transform:uppercase;">Info Klip:</span>
+                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaCode ? "checked" : ""} onchange="setRfaStudioOption('metaCode', this.checked)" />Kode</label>
                   <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaPace ? "checked" : ""} onchange="setRfaStudioOption('metaPace', this.checked)" />Pace</label>
                   <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaDate ? "checked" : ""} onchange="setRfaStudioOption('metaDate', this.checked)" />Tanggal</label>
                   <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaBib ? "checked" : ""} onchange="setRfaStudioOption('metaBib', this.checked)" />No BIB</label>
@@ -22104,6 +22122,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       rfaShowAngles = false;
       rfaShowStatus = false;
       rfaShowHud = false;
+      rfaMetaCode = true;
       rfaMetaPace = true;
       rfaMetaDate = true;
       rfaMetaBib = true;

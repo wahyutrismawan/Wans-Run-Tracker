@@ -1443,33 +1443,127 @@
   }
 
 
-  // ==================== 3B. INDIKATOR META ALA RECAP DESKTOP (PACE · TANGGAL · BIB · KOORDINAT + ANIMASI IN/OUT) ====================
-  function formatRecapDateLocal(clip, v2Json) {
+  // ==================== 3B. OPUS SPLIT EDITORIAL META OVERLAY (PERSIS VIDEO RECAP DESKTOP!) ====================
+  function resolveBaseStartEpochMs(clip, v2Json, trackInfo) {
+    if (trackInfo?.clipStartMs != null && Number.isFinite(Number(trackInfo.clipStartMs))) {
+      return Number(trackInfo.clipStartMs);
+    }
     const rawIso = clip?.recorded_at || v2Json?.recorded_at || "";
     if (rawIso) {
-      const dt = new Date(rawIso);
-      if (Number.isFinite(dt.getTime())) {
-        const wib = new Date(dt.getTime() + 7 * 3600000);
-        const dd = String(wib.getUTCDate()).padStart(2, "0");
-        const mm = String(wib.getUTCMonth() + 1).padStart(2, "0");
-        const yyyy = wib.getUTCFullYear();
-        const hh = String(wib.getUTCHours()).padStart(2, "0");
-        const mi = String(wib.getUTCMinutes()).padStart(2, "0");
-        return `${dd}/${mm}/${yyyy} · ${hh}:${mi}`;
-      }
+      const ms = Date.parse(rawIso);
+      if (Number.isFinite(ms)) return ms;
+    }
+    if (clip?.raw_meta?.comment?.t) {
+      const tv = Number(clip.raw_meta.comment.t);
+      if (Number.isFinite(tv) && tv > 0) return tv < 1e12 ? tv * 1000 : tv;
     }
     const dStr = String(v2Json?.date_local || clip?.event_date || "").trim();
-    const tStr = String(clip?.captured_time || "").trim().replace(/^(\d{2}:\d{2}):\d{2}$/, "$1");
-    if (dStr && tStr) return `${dStr} · ${tStr}`;
-    return dStr || tStr || "";
+    const tStr = String(clip?.captured_time || "").trim();
+    const dm = dStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const tm = tStr.match(/^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/);
+    if (dm && tm) {
+      const utcMs = Date.UTC(
+        Number(dm[1]), Number(dm[2]) - 1, Number(dm[3]),
+        Number(tm[1]) - 7, Number(tm[2]), Number(tm[3] || 0)
+      );
+      if (Number.isFinite(utcMs)) return utcMs;
+    }
+    return null;
+  }
+
+  function formatEpochWibDateAndClock(epochMs) {
+    const wib = new Date(epochMs + 7 * 3600000);
+    if (!Number.isFinite(wib.getTime())) return { dateStr: "", timeStr: "" };
+    const dd = String(wib.getUTCDate()).padStart(2, "0");
+    const mm = String(wib.getUTCMonth() + 1).padStart(2, "0");
+    const yyyy = wib.getUTCFullYear();
+    const hh = String(wib.getUTCHours()).padStart(2, "0");
+    const mi = String(wib.getUTCMinutes()).padStart(2, "0");
+    const ss = String(wib.getUTCSeconds()).padStart(2, "0");
+    return { dateStr: `${dd}/${mm}/${yyyy}`, timeStr: `${hh}:${mi}:${ss}` };
+  }
+
+  function formatPaceSecPerKm(secPerKm) {
+    if (!Number.isFinite(secPerKm) || secPerKm < 120 || secPerKm > 1800) return "";
+    const mins = Math.floor(secPerKm / 60);
+    let secs = Math.round(secPerKm % 60);
+    if (secs === 60) return `${mins + 1}:00 /km`;
+    return `${mins}:${String(secs).padStart(2, "0")} /km`;
+  }
+
+  // Lookup realtime pace & koordinat bergerak tiap detik dari timelinePoints GPX/FIT (port lib.rs!)
+  function sampleRealtimeGpxAtMs(timelinePoints, sampleMs) {
+    if (!Array.isArray(timelinePoints) || timelinePoints.length < 2 || !Number.isFinite(sampleMs)) {
+      return null;
+    }
+    const firstT = timelinePoints[0]?.timeMs;
+    const lastT = timelinePoints[timelinePoints.length - 1]?.timeMs;
+    if (!Number.isFinite(firstT) || !Number.isFinite(lastT)) return null;
+    if (sampleMs < firstT - 60000 || sampleMs > lastT + 60000) return null;
+
+    // Cari pasangan titik pengapit sampleMs
+    let hi = timelinePoints.length - 1;
+    let lo = 0;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (timelinePoints[mid].timeMs < sampleMs) lo = mid + 1;
+      else hi = mid;
+    }
+    const idxB = clamp(lo, 1, timelinePoints.length - 1);
+    const idxA = idxB - 1;
+    const pA = timelinePoints[idxA];
+    const pB = timelinePoints[idxB];
+    const dtSpan = Math.max(1, pB.timeMs - pA.timeMs);
+    const frac = clamp((sampleMs - pA.timeMs) / dtSpan, 0, 1);
+
+    const lat = pA.lat + (pB.lat - pA.lat) * frac;
+    const lon = pA.lon + (pB.lon - pA.lon) * frac;
+
+    // Hitung realtime pace dengan jendela responsif ±4s -> ±8s -> ±15s (mirip lookup_gpx_pace_sec_per_km di lib.rs)
+    let paceSec = null;
+    for (const halfWinMs of [4000, 8000, 15000]) {
+      let i0 = idxA;
+      let i1 = idxB;
+      while (i0 > 0 && sampleMs - timelinePoints[i0].timeMs < halfWinMs) i0 -= 1;
+      while (i1 < timelinePoints.length - 1 && timelinePoints[i1].timeMs - sampleMs < halfWinMs) i1 += 1;
+      const dDist = (timelinePoints[i1].cumDistM || 0) - (timelinePoints[i0].cumDistM || 0);
+      const dTimeSec = (timelinePoints[i1].timeMs - timelinePoints[i0].timeMs) / 1000;
+      if (dDist >= 10 && dTimeSec >= 2) {
+        const p = dTimeSec / (dDist / 1000);
+        if (p >= 120 && p <= 1800) {
+          paceSec = p;
+          break;
+        }
+      }
+    }
+
+    return { lat, lon, paceText: paceSec != null ? formatPaceSecPerKm(paceSec) : "" };
+  }
+
+  function resolveHeroClipCode(clip, v2Json) {
+    const raw = String(clip?.clip_stem || v2Json?.stem || clip?.orig_name || clip?.file_name || "").trim();
+    if (!raw) return "";
+    const base = raw.split(/[\\/]/).pop().replace(/\.[a-z0-9]{2,5}$/i, "");
+    const m = base.match(/^([A-Za-z]{1,6}[-_]?\d{3,8})/);
+    if (m) return m[1].toUpperCase();
+    return base.split(/[\s_]+/)[0].toUpperCase().slice(0, 14);
   }
 
   function drawRecapMetaIndicators(ctx, width, height, videoTimeSec, videoDurSec, win, clip, formObj, trackInfo, v2Json, opts = {}) {
+    const showCode = opts.metaShowCode !== false;
     const showPace = Boolean(opts.metaShowPace);
     const showDate = Boolean(opts.metaShowDate);
     const showBib = Boolean(opts.metaShowBib);
     const showCoord = Boolean(opts.metaShowCoord);
     if (!showPace && !showDate && !showBib && !showCoord) return false;
+
+    const baseEpochMs = resolveBaseStartEpochMs(clip, v2Json, trackInfo);
+    const curEpochMs = baseEpochMs != null ? baseEpochMs + Math.max(0, Number(videoTimeSec || 0)) * 1000 : null;
+    const liveGpx = curEpochMs != null && Array.isArray(trackInfo?.timelinePoints)
+      ? sampleRealtimeGpxAtMs(trackInfo.timelinePoints, curEpochMs)
+      : null;
+
+    const codeHero = showCode ? resolveHeroClipCode(clip, v2Json) : "";
 
     const line1Parts = [];
     if (showBib) {
@@ -1480,13 +1574,21 @@
       }
     }
     if (showDate) {
-      const dTxt = formatRecapDateLocal(clip, v2Json);
-      if (dTxt) line1Parts.push(dTxt);
+      if (curEpochMs != null) {
+        const { dateStr, timeStr } = formatEpochWibDateAndClock(curEpochMs);
+        if (dateStr) line1Parts.push(dateStr);
+        if (timeStr) line1Parts.push(timeStr);
+      } else {
+        const dStr = String(v2Json?.date_local || clip?.event_date || "").trim();
+        const tStr = String(clip?.captured_time || "").trim();
+        if (dStr) line1Parts.push(dStr);
+        if (tStr) line1Parts.push(tStr);
+      }
     }
     if (showPace) {
-      const paceStr = String(trackInfo?.spotPaceText || trackInfo?.avgPaceText || "").trim();
-      if (paceStr) {
-        line1Parts.push(paceStr);
+      const rtPace = liveGpx?.paceText || String(trackInfo?.spotPaceText || trackInfo?.avgPaceText || "").trim();
+      if (rtPace) {
+        line1Parts.push(rtPace);
       } else if (formObj?.cadence_est != null && Number.isFinite(Number(formObj.cadence_est))) {
         line1Parts.push(`${Math.round(Number(formObj.cadence_est))} spm`);
       }
@@ -1494,109 +1596,156 @@
 
     let line2Text = "";
     if (showCoord) {
-      const lat = clip?.lat != null ? Number(clip.lat) : (trackInfo?.lat != null ? Number(trackInfo.lat) : NaN);
-      const lon = clip?.lon != null ? Number(clip.lon) : (trackInfo?.lon != null ? Number(trackInfo.lon) : NaN);
+      const lat = liveGpx?.lat != null
+        ? liveGpx.lat
+        : (clip?.lat != null ? Number(clip.lat) : (trackInfo?.lat != null ? Number(trackInfo.lat) : NaN));
+      const lon = liveGpx?.lon != null
+        ? liveGpx.lon
+        : (clip?.lon != null ? Number(clip.lon) : (trackInfo?.lon != null ? Number(trackInfo.lon) : NaN));
       if (Number.isFinite(lat) && Number.isFinite(lon)) {
         line2Text = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
       }
     }
 
-    if (line1Parts.length === 0 && !line2Text) return false;
+    if (!codeHero && line1Parts.length === 0 && !line2Text) return false;
 
-    // Jendela animasi masuk & keluar (selaras fase skeleton & keluar halus sebelum Recap Form End-Card muncul)
+    // Timing animasi masuk dari awal video (0.12s) dan keluar mulus sebelum Recap End-Card / akhir video (mirip video_1.mp4!)
     const effDur = Math.max(1.2, Number(videoDurSec || win?.effVidDur || 8));
     const hasEc = opts.includeEndCard !== false && formObj && win && win.ecDurVid >= 0.5;
-    const tStart = clamp(win ? Math.max(0.18, win.skStartVid * 0.7) : 0.25, 0.15, effDur * 0.25);
+    const tStart = 0.12;
     const tEnd = hasEc
-      ? Math.max(tStart + 0.9, Math.min(effDur - 0.2, win.ecStartVid + 0.12))
-      : Math.max(tStart + 0.9, effDur - 0.25);
+      ? Math.max(tStart + 1.0, Math.min(effDur - 0.18, win.ecStartVid + 0.08))
+      : Math.max(tStart + 1.0, effDur - 0.20);
     if (videoTimeSec < tStart - 0.02 || videoTimeSec > tEnd + 0.02) return false;
 
-    const span = Math.max(0.6, tEnd - tStart);
-    const inDur = clamp(span * 0.18, 0.26, 0.55);
-    const outDur = clamp(span * 0.15, 0.22, 0.45);
-    const shiftPx = Math.max(10, Math.round(height * 0.015));
+    const span = Math.max(0.7, tEnd - tStart);
+    const inDur = clamp(span * 0.12, 0.30, 0.56);
+    const outDur = clamp(span * 0.10, 0.26, 0.48);
+    const shiftPx = Math.max(12, Math.round(Math.min(width, height) * 0.022));
 
-    const slotState = (delayFrac) => {
-      const s0 = tStart + delayFrac * 0.14;
-      const e0 = tEnd - (1 - delayFrac) * 0.10;
-      if (videoTimeSec <= s0 || videoTimeSec >= e0) return { alpha: 0, dy: shiftPx };
-      let aIn = 1;
-      let dyIn = 0;
-      if (videoTimeSec < s0 + inDur) {
-        const p = easeInOutQuart((videoTimeSec - s0) / inDur);
-        aIn = p;
-        dyIn = (1 - p) * shiftPx;
+    // Staggered slot timing ala StaggerSlotTiming di lib.rs desktop
+    const slotAnim = (slotIdx) => {
+      const delayIn = slotIdx * 0.085;
+      const delayOut = (2 - slotIdx) * 0.065;
+      const s0 = tStart + delayIn;
+      const e0 = tEnd - delayOut;
+      if (videoTimeSec <= s0 || videoTimeSec >= e0) {
+        return { alpha: 0, pIn: 0, pOut: 1, shift: shiftPx };
       }
-      let aOut = 1;
-      let dyOut = 0;
-      if (videoTimeSec > e0 - outDur) {
-        const p = easeInOutQuart((e0 - videoTimeSec) / outDur);
-        aOut = p;
-        dyOut = -(1 - p) * (shiftPx * 0.75);
-      }
-      return { alpha: clamp(aIn * aOut, 0, 1), dy: dyIn + dyOut };
+      const pIn = videoTimeSec < s0 + inDur ? easeInOutQuart((videoTimeSec - s0) / inDur) : 1;
+      const pOut = videoTimeSec > e0 - outDur ? easeInOutQuart((videoTimeSec - (e0 - outDur)) / outDur) : 0;
+      const alpha = clamp(pIn * (1 - pOut), 0, 1);
+      const shift = (1 - pIn) * shiftPx - pOut * (shiftPx * 0.8);
+      return { alpha, pIn, pOut, shift };
     };
 
-    const stAccent = slotState(0.0);
-    const stLine1 = slotState(0.35);
-    const stLine2 = slotState(0.70);
-    if (stAccent.alpha < 0.01 && stLine1.alpha < 0.01 && stLine2.alpha < 0.01) return false;
+    const stAcc = slotAnim(0);
+    const stCode = slotAnim(1);
+    const stInfo1 = slotAnim(1.6);
+    const stInfo2 = slotAnim(2.1);
+    if (stAcc.alpha < 0.01 && stCode.alpha < 0.01 && stInfo1.alpha < 0.01 && stInfo2.alpha < 0.01) {
+      return false;
+    }
 
     const minDim = Math.min(width, height);
-    const padX = Math.round(width * 0.055);
-    const baseY = Math.round(height * 0.855);
-    const fz1 = clamp(Math.round(minDim * 0.029), 11, 30);
-    const fz2 = clamp(Math.round(minDim * 0.023), 9.5, 23);
-    const laserHex = normalizeHex(opts.laserColor || v2Json?.style?.laser_color || "#22d3ee");
+    const safeLeft = Math.round(width * 0.058);
+    const safeRight = Math.round(width * 0.942);
+    const safeBottomY = Math.round(height * 0.815); // Tepat di zona editorial bawah seperti video_1.mp4
+
+    const codeFz = clamp(Math.round(minDim * 0.062), 20, 74);
+    const info1Fz = clamp(Math.round(minDim * 0.0215), 10, 26);
+    const info2Fz = clamp(Math.round(minDim * 0.0185), 9, 22);
+    const gapAccent = Math.max(12, Math.round(codeFz * 0.42));
+    const gapLine = Math.max(7, Math.round(info1Fz * 0.58));
+
+    const codeY = safeBottomY;
+    const accentY = codeY - Math.round(codeFz * 0.60) - gapAccent * 0.55;
+    const info2Y = safeBottomY + Math.round(codeFz * 0.08);
+    const info1Y = line2Text ? info2Y - info2Fz - gapLine : safeBottomY;
+
+    const accentHex = normalizeHex(opts.laserColor || v2Json?.style?.laser_color || "#22d3ee");
 
     ctx.save();
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
 
-    // Garis aksen vertikal editorial tipis (ala mode recap desktop)
-    const blockH = line1Parts.length > 0 && line2Text ? Math.round(fz1 + fz2 + 10) : Math.round((line1Parts.length > 0 ? fz1 : fz2) + 6);
-    const barW = Math.max(2.5, Math.round(minDim * 0.0042));
-    if (stAccent.alpha > 0.01) {
+    // 1. Ornamen Aksen Kiri: Titik Bulat + Garis Horizontal Memanjang (●──────────) persis video_1.mp4!
+    if (codeHero && stAcc.alpha > 0.01) {
+      const dotR = clamp(minDim * 0.0085, 3.2, 9.5) * stAcc.pIn * (1 - stAcc.pOut);
+      const dotCx = safeLeft + dotR + 1;
+      const lineX0 = safeLeft + clamp(minDim * 0.028, 12, 30);
+      const lineMax = clamp(minDim * 0.165, 56, 195);
+      const lxStart = lineX0 + lineMax * stAcc.pOut;
+      const lxEnd = lineX0 + lineMax * stAcc.pIn;
+      const lineH = clamp(minDim * 0.0028, 1.4, 3.2);
+
       ctx.save();
-      ctx.globalAlpha = stAccent.alpha * 0.92;
-      ctx.fillStyle = laserHex;
-      ctx.shadowColor = laserHex;
-      ctx.shadowBlur = 10;
-      const growH = blockH * stAccent.alpha;
-      roundRectPath(ctx, padX, baseY - blockH * 0.5 + (blockH - growH) * 0.5 + stAccent.dy * 0.4, barW, growH, barW / 2);
-      ctx.fill();
+      ctx.globalAlpha = stAcc.alpha * 0.96;
+      if (dotR > 0.5) {
+        ctx.fillStyle = accentHex;
+        ctx.shadowColor = accentHex;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(dotCx, accentY, dotR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (lxEnd > lxStart + 1) {
+        ctx.shadowBlur = 6;
+        ctx.strokeStyle = "rgba(255,255,255,0.88)";
+        ctx.lineWidth = lineH;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(lxStart, accentY);
+        ctx.lineTo(lxEnd, accentY);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
-    const textX = padX + barW + Math.round(minDim * 0.016);
-    const yLine1 = line2Text ? baseY - Math.round(fz2 * 0.62) : baseY;
-    const yLine2 = line1Parts.length > 0 ? baseY + Math.round(fz1 * 0.66) : baseY;
+    // 2. Kode File Hero Besar Kiri Bawah (glide halus dari kiri ke kanan saat IN, geser halus saat OUT)
+    if (codeHero && stCode.alpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = stCode.alpha * 0.97;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.font = `800 ${codeFz}px ${FONT_SANS}`;
+      ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = "rgba(0, 0, 0, 0.68)";
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 2;
+      ctx.fillText(codeHero, safeLeft - stCode.shift * 0.85, codeY);
+      ctx.restore();
+    }
 
-    // Baris 1: #BIB · Tanggal · Jam · Pace
-    if (line1Parts.length > 0 && stLine1.alpha > 0.01) {
+    // Hitung lebar maksimum sisi kanan agar tidak pernah bertabrakan dengan Kode File kiri
+    const rightMaxW = codeHero ? Math.max(90, width * 0.56) : (safeRight - safeLeft);
+
+    // 3. Info Tipis Baris 1 Kanan Bawah (#BIB · Tanggal · Jam Detik Berjalan · Realtime Pace)
+    if (line1Parts.length > 0 && stInfo1.alpha > 0.01) {
       const txt1 = line1Parts.join("  ·  ");
       ctx.save();
-      ctx.globalAlpha = stLine1.alpha * 0.95;
-      ctx.font = `700 ${fz1}px ${FONT_SANS}`;
+      ctx.globalAlpha = stInfo1.alpha * 0.92;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      ctx.font = `600 ${info1Fz}px ${FONT_SANS}`;
       ctx.fillStyle = "#f8fafc";
-      ctx.shadowColor = "rgba(0, 0, 0, 0.78)";
-      ctx.shadowBlur = 8;
-      ctx.shadowOffsetY = 2;
-      ctx.fillText(txt1, textX, yLine1 + stLine1.dy);
+      ctx.shadowColor = "rgba(0, 0, 0, 0.66)";
+      ctx.shadowBlur = 7;
+      ctx.shadowOffsetY = 1.5;
+      ctx.fillText(txt1, safeRight, info1Y + stInfo1.shift * 0.75, rightMaxW);
       ctx.restore();
     }
 
-    // Baris 2: Koordinat GPS tipis
-    if (line2Text && stLine2.alpha > 0.01) {
+    // 4. Info Tipis Baris 2 Kanan Bawah (Koordinat GPS Realtime / Video)
+    if (line2Text && stInfo2.alpha > 0.01) {
       ctx.save();
-      ctx.globalAlpha = stLine2.alpha * 0.80;
-      ctx.font = `500 ${fz2}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+      ctx.globalAlpha = stInfo2.alpha * 0.78;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      ctx.font = `500 ${info2Fz}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       ctx.fillStyle = "#e2e8f0";
-      ctx.shadowColor = "rgba(0, 0, 0, 0.72)";
+      ctx.shadowColor = "rgba(0, 0, 0, 0.62)";
       ctx.shadowBlur = 6;
       ctx.shadowOffsetY = 1;
-      ctx.fillText(line2Text, textX, yLine2 + stLine2.dy);
+      ctx.fillText(line2Text, safeRight, info2Y + stInfo2.shift * 0.75, rightMaxW);
       ctx.restore();
     }
 
