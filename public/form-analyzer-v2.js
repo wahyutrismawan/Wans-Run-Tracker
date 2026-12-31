@@ -1555,7 +1555,7 @@
     const showDate = Boolean(opts.metaShowDate);
     const showBib = Boolean(opts.metaShowBib);
     const showCoord = Boolean(opts.metaShowCoord);
-    if (!showPace && !showDate && !showBib && !showCoord) return false;
+    if (!showCode && !showPace && !showDate && !showBib && !showCoord) return false;
 
     const baseEpochMs = resolveBaseStartEpochMs(clip, v2Json, trackInfo);
     const curEpochMs = baseEpochMs != null ? baseEpochMs + Math.max(0, Number(videoTimeSec || 0)) * 1000 : null;
@@ -1647,49 +1647,48 @@
       return false;
     }
 
+    const mScale = clamp(Number(opts.metaScale ?? 1.0), 0.55, 1.60);
     const minDim = Math.min(width, height);
     const safeLeft = Math.round(width * 0.058);
     const safeRight = Math.round(width * 0.942);
-    const safeBottomY = Math.round(height * 0.815); // Tepat di zona editorial bawah seperti video_1.mp4
+    const safeBottomY = Math.round(height * 0.815);
 
-    const codeFz = clamp(Math.round(minDim * 0.062), 20, 74);
-    const info1Fz = clamp(Math.round(minDim * 0.0215), 10, 26);
-    const info2Fz = clamp(Math.round(minDim * 0.0185), 9, 22);
-    const gapAccent = Math.max(12, Math.round(codeFz * 0.42));
-    const gapLine = Math.max(7, Math.round(info1Fz * 0.58));
+    const codeFz = clamp(Math.round(minDim * 0.060 * mScale), 14, 118);
+    const info1Fz = clamp(Math.round(minDim * 0.0210 * mScale), 8, 42);
+    const info2Fz = clamp(Math.round(minDim * 0.0180 * mScale), 7.5, 36);
+    const gapAccent = Math.max(8, Math.round(codeFz * 0.38));
+    const gapLine = Math.max(5, Math.round(info1Fz * 0.55));
 
     const codeY = safeBottomY;
-    const accentY = codeY - Math.round(codeFz * 0.60) - gapAccent * 0.55;
+    const accentY = codeY - Math.round(codeFz * 0.58) - gapAccent * 0.52;
     const info2Y = safeBottomY + Math.round(codeFz * 0.08);
     const info1Y = line2Text ? info2Y - info2Fz - gapLine : safeBottomY;
 
-    const accentHex = normalizeHex(opts.laserColor || v2Json?.style?.laser_color || "#22d3ee");
-
     ctx.save();
 
-    // 1. Ornamen Aksen Kiri: Titik Bulat + Garis Horizontal Memanjang (●──────────) persis video_1.mp4!
+    // 1. Ornamen Garis Minimalis Editorial (flat bersih, tanpa efek neon/glow!)
     if (codeHero && stAcc.alpha > 0.01) {
-      const dotR = clamp(minDim * 0.0085, 3.2, 9.5) * stAcc.pIn * (1 - stAcc.pOut);
-      const dotCx = safeLeft + dotR + 1;
-      const lineX0 = safeLeft + clamp(minDim * 0.028, 12, 30);
-      const lineMax = clamp(minDim * 0.165, 56, 195);
+      const dotR = clamp(minDim * 0.0056 * mScale, 2.0, 9.0) * stAcc.pIn * (1 - stAcc.pOut);
+      const dotCx = safeLeft + dotR + 0.5;
+      const lineX0 = safeLeft + Math.max(8, Math.round(minDim * 0.020 * mScale));
+      const lineMax = clamp(minDim * 0.132 * mScale, 36, 215);
       const lxStart = lineX0 + lineMax * stAcc.pOut;
       const lxEnd = lineX0 + lineMax * stAcc.pIn;
-      const lineH = clamp(minDim * 0.0028, 1.4, 3.2);
+      const lineH = clamp(minDim * 0.0019 * mScale, 1.0, 2.6);
 
       ctx.save();
-      ctx.globalAlpha = stAcc.alpha * 0.96;
-      if (dotR > 0.5) {
-        ctx.fillStyle = accentHex;
-        ctx.shadowColor = accentHex;
-        ctx.shadowBlur = 10;
+      ctx.globalAlpha = stAcc.alpha * 0.92;
+      ctx.shadowColor = "rgba(0, 0, 0, 0.42)";
+      ctx.shadowBlur = 2;
+      ctx.shadowOffsetY = 1;
+      if (dotR > 0.4) {
+        ctx.fillStyle = "#ffffff";
         ctx.beginPath();
         ctx.arc(dotCx, accentY, dotR, 0, Math.PI * 2);
         ctx.fill();
       }
       if (lxEnd > lxStart + 1) {
-        ctx.shadowBlur = 6;
-        ctx.strokeStyle = "rgba(255,255,255,0.88)";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
         ctx.lineWidth = lineH;
         ctx.lineCap = "round";
         ctx.beginPath();
@@ -1700,7 +1699,7 @@
       ctx.restore();
     }
 
-    // 2. Kode File Hero Besar Kiri Bawah (glide halus dari kiri ke kanan saat IN, geser halus saat OUT)
+    // 2. Kode File Hero Besar Kiri Bawah (tipografi bersih minimalis + glide halus)
     if (codeHero && stCode.alpha > 0.01) {
       ctx.save();
       ctx.globalAlpha = stCode.alpha * 0.97;
@@ -1708,15 +1707,15 @@
       ctx.textBaseline = "middle";
       ctx.font = `800 ${codeFz}px ${FONT_SANS}`;
       ctx.fillStyle = "#ffffff";
-      ctx.shadowColor = "rgba(0, 0, 0, 0.68)";
-      ctx.shadowBlur = 10;
-      ctx.shadowOffsetY = 2;
+      ctx.shadowColor = "rgba(0, 0, 0, 0.56)";
+      ctx.shadowBlur = 5;
+      ctx.shadowOffsetY = 1.5;
       ctx.fillText(codeHero, safeLeft - stCode.shift * 0.85, codeY);
       ctx.restore();
     }
 
     // Hitung lebar maksimum sisi kanan agar tidak pernah bertabrakan dengan Kode File kiri
-    const rightMaxW = codeHero ? Math.max(90, width * 0.56) : (safeRight - safeLeft);
+    const rightMaxW = codeHero ? Math.max(84, width * 0.56) : (safeRight - safeLeft);
 
     // 3. Info Tipis Baris 1 Kanan Bawah (#BIB · Tanggal · Jam Detik Berjalan · Realtime Pace)
     if (line1Parts.length > 0 && stInfo1.alpha > 0.01) {
@@ -1727,9 +1726,9 @@
       ctx.textBaseline = "middle";
       ctx.font = `600 ${info1Fz}px ${FONT_SANS}`;
       ctx.fillStyle = "#f8fafc";
-      ctx.shadowColor = "rgba(0, 0, 0, 0.66)";
-      ctx.shadowBlur = 7;
-      ctx.shadowOffsetY = 1.5;
+      ctx.shadowColor = "rgba(0, 0, 0, 0.54)";
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 1;
       ctx.fillText(txt1, safeRight, info1Y + stInfo1.shift * 0.75, rightMaxW);
       ctx.restore();
     }
@@ -1742,8 +1741,8 @@
       ctx.textBaseline = "middle";
       ctx.font = `500 ${info2Fz}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       ctx.fillStyle = "#e2e8f0";
-      ctx.shadowColor = "rgba(0, 0, 0, 0.62)";
-      ctx.shadowBlur = 6;
+      ctx.shadowColor = "rgba(0, 0, 0, 0.50)";
+      ctx.shadowBlur = 4;
       ctx.shadowOffsetY = 1;
       ctx.fillText(line2Text, safeRight, info2Y + stInfo2.shift * 0.75, rightMaxW);
       ctx.restore();
@@ -3117,6 +3116,7 @@
     drawTechSkeletonOverlay,
     drawCompactVideoHud,
     drawEndCardFrame,
+    drawRecapMetaIndicators,
     drawCompositeOverlayAtVideoTime,
     ensureFfmpegWasmReady,
     subscribeFfmpegStatus,

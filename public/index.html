@@ -6547,7 +6547,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.9</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.10</span>
             </div>
           </div>
         </div>
@@ -7546,7 +7546,7 @@
 
     function ensureFormAnalyzerV2Loaded() {
       if (window.WansFormAnalyzerV2) return Promise.resolve();
-      return loadScriptOnce("/form-analyzer-v2.js?v=179");
+      return loadScriptOnce("/form-analyzer-v2.js?v=1710");
     }
 
     function setAppViewMode(mode) {
@@ -19694,6 +19694,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let rfaMetaDate = true;
     let rfaMetaBib = true;
     let rfaMetaCoord = true;
+    let rfaMetaScale = 1.0;
     let rfaRespectWindow = true;
     let rfaLaserColor = "#22d3ee";
     let rfaSkelOpacity = 0.62;
@@ -20839,6 +20840,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
 
     function stopRfaStudioLoop() {
+      if (typeof stopRfaMetaMiniAnim === 'function') stopRfaMetaMiniAnim();
       if (rfaStudioRafId !== null) {
         cancelAnimationFrame(rfaStudioRafId);
         rfaStudioRafId = null;
@@ -21201,7 +21203,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         getRfaOverlayDrawOpts()
       );
       let targetT = 0;
-      if (moment === "scan_in") {
+      if (moment === "meta") {
+        targetT = Math.min(Math.max(0.95, win.skStartVid + 0.35), Math.max(0.6, (win.ecStartVid || vEl.duration || 4) - 0.65));
+      } else if (moment === "scan_in") {
         targetT = win.skStartVid + (win.skEndVid - win.skStartVid) * 0.24;
       } else if (moment === "skeleton") {
         targetT = win.skStartVid + (win.skEndVid - win.skStartVid) * 0.55;
@@ -21292,6 +21296,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       else if (key === "metaDate") rfaMetaDate = Boolean(val);
       else if (key === "metaBib") rfaMetaBib = Boolean(val);
       else if (key === "metaCoord") rfaMetaCoord = Boolean(val);
+      else if (key === "metaScale") rfaMetaScale = Math.max(0.6, Math.min(1.5, Number(val) || 1.0));
       else if (key === "scanAnim") rfaScanAnim = Boolean(val);
       else if (key === "respectWindow") rfaRespectWindow = Boolean(val);
       else if (key === "includeEndCard") {
@@ -21333,9 +21338,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (ecScLbl) ecScLbl.textContent = `${Math.round(rfaEndCardScale * 100)}%`;
       const ecDurLbl = document.getElementById("rfaEcDurVal");
       if (ecDurLbl) ecDurLbl.textContent = `${rfaEndCardDur.toFixed(1)}s`;
+      const metaScLbl = document.getElementById("rfaMetaScaleVal");
+      if (metaScLbl) metaScLbl.textContent = `${Math.round(rfaMetaScale * 100)}%`;
 
       updateRfaAccordionSummaryPills();
       drawRfaStudioOverlayOnce();
+      if (typeof drawRfaMetaMiniPreview === "function") drawRfaMetaMiniPreview();
     };
 
     function getRfaOverlayDrawOpts() {
@@ -21349,6 +21357,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         metaShowDate: rfaMetaDate,
         metaShowBib: rfaMetaBib,
         metaShowCoord: rfaMetaCoord,
+        metaScale: rfaMetaScale,
         scanAnim: rfaScanAnim,
         respectWindow: rfaRespectWindow,
         includeEndCard: rfaIncludeEndCard,
@@ -21365,6 +21374,97 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         offsetSec: rfaSyncOffsetSec
       };
     }
+
+    let rfaMetaAnimRafId = null;
+    function stopRfaMetaMiniAnim() {
+      if (rfaMetaAnimRafId) {
+        cancelAnimationFrame(rfaMetaAnimRafId);
+        rfaMetaAnimRafId = null;
+      }
+    }
+
+    function drawRfaMetaMiniPreview(sampleSec = 1.6) {
+      const cvs = document.getElementById("rfaMetaPreviewCanvas");
+      if (!cvs || !rfaCurrentClip || !window.WansFormAnalyzerV2?.drawRecapMetaIndicators) return;
+
+      const vEl = document.getElementById("rfaStudioVideo");
+      const isLand = vEl && vEl.videoWidth > 0 && vEl.videoHeight > 0 && vEl.videoWidth > vEl.videoHeight;
+      const virtW = isLand ? 960 : 540;
+      const virtH = isLand ? 540 : 960;
+      const cropY = Math.round(virtH * 0.68);
+      const cropH = virtH - cropY;
+
+      if (cvs.width !== virtW || cvs.height !== cropH) {
+        cvs.width = virtW;
+        cvs.height = cropH;
+      }
+      const ctx = cvs.getContext("2d");
+      ctx.clearRect(0, 0, virtW, cropH);
+
+      // Latar simulasi gelap halus agar proporsi overlay terlihat persis seperti di video
+      const bg = ctx.createLinearGradient(0, 0, 0, cropH);
+      bg.addColorStop(0, "#1e293b");
+      bg.addColorStop(1, "#090d16");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, virtW, cropH);
+
+      // Garis bantu safe-zone samar
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1;
+      const sl = Math.round(virtW * 0.058);
+      ctx.strokeRect(sl, 10, virtW - sl * 2, cropH - 20);
+      ctx.setLineDash([]);
+
+      const formObj = getActiveRfaFormObj(rfaCurrentClip);
+      const trackInfo = rfaIncludeTrack && rfaTrackSyncResult ? rfaTrackSyncResult : null;
+      const opts = { ...getRfaOverlayDrawOpts(), includeEndCard: false };
+      const simDur = 3.2;
+
+      ctx.save();
+      ctx.translate(0, -cropY);
+      const drew = window.WansFormAnalyzerV2.drawRecapMetaIndicators(
+        ctx,
+        virtW,
+        virtH,
+        sampleSec,
+        simDur,
+        { effVidDur: simDur, skStartVid: 0.2, ecStartVid: simDur, ecDurVid: 0 },
+        rfaCurrentClip,
+        formObj,
+        trackInfo,
+        rfaV2Json,
+        opts
+      );
+      ctx.restore();
+
+      if (!drew && sampleSec >= 0.9 && sampleSec <= 2.3) {
+        ctx.fillStyle = "#64748b";
+        ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("Centang minimal 1 info klip untuk menampilkan preview", virtW / 2, cropH / 2);
+      }
+    }
+
+    window.playRfaMetaMiniPreviewAnim = function () {
+      stopRfaMetaMiniAnim();
+      const startMs = performance.now();
+      const totalMs = 3000;
+      const step = (now) => {
+        const cvs = document.getElementById("rfaMetaPreviewCanvas");
+        if (!cvs) { rfaMetaAnimRafId = null; return; }
+        const elapsedSec = ((now - startMs) / 1000) * (3.2 / (totalMs / 1000));
+        if (elapsedSec <= 3.22) {
+          drawRfaMetaMiniPreview(elapsedSec);
+          rfaMetaAnimRafId = requestAnimationFrame(step);
+        } else {
+          rfaMetaAnimRafId = null;
+          drawRfaMetaMiniPreview(1.6);
+        }
+      };
+      rfaMetaAnimRafId = requestAnimationFrame(step);
+    };
 
     function drawRfaStudioOverlayOnce(exactMediaTime = null) {
       const videoEl = document.getElementById("rfaStudioVideo");
@@ -21631,6 +21731,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             </div>
             <div id="rfaStudioTimeInfo" style="font-size:10.5px;color:#94a3b8;font-variant-numeric:tabular-nums;text-align:center;">Siap diputar</div>
             <div class="rfa-quick-jump-row">
+              <button type="button" class="rfa-jump-pill" onclick="seekRfaPreviewMoment('meta')">🏷️ Cek Info Klip</button>
               <button type="button" class="rfa-jump-pill" onclick="seekRfaPreviewMoment('scan_in')">⚡ Cek Laser Wipe</button>
               <button type="button" class="rfa-jump-pill" onclick="seekRfaPreviewMoment('skeleton')">🏃 Cek Skeleton</button>
               <button type="button" class="rfa-jump-pill" onclick="seekRfaPreviewMoment('recap')">📊 Cek Recap Form</button>
@@ -21735,13 +21836,27 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaShowHud ? "checked" : ""} onchange="setRfaStudioOption('showHud', this.checked)" />HUD Pojok</label>
                 </div>
 
-                <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:11px;color:#cbd5e1;padding-top:6px;border-top:1px solid rgba(148,163,184,0.14);">
-                  <span style="font-size:10px;font-weight:800;color:#7dd3fc;text-transform:uppercase;">Info Klip:</span>
-                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaCode ? "checked" : ""} onchange="setRfaStudioOption('metaCode', this.checked)" />Kode</label>
-                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaPace ? "checked" : ""} onchange="setRfaStudioOption('metaPace', this.checked)" />Pace</label>
-                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaDate ? "checked" : ""} onchange="setRfaStudioOption('metaDate', this.checked)" />Tanggal</label>
-                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaBib ? "checked" : ""} onchange="setRfaStudioOption('metaBib', this.checked)" />No BIB</label>
-                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaCoord ? "checked" : ""} onchange="setRfaStudioOption('metaCoord', this.checked)" />Koordinat</label>
+                <div style="display:flex;flex-direction:column;gap:8px;padding-top:7px;border-top:1px solid rgba(148,163,184,0.14);">
+                  <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:11px;color:#cbd5e1;">
+                    <span style="font-size:10px;font-weight:800;color:#7dd3fc;text-transform:uppercase;">Info Klip:</span>
+                    <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaCode ? "checked" : ""} onchange="setRfaStudioOption('metaCode', this.checked)" />Kode</label>
+                    <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaPace ? "checked" : ""} onchange="setRfaStudioOption('metaPace', this.checked)" />Pace</label>
+                    <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaDate ? "checked" : ""} onchange="setRfaStudioOption('metaDate', this.checked)" />Tanggal</label>
+                    <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaBib ? "checked" : ""} onchange="setRfaStudioOption('metaBib', this.checked)" />No BIB</label>
+                    <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${rfaMetaCoord ? "checked" : ""} onchange="setRfaStudioOption('metaCoord', this.checked)" />Koordinat</label>
+                  </div>
+
+                  <div class="vp-form-metric" style="gap:4px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                      <span>Skala Keterangan: <b id="rfaMetaScaleVal">${Math.round(rfaMetaScale * 100)}%</b></span>
+                      <button type="button" class="daily-cal-reset" style="font-size:10px;padding:2px 8px;" onclick="playRfaMetaMiniPreviewAnim()">▶ Preview Animasi</button>
+                    </div>
+                    <input type="range" min="0.60" max="1.50" step="0.05" value="${rfaMetaScale}" oninput="setRfaStudioOption('metaScale', this.value)" style="width:100%;accent-color:#38bdf8;" />
+                  </div>
+
+                  <div style="border-radius:10px;overflow:hidden;border:1px solid rgba(148,163,184,0.22);background:#090d16;">
+                    <canvas id="rfaMetaPreviewCanvas" style="width:100%;height:auto;display:block;max-height:140px;object-fit:contain;"></canvas>
+                  </div>
                 </div>
 
                 <div class="rfa-metrics-grid">
@@ -21882,6 +21997,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
         requestAnimationFrame(() => {
           updateRfaPluginBarDom();
+          if (typeof drawRfaMetaMiniPreview === "function") drawRfaMetaMiniPreview();
           const dz = document.getElementById("rfaUploadDropzone");
           if (dz) {
             dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("is-dragover"); });
@@ -22127,6 +22243,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       rfaMetaDate = true;
       rfaMetaBib = true;
       rfaMetaCoord = true;
+      rfaMetaScale = 1.0;
       rfaRespectWindow = true;
 
       if (prevClipId !== nextClipId) {
@@ -22153,6 +22270,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (rfaActiveTab === "studio") {
         updateRfaPluginBarDom();
         drawRfaStudioOverlayOnce();
+        if (typeof drawRfaMetaMiniPreview === 'function') drawRfaMetaMiniPreview();
       }
     };
 
