@@ -303,13 +303,22 @@
       ? [Number(v2Json.skel_window[0]), Number(v2Json.skel_window[1])]
       : null;
 
+    let wipeInY = null;
+    let wipeOutY = null;
     if (opts.respectWindow !== false && skelWin && Number.isFinite(skelWin[0]) && Number.isFinite(skelWin[1])) {
-      const fade = 0.16;
-      if (srcTimeSec < skelWin[0] - fade || srcTimeSec > skelWin[1] + fade) {
+      const wipeDur = 0.65;
+      if (srcTimeSec < skelWin[0] - wipeDur || srcTimeSec > skelWin[1] + wipeDur) {
         return null;
       }
-      if (srcTimeSec < skelWin[0]) windowAlpha = clamp((srcTimeSec - (skelWin[0] - fade)) / fade, 0, 1);
-      else if (srcTimeSec > skelWin[1]) windowAlpha = clamp(((skelWin[1] + fade) - srcTimeSec) / fade, 0, 1);
+      if (srcTimeSec < skelWin[0]) {
+        const p = clamp((srcTimeSec - (skelWin[0] - wipeDur)) / wipeDur, 0, 1);
+        wipeInY = p * height;
+        windowAlpha = clamp(p * 1.35, 0, 1);
+      } else if (srcTimeSec > skelWin[1]) {
+        const p = clamp((srcTimeSec - skelWin[1]) / wipeDur, 0, 1);
+        wipeOutY = p * height;
+        windowAlpha = clamp(1 - p * 1.15, 0, 1);
+      }
     }
 
     const activeSamples = [];
@@ -351,6 +360,15 @@
 
       ctx.save();
       ctx.globalAlpha = opacity;
+      if (wipeInY !== null || wipeOutY !== null) {
+        ctx.beginPath();
+        if (wipeInY !== null && wipeOutY === null) {
+          ctx.rect(0, 0, width, wipeInY);
+        } else if (wipeOutY !== null && wipeInY === null) {
+          ctx.rect(0, wipeOutY, width, Math.max(0, height - wipeOutY));
+        }
+        ctx.clip();
+      }
 
       // 1. Subtle Tech Bounding Box & Scanline Animation (saat scan_anim aktif)
       if (Array.isArray(sample.bbox) && sample.bbox.length >= 4 && (scanAnim || showStatus)) {
@@ -562,6 +580,45 @@
     for (const s of activeSamples) {
       drawSingleSample(s);
     }
+
+    const drawScannerWipeBar = (barY, labelTxt) => {
+      if (barY == null) return;
+      ctx.save();
+      const grad = ctx.createLinearGradient(0, barY - 22, 0, barY + 22);
+      grad.addColorStop(0, "transparent");
+      grad.addColorStop(0.5, hexToRgba(laserColor, 0.92));
+      grad.addColorStop(1, "transparent");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, barY - 22, width, 44);
+
+      ctx.shadowColor = laserColor;
+      ctx.shadowBlur = 16 * glowIntensity;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = Math.max(2.5, lineW * 1.1);
+      ctx.beginPath();
+      ctx.moveTo(0, barY);
+      ctx.lineTo(width, barY);
+      ctx.stroke();
+
+      if (labelTxt) {
+        const fs = clamp(Math.round(minDim * 0.022), 11, 17);
+        ctx.font = `800 ${fs}px ${FONT_SANS}`;
+        const px = Math.max(12, width - ctx.measureText(labelTxt).width - 28);
+        const py = clamp(barY - fs - 10, 10, height - fs - 16);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "rgba(9, 15, 28, 0.82)";
+        roundRectPath(ctx, px - 8, py - 4, ctx.measureText(labelTxt).width + 16, fs + 8, 8);
+        ctx.fill();
+        ctx.fillStyle = laserColor;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText(labelTxt, px, py);
+      }
+      ctx.restore();
+    };
+    if (wipeInY !== null) drawScannerWipeBar(wipeInY, "SCAN IN");
+    if (wipeOutY !== null) drawScannerWipeBar(wipeOutY, "SCAN OUT");
+
     return activeSamples[0];
   }
 
@@ -638,94 +695,140 @@
     ctx.restore();
   }
 
-  // Gambar End-Card penutup pada Video Mix (berdurasi v2.end_card.duration_sec)
-  function drawEndCardFrame(ctx, width, height, clip, formObj, trackInfo, laserColor = "#22d3ee", progress = 1) {
+  // Gambar End-Card Grafik Overlay di akhir Video Mix (semi-transparan di atas video, mirip referensi)
+  function drawEndCardFrame(ctx, width, height, clip, formObj, trackInfo, laserColor = "#22d3ee", progress = 1, baseVideoEl = null) {
     ctx.save();
-    // Latar gelap elegan + glow radial
-    const bgGrad = ctx.createLinearGradient(0, 0, width, height);
-    bgGrad.addColorStop(0, "#090d16");
-    bgGrad.addColorStop(1, "#111c33");
-    ctx.fillStyle = bgGrad;
+    if (baseVideoEl && baseVideoEl.videoWidth && baseVideoEl.videoHeight) {
+      ctx.drawImage(baseVideoEl, 0, 0, width, height);
+    }
+    const alpha = clamp(progress * 2.6, 0, 1);
+    ctx.fillStyle = `rgba(7, 12, 24, ${0.68 * alpha})`;
     ctx.fillRect(0, 0, width, height);
 
-    const alpha = clamp(progress * 2.5, 0, 1);
     ctx.globalAlpha = alpha;
+    const pad = Math.round(width * 0.065);
+    const cardW = width - pad * 2;
+    const cardH = Math.min(Math.round(height * 0.56), Math.round(cardW * 1.05));
+    const cardX = pad;
+    const cardY = Math.round((height - cardH) * 0.5);
 
+    roundRectPath(ctx, cardX, cardY, cardW, cardH, 28);
+    ctx.fillStyle = "rgba(15, 23, 42, 0.86)";
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = hexToRgba(laserColor, 0.65);
+    ctx.stroke();
+
+    const minDim = Math.min(cardW, cardH);
     const cx = width / 2;
-    const minDim = Math.min(width, height);
-    const ringR = Math.round(minDim * 0.16);
-    const ringY = Math.round(height * 0.36);
     const score = formObj?.score != null ? clamp(Number(formObj.score), 0, 100) : 0;
-    const animScore = Math.round(score * clamp(progress * 1.8, 0, 1));
+    const animScore = Math.round(score * clamp(progress * 1.9, 0, 1));
 
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = `800 ${Math.round(minDim * 0.05)}px ${FONT_SANS}`;
+    // Judul & Grade
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.font = `800 ${Math.round(minDim * 0.062)}px ${FONT_SANS}`;
     ctx.fillStyle = "#f8fafc";
-    ctx.fillText("Wans Form Analyzer", cx, Math.round(height * 0.14));
+    ctx.fillText("Wans Form Analyzer", cardX + 28, cardY + 26);
 
     const metaStr = [clip?.event_name, clip?.spot_name].filter(Boolean).join(" · ");
     if (metaStr) {
-      ctx.font = `600 ${Math.round(minDim * 0.03)}px ${FONT_SANS}`;
+      ctx.font = `600 ${Math.round(minDim * 0.038)}px ${FONT_SANS}`;
       ctx.fillStyle = "#94a3b8";
-      ctx.fillText(metaStr, cx, Math.round(height * 0.2));
+      ctx.fillText(metaStr, cardX + 28, cardY + 26 + Math.round(minDim * 0.072));
     }
 
-    // Score Ring
+    if (formObj?.grade) {
+      ctx.textAlign = "right";
+      ctx.font = `800 ${Math.round(minDim * 0.04)}px ${FONT_SANS}`;
+      ctx.fillStyle = laserColor;
+      ctx.fillText(String(formObj.grade).toUpperCase(), cardX + cardW - 28, cardY + 34);
+    }
+
+    // Score Ring + Sub-bars
+    const ringR = Math.round(minDim * 0.165);
+    const ringCx = cardX + 28 + ringR + 8;
+    const ringCy = cardY + Math.round(cardH * 0.43);
+
     ctx.beginPath();
-    ctx.arc(cx, ringY, ringR, 0, Math.PI * 2);
+    ctx.arc(ringCx, ringCy, ringR, 0, Math.PI * 2);
     ctx.strokeStyle = "rgba(148,163,184,0.22)";
-    ctx.lineWidth = Math.max(8, ringR * 0.16);
+    ctx.lineWidth = Math.max(8, ringR * 0.17);
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(cx, ringY, ringR, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * animScore) / 100);
+    ctx.arc(ringCx, ringCy, ringR, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * animScore) / 100);
     ctx.strokeStyle = laserColor;
-    ctx.lineWidth = Math.max(8, ringR * 0.16);
+    ctx.lineWidth = Math.max(8, ringR * 0.17);
     ctx.lineCap = "round";
-    ctx.shadowColor = laserColor;
-    ctx.shadowBlur = 18;
     ctx.stroke();
-    ctx.shadowBlur = 0;
 
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
     ctx.font = `900 ${Math.round(ringR * 0.72)}px ${FONT_SANS}`;
     ctx.fillStyle = "#ffffff";
-    ctx.fillText(String(animScore), cx, ringY - ringR * 0.1);
+    ctx.fillText(String(animScore), ringCx, ringCy - ringR * 0.12);
     ctx.font = `700 ${Math.round(ringR * 0.26)}px ${FONT_SANS}`;
     ctx.fillStyle = "#94a3b8";
-    ctx.fillText(String(formObj?.grade || "/ 100").toUpperCase(), cx, ringY + ringR * 0.42);
+    ctx.fillText("/ 100", ringCx, ringCy + ringR * 0.42);
 
-    // 4 KPI ringkas di bawah ring
-    const stats = [];
-    if (formObj?.cadence_est != null) stats.push(["CADENCE", `${formObj.cadence_est} spm`]);
-    if (formObj?.sym != null) stats.push(["SYMMETRY", `${formObj.sym}%`]);
-    if (formObj?.lean != null) stats.push(["LEAN", `${formObj.lean}°`]);
-    if (trackInfo?.spotPaceText || trackInfo?.avgPaceText) {
-      stats.push(["PACE", trackInfo.spotPaceText || trackInfo.avgPaceText]);
-    } else if (formObj?.knee != null) {
-      stats.push(["KNEE", `${formObj.knee}°`]);
-    }
+    const bars = [
+      ["Symmetry", formObj?.sym],
+      ["Stability", formObj?.stab],
+      ["Knee Score", formObj?.knee_score ?? formObj?.elbow_score]
+    ].filter((x) => x[1] != null);
 
-    const startY = Math.round(height * 0.62);
-    const cols = 2;
-    const cellW = Math.round(width * 0.4);
-    const leftBase = cx - cellW;
-    stats.slice(0, 4).forEach(([k, v], idx) => {
-      const col = idx % cols;
-      const row = Math.floor(idx / cols);
-      const sx = leftBase + col * cellW + cellW / 2;
-      const sy = startY + row * Math.round(minDim * 0.14);
-      ctx.font = `700 ${Math.round(minDim * 0.026)}px ${FONT_SANS}`;
-      ctx.fillStyle = "#94a3b8";
-      ctx.fillText(k, sx, sy);
-      ctx.font = `900 ${Math.round(minDim * 0.048)}px ${FONT_SANS}`;
-      ctx.fillStyle = "#f8fafc";
-      ctx.fillText(v, sx, sy + Math.round(minDim * 0.055));
+    const bx = ringCx + ringR + 34;
+    const bw = Math.max(120, cardX + cardW - 28 - bx);
+    let by = ringCy - Math.round(ringR * 0.85);
+    bars.forEach(([lbl, val]) => {
+      const pct = clamp(Number(val) * clamp(progress * 1.9, 0, 1), 0, 100);
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.font = `700 ${Math.round(minDim * 0.04)}px ${FONT_SANS}`;
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillText(lbl, bx, by);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(`${Math.round(pct)}%`, bx + bw, by);
+
+      roundRectPath(ctx, bx, by + Math.round(minDim * 0.056), bw, 12, 6);
+      ctx.fillStyle = "rgba(148,163,184,0.22)";
+      ctx.fill();
+      roundRectPath(ctx, bx, by + Math.round(minDim * 0.056), Math.max(14, (bw * pct) / 100), 12, 6);
+      ctx.fillStyle = laserColor;
+      ctx.fill();
+      by += Math.round(minDim * 0.14);
     });
 
-    ctx.font = `800 ${Math.round(minDim * 0.032)}px ${FONT_SANS}`;
+    // 3 metrik bawah di dalam card
+    const kpis = [];
+    if (formObj?.cadence_est != null) kpis.push(["CADENCE", `${formObj.cadence_est} spm`]);
+    if (formObj?.lean != null) kpis.push(["LEAN", `${formObj.lean}°`]);
+    if (trackInfo?.spotPaceText || trackInfo?.avgPaceText) kpis.push(["PACE", trackInfo.spotPaceText || trackInfo.avgPaceText]);
+    else if (formObj?.knee != null) kpis.push(["KNEE", `${formObj.knee}°`]);
+    if (kpis.length < 3 && formObj?.elbow != null) kpis.push(["ELBOW", `${formObj.elbow}°`]);
+
+    const ky = cardY + cardH - Math.round(minDim * 0.24);
+    const kCols = Math.max(1, kpis.length);
+    const kColW = (cardW - 56) / kCols;
+    kpis.slice(0, 3).forEach(([k, v], i) => {
+      const kx = cardX + 28 + i * kColW;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.font = `700 ${Math.round(minDim * 0.033)}px ${FONT_SANS}`;
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillText(k, kx, ky);
+      ctx.font = `900 ${Math.round(minDim * 0.058)}px ${FONT_SANS}`;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(v, kx, ky + Math.round(minDim * 0.042));
+    });
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.font = `800 ${Math.round(minDim * 0.042)}px ${FONT_SANS}`;
     ctx.fillStyle = laserColor;
-    ctx.fillText("Wans Studio", cx, Math.round(height * 0.91));
+    ctx.fillText("Wans Studio", cx, cardY + cardH - 16);
     ctx.restore();
   }
 
@@ -871,7 +974,8 @@
             formObj,
             trackInfo,
             opts.laserColor || v2Json?.style?.laser_color || "#22d3ee",
-            p
+            p,
+            videoEl
           );
           if (typeof onProgress === "function") {
             const pct = clamp(Math.round(((Number(videoEl.duration || 0) + elapsed / 1000) / totalDur) * 100), 80, 99);

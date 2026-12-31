@@ -5353,12 +5353,42 @@
       color: #fde68a;
     }
 
-    /* Floating Button Running Form Analyzer di dalam Video Player */
-    .vp-form-fab {
+    /* Floating Pair: HI-RES (kiri) sejajar dengan Form Analyzer (kanan) */
+    .vp-floating-pair {
       position: absolute;
       right: 12px;
       bottom: 74px;
       z-index: 24;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .vp-hires-fab {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 8px 11px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(52, 211, 153, 0.82);
+      background: linear-gradient(135deg, rgba(6, 95, 70, 0.92), rgba(8, 145, 178, 0.92));
+      backdrop-filter: blur(10px);
+      color: #ecfeff;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .vp-hires-fab.hidden {
+      display: none;
+    }
+    .vp-hires-fab:active {
+      transform: scale(0.95);
+    }
+
+    /* Floating Button Running Form Analyzer di dalam Video Player */
+    .vp-form-fab {
       display: inline-flex;
       align-items: center;
       gap: 7px;
@@ -6037,7 +6067,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v16.5</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v16.6</span>
             </div>
           </div>
         </div>
@@ -6719,9 +6749,7 @@
               <div id="vpSub" style="font-size:10px;color:rgba(226,232,240,0.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;">-</div>
             </div>
             <div class="vp-toolbar-actions">
-              <button type="button" class="vp-hires-badge hidden" id="btnVpHiResBadge" title="File Hi-Res tersedia — klik untuk Unduh File">
-                <span>✨</span><span>HI-RES</span>
-              </button>
+
               <div class="vp-nav-pill">
                 <button type="button" id="btnVpPrev" title="Video sebelumnya (←)" aria-label="Video sebelumnya">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
@@ -6760,13 +6788,18 @@
 
           <div class="vp-buffering-pill hidden" id="vpBufferingPill">⏳ Memuat video...</div>
 
-          <button type="button" class="vp-form-fab hidden" id="btnVpFormAnalyzerFab" title="Buka Wans Form Analyzer untuk video ini">
+          <div class="vp-floating-pair" id="vpFloatingPair">
+            <button type="button" class="vp-hires-fab hidden" id="btnVpHiResBadge" title="File Hi-Res tersedia — klik untuk Unduh File">
+              <span>✨</span><span>HI-RES</span>
+            </button>
+            <button type="button" class="vp-form-fab hidden" id="btnVpFormAnalyzerFab" title="Buka Wans Form Analyzer untuk video ini">
             <span class="vp-form-fab-ico">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg>
             </span>
             <span>Wans Form</span>
             <span class="vp-form-fab-score" id="vpFormFabScore">-</span>
           </button>
+          </div>
 
           <div class="vp-custom-controls hidden" id="vpCustomControls">
             <div class="vp-seek-wrap">
@@ -7021,7 +7054,7 @@
 
     function ensureFormAnalyzerV2Loaded() {
       if (window.WansFormAnalyzerV2) return Promise.resolve();
-      return loadScriptOnce("/form-analyzer-v2.js?v=165");
+      return loadScriptOnce("/form-analyzer-v2.js?v=166");
     }
 
     function setAppViewMode(mode) {
