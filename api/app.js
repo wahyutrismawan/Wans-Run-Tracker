@@ -49,10 +49,34 @@ import {
 const GENERIC_ASSET_TOKENS_LOCAL = new Set([
   "normal", "slowmo", "slomo", "slow mo", "slow-mo", "slow_mo",
   "hires", "hi-res", "hi res", "highres", "high-res", "fullres", "full-res",
+  "grading", "graded", "color", "rec709", "master", "final", "clean", "hd", "4k",
   "preview", "previews", "json", "form", "form json", "form analyzer",
   "video", "videos", "video normal", "video slowmo", "export", "exports",
-  "output", "outputs", "1x", "0.5x", "0.4x", "0.25x", "50%", "raw"
+  "output", "outputs", "1x", "0.5x", "0.4x", "0.25x", "50%", "40%", "raw"
 ]);
+
+function expandCameraStemAliases(rawStem) {
+  const s = String(rawStem || "").trim().toUpperCase();
+  if (!s) return [];
+  const out = [s];
+  // Toleransi salah ketik huruf 'O' vs angka '0' pada kode kamera (misal: CO523 <-> C0523)
+  const m = s.match(/^([A-Z]{1,4})([0-9O]{2,7})$/);
+  if (m) {
+    const pref = m[1];
+    const dig = m[2].replace(/O/g, "0");
+    const canon = `${pref}${dig}`;
+    if (!out.includes(canon)) out.push(canon);
+    if (pref.length >= 2 && pref.endsWith("O")) {
+      const alt = `${pref.slice(0, -1)}0${dig}`;
+      if (!out.includes(alt)) out.push(alt);
+    }
+    if (pref.length === 1 && dig.startsWith("0")) {
+      const altO = `${pref}O${dig.slice(1)}`;
+      if (!out.includes(altO)) out.push(altO);
+    }
+  }
+  return out;
+}
 
 function extractClipStem(rawName) {
   let base = String(rawName || "").trim();
@@ -62,18 +86,18 @@ function extractClipStem(rawName) {
   if (!base) return "";
   base = base
     .replace(/[\s_-]*form[\s_-]*analyzer$/i, "")
-    .replace(/[\s_-]*(?:hires|hi[\s_-]?res|highres)[\s_-]*(?:normal|slowmo|slomo|1x)?$/i, "")
-    .replace(/[\s_-]*(?:slowmo|slomo|slow[\s_-]*mo|normal|1x|0\.5x|0\.4x|0\.25x|50%|preview|export)$/i, "")
+    .replace(/[\s_-]*(?:hires|hi[\s_-]?res|highres)[\s_-]*(?:normal|slowmo|slomo|grading|graded|1x)?$/i, "")
+    .replace(/[\s_-]*(?:slowmo|slomo|slow[\s_-]*mo|normal|grading|graded|color|rec709|master|final|1x|0\.5x|0\.4x|0\.25x|50%|40%|preview|export)$/i, "")
     .replace(/^[_.\-\s]+|[_.\-\s]+$/g, "")
     .trim();
   if (!base || GENERIC_ASSET_TOKENS_LOCAL.has(base.toLowerCase())) return "";
-  const camMatch = base.match(/^([A-Za-z]{1,6}[-_]?\d{3,8})(?:[\s_-].*)?$/);
+  const camMatch = base.match(/^([A-Za-z]{1,6}[-_]?[0-9Oo]{3,8})(?:[\s_-].*)?$/);
   if (camMatch) return camMatch[1].toUpperCase();
   const noDate = base
     .replace(/[_.\-\s]*20\d{2}[-_.]?(?:0[1-9]|1[0-2])[-_.]?(?:0[1-9]|[12]\d|3[01])(?:[_.\-\s]*(?:[01]\d|2[0-3])[-.:_]?[0-5]\d[-.:_]?[0-5]\d)?/g, " ")
     .replace(/^[_.\-\s]+|[_.\-\s]+$/g, "")
     .trim();
-  const camInClean = noDate.match(/\b([A-Za-z]{1,6}[-_]?\d{3,8})\b/);
+  const camInClean = noDate.match(/\b([A-Za-z]{1,6}[-_]?[0-9Oo]{3,8})\b/);
   if (camInClean) return camInClean[1].toUpperCase();
   const firstToken = noDate.split(/[\s_]+/).filter(Boolean)[0] || noDate || base;
   const cleaned = firstToken.replace(/^[_.\-\s]+|[_.\-\s]+$/g, "");
@@ -85,7 +109,9 @@ function resolveAssetCandidateStems(fileName, folderPath = "", rootFolderName = 
   const stems = [];
   const pushStem = (raw) => {
     const s = extractClipStem(raw);
-    if (s && !stems.includes(s)) stems.push(s);
+    for (const al of expandCameraStemAliases(s)) {
+      if (al && !stems.includes(al)) stems.push(al);
+    }
   };
   pushStem(fileName);
   const parts = String(folderPath || "").split("/").map((p) => p.trim()).filter(Boolean);
@@ -148,7 +174,7 @@ function resolveBucketVideosSmart(bucket) {
   if (pool.length === 0) return { normal, slowmo };
 
   const slowRe = /(?:slowmo|slomo|slow[\s_-]*mo|0\.5x|0\.4x|0\.25x|50%|40%|25%|\b2x\b|2\.5x|\b4x\b|\bslow\b)/i;
-  const normRe = /(?:normal|\b1x\b|realtime|real[\s_-]*time|asli|original)/i;
+  const normRe = /(?:normal|grading|graded|color|rec709|master|final|clean|\b1x\b|realtime|real[\s_-]*time|asli|original)/i;
 
   const taggedSlow = [];
   const taggedNorm = [];
@@ -195,7 +221,7 @@ function detectHiResSubfolderRole(folderPath = "", fileName = "") {
   if (/(?:slowmo|slomo|slow[\s_-]*mo)/i.test(p) || /[_\s-](?:slowmo|slomo)(?:\.[a-z0-9]+)?$/i.test(n)) {
     return "slowmo";
   }
-  if (/(?:hi[\s_-]?res|highres|normal[\s_-]?1x|full[\s_-]?res)/i.test(p) || /[_\s-](?:hires|hi-res|normal|1x)(?:\.[a-z0-9]+)?$/i.test(n)) {
+  if (/(?:hi[\s_-]?res|highres|normal[\s_-]?1x|full[\s_-]?res)/i.test(p) || /[_\s-](?:hires|hi-res|normal|grading|graded|1x)(?:\.[a-z0-9]+)?$/i.test(n)) {
     return "normal";
   }
   return null;
@@ -821,7 +847,7 @@ export default async function handler(req, res) {
         supabaseKey,
         botUsername: botUsername || null,
         socialLinks,
-        version: "17.4"
+        version: "17.5"
       });
     }
 
@@ -4962,7 +4988,7 @@ export default async function handler(req, res) {
 
       let allDriveVideos;
       try {
-        allDriveVideos = await listDriveVideosRecursive(folderId, auth, 3);
+        allDriveVideos = await listDriveVideosRecursive(folderId, auth, 4);
       } catch (listErr) {
         return res.status(502).json({ error: listErr.message });
       }
@@ -4971,7 +4997,8 @@ export default async function handler(req, res) {
       const driveFiles = [];
       const inlineHiResVideos = [];
       for (const f of allDriveVideos || []) {
-        const hrRole = detectHiResSubfolderRole(f.folderPath || "", f.name || "");
+        const hrFolderPath = f.folderPath || f.folder_path || "";
+        const hrRole = detectHiResSubfolderRole(hrFolderPath, f.name || "");
         if (hrRole) {
           inlineHiResVideos.push({ ...f, _hrRole: hrRole });
         } else {
@@ -5224,7 +5251,11 @@ export default async function handler(req, res) {
 
             const byStem = new Map();
             for (const vr of evVidRows || []) {
-              const stems = new Set([extractClipStem(vr.orig_name), extractClipStem(vr.file_name)].filter(Boolean));
+              const rawStems = [extractClipStem(vr.orig_name), extractClipStem(vr.file_name)].filter(Boolean);
+              const stems = new Set();
+              for (const rs of rawStems) {
+                for (const al of expandCameraStemAliases(rs)) stems.add(al);
+              }
               for (const st of stems) {
                 if (!byStem.has(st)) byStem.set(st, []);
                 byStem.get(st).push(vr);
@@ -5267,28 +5298,45 @@ export default async function handler(req, res) {
               }
             });
 
-            // Cocokkan video di subfolder Hi-Res Normal / Slowmo (mendukung subfolder bernama kode asli file!)
+            // Cocokkan video di subfolder Hi-Res (mis. hires/C0502/C0502_Grading.mp4 & C0502_Slowmo.mp4, termasuk CO523 <-> C0523)
+            const inlineBuckets = new Map();
             for (const hvf of inlineHiResVideos) {
-              const cands = resolveAssetCandidateStems(hvf.name, hvf.folderPath || "", "");
+              const fPath = hvf.folderPath || hvf.folder_path || "";
+              const cands = resolveAssetCandidateStems(hvf.name, fPath, "");
               const matchedSt = cands.find((st) => byStem.has(st)) || "";
-              const targets = matchedSt ? byStem.get(matchedSt) : null;
-              if (!targets || targets.length === 0) continue;
+              if (!matchedSt) continue;
+              if (!inlineBuckets.has(matchedSt)) {
+                inlineBuckets.set(matchedSt, { explicitNormal: null, explicitSlowmo: null, autoVideos: [] });
+              }
+              inlineBuckets.get(matchedSt).autoVideos.push({
+                id: hvf.id,
+                name: hvf.name,
+                size: hvf.size != null ? Number(hvf.size) : null,
+                folderPath: fPath,
+                viewUrl: `https://drive.google.com/file/d/${encodeURIComponent(hvf.id)}/view`
+              });
+            }
+            for (const [st, bkt] of inlineBuckets.entries()) {
+              const targets = byStem.get(st) || [];
+              if (targets.length === 0) continue;
+              const { normal: resN, slowmo: resS } = resolveBucketVideosSmart(bkt);
               let linkedThis = false;
               for (const tr of targets) {
-                if (tr.gdrive_file_id === hvf.id) continue;
                 const p = ensurePatch(tr.id);
-                const viewUrl = `https://drive.google.com/file/d/${encodeURIComponent(hvf.id)}/view`;
-                if (hvf._hrRole === "slowmo") {
-                  p.hires_slowmo_drive_id = hvf.id;
-                  p.hires_slowmo_url = viewUrl;
-                  p.hires_slowmo_size = hvf.size != null ? Number(hvf.size) : null;
-                } else {
-                  p.hires_normal_drive_id = hvf.id;
-                  p.hires_normal_url = viewUrl;
-                  p.hires_normal_size = hvf.size != null ? Number(hvf.size) : null;
+                if (resN && resN.id !== tr.gdrive_file_id) {
+                  p.hires_normal_drive_id = resN.id;
+                  p.hires_normal_url = resN.viewUrl;
+                  p.hires_normal_size = resN.size;
+                  p.has_hires = true;
+                  linkedThis = true;
                 }
-                p.has_hires = true;
-                linkedThis = true;
+                if (resS && resS.id !== tr.gdrive_file_id) {
+                  p.hires_slowmo_drive_id = resS.id;
+                  p.hires_slowmo_url = resS.viewUrl;
+                  p.hires_slowmo_size = resS.size;
+                  p.has_hires = true;
+                  linkedThis = true;
+                }
               }
               if (linkedThis) syncedInlineHiResCount += 1;
             }
@@ -5419,9 +5467,11 @@ export default async function handler(req, res) {
 
       const rowsByStem = new Map();
       for (const vr of videoRows || []) {
-        const stemCandidates = new Set(
-          [extractClipStem(vr.orig_name), extractClipStem(vr.file_name)].filter(Boolean)
-        );
+        const rawStems = [extractClipStem(vr.orig_name), extractClipStem(vr.file_name)].filter(Boolean);
+        const stemCandidates = new Set();
+        for (const rs of rawStems) {
+          for (const al of expandCameraStemAliases(rs)) stemCandidates.add(al);
+        }
         for (const st of stemCandidates) {
           if (!rowsByStem.has(st)) rowsByStem.set(st, []);
           rowsByStem.get(st).push(vr);
@@ -5577,13 +5627,25 @@ export default async function handler(req, res) {
       let processedSubfolders = 0;
       let hasMore = false;
       let nextOffset = dirOffset;
+      let effectiveCombinedFolderId = combinedFolderId;
+      let autoDiscoveredHiResFolder = false;
 
       try {
+        // Auto-discover subfolder 'hires' / 'hi-res' di dalam folder Preview bila link Hi-Res kosong atau sama dengan folder Preview
+        if ((!effectiveCombinedFolderId || effectiveCombinedFolderId === previewFolderId) && previewFolderId) {
+          const previewTop = await listSingleDriveDir(previewFolderId);
+          const hiResSub = previewTop.dirs.find((d) => /^(?:hi[\s_-]?res|highres|full[\s_-]?res|slowmo|normal[\s_-]?1x)$/i.test(d.name.trim()));
+          if (hiResSub) {
+            effectiveCombinedFolderId = hiResSub.id;
+            autoDiscoveredHiResFolder = true;
+          }
+        }
+
         // 1. Folder Hi-Res utama (mendukung ratusan subfolder per-klip via paginasi dir_offset!)
-        if (combinedFolderId) {
+        if (effectiveCombinedFolderId) {
           const [rootName, topListing] = await Promise.all([
-            fetchFolderDisplayName(combinedFolderId),
-            listSingleDriveDir(combinedFolderId)
+            fetchFolderDisplayName(effectiveCombinedFolderId),
+            listSingleDriveDir(effectiveCombinedFolderId)
           ]);
 
           // Pada batch pertama (dirOffset === 0), masukkan file yang ada langsung di root folder Hi-Res
@@ -5609,7 +5671,7 @@ export default async function handler(req, res) {
             const subFiles = await scanSubtreeParallel(
               sliceDirs.map((d) => ({ id: d.id, path: d.name, depth: 1 })),
               rootName,
-              3
+              4
             );
             scannedTotal += subFiles.length;
             for (const f of subFiles) {
@@ -5762,7 +5824,7 @@ export default async function handler(req, res) {
       if (!hasMore) {
         const nextSummary = {
           ...prevSummary,
-          ...(combinedFolderId ? { hires_folder_url: hiresMainUrlInput || `https://drive.google.com/drive/folders/${combinedFolderId}`, hires_combined_folder_url: hiresMainUrlInput || `https://drive.google.com/drive/folders/${combinedFolderId}` } : {}),
+          ...(effectiveCombinedFolderId ? { hires_folder_url: (combinedFolderId && hiresMainUrlInput) ? hiresMainUrlInput : `https://drive.google.com/drive/folders/${effectiveCombinedFolderId}`, hires_combined_folder_url: (combinedFolderId && hiresMainUrlInput) ? hiresMainUrlInput : `https://drive.google.com/drive/folders/${effectiveCombinedFolderId}` } : {}),
           ...(normalFolderId ? { hires_normal_folder_url: normalUrlInput || `https://drive.google.com/drive/folders/${normalFolderId}` } : {}),
           ...(slowmoFolderId ? { hires_slowmo_folder_url: slowmoUrlInput || `https://drive.google.com/drive/folders/${slowmoFolderId}` } : {}),
           ...(explicitFormJsonFolderId ? { form_json_folder_url: formJsonUrlInput || `https://drive.google.com/drive/folders/${explicitFormJsonFolderId}` } : {}),
@@ -5798,6 +5860,7 @@ export default async function handler(req, res) {
         matched_slowmo: matchedSlowmo,
         matched_form_json: matchedFormJson,
         updated_rows: updatedRowsCount,
+        auto_discovered_hires: autoDiscoveredHiResFolder,
         unmatched_samples: unmatchedStems
       });
     }
