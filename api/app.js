@@ -1087,9 +1087,36 @@ export default async function handler(req, res) {
     // 5B. GALLERY DATA (PUBLIC GET): Daily Google Foto + Daily Bulanan Video + Event BIB List
     // =========================================================================
     if (route === "gallery-data") {
+      const fetchAllVidStatsRows = async () => {
+        const colsRich = "event_id, gdrive_file_id, bib_code, form_json_drive_id, hires_normal_drive_id, hires_slowmo_drive_id, has_hires";
+        const colsBasic = "event_id, gdrive_file_id, bib_code";
+        const allRows = [];
+        let activeCols = colsRich;
+        const pageSize = 1000;
+        for (let from = 0; from < 20000; from += pageSize) {
+          let { data, error } = await supabase
+            .from("bib_videos")
+            .select(activeCols)
+            .range(from, from + pageSize - 1);
+          if (isMissingColumnError(error) && activeCols === colsRich) {
+            activeCols = colsBasic;
+            const fb = await supabase
+              .from("bib_videos")
+              .select(activeCols)
+              .range(from, from + pageSize - 1);
+            data = fb.data;
+            error = fb.error;
+          }
+          if (error || !Array.isArray(data) || data.length === 0) break;
+          allRows.push(...data);
+          if (data.length < pageSize) break;
+        }
+        return allRows;
+      };
+
       const [
         { data: events, error: eErr },
-        { data: vidCounts },
+        vidCounts,
         socialLinks
       ] = await Promise.all([
         supabase
@@ -1099,21 +1126,35 @@ export default async function handler(req, res) {
           .order("event_date", { ascending: false })
           .order("id", { ascending: false })
           .limit(120),
-        supabase
-          .from("bib_videos")
-          .select("event_id, gdrive_file_id, bib_code")
-          .limit(10000),
+        fetchAllVidStatsRows(),
         getSocialLinks(supabase)
       ]);
 
       const clipSets = new Map();
       const bibSets = new Map();
+      const jsonSets = new Map();
+      const hiresNormalSets = new Map();
+      const hiresSlowmoSets = new Map();
+      const hiresClipSets = new Map();
+
       for (const row of vidCounts || []) {
         const key = String(row.event_id);
-        if (!clipSets.has(key)) clipSets.set(key, new Set());
-        if (!bibSets.has(key)) bibSets.set(key, new Set());
+        if (!clipSets.has(key)) {
+          clipSets.set(key, new Set());
+          bibSets.set(key, new Set());
+          jsonSets.set(key, new Set());
+          hiresNormalSets.set(key, new Set());
+          hiresSlowmoSets.set(key, new Set());
+          hiresClipSets.set(key, new Set());
+        }
         if (row.gdrive_file_id) clipSets.get(key).add(row.gdrive_file_id);
         if (row.bib_code) bibSets.get(key).add(row.bib_code);
+        if (row.form_json_drive_id) jsonSets.get(key).add(String(row.form_json_drive_id));
+        if (row.hires_normal_drive_id) hiresNormalSets.get(key).add(String(row.hires_normal_drive_id));
+        if (row.hires_slowmo_drive_id) hiresSlowmoSets.get(key).add(String(row.hires_slowmo_drive_id));
+        if (row.has_hires || row.hires_normal_drive_id || row.hires_slowmo_drive_id) {
+          if (row.gdrive_file_id) hiresClipSets.get(key).add(row.gdrive_file_id);
+        }
       }
 
       const eventList = [];
@@ -1122,14 +1163,26 @@ export default async function handler(req, res) {
         const key = String(ev.id);
         const cat = resolveEventCategory(ev);
         const evMonth = resolveEventMonth(ev);
-        const customSpot = String(ev?.sync_summary?.custom_spot || "").trim();
+        const evSummary = ev?.sync_summary && typeof ev.sync_summary === "object" ? ev.sync_summary : {};
+        const customSpot = String(evSummary.custom_spot || "").trim();
+        const hiresFolderUrl = String(evSummary.hires_folder_url || evSummary.hires_combined_folder_url || "").trim();
+        const hrNormCnt = hiresNormalSets.get(key)?.size || 0;
+        const hrSlowCnt = hiresSlowmoSets.get(key)?.size || 0;
+        const hrClipCnt = hiresClipSets.get(key)?.size || 0;
+        const hrTotalFiles = hrNormCnt + hrSlowCnt > 0 ? hrNormCnt + hrSlowCnt : hrClipCnt;
         const enriched = {
           ...ev,
           category: cat,
           event_month: evMonth,
           custom_spot: customSpot,
+          hires_folder_url: hiresFolderUrl,
           clip_count: clipSets.get(key)?.size || 0,
-          bib_count: bibSets.get(key)?.size || 0
+          bib_count: bibSets.get(key)?.size || 0,
+          json_count: jsonSets.get(key)?.size || 0,
+          hires_count: hrTotalFiles,
+          hires_normal_count: hrNormCnt,
+          hires_slowmo_count: hrSlowCnt,
+          hires_clip_count: hrClipCnt
         };
         if (cat === "daily") {
           dailyEvents.push(enriched);
@@ -4301,14 +4354,39 @@ export default async function handler(req, res) {
         const cleanSpot = hasSpotUpdate
           ? String(body?.spot_name ?? body?.custom_spot ?? "").trim().slice(0, 100)
           : undefined;
-        if (hasSpotUpdate) {
+
+        const hasHiResFolderUpdate =
+          body?.hires_folder_url !== undefined ||
+          body?.hires_folder_id !== undefined ||
+          body?.hires_combined_folder_url !== undefined;
+        let normalizedHiResUrl = "";
+        if (hasHiResFolderUpdate) {
+          const rawHr = String(
+            body?.hires_folder_url ?? body?.hires_folder_id ?? body?.hires_combined_folder_url ?? ""
+          ).trim();
+          if (rawHr) {
+            const hrId = extractGdriveId(rawHr);
+            if (!hrId) {
+              return res.status(400).json({ error: "Link atau ID Folder Google Drive Hi-Res tidak valid." });
+            }
+            normalizedHiResUrl = `https://drive.google.com/drive/folders/${hrId}`;
+          }
+        }
+
+        if (hasSpotUpdate || hasHiResFolderUpdate) {
           const prevSummary =
             existingEvRow?.sync_summary && typeof existingEvRow.sync_summary === "object"
               ? existingEvRow.sync_summary
               : {};
           patch.sync_summary = {
             ...prevSummary,
-            custom_spot: cleanSpot
+            ...(hasSpotUpdate ? { custom_spot: cleanSpot } : {}),
+            ...(hasHiResFolderUpdate
+              ? {
+                  hires_folder_url: normalizedHiResUrl,
+                  hires_combined_folder_url: normalizedHiResUrl
+                }
+              : {})
           };
         }
 
@@ -5130,14 +5208,14 @@ export default async function handler(req, res) {
         }
       }
 
-      // 3. Cek file yang sudah ter-index di Supabase agar file yang tidak berubah bisa di-skip (incremental sync)
+      // 3. Cek file yang sudah ter-index di Supabase (paginasi penuh agar bebas limit 1000 PostgREST)
       const existingModMap = new Map();
       if (!forceRescan) {
-        const { data: existingRows, error: exErr } = await supabase
-          .from("bib_videos")
-          .select("gdrive_file_id, gdrive_modified_time")
-          .eq("event_id", eventRow.id)
-          .limit(5000);
+        const { data: existingRows, error: exErr } = await fetchAllEventVideoRows(
+          supabase,
+          eventRow.id,
+          "gdrive_file_id, gdrive_modified_time"
+        );
         if (!exErr && Array.isArray(existingRows)) {
           for (const row of existingRows) {
             if (row.gdrive_file_id && row.gdrive_modified_time) {
@@ -5345,7 +5423,16 @@ export default async function handler(req, res) {
               } else if (auth.apiKey) {
                 jUrl.searchParams.set("key", auth.apiKey);
               }
-              const jRes = await fetch(jUrl.toString(), { headers: jHeaders });
+              const jCtrl = new AbortController();
+              const jTimer = setTimeout(() => jCtrl.abort(), 3800);
+              let jRes;
+              try {
+                jRes = await fetch(jUrl.toString(), { headers: jHeaders, signal: jCtrl.signal });
+              } catch {
+                clearTimeout(jTimer);
+                break;
+              }
+              clearTimeout(jTimer);
               if (!jRes.ok) break;
               const jJson = await jRes.json().catch(() => ({}));
               for (const f of jJson.files || []) {
@@ -5394,8 +5481,8 @@ export default async function handler(req, res) {
               let targets = (jf.stem && byStem.get(jf.stem)) || [];
               let parsedV2 = null;
               const needsFormScore = targets.length === 0 || targets.some((t) => t.form_score == null);
-              if (needsFormScore && Date.now() - jsonScanStartMs < 5500) {
-                parsedV2 = await fetchDriveJsonHeroFast(jf.id, auth, 3500);
+              if (needsFormScore && Date.now() - jsonScanStartMs < 3800) {
+                parsedV2 = await fetchDriveJsonHeroFast(jf.id, auth, 2800);
                 if (targets.length === 0 && parsedV2?.stem) {
                   targets = byStem.get(parsedV2.stem) || [];
                 }
@@ -5553,9 +5640,10 @@ export default async function handler(req, res) {
       }
 
       const prevSummary = eventRow?.sync_summary && typeof eventRow.sync_summary === "object" ? eventRow.sync_summary : {};
-      const hiresMainUrlInput = String(
+      const rawHiResBody = String(
         body?.hires_folder_url ?? body?.hires_folder_id ?? body?.combined_folder_url ?? body?.combined_folder_id ?? ""
       ).trim();
+      const hiresMainUrlInput = rawHiResBody || String(prevSummary.hires_folder_url || prevSummary.hires_combined_folder_url || "").trim();
       const normalUrlInput = String(body?.hires_normal_folder_url ?? body?.hires_normal_folder_id ?? "").trim();
       const slowmoUrlInput = String(body?.hires_slowmo_folder_url ?? body?.hires_slowmo_folder_id ?? "").trim();
       const formJsonUrlInput = String(body?.form_json_folder_url ?? body?.form_json_folder_id ?? "").trim();
