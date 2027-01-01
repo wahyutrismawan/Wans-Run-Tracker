@@ -6691,7 +6691,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.14</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.15</span>
             </div>
           </div>
         </div>
@@ -7722,6 +7722,7 @@
     const urlDate = params.get("date") ? String(params.get("date")).trim() : "";
     const urlClip = params.get("clip") ? String(params.get("clip")).trim() : "";
     let urlEventApplied = false;
+    let urlDailyApplied = false;
 
     // ==================== ANDROID / iOS HARDWARE BACK BUTTON (HISTORY API) ====================
     let _uiHistoryDepth = 0;
@@ -13119,22 +13120,29 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       `;
     }
 
-    function applyGalleryPayload(json) {
-      galleryEvents = Array.isArray(json.events) ? json.events : [];
-      galleryDailyEvents = Array.isArray(json.dailyEvents) ? json.dailyEvents : [];
-      applyInitialUrlEventSelection();
-      if (urlDate && !selectedDailyDate && /^\d{4}-\d{2}-\d{2}$/.test(urlDate)) {
+    function applyInitialUrlDailySelection() {
+      if (urlDailyApplied) return;
+      if (urlDate && /^\d{4}-\d{2}-\d{2}$/.test(urlDate)) {
         selectedDailyDate = urlDate;
         selectedDailyYear = urlDate.slice(0, 4);
         selectedDailyMonthNum = urlDate.slice(5, 7);
         dailyCalViewYear = Number(selectedDailyYear);
         dailyCalViewMonth = Number(selectedDailyMonthNum);
-      } else if (urlMonth && !selectedDailyYear && !selectedDailyMonthNum && /^\d{4}-\d{2}$/.test(urlMonth)) {
+        urlDailyApplied = true;
+      } else if (urlMonth && /^\d{4}-\d{2}$/.test(urlMonth)) {
         selectedDailyYear = urlMonth.slice(0, 4);
         selectedDailyMonthNum = urlMonth.slice(5, 7);
         dailyCalViewYear = Number(selectedDailyYear);
         dailyCalViewMonth = Number(selectedDailyMonthNum);
+        urlDailyApplied = true;
       }
+    }
+
+    function applyGalleryPayload(json) {
+      galleryEvents = Array.isArray(json.events) ? json.events : [];
+      galleryDailyEvents = Array.isArray(json.dailyEvents) ? json.dailyEvents : [];
+      applyInitialUrlEventSelection();
+      applyInitialUrlDailySelection();
       if (json.socialLinks) {
         SOCIAL_LINKS = { ...SOCIAL_LINKS, ...json.socialLinks };
         renderLandingSocialBar();
@@ -13214,6 +13222,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         pushUiHistoryLayer("gallery");
       }
 
+      applyInitialUrlDailySelection();
       const galPromise = loadGalleryData(false);
       if (galleryTab === "daily") {
         if (dailySearchMode === "track") {
@@ -13230,6 +13239,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
 
       galPromise.then(() => {
+        if (!galleryOpen) return;
+        if (galleryTab === "daily" && dailySearchMode === "drive") {
+          const curDailyKey = getCatalogCacheKey("daily", selectedDailyEventId, getSelectedDailyYm());
+          if (!eventVideosCache.has(curDailyKey)) {
+            ensureCatalogVideosLoaded("daily", selectedDailyEventId, getSelectedDailyYm(), false);
+          }
+        } else if (galleryTab === "event" && eventSearchMode === "drive") {
+          const curEvKey = getCatalogCacheKey("event", selectedBibEventId, "");
+          if (!eventVideosCache.has(curEvKey)) {
+            ensureCatalogVideosLoaded("event", selectedBibEventId, "", false);
+          }
+        }
         if (galleryTab === "event" && lastBibQuery && !lastBibResults) {
           window.runBibSearch();
         }
@@ -14576,6 +14597,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       return `${category}:${eventIdKey || "all"}:${monthKey || "all"}`;
     }
 
+    let eventVideosLoadingCount = 0;
+    const eventVideosInFlight = new Map();
+
     async function ensureCatalogVideosLoaded(category = "event", eventIdKey = "", monthKey = "", forceRefresh = false) {
       const cat = category === "daily" ? "daily" : "event";
       const cacheKey = getCatalogCacheKey(cat, eventIdKey, monthKey);
@@ -14583,35 +14607,47 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (!forceRefresh && existing && Date.now() - existing.fetchedAt < 60000) {
         return existing;
       }
+      if (!forceRefresh && eventVideosInFlight.has(cacheKey)) {
+        return eventVideosInFlight.get(cacheKey);
+      }
 
+      eventVideosLoadingCount += 1;
       eventVideosLoading = true;
       renderGalleryBody();
-      try {
-        let url = `/api/app?route=event-videos&category=${encodeURIComponent(cat)}&limit=2500`;
-        if (eventIdKey) url += `&event_id=${encodeURIComponent(eventIdKey)}`;
-        else if (monthKey) url += `&month=${encodeURIComponent(monthKey)}`;
-        if (forceRefresh) url += "&nocache=1";
-        const res = await fetch(url);
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok || !json.ok) {
-          throw new Error(json.detail || json.error || "Gagal memuat katalog video.");
+
+      const reqPromise = (async () => {
+        try {
+          let url = `/api/app?route=event-videos&category=${encodeURIComponent(cat)}&limit=2500`;
+          if (eventIdKey) url += `&event_id=${encodeURIComponent(eventIdKey)}`;
+          else if (monthKey) url += `&month=${encodeURIComponent(monthKey)}`;
+          if (forceRefresh) url += "&nocache=1";
+          const res = await fetch(url);
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok || !json.ok) {
+            throw new Error(json.detail || json.error || "Gagal memuat katalog video.");
+          }
+          const entry = {
+            videos: Array.isArray(json.videos) ? json.videos : [],
+            spots: Array.isArray(json.spots) ? json.spots : [],
+            folders: Array.isArray(json.folders) ? json.folders : [],
+            gps_count: Number(json.gps_count || 0),
+            fetchedAt: Date.now()
+          };
+          eventVideosCache.set(cacheKey, entry);
+          return entry;
+        } catch (err) {
+          showToast(err.message, true);
+          return { videos: [], spots: [], folders: [], gps_count: 0, fetchedAt: Date.now() };
+        } finally {
+          eventVideosInFlight.delete(cacheKey);
+          eventVideosLoadingCount = Math.max(0, eventVideosLoadingCount - 1);
+          eventVideosLoading = eventVideosLoadingCount > 0;
+          renderGalleryBody();
         }
-        const entry = {
-          videos: Array.isArray(json.videos) ? json.videos : [],
-          spots: Array.isArray(json.spots) ? json.spots : [],
-          folders: Array.isArray(json.folders) ? json.folders : [],
-          gps_count: Number(json.gps_count || 0),
-          fetchedAt: Date.now()
-        };
-        eventVideosCache.set(cacheKey, entry);
-        return entry;
-      } catch (err) {
-        showToast(err.message, true);
-        return { videos: [], spots: [], folders: [], gps_count: 0, fetchedAt: Date.now() };
-      } finally {
-        eventVideosLoading = false;
-        renderGalleryBody();
-      }
+      })();
+
+      eventVideosInFlight.set(cacheKey, reqPromise);
+      return reqPromise;
     }
 
     async function ensureEventVideosLoaded(eventIdKey = "", forceRefresh = false) {
