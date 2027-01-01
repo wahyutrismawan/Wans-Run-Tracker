@@ -6547,7 +6547,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.11</span>
+              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.12</span>
             </div>
           </div>
         </div>
@@ -15011,11 +15011,20 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         preset?.force_rescan ??
         Boolean(document.getElementById(isDailySync ? "chkDailySyncForceRescan" : "chkSyncForceRescan")?.checked);
       const eventId = preset?.event_id || null;
+      const existingAlbObj = eventId
+        ? [...(galleryDailyEvents || []), ...(galleryEvents || [])].find((it) => String(it.id) === String(eventId))
+        : null;
+      const savedHiResFromAlb = String(
+        existingAlbObj?.hires_folder_url ||
+        existingAlbObj?.sync_summary?.hires_folder_url ||
+        existingAlbObj?.sync_summary?.hires_combined_folder_url ||
+        ""
+      ).trim();
       const hiResCombinedUrl =
         preset?.hires_folder_url ||
         preset?.hires_combined_folder_url ||
-        document.getElementById(isDailySync ? "inputDailySyncHiResCombined" : "inputSyncHiResCombined")?.value.trim() ||
-        "";
+        savedHiResFromAlb ||
+        (!preset ? document.getElementById(isDailySync ? "inputDailySyncHiResCombined" : "inputSyncHiResCombined")?.value.trim() || "" : "");
 
       if (!folderUrl && !eventId) {
         showToast("Masukkan Link atau ID Folder Google Drive terlebih dahulu.", true);
@@ -15028,6 +15037,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       renderGalleryBody();
 
       let offset = 0;
+      let curBatchSize = 12;
       let totalProcessed = 0;
       let totalSkipped = 0;
       let totalWithBib = 0;
@@ -15036,16 +15046,64 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       let totalWithForm = 0;
       let totalFormJsonAuto = 0;
       let totalHiResAuto = 0;
+      let totalPrunedDeleted = 0;
       let v16SchemaMissing = false;
       let allErrors = [];
       let syncedEventId = eventId;
 
+      const postSyncJsonWithRetry = async (url, payloadBuilder, label) => {
+        let lastErr = null;
+        for (let attempt = 0; attempt <= 2; attempt += 1) {
+          try {
+            const resp = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payloadBuilder(attempt))
+            });
+            const rawText = await resp.text().catch(() => "");
+            let parsed = {};
+            try {
+              parsed = rawText ? JSON.parse(rawText) : {};
+            } catch {
+              parsed = {};
+            }
+            if (resp.ok && parsed.ok) {
+              return parsed;
+            }
+            const isTransient = resp.status === 502 || resp.status === 503 || resp.status === 504 || resp.status === 429;
+            const plainSnippet = rawText && !rawText.trim().startsWith("{")
+              ? ` (${rawText.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 120)})`
+              : "";
+            const errMsg = parsed.detail || parsed.error || `${label} HTTP ${resp.status}${plainSnippet}`;
+            lastErr = new Error(errMsg);
+            if (isTransient && attempt < 2) {
+              vgSyncProgressText = `⏳ ${label} timeout/sibuk, mencoba ulang (${attempt + 1}/2)...`;
+              renderGalleryBody();
+              await new Promise((r) => setTimeout(r, 900 * (attempt + 1)));
+              continue;
+            }
+            throw lastErr;
+          } catch (netErr) {
+            lastErr = netErr;
+            const msgStr = String(netErr?.message || "");
+            const isFatal = /HTTP 400|HTTP 401|HTTP 403|HTTP 404|tidak ditemukan|tidak valid/i.test(msgStr);
+            if (!isFatal && attempt < 2) {
+              vgSyncProgressText = `⏳ Koneksi ${label} terputus, mencoba ulang (${attempt + 1}/2)...`;
+              renderGalleryBody();
+              await new Promise((r) => setTimeout(r, 900 * (attempt + 1)));
+              continue;
+            }
+            throw lastErr;
+          }
+        }
+        throw lastErr || new Error(`${label} gagal.`);
+      };
+
       try {
         while (true) {
-          const res = await fetch("/api/app?route=vg-gdrive-sync", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
+          const batchJson = await postSyncJsonWithRetry(
+            "/api/app?route=vg-gdrive-sync",
+            (attempt) => ({
               token: VG_TOKEN,
               category: isDailySync ? "daily" : "event",
               event_month: eventMonth || undefined,
@@ -15056,38 +15114,37 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               ...(spotNameToSend !== undefined ? { spot_name: spotNameToSend } : {}),
               force_rescan: forceRescan,
               offset,
-              batch_size: 18
-            })
-          });
-          const json = await res.json().catch(() => ({}));
-          if (!res.ok || !json.ok) {
-            throw new Error(json.detail || json.error || `HTTP ${res.status}`);
-          }
+              batch_size: attempt > 0 ? Math.max(6, Math.floor(curBatchSize / 2)) : curBatchSize
+            }),
+            "Sync Preview"
+          );
 
-          syncedEventId = json.event_id;
-          totalProcessed += Number(json.processed_in_batch || 0);
-          totalSkipped = Number(json.skipped_unchanged || 0);
-          totalWithBib += Number(json.synced_with_bib || 0);
-          totalNoBib += Number(json.synced_no_bib || 0);
-          totalWithGps += Number(json.synced_with_gps || 0);
-          totalWithForm += Number(json.synced_with_form || 0);
-          totalFormJsonAuto += Number(json.synced_form_json || 0);
-          totalHiResAuto += Number(json.synced_hires_auto || 0);
-          if (json.v16_schema_missing) v16SchemaMissing = true;
-          if (Array.isArray(json.errors)) allErrors.push(...json.errors);
+          syncedEventId = batchJson.event_id;
+          totalProcessed += Number(batchJson.processed_in_batch || 0);
+          totalSkipped = Number(batchJson.skipped_unchanged || 0);
+          totalWithBib += Number(batchJson.synced_with_bib || 0);
+          totalNoBib += Number(batchJson.synced_no_bib || 0);
+          totalWithGps += Number(batchJson.synced_with_gps || 0);
+          totalWithForm += Number(batchJson.synced_with_form || 0);
+          totalFormJsonAuto += Number(batchJson.synced_form_json || 0);
+          totalHiResAuto += Number(batchJson.synced_hires_auto || 0);
+          totalPrunedDeleted += Number(batchJson.pruned_deleted || 0);
+          if (batchJson.v16_schema_missing) v16SchemaMissing = true;
+          if (Array.isArray(batchJson.errors)) allErrors.push(...batchJson.errors);
 
-          const pendingTotal = Math.max(1, Number(json.pending_total || totalProcessed || 1));
-          vgSyncProgressPct = json.has_more
-            ? Math.min(96, Math.round((Number(json.next_offset || 0) / pendingTotal) * 100))
-            : 100;
-          vgSyncProgressText = `Memindai header 128 KB: ${Math.min(Number(json.next_offset || 0), pendingTotal)}/${json.pending_total} file baru (${totalSkipped} unchanged di-skip)...`;
+          const pendingTotal = Math.max(1, Number(batchJson.pending_total || totalProcessed || 1));
+          const maxPrePct = hiResCombinedUrl ? 85 : 98;
+          vgSyncProgressPct = batchJson.has_more
+            ? Math.min(maxPrePct - 2, Math.round((Number(batchJson.next_offset || 0) / pendingTotal) * maxPrePct))
+            : maxPrePct;
+          vgSyncProgressText = `Memindai Preview 128 KB: ${Math.min(Number(batchJson.next_offset || 0), pendingTotal)}/${batchJson.pending_total || 0} file baru (${totalSkipped} unchanged di-skip)...`;
           renderGalleryBody();
 
-          if (!json.has_more) break;
-          offset = Number(json.next_offset || offset + 18);
+          if (!batchJson.has_more) break;
+          offset = Number(batchJson.next_offset || offset + curBatchSize);
         }
 
-        // Jika folder Hi-Res diisi langsung di form Sync, pasangkan per-batch (anti-timeout Vercel 10s!)
+        // Jika folder Hi-Res tersimpan di album / diisi di form, langsung pasangkan per-batch dalam 1 alur Sync!
         let hiResExtraNote = "";
         if (syncedEventId && hiResCombinedUrl) {
           let hrOffset = 0;
@@ -15095,47 +15152,30 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           let accSlowmo = 0;
           let accJson = 0;
           while (true) {
-            vgSyncProgressPct = 97;
+            vgSyncProgressPct = Math.min(98, 86 + Math.min(12, Math.floor(hrOffset / 8)));
             vgSyncProgressText = hrOffset === 0
-              ? "Memindai & memasangkan Folder Hi-Res (Normal & Slowmo)..."
+              ? "Memindai & memasangkan Folder Hi-Res (Normal, Slowmo & JSON)..."
               : `Memindai subfolder Hi-Res (${hrOffset} selesai)...`;
             renderGalleryBody();
-            const hrRes = await fetch("/api/app?route=vg-hires-sync", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
+            const hrJson = await postSyncJsonWithRetry(
+              "/api/app?route=vg-hires-sync",
+              (attempt) => ({
                 token: VG_TOKEN,
                 event_id: Number(syncedEventId),
                 hires_folder_url: hiResCombinedUrl,
                 dir_offset: hrOffset,
-                dir_batch_size: 32,
+                dir_batch_size: attempt > 0 ? 12 : 24,
                 acc_normal: accNormal,
                 acc_slowmo: accSlowmo,
                 acc_form_json: accJson
-              })
-            });
-            const hrRawText = await hrRes.text().catch(() => "");
-            let hrJson = {};
-            try {
-              hrJson = hrRawText ? JSON.parse(hrRawText) : {};
-            } catch {
-              hrJson = {};
-            }
-            if (!hrRes.ok || !hrJson.ok) {
-              const plainSnippet = hrRawText && !hrRawText.trim().startsWith("{")
-                ? ` (${hrRawText.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 120)})`
-                : "";
-              const rawMsg = hrJson.detail || hrJson.error || `Sync Hi-Res HTTP ${hrRes.status}${plainSnippet}`;
-              if (/tidak ditemukan/i.test(rawMsg) && /vg-hires-sync/i.test(rawMsg)) {
-                throw new Error("Backend api/app.js belum ter-update di GitHub/Vercel! Pastikan api/app.js & lib/running-form.js ikut ditimpa lalu redeploy.");
-              }
-              throw new Error(rawMsg);
-            }
+              }),
+              "Sync Hi-Res"
+            );
             accNormal += Number(hrJson.matched_normal || 0);
             accSlowmo += Number(hrJson.matched_slowmo || 0);
             accJson += Number(hrJson.matched_form_json || 0);
             if (!hrJson.has_more) break;
-            hrOffset = Number(hrJson.next_offset || hrOffset + 32);
+            hrOffset = Number(hrJson.next_offset || hrOffset + 24);
           }
           totalFormJsonAuto = Math.max(totalFormJsonAuto, accJson);
           totalWithForm = Math.max(totalWithForm, accJson);
@@ -15143,6 +15183,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           hiResExtraNote = ` · Hi-Res (N:${accNormal}, S:${accSlowmo}, JSON:${accJson})`;
         }
 
+        vgSyncProgressPct = 100;
         eventVideosCache.clear();
         await loadGalleryData(true);
         if (syncedEventId) {
@@ -15163,10 +15204,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         }
 
         const errNote = allErrors.length > 0 ? ` (${allErrors.length} file fallback nama)` : "";
-        const formNote = totalWithForm > 0 ? `, ${totalWithForm} Running Form AI` : "";
-        const jsonNote = totalFormJsonAuto > 0 && !hiResExtraNote ? `, ${totalFormJsonAuto} Form JSON` : "";
+        const formNote = totalWithForm > 0 ? `, ${totalWithForm} Form AI` : "";
+        const jsonNote = totalFormJsonAuto > 0 && !hiResExtraNote ? `, ${totalFormJsonAuto} JSON` : "";
         const hrAutoNote = totalHiResAuto > 0 && !hiResExtraNote ? `, ${totalHiResAuto} Hi-Res` : "";
-        const pruneNote = Number(json.pruned_deleted || 0) > 0 ? `, ${json.pruned_deleted} dihapus (tidak ada di Drive)` : "";
+        const pruneNote = totalPrunedDeleted > 0 ? `, ${totalPrunedDeleted} dihapus` : "";
         const schemaWarn = v16SchemaMissing ? " ⚠️ Jalankan SQL migrasi v16 di Supabase agar link JSON & Hi-Res tersimpan!" : "";
         showToast(
           `✅ Sync selesai! ${totalProcessed} diproses (${totalWithBib} BIB, ${totalWithGps} GPS${formNote}${jsonNote}${hrAutoNote})${hiResExtraNote}, ${totalSkipped} unchanged${pruneNote}.${errNote}${schemaWarn}`,
@@ -15258,6 +15299,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const eventName = document.getElementById(`editAlbName_${idStr}`)?.value.trim() || "";
       const eventDate = document.getElementById(`editAlbDate_${idStr}`)?.value.trim() || "";
       const gdriveFolderUrl = document.getElementById(`editAlbFolder_${idStr}`)?.value.trim() || "";
+      const hiresFolderUrl = document.getElementById(`editAlbHiRes_${idStr}`)?.value.trim() || "";
       const spotName = document.getElementById(`editAlbSpot_${idStr}`)?.value.trim() || "";
 
       if (!eventName) {
@@ -15280,6 +15322,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             event_name: eventName,
             event_date: eventDate,
             gdrive_folder_url: gdriveFolderUrl,
+            hires_folder_url: hiresFolderUrl,
             spot_name: spotName
           })
         });
@@ -15770,6 +15813,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             ? String(ev.event_date).slice(0, 10)
             : todayIso;
           const folderVal = ev.gdrive_folder_url || (ev.gdrive_folder_id ? `https://drive.google.com/drive/folders/${ev.gdrive_folder_id}` : "");
+          const ss = ev?.sync_summary && typeof ev.sync_summary === "object" ? ev.sync_summary : {};
+          const hiresFolderVal = ev.hires_folder_url || ss.hires_folder_url || ss.hires_combined_folder_url || "";
           return `
             <div class="social-editor-form">
               <div style="font-size:11.5px;font-weight:800;color:#bae6fd;">Edit Detail ${category === "daily" ? "Album Daily" : "Event"}</div>
@@ -15784,8 +15829,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 </div>
               </div>
               <div class="spot-field">
-                <label class="spot-label">Link / ID Folder Google Drive</label>
+                <label class="spot-label">Link / ID Folder Google Drive Preview</label>
                 <input class="spot-input" id="editAlbFolder_${idStr}" type="text" value="${escapeHtml(folderVal)}" placeholder="https://drive.google.com/drive/folders/..." style="padding:8px 9px;font-size:12px;" />
+              </div>
+              <div class="spot-field">
+                <label class="spot-label" style="color:#6ee7b7;">✨ Link / ID Folder Google Drive Hi-Res (Opsional — Normal &amp; Slowmo)</label>
+                <input class="spot-input" id="editAlbHiRes_${idStr}" type="text" value="${escapeHtml(hiresFolderVal)}" placeholder="https://drive.google.com/drive/folders/... (kosongkan jika folder hires di dalam Preview)" style="padding:8px 9px;font-size:12px;" />
               </div>
               <div class="spot-field">
                 <label class="spot-label">Lokasi / Spot (Opsional — kosongkan agar otomatis dari video)</label>
@@ -15845,51 +15894,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           `;
         }
 
-        if (vgHiResAlbumId === idStr) {
-          const ss = ev?.sync_summary && typeof ev.sync_summary === "object" ? ev.sync_summary : {};
-          const draftHr = vgHiResDraftUrls[idStr] || {};
-          const mainHiResVal = draftHr.combined !== undefined ? draftHr.combined : (ss.hires_folder_url || ss.hires_combined_folder_url || "");
-          return `
-            <div class="social-editor-form">
-              <div style="font-size:11.5px;font-weight:800;color:#6ee7b7;">✨ Sinkronisasi Folder Hi-Res &amp; Form JSON — "${escapeHtml(ev.event_name)}"</div>
-              <div style="font-size:10.5px;color:#94a3b8;">
-                Kosongkan jika folder <code>hires</code> ada di dalam Drive Preview.
-              </div>
-              <div class="spot-field">
-                <label class="spot-label">Link / ID Folder Drive Hi-Res (Normal &amp; Slowmo)</label>
-                <input class="spot-input" id="hiResCombined_${idStr}" type="text" value="${escapeHtml(mainHiResVal)}" placeholder="https://drive.google.com/drive/folders/..." style="padding:8px 9px;font-size:12px;" />
-              </div>
-              <details style="font-size:11px;color:#94a3b8;">
-                <summary style="cursor:pointer;font-weight:700;color:#cbd5e1;">⚙️ Opsi Lanjutan (jika folder Normal / Slowmo / JSON dipisah)</summary>
-                <div style="display:flex;flex-direction:column;gap:7px;margin-top:7px;">
-                  <div class="spot-field">
-                    <label class="spot-label">Folder Hi-Res Normal (Terpisah, Opsional)</label>
-                    <input class="spot-input" id="hiResNormal_${idStr}" type="text" value="${escapeHtml(ss.hires_normal_folder_url || "")}" placeholder="Kosongkan jika pakai 1 Folder Hi-Res di atas" style="padding:8px 9px;font-size:12px;" />
-                  </div>
-                  <div class="spot-field">
-                    <label class="spot-label">Folder Hi-Res Slowmo (Terpisah, Opsional)</label>
-                    <input class="spot-input" id="hiResSlowmo_${idStr}" type="text" value="${escapeHtml(ss.hires_slowmo_folder_url || "")}" placeholder="Kosongkan jika pakai 1 Folder Hi-Res di atas" style="padding:8px 9px;font-size:12px;" />
-                  </div>
-                  <div class="spot-field">
-                    <label class="spot-label">Folder _Form Analyzer.json (Terpisah, Opsional)</label>
-                    <input class="spot-input" id="hiResFormJson_${idStr}" type="text" value="${escapeHtml(ss.form_json_folder_url || "")}" placeholder="Kosongkan — otomatis baca dari Drive Preview" style="padding:8px 9px;font-size:12px;" />
-                  </div>
-                </div>
-              </details>
-              ${
-                ss.hires_last_synced_at
-                  ? `<div style="font-size:10px;color:#86efac;">Terakhir sync: Normal ${ss.hires_matched_normal || 0} · Slowmo ${ss.hires_matched_slowmo || 0} · Form JSON ${ss.hires_matched_form_json || 0}</div>`
-                  : ""
-              }
-              <div style="display:flex;gap:7px;">
-                <button type="button" class="btn-secondary" style="height:36px;padding:0 14px;font-size:12px;" onclick="toggleVgAlbumHiResForm('${idStr}', event)">Batal</button>
-                <button type="button" class="btn-primary-vg" style="flex:1;height:36px;font-size:12px;background:linear-gradient(135deg,#059669,#0284c7);" ${vgSavingHiResSync ? "disabled" : ""} onclick="submitVgAlbumHiResSync('${idStr}', '${category}', event)">
-                  ${vgSavingHiResSync ? `⏳ ${escapeHtml(vgHiResProgressText || "Memindai & Memasangkan...")}` : "✨ Sinkronkan Hi-Res &amp; JSON"}
-                </button>
-              </div>
-            </div>
-          `;
-        }
+
 
         return "";
       };
@@ -16192,9 +16197,19 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const renderDailyAdminAlbumCard = (ev) => {
           const sEvName = escapeHtml(ev.event_name).replace(/'/g, "");
           const sFolder = escapeHtml(ev.gdrive_folder_url || ev.gdrive_folder_id || "").replace(/'/g, "");
+          const ss = ev?.sync_summary && typeof ev.sync_summary === "object" ? ev.sync_summary : {};
+          const hiresUrl = String(ev.hires_folder_url || ss.hires_folder_url || ss.hires_combined_folder_url || "").trim();
+          const sHiRes = escapeHtml(hiresUrl).replace(/'/g, "");
           const ym = ev.event_month || String(ev.event_date || "").slice(0, 7);
           const hasFolder = Boolean(ev.gdrive_folder_id || ev.gdrive_folder_url);
-          const isRowActive = vgEditingAlbumId === String(ev.id) || vgAddingClipAlbumId === String(ev.id) || vgHiResAlbumId === String(ev.id);
+          const isRowActive = vgEditingAlbumId === String(ev.id) || vgAddingClipAlbumId === String(ev.id);
+          const prevCnt = Number(ev.clip_count || 0);
+          const jsonCnt = Number(ev.json_count || 0);
+          const hrCnt = Number(ev.hires_count || 0);
+          const hrNorm = Number(ev.hires_normal_count || 0);
+          const hrSlow = Number(ev.hires_slowmo_count || 0);
+          const hrDetail = hrNorm > 0 && hrSlow > 0 ? ` (${hrNorm}N/${hrSlow}S)` : "";
+          const hrFolderHint = hiresUrl ? ` · <span style="color:#6ee7b7;">📁 Folder Hi-Res</span>` : "";
           return `
             <div class="vg-album-item-card ${isRowActive ? "editing" : ""}">
               <div class="vg-album-item-top">
@@ -16204,19 +16219,20 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                     <span class="meta-tag bib">${escapeHtml(ev.event_date ? formatIndoDate(ev.event_date) : formatIndoMonth(ym))}</span>
                     ${ev.custom_spot ? `<span class="meta-tag met-badge">📍 ${escapeHtml(ev.custom_spot)}</span>` : ""}
                   </div>
-                  <div style="font-size:10.5px;color:#94a3b8;">${ev.clip_count} video ter-index</div>
+                  <div style="font-size:10.5px;color:#94a3b8;line-height:1.45;">
+                    <span>${prevCnt} preview ter-index</span> · <span style="color:${jsonCnt > 0 ? "#7dd3fc" : "#94a3b8"};">${jsonCnt} file JSON</span> · <span style="color:${hrCnt > 0 ? "#6ee7b7" : "#94a3b8"};">${hrCnt} file Hi-Res${hrDetail}</span>${hrFolderHint}
+                  </div>
                 </div>
                 <div class="vg-album-item-actions">
                   ${
                     hasFolder
-                      ? `<button type="button" class="album-sync-btn" title="Sync ulang 128 KB" onclick="runOneClickGdriveSync({ category: 'daily', event_id: ${ev.id}, event_date: '${escapeHtml(ev.event_date || "")}', event_month: '${escapeHtml(ym)}', event_name: '${sEvName}', gdrive_folder_url: '${sFolder}' })">🔄 Sync</button>`
+                      ? `<button type="button" class="album-sync-btn" ${vgSyncRunning ? "disabled" : ""} title="Sync Preview, JSON &amp; Hi-Res sekaligus" onclick="runOneClickGdriveSync({ category: 'daily', event_id: ${ev.id}, event_date: '${escapeHtml(ev.event_date || "")}', event_month: '${escapeHtml(ym)}', event_name: '${sEvName}', gdrive_folder_url: '${sFolder}', hires_folder_url: '${sHiRes}' })">🔄 Sync</button>`
                       : ""
                   }
                   <button type="button" class="event-link-btn" title="Salin link Daily ini" onclick="copyDailyFolderLink('${ev.id}', event)">🔗 Link</button>
                   <button type="button" class="event-share-btn" title="Share link Daily ini" onclick="shareDailyFolderLink('${ev.id}', event)">↗ Share</button>
-                  <button type="button" class="album-hires-btn ${vgHiResAlbumId === String(ev.id) ? "active" : ""}" title="Sinkronisasi Folder Hi-Res Normal, Slowmo &amp; Form JSON" onclick="toggleVgAlbumHiResForm('${ev.id}', event)">✨ Hi-Res</button>
                   <button type="button" class="album-add-file-btn ${vgAddingClipAlbumId === String(ev.id) ? "active" : ""}" title="Tambah 1 video manual ke album ini" onclick="toggleVgAlbumAddFileForm('${ev.id}', event)">➕ File</button>
-                  <button type="button" class="album-edit-icon-btn ${vgEditingAlbumId === String(ev.id) ? "active" : ""}" title="Edit nama, tanggal, folder Drive &amp; spot" onclick="toggleVgAlbumEditForm('${ev.id}', event)">${vgEditingAlbumId === String(ev.id) ? "✕" : ALBUM_EDIT_PENCIL_SVG}</button>
+                  <button type="button" class="album-edit-icon-btn ${vgEditingAlbumId === String(ev.id) ? "active" : ""}" title="Edit nama, tanggal, folder Preview, folder Hi-Res &amp; spot" onclick="toggleVgAlbumEditForm('${ev.id}', event)">${vgEditingAlbumId === String(ev.id) ? "✕" : ALBUM_EDIT_PENCIL_SVG}</button>
                   <button type="button" class="spot-del-btn" title="Hapus album" onclick="deleteVgBibEvent('${ev.id}', '${sEvName}')">🗑️</button>
                 </div>
               </div>
@@ -16710,8 +16726,19 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const renderEventAdminAlbumCard = (ev) => {
         const sEvName = escapeHtml(ev.event_name).replace(/'/g, "");
         const sFolder = escapeHtml(ev.gdrive_folder_url || ev.gdrive_folder_id || "").replace(/'/g, "");
+        const ss = ev?.sync_summary && typeof ev.sync_summary === "object" ? ev.sync_summary : {};
+        const hiresUrl = String(ev.hires_folder_url || ss.hires_folder_url || ss.hires_combined_folder_url || "").trim();
+        const sHiRes = escapeHtml(hiresUrl).replace(/'/g, "");
         const hasFolder = Boolean(ev.gdrive_folder_id || ev.gdrive_folder_url);
-        const isRowActive = vgEditingAlbumId === String(ev.id) || vgAddingClipAlbumId === String(ev.id) || vgHiResAlbumId === String(ev.id);
+        const isRowActive = vgEditingAlbumId === String(ev.id) || vgAddingClipAlbumId === String(ev.id);
+        const prevCnt = Number(ev.clip_count || 0);
+        const bibCnt = Number(ev.bib_count || 0);
+        const jsonCnt = Number(ev.json_count || 0);
+        const hrCnt = Number(ev.hires_count || 0);
+        const hrNorm = Number(ev.hires_normal_count || 0);
+        const hrSlow = Number(ev.hires_slowmo_count || 0);
+        const hrDetail = hrNorm > 0 && hrSlow > 0 ? ` (${hrNorm}N/${hrSlow}S)` : "";
+        const hrFolderHint = hiresUrl ? ` · <span style="color:#6ee7b7;">📁 Folder Hi-Res</span>` : "";
         return `
           <div class="vg-album-item-card ${isRowActive ? "editing" : ""}">
             <div class="vg-album-item-top">
@@ -16720,19 +16747,20 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   <span>🏁 ${escapeHtml(ev.event_name)}</span>
                   ${ev.custom_spot ? `<span class="meta-tag met-badge">📍 ${escapeHtml(ev.custom_spot)}</span>` : ""}
                 </div>
-                <div style="font-size:10.5px;color:#94a3b8;">${formatIndoDate(ev.event_date)} · ${ev.clip_count} klip · ${ev.bib_count} BIB</div>
+                <div style="font-size:10.5px;color:#94a3b8;line-height:1.45;">
+                  ${formatIndoDate(ev.event_date)} · ${prevCnt} preview · ${bibCnt} BIB · <span style="color:${jsonCnt > 0 ? "#7dd3fc" : "#94a3b8"};">${jsonCnt} file JSON</span> · <span style="color:${hrCnt > 0 ? "#6ee7b7" : "#94a3b8"};">${hrCnt} file Hi-Res${hrDetail}</span>${hrFolderHint}
+                </div>
               </div>
               <div class="vg-album-item-actions">
                 ${
                   hasFolder
-                    ? `<button type="button" class="album-sync-btn" title="Sync ulang header 128 KB" onclick="runOneClickGdriveSync({ category: 'event', event_id: ${ev.id}, event_name: '${sEvName}', event_date: '${escapeHtml(ev.event_date || "")}', gdrive_folder_url: '${sFolder}' })">🔄 Sync</button>`
+                    ? `<button type="button" class="album-sync-btn" ${vgSyncRunning ? "disabled" : ""} title="Sync Preview, JSON &amp; Hi-Res sekaligus" onclick="runOneClickGdriveSync({ category: 'event', event_id: ${ev.id}, event_name: '${sEvName}', event_date: '${escapeHtml(ev.event_date || "")}', gdrive_folder_url: '${sFolder}', hires_folder_url: '${sHiRes}' })">🔄 Sync</button>`
                     : ""
                 }
                 <button type="button" class="event-link-btn" title="Salin link langsung Event" onclick="copyEventBibLink('${ev.id}', event)">🔗 Link</button>
                 <button type="button" class="event-share-btn" title="Bagikan link Event" onclick="shareEventBibLink('${ev.id}', event)">↗ Share</button>
-                <button type="button" class="album-hires-btn ${vgHiResAlbumId === String(ev.id) ? "active" : ""}" title="Sinkronisasi Folder Hi-Res Normal, Slowmo &amp; Form JSON" onclick="toggleVgAlbumHiResForm('${ev.id}', event)">✨ Hi-Res</button>
                 <button type="button" class="album-add-file-btn ${vgAddingClipAlbumId === String(ev.id) ? "active" : ""}" title="Tambah 1 video manual ke event ini" onclick="toggleVgAlbumAddFileForm('${ev.id}', event)">➕ File</button>
-                <button type="button" class="album-edit-icon-btn ${vgEditingAlbumId === String(ev.id) ? "active" : ""}" title="Edit nama, tanggal, folder Drive &amp; spot" onclick="toggleVgAlbumEditForm('${ev.id}', event)">${vgEditingAlbumId === String(ev.id) ? "✕" : ALBUM_EDIT_PENCIL_SVG}</button>
+                <button type="button" class="album-edit-icon-btn ${vgEditingAlbumId === String(ev.id) ? "active" : ""}" title="Edit nama, tanggal, folder Preview, folder Hi-Res &amp; spot" onclick="toggleVgAlbumEditForm('${ev.id}', event)">${vgEditingAlbumId === String(ev.id) ? "✕" : ALBUM_EDIT_PENCIL_SVG}</button>
                 <button type="button" class="spot-del-btn" title="Hapus event" onclick="deleteVgBibEvent('${ev.id}', '${sEvName}')">🗑️</button>
               </div>
             </div>
