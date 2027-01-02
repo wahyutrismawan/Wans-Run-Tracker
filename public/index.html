@@ -8558,6 +8558,62 @@
     .bib-match-status b {
       color: #ffffff;
     }
+
+    /* ==================== v18.7 POLISH: 3-SECOND COUNTDOWN DOWNLOAD POPUP ==================== */
+    .dl-notice-progress-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .dl-notice-progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0284c7, #38bdf8);
+      transition: width 0.2s linear;
+    }
+    .dl-notice-box.is-ready .dl-notice-progress-fill {
+      width: 100% !important;
+      background: linear-gradient(90deg, #10b981, #34d399);
+    }
+    .dl-notice-btn-row {
+      display: grid;
+      grid-template-columns: 0.9fr 1.35fr;
+      gap: 8px;
+      width: 100%;
+      margin-top: 2px;
+    }
+    .dl-notice-btn-row.single-btn {
+      grid-template-columns: 1fr;
+    }
+    .dl-notice-close-btn {
+      margin-top: 0;
+    }
+    .dl-notice-now-btn {
+      height: 40px;
+      border-radius: 11px;
+      background: var(--accent-solid);
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .dl-notice-now-btn:hover {
+      background: var(--accent-hover);
+      color: #ffffff;
+    }
+    .dl-notice-now-btn.hidden {
+      display: none;
+    }
   </style>
 </head>
 <body>
@@ -8641,7 +8697,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              <b>Privasi terjaga:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v18.6</span>
+              <b>Privasi terjaga:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v18.7</span>
             </div>
           </div>
         </div>
@@ -9607,7 +9663,7 @@
     </div>
   </div>
 
-  <!-- POPUP NOTIFIKASI UNDUHAN FILE (MOBILE & DESKTOP RELIABLE + ELEVATED UI) -->
+  <!-- POPUP NOTIFIKASI UNDUHAN FILE (LOADING 3 DETIK -> AUTO DOWNLOAD BLANK SINGKAT) -->
   <div class="dl-notice-overlay hidden" id="downloadNoticeOverlay" onclick="closeDownloadNoticeModal()">
     <div class="dl-notice-box" id="dlNoticeBox" onclick="event.stopPropagation()">
       <div class="dl-notice-icon-wrap">
@@ -9619,8 +9675,11 @@
       <div style="display:flex;flex-direction:column;gap:4px;">
         <div id="dlNoticeTitle" style="font-size:16px;font-weight:800;letter-spacing:-0.015em;color:#f8fafc;">Menyiapkan videomu...</div>
         <div id="dlNoticeSub" style="font-size:12.2px;color:#94a3b8;line-height:1.5;">
-          Cek file di menu <b style="color:#e2e8f0;">Download</b> browser kamu.
+          Unduhan dimulai dalam <b style="color:#38bdf8;">3</b> detik...
         </div>
+      </div>
+      <div class="dl-notice-progress-track" id="dlNoticeProgressTrack">
+        <div class="dl-notice-progress-fill" id="dlNoticeProgressFill"></div>
       </div>
       <div class="dl-notice-file-pill" id="dlNoticeFile">
         <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 9 16 12 10 15 10 9"/></svg>
@@ -9632,7 +9691,10 @@
         </span>
         <span>Cobain juga fitur baru <b style="color:#ecfdf5;">Wans Form Analyzer</b> untuk melihat evaluasi postur lari di videomu!</span>
       </div>
-      <button type="button" class="dl-notice-close-btn" onclick="closeDownloadNoticeModal()">Tutup</button>
+      <div class="dl-notice-btn-row" id="dlNoticeBtnRow">
+        <button type="button" class="dl-notice-close-btn" id="dlNoticeCloseBtn" onclick="closeDownloadNoticeModal()">Batal</button>
+        <a class="dl-notice-now-btn" id="dlNoticeManualLink" href="#" rel="noopener" onclick="onDlNoticeManualClick(event)">Unduh Sekarang</a>
+      </div>
     </div>
   </div>
 
@@ -16628,41 +16690,92 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
     let dlNoticeTimer = null;
     let dlTriggerTimer = null;
+    let dlCountdownTick = null;
+    let dlPendingState = null;
+
     window.closeDownloadNoticeModal = function () {
       clearTimeout(dlNoticeTimer);
       clearTimeout(dlTriggerTimer);
+      clearInterval(dlCountdownTick);
       dlNoticeTimer = null;
       dlTriggerTimer = null;
+      dlCountdownTick = null;
+      dlPendingState = null;
       const ov = document.getElementById("downloadNoticeOverlay");
       if (ov) ov.classList.add("hidden");
     };
 
-    function fireReliableDownloadNow(url, downloadName = "", isBlob = false) {
-      if (!url) return;
-      const a = document.createElement("a");
-      if (isBlob) {
-        a.href = url;
-        if (downloadName) a.download = downloadName;
-      } else {
-        // Remote HTTP 302 redirect (Google Drive): WAJIB target="_blank" TANPA atribut download
-        // agar Mobile Chrome/Safari membuka tab redirect singkat lalu menyerahkan ke Download Manager!
-        const sep = url.includes("?") ? "&" : "?";
-        a.href = `${url}${sep}_dl=${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-        a.target = "_blank";
-      }
-      a.rel = "noopener";
-      a.style.display = "none";
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => { try { a.remove(); } catch {} }, 1500);
+    function buildCacheBustedDlUrl(url, isBlob = false) {
+      if (!url || isBlob) return url || "";
+      const sep = url.includes("?") ? "&" : "?";
+      return `${url}${sep}_dl=${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     }
 
-    window.showDownloadNoticeModal = function (title, fileLabel, subText = "", autoCloseMs = 4500, showFormPromo = true) {
+    function fireReliableDownloadNow(finalUrl, downloadName = "", isBlob = false) {
+      if (!finalUrl) return;
+      if (isBlob) {
+        const a = document.createElement("a");
+        a.href = finalUrl;
+        if (downloadName) a.download = downloadName;
+        a.rel = "noopener";
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { try { a.remove(); } catch {} }, 1500);
+        return;
+      }
+
+      // Remote HTTP 302 redirect (Google Drive):
+      // 1) Coba buka tab blank singkat (berhasil di Chrome Desktop & Android Chrome dalam window aktivasi 5 dtk)
+      // 2) Jika browser ketat (mis. Safari iOS / WebView) memblokir tab baru setelah 3 dtk -> fallback otomatis
+      //    ke navigasi langsung (attachment redirect tidak meninggalkan halaman aplikasi!)
+      let popupWin = null;
+      try {
+        popupWin = window.open(finalUrl, "_blank");
+      } catch {}
+      if (popupWin) {
+        try { popupWin.opener = null; } catch {}
+      } else {
+        window.location.assign(finalUrl);
+      }
+    }
+
+    function markDlNoticeReady(readyTitle, readySub, stayMs = 4200) {
+      const box = document.getElementById("dlNoticeBox");
+      const tEl = document.getElementById("dlNoticeTitle");
+      const sEl = document.getElementById("dlNoticeSub");
+      const cBtn = document.getElementById("dlNoticeCloseBtn");
+      const fillEl = document.getElementById("dlNoticeProgressFill");
+      if (box) box.classList.add("is-ready");
+      if (fillEl) fillEl.style.width = "100%";
+      if (tEl) tEl.textContent = readyTitle || "Unduhan Dimulai";
+      if (sEl) sEl.innerHTML = readySub || "Cek file di menu <b style=\"color:#e2e8f0;\">Download</b> browser kamu.";
+      if (cBtn) cBtn.textContent = "Tutup";
+      clearTimeout(dlNoticeTimer);
+      dlNoticeTimer = setTimeout(() => {
+        window.closeDownloadNoticeModal();
+      }, Math.max(2600, Number(stayMs) || 4200));
+    }
+
+    window.onDlNoticeManualClick = function () {
+      const st = dlPendingState;
+      clearTimeout(dlTriggerTimer);
+      clearInterval(dlCountdownTick);
+      dlTriggerTimer = null;
+      dlCountdownTick = null;
+      if (st) {
+        markDlNoticeReady(st.readyTitle, st.subText, st.stayAfterMs);
+      }
+      // Biarkan native <a> (href + target="_blank" / download) langsung berjalan dalam click gesture user!
+    };
+
+    window.showDownloadNoticeModal = function (title, fileLabel, subText = "", autoCloseMs = 4200, showFormPromo = true) {
       return window.startDownloadWithNotice({
         title,
         fileLabel,
         subText,
         showFormPromo,
+        delayMs: 0,
         stayAfterMs: autoCloseMs
       });
     };
@@ -16677,7 +16790,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         isBlob = false,
         downloadName = "",
         showFormPromo = true,
-        stayAfterMs = 5200
+        delayMs = 3000,
+        stayAfterMs = 4200
       } = opts;
 
       const ov = document.getElementById("downloadNoticeOverlay");
@@ -16687,10 +16801,22 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const fEl = document.getElementById("dlNoticeFile");
       const fTxtEl = document.getElementById("dlNoticeFileText");
       const pEl = document.getElementById("dlNoticePromo");
+      const fillEl = document.getElementById("dlNoticeProgressFill");
+      const trackEl = document.getElementById("dlNoticeProgressTrack");
+      const btnRow = document.getElementById("dlNoticeBtnRow");
+      const cBtn = document.getElementById("dlNoticeCloseBtn");
+      const mLink = document.getElementById("dlNoticeManualLink");
+
+      clearTimeout(dlNoticeTimer);
+      clearTimeout(dlTriggerTimer);
+      clearInterval(dlCountdownTick);
+
+      const finalUrl = buildCacheBustedDlUrl(url, isBlob);
+      const waitMs = url ? Math.max(0, Number(delayMs) || 0) : 0;
+      dlPendingState = { readyTitle, subText, stayAfterMs, finalUrl, isBlob, downloadName };
 
       if (box) box.classList.remove("is-ready");
       if (tEl) tEl.textContent = title;
-      if (sEl) sEl.innerHTML = subText;
       if (fEl) {
         const cleanLbl = String(fileLabel || "").trim();
         if (fTxtEl) fTxtEl.textContent = cleanLbl || "-";
@@ -16699,23 +16825,73 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
       if (pEl) pEl.classList.toggle("hidden", !showFormPromo);
 
-      clearTimeout(dlNoticeTimer);
-      clearTimeout(dlTriggerTimer);
-      if (ov) ov.classList.remove("hidden");
-
-      // Picu download SEGERA dalam user click gesture (tanpa history.back() yang membatalkan download di HP)
-      if (url) {
-        fireReliableDownloadNow(url, downloadName || fileLabel, isBlob);
+      if (mLink && btnRow) {
+        if (finalUrl) {
+          mLink.href = finalUrl;
+          if (isBlob) {
+            mLink.removeAttribute("target");
+            if (downloadName) mLink.setAttribute("download", downloadName);
+          } else {
+            mLink.removeAttribute("download");
+            mLink.setAttribute("target", "_blank");
+          }
+          mLink.classList.remove("hidden");
+          btnRow.classList.remove("single-btn");
+        } else {
+          mLink.classList.add("hidden");
+          btnRow.classList.add("single-btn");
+        }
       }
 
-      dlTriggerTimer = setTimeout(() => {
-        if (box) box.classList.add("is-ready");
-        if (tEl && url) tEl.textContent = readyTitle;
-      }, 1250);
+      if (trackEl) trackEl.style.display = url && waitMs > 0 ? "block" : "none";
+      if (fillEl) {
+        fillEl.style.transition = "none";
+        fillEl.style.width = "4%";
+      }
 
-      dlNoticeTimer = setTimeout(() => {
-        window.closeDownloadNoticeModal();
-      }, Math.max(3200, Number(stayAfterMs) || 5200));
+      if (ov) ov.classList.remove("hidden");
+
+      if (url && waitMs > 0) {
+        const startTs = Date.now();
+        const totalSec = Math.max(1, Math.ceil(waitMs / 1000));
+        if (cBtn) cBtn.textContent = "Batal";
+        if (sEl) {
+          sEl.innerHTML = `Unduhan otomatis dimulai dalam <b style="color:#38bdf8;">${totalSec}</b> detik...`;
+        }
+
+        // Animasi bar halus 4% -> 100% selama durasi hitung mundur
+        requestAnimationFrame(() => {
+          if (fillEl) {
+            fillEl.style.transition = `width ${waitMs}ms linear`;
+            fillEl.style.width = "100%";
+          }
+        });
+
+        dlCountdownTick = setInterval(() => {
+          const leftMs = Math.max(0, waitMs - (Date.now() - startTs));
+          const leftSec = Math.max(1, Math.ceil(leftMs / 1000));
+          if (sEl && leftMs > 0) {
+            sEl.innerHTML = `Unduhan otomatis dimulai dalam <b style="color:#38bdf8;">${leftSec}</b> detik...`;
+          }
+        }, 250);
+
+        dlTriggerTimer = setTimeout(() => {
+          clearInterval(dlCountdownTick);
+          dlCountdownTick = null;
+          fireReliableDownloadNow(finalUrl, downloadName || fileLabel, isBlob);
+          markDlNoticeReady(readyTitle, subText, stayAfterMs);
+        }, waitMs);
+      } else if (url) {
+        if (cBtn) cBtn.textContent = "Tutup";
+        fireReliableDownloadNow(finalUrl, downloadName || fileLabel, isBlob);
+        markDlNoticeReady(readyTitle, subText, stayAfterMs);
+      } else {
+        if (cBtn) cBtn.textContent = "Tutup";
+        if (sEl) sEl.innerHTML = subText;
+        dlNoticeTimer = setTimeout(() => {
+          window.closeDownloadNoticeModal();
+        }, Math.max(2600, Number(stayAfterMs) || 4200));
+      }
     };
 
     vpDmIgEl.addEventListener("click", (e) => {
@@ -22310,7 +22486,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         url,
         downloadName: outFile,
         showFormPromo: true,
-        stayAfterMs: 5200
+        delayMs: 3000,
+        stayAfterMs: 4200
       });
     };
 
@@ -23365,7 +23542,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           delayMs: 1300,
           stayAfterMs: 3600
         });
-        setTimeout(() => URL.revokeObjectURL(url), 8000);
+        setTimeout(() => URL.revokeObjectURL(url), 18000);
       }, "image/png");
     };
 
@@ -23613,7 +23790,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         url,
         downloadName: outOff,
         showFormPromo: true,
-        stayAfterMs: 5200
+        delayMs: 3000,
+        stayAfterMs: 4500
       });
       const step1 = document.getElementById("rfaStepDownloadCard");
       if (step1) step1.classList.add("is-downloaded", "step-done");
@@ -24243,7 +24421,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           delayMs: 1100,
           stayAfterMs: 3800
         });
-        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        setTimeout(() => URL.revokeObjectURL(url), 18000);
       } catch (err) {
         showToast(err.message || "Gagal merender video dengan FFmpeg.", true);
       } finally {
@@ -24302,7 +24480,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         delayMs: 1350,
         stayAfterMs: 3600
       });
-      setTimeout(() => URL.revokeObjectURL(url), 8000);
+      setTimeout(() => URL.revokeObjectURL(url), 18000);
     };
 
     function renderRunningFormAnalyzerModal() {
