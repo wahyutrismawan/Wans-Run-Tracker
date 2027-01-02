@@ -8156,11 +8156,112 @@
       width: 100%;
       margin-top: 2px;
     }
+
+    /* ==================== v18.3 POLISH: CENTERED DOCK, RELIABLE DOWNLOAD POPUP & CLEAN MAP ICONS ==================== */
+    .bottom-dock {
+      grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+      align-items: stretch;
+    }
+    .bottom-dock.cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+    .bottom-dock.cols-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    }
+    .bottom-dock.cols-5 {
+      grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    }
+    .sheet-title-ico,
+    .inline-ico-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .gps-mode-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: #38bdf8;
+    }
+    #btnSelectGpsTelegram .gps-mode-icon {
+      color: #34d399;
+    }
+    .gps-action-btn,
+    .rvg-btn,
+    .spot-pick-btn,
+    .notif-tg-note {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    .notif-tg-note {
+      justify-content: flex-start;
+      align-items: flex-start;
+    }
+    .notif-toggle-row {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    .gps-mode-card,
+    .gps-status-card,
+    .runner-vg-action-box {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    .gps-action-btn.primary-blue,
+    .rvg-btn.blue {
+      background: var(--accent-solid);
+      border-color: transparent;
+    }
+    .gps-action-btn.primary-green,
+    .rvg-btn.green {
+      background: #0f291e;
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      color: #a7f3d0;
+    }
+
+    /* ==================== v18.4 POLISH: NEON-ONLY LASER PILLS & CLEAN ADMIN ==================== */
+    .rfa-color-pill {
+      padding: 13px 6px;
+      gap: 0;
+      min-height: 36px;
+    }
+    .rfa-laser-line {
+      width: 78%;
+      max-width: 44px;
+      height: 4px;
+    }
+    .rfa-color-pill.active .rfa-laser-line {
+      height: 4.5px;
+    }
+    .vg-sync-status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #7dd3fc;
+    }
+    .vg-sync-spinner-sm {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      border: 2px solid rgba(56, 189, 248, 0.25);
+      border-top-color: #38bdf8;
+      animation: igSpin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body>
   <div id="map"></div>
-  <div class="map-boot-pill hidden" id="mapBootPill">🗺️ Memuat peta live...</div>
+  <div class="map-boot-pill hidden" id="mapBootPill">Memuat peta live...</div>
 
   <!-- LANDING PAGE & LOGIN VIDEOGRAFER (Muncul saat buka domain langsung bukan dari Telegram) -->
   <div class="gate-overlay hidden boot-pending" id="gateOverlay">
@@ -8239,7 +8340,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              <b>Privasi terjaga:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v18.2</span>
+              <b>Privasi terjaga:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v18.4</span>
             </div>
           </div>
         </div>
@@ -8459,7 +8560,7 @@
   <div class="runner-fab-stack hidden" id="runnerFabStack">
     <div class="ctrl-fab-row" id="runnerTrackFabRow"></div>
     <button class="ctrl-fab-btn blue" id="btnQuickRunnerEdit" type="button">
-      <span>✏️</span>
+      <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
       <span>Outfit &amp; Foto</span>
     </button>
   </div>
@@ -8472,12 +8573,12 @@
 
   <div class="pin-picker-bar hidden" id="pinPickerBar">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-      <div style="font-size:13px;font-weight:800;">📍 Pilih Posisi Titik Stay</div>
+      <div class="inline-ico-row" style="font-size:13px;font-weight:700;"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Pilih Posisi Titik Stay</span></div>
       <div id="pinPickerCoords" style="font-size:11px;color:#94a3b8;font-variant-numeric:tabular-nums;">-</div>
     </div>
     <div class="spot-form-actions">
       <button class="btn-secondary" id="btnCancelPinPicker">Batal</button>
-      <button class="btn-primary-vg" id="btnConfirmPinPicker">✅ Gunakan Titik Ini</button>
+      <button class="btn-primary-vg" id="btnConfirmPinPicker">Gunakan Titik Ini</button>
     </div>
   </div>
 
@@ -8486,19 +8587,19 @@
     <div class="sheet-handle-bar"></div>
     <div class="sheet-header">
       <div>
-        <div class="sheet-title" id="addSpotSheetTitle">📍 Tambah Titik Stay</div>
+        <div class="sheet-title" id="addSpotSheetTitle">Tambah Titik Stay</div>
         <div class="sheet-sub" id="addSpotSheetSub">Pilih lokasi di peta, GPS, atau tempel link Google Maps</div>
       </div>
       <button class="close-btn" id="btnCloseAddSpot" title="Tutup form">✕</button>
     </div>
     <div class="spot-form-body">
       <div class="spot-pick-row">
-        <button class="spot-pick-btn" id="btnPickOnMap" type="button">🗺️ Pilih di Peta</button>
-        <button class="spot-pick-btn" id="btnPickMyGps" type="button">🧭 Lokasi Saya</button>
+        <button class="spot-pick-btn" id="btnPickOnMap" type="button"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg><span>Pilih di Peta</span></button>
+        <button class="spot-pick-btn" id="btnPickMyGps" type="button"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg><span>Lokasi Saya</span></button>
       </div>
 
       <div class="spot-picked-pill hidden" id="spotPickedPill">
-        <span id="spotPickedText">✅ Pin dipilih</span>
+        <span id="spotPickedText">Pin dipilih</span>
         <button class="spot-clear-pin" id="btnClearPickedPin" type="button">Ganti</button>
       </div>
 
@@ -8525,7 +8626,7 @@
 
       <div class="spot-form-actions">
         <button class="btn-secondary" id="btnCancelAddSpot" type="button">Batal</button>
-        <button class="btn-primary-vg" id="btnSubmitAddSpot" type="button">📍 Simpan Titik Stay</button>
+        <button class="btn-primary-vg" id="btnSubmitAddSpot" type="button">Simpan Titik Stay</button>
       </div>
     </div>
   </aside>
@@ -8535,7 +8636,7 @@
     <div class="sheet-handle-bar"></div>
     <div class="sheet-header">
       <div>
-        <div class="sheet-title">✏️ Edit Profil &amp; Outfit Videografer</div>
+        <div class="sheet-title">Edit Profil &amp; Outfit Videografer</div>
         <div class="sheet-sub">Perubahan langsung tampil realtime ke pelari</div>
       </div>
       <button class="close-btn" id="btnCloseEditVg" title="Tutup form">✕</button>
@@ -8569,7 +8670,7 @@
 
       <div class="spot-form-actions">
         <button class="btn-secondary" id="btnCancelEditVg" type="button">Batal</button>
-        <button class="btn-primary-vg" id="btnSubmitEditVg" type="button">💾 Simpan Profil</button>
+        <button class="btn-primary-vg" id="btnSubmitEditVg" type="button">Simpan Profil</button>
       </div>
     </div>
   </aside>
@@ -8579,7 +8680,7 @@
     <div class="sheet-handle-bar"></div>
     <div class="sheet-header">
       <div>
-        <div class="sheet-title">✏️ Edit Profil &amp; Outfit Pelari</div>
+        <div class="sheet-title">Edit Profil &amp; Outfit Pelari</div>
         <div class="sheet-sub">Perubahan langsung sinkron ke peta &amp; videografer</div>
       </div>
       <button class="close-btn" id="btnCloseEditRunner" title="Tutup form">✕</button>
@@ -8638,7 +8739,7 @@
       </div>
 
       <div class="spot-field" id="runnerWebPinField">
-        <label class="spot-label" for="inputRunnerWebPin">🔐 Atur / Ubah PIN Login Web (6 Digit, Opsional)</label>
+        <label class="spot-label" for="inputRunnerWebPin">Atur / Ubah PIN Login Web (6 Digit, Opsional)</label>
         <input
           class="spot-input"
           id="inputRunnerWebPin"
@@ -8653,7 +8754,7 @@
 
       <div class="spot-form-actions">
         <button class="btn-secondary" id="btnCancelEditRunner" type="button">Batal</button>
-        <button class="btn-primary-vg" id="btnSubmitEditRunner" type="button">💾 Simpan Profil</button>
+        <button class="btn-primary-vg" id="btnSubmitEditRunner" type="button">Simpan Profil</button>
       </div>
     </div>
   </aside>
@@ -8663,7 +8764,7 @@
     <div class="sheet-handle-bar"></div>
     <div class="sheet-header">
       <div>
-        <div class="sheet-title" id="notifSheetTitle">🔔 Notifikasi (Suara &amp; Getar)</div>
+        <div class="sheet-title sheet-title-ico" id="notifSheetTitle"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Notifikasi (Suara &amp; Getar)</span></div>
         <div class="sheet-sub" id="notifSheetSub">Peringatan saat sudah dekat dengan videografer</div>
       </div>
       <button class="close-btn" id="btnCloseNotifSettings" title="Tutup">✕</button>
@@ -8671,24 +8772,24 @@
     <div class="spot-form-body">
       <div class="notif-toggle-row" id="rowNotifMaster">
         <div>
-          <div style="font-size:13px;font-weight:800;">🔔 Aktifkan Notifikasi</div>
-          <div id="notifMasterDesc" style="font-size:11px;color:#94a3b8;">Notif pelari baru live &amp; pelari mendekat</div>
+          <div class="inline-ico-row" style="font-size:13px;font-weight:700;"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Aktifkan Notifikasi</span></div>
+          <div id="notifMasterDesc" style="font-size:11px;color:#94a3b8;margin-top:2px;">Notif pelari baru live &amp; pelari mendekat</div>
         </div>
         <span id="badgeNotifMaster" class="status-pill status-live">ON</span>
       </div>
 
       <div class="notif-toggle-row" id="rowNotifSound">
         <div>
-          <div style="font-size:13px;font-weight:700;">🔊 Suara Alarm</div>
-          <div id="notifSoundDesc" style="font-size:11px;color:#94a3b8;">Bunyi ping/lonceng otomatis di browser</div>
+          <div class="inline-ico-row" style="font-size:13px;font-weight:700;"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg><span>Suara Alarm</span></div>
+          <div id="notifSoundDesc" style="font-size:11px;color:#94a3b8;margin-top:2px;">Bunyi ping/lonceng otomatis di browser</div>
         </div>
         <span id="badgeNotifSound" class="status-pill status-live">ON</span>
       </div>
 
       <div class="notif-toggle-row" id="rowNotifVibrate">
         <div>
-          <div style="font-size:13px;font-weight:700;">📳 Getaran HP</div>
-          <div id="notifVibrateDesc" style="font-size:11px;color:#94a3b8;">Getarkan ponsel saat sudah dekat</div>
+          <div class="inline-ico-row" style="font-size:13px;font-weight:700;"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><rect x="7" y="4" width="10" height="16" rx="2"/><line x1="12" y1="17" x2="12.01" y2="17"/><path d="M3 8v8M21 8v8"/></svg><span>Getaran HP</span></div>
+          <div id="notifVibrateDesc" style="font-size:11px;color:#94a3b8;margin-top:2px;">Getarkan ponsel saat sudah dekat</div>
         </div>
         <span id="badgeNotifVibrate" class="status-pill status-live">ON</span>
       </div>
@@ -8703,11 +8804,13 @@
       </div>
 
       <div class="notif-tg-note" id="notifTgNote">
-        📲 <b>Terhubung ke Bot Telegram:</b> Notifikasi teks otomatis juga dikirim ke Bot Telegram (ringan, tanpa foto/media) meskipun layar HP terkunci.
+        <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top:2px;color:#38bdf8;"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        <span><b>Terhubung ke Bot Telegram:</b> Notifikasi teks otomatis juga dikirim ke Bot Telegram meski layar HP terkunci.</span>
       </div>
 
-      <button class="btn-primary-vg" id="btnTestNotifAlert" type="button" style="width:100%;height:42px;background:linear-gradient(135deg,#0284c7,#0ea5e9);">
-        🔊 Tes Alarm Suara &amp; Getar
+      <button class="btn-primary-vg inline-ico-row" id="btnTestNotifAlert" type="button" style="width:100%;height:42px;justify-content:center;">
+        <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        <span>Tes Alarm Suara &amp; Getar</span>
       </button>
     </div>
   </aside>
@@ -8717,7 +8820,7 @@
     <div class="sheet-handle-bar"></div>
     <div class="sheet-header">
       <div>
-        <div class="sheet-title">🛰️ Mode GPS yang Digunakan</div>
+        <div class="sheet-title sheet-title-ico"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span>Mode GPS yang Digunakan</span></div>
         <div class="sheet-sub" id="gpsModeSheetSub">Pilih sumber lokasi: GPS Browser HP atau GPS Telegram</div>
       </div>
       <button class="close-btn" id="btnCloseGpsMode" title="Tutup">✕</button>
@@ -8726,7 +8829,7 @@
       <div class="gps-mode-grid">
         <button type="button" class="gps-mode-card" id="btnSelectGpsBrowser">
           <div class="gps-mode-card-top">
-            <span class="gps-mode-icon">🌐</span>
+            <span class="gps-mode-icon"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
             <span id="badgeGpsOptBrowser" class="status-pill status-offline">OFF</span>
           </div>
           <div class="gps-mode-card-title">GPS Browser</div>
@@ -8735,7 +8838,7 @@
 
         <button type="button" class="gps-mode-card" id="btnSelectGpsTelegram">
           <div class="gps-mode-card-top">
-            <span class="gps-mode-icon">✈️</span>
+            <span class="gps-mode-icon"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span>
             <span id="badgeGpsOptTelegram" class="status-pill status-offline">OFF</span>
           </div>
           <div class="gps-mode-card-title">GPS Telegram</div>
@@ -8744,7 +8847,7 @@
       </div>
 
       <div class="gps-status-card" id="gpsStatusCard">
-        <div style="font-size:12.5px;font-weight:800;color:#f8fafc;" id="gpsStatusTitle">Status GPS</div>
+        <div style="font-size:12.5px;font-weight:700;color:#f8fafc;" id="gpsStatusTitle">Status GPS</div>
         <div style="font-size:11.5px;color:#cbd5e1;line-height:1.45;margin-top:4px;" id="gpsStatusDesc">-</div>
       </div>
 
@@ -8757,7 +8860,7 @@
     <div class="sheet-handle-bar"></div>
     <div class="sheet-header">
       <div>
-        <div class="sheet-title">🗺️ Rute Lari (GPX / FIT)</div>
+        <div class="sheet-title sheet-title-ico"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21 3 6"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg><span>Rute Lari (GPX / FIT)</span></div>
         <div class="sheet-sub">Rute tampil di peta pelari &amp; videografer lengkap dengan titik KM</div>
       </div>
       <button class="close-btn" id="btnCloseRoutes" title="Tutup">✕</button>
@@ -8773,7 +8876,7 @@
         <input class="spot-input" id="inputRouteName" type="text" placeholder="mis. Rute 10K CFD Sudirman" maxlength="64" />
       </div>
 
-      <button class="btn-primary-vg" id="btnSubmitRoute" type="button" style="width:100%;">🗺️ Pasang Rute ke Peta</button>
+      <button class="btn-primary-vg" id="btnSubmitRoute" type="button" style="width:100%;">Pasang Rute ke Peta</button>
 
       <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:2px;">
         <div class="spot-label" style="margin-bottom:6px;">Daftar Rute Terpasang</div>
@@ -8786,7 +8889,7 @@
 
   <!-- Banner Status Aktif Mode Follow POV Pelari -->
   <div class="pov-banner hidden" id="povBanner">
-    <span>🧭</span>
+    <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>
     <span id="povBannerText">POV Pelari Aktif</span>
     <button type="button" id="btnPovResetAngle" title="Luruskan kembali ke belakang pelari" style="background:rgba(255,255,255,0.16);border:none;color:#fff;border-radius:999px;padding:2px 7px;font-size:10.5px;font-weight:800;cursor:pointer;">↺ Lurus</button>
     <button type="button" id="btnPovExit" title="Keluar Mode POV" style="background:rgba(239,68,68,0.28);border:none;color:#fecaca;border-radius:999px;width:22px;height:22px;font-size:11px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">✕</button>
@@ -8795,11 +8898,11 @@
   <!-- Tombol Kontrol Peta Kanan Bawah (Ramah 1 Tangan): Mode GPS, Notif, POV Pelari, Kompas, 3D, Zoom -->
   <div class="zoom-fab-stack" id="zoomStack">
     <button class="map-tool-fab" id="btnGpsMode" title="Pilih Mode GPS (Browser HP atau Telegram)" style="height:44px;">
-      <span id="gpsModeBtnIcon" style="font-size:16px;line-height:1;">🛰️</span>
+      <span id="gpsModeBtnIcon" style="display:inline-flex;align-items:center;"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
       <span class="map-tool-mini" id="gpsModeBtnLabel">GPS</span>
     </button>
     <button class="map-tool-fab notif-on" id="btnNotifToggle" title="Notifikasi Suara & Getar (Pelari Dekat / Live Loc)" style="height:42px;">
-      <span id="notifBtnIcon" style="font-size:16px;line-height:1;">🔔</span>
+      <span id="notifBtnIcon" style="display:inline-flex;align-items:center;"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
       <span class="map-tool-mini" id="notifBtnLabel">ON</span>
     </button>
     <button class="map-tool-fab" id="btnPovFollow" title="Mode Follow POV Pelari (seperti Google Maps)">
@@ -9203,23 +9306,20 @@
     </div>
   </div>
 
-  <!-- POPUP NOTIFIKASI UNDUHAN FILE (POPUP DULU BARU DOWNLOAD!) -->
+  <!-- POPUP NOTIFIKASI UNDUHAN FILE (INSTANT RELIABLE DOWNLOAD + LOADING POPUP) -->
   <div class="dl-notice-overlay hidden" id="downloadNoticeOverlay" onclick="closeDownloadNoticeModal()">
     <div class="dl-notice-box" onclick="event.stopPropagation()">
       <div class="dl-notice-spinner" id="dlNoticeSpinner"></div>
       <div id="dlNoticeTitle" style="font-size:15px;font-weight:700;color:#f8fafc;">Menyiapkan videomu...</div>
       <div id="dlNoticeSub" style="font-size:12px;color:#cbd5e1;line-height:1.5;">
-        Unduhan dimulai otomatis sebentar lagi. Cek progress &amp; hasil file di menu <b>Download</b> browser kamu.
+        Cek progress &amp; hasil file di menu <b>Download</b> browser kamu.
       </div>
-      <div id="dlNoticeFile" style="width:100%;font-size:11px;color:#7dd3fc;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:7px 10px;word-break:break-word;font-family:ui-monospace,monospace;">-</div>
+      <div id="dlNoticeFile" style="width:100%;font-size:12px;font-weight:700;color:#7dd3fc;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:7px 10px;word-break:break-word;font-family:ui-monospace,monospace;">-</div>
       <div class="dl-notice-promo" id="dlNoticePromo">
         <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="color:#34d399;margin-top:1px;"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg>
-        <span>Cobain juga fitur baru <b>Wans Form Analyzer</b> untuk melihat evaluasi postur lari &amp; overlay skeleton di videomu!</span>
+        <span>Cobain juga fitur baru <b>Wans Form Analyzer</b> untuk melihat evaluasi postur lari di videomu!</span>
       </div>
-      <div class="dl-notice-actions" id="dlNoticeActions">
-        <button type="button" class="btn-secondary" style="height:38px;font-size:12px;" onclick="closeDownloadNoticeModal()">Tutup</button>
-        <a class="btn-primary-vg" id="dlNoticeManualBtn" href="#" style="height:38px;font-size:12px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;" onclick="closeDownloadNoticeModal()">Unduh Sekarang</a>
-      </div>
+      <button type="button" class="btn-secondary" style="width:100%;height:38px;font-size:12px;margin-top:2px;" onclick="closeDownloadNoticeModal()">Tutup</button>
     </div>
   </div>
 
@@ -11763,22 +11863,22 @@
       const useBrowser = IS_GUEST_RUNNER || gpsSourceMode === "browser";
       if (isLive && !isPaused) {
         runnerTrackFabRowEl.innerHTML = `
-          <button class="ctrl-fab-btn amber" type="button" onclick="runnerSelfAction('pause', event)">⏸️ Pause</button>
-          <button class="ctrl-fab-btn red" type="button" onclick="runnerSelfAction('stop', event)">🛑 Stop</button>
+          <button class="ctrl-fab-btn amber" type="button" onclick="runnerSelfAction('pause', event)">Pause</button>
+          <button class="ctrl-fab-btn red" type="button" onclick="runnerSelfAction('stop', event)">Stop</button>
         `;
       } else if (isLive && isPaused) {
         runnerTrackFabRowEl.innerHTML = `
-          <button class="ctrl-fab-btn green" type="button" onclick="runnerSelfAction('resume', event)">▶️ Lanjut</button>
-          <button class="ctrl-fab-btn red" type="button" onclick="runnerSelfAction('stop', event)">🛑 Stop</button>
+          <button class="ctrl-fab-btn green" type="button" onclick="runnerSelfAction('resume', event)">Lanjut</button>
+          <button class="ctrl-fab-btn red" type="button" onclick="runnerSelfAction('stop', event)">Stop</button>
         `;
       } else if (runnerHasSnapshot && !IS_GUEST_RUNNER) {
         runnerTrackFabRowEl.innerHTML = `
-          <button class="ctrl-fab-btn green" type="button" onclick="runnerSelfAction('continue', event)">▶️ Lanjut Lari</button>
-          <button class="ctrl-fab-btn" type="button" onclick="runnerSelfAction('start', event)">🟢 Baru</button>
+          <button class="ctrl-fab-btn green" type="button" onclick="runnerSelfAction('continue', event)">Lanjut Lari</button>
+          <button class="ctrl-fab-btn" type="button" onclick="runnerSelfAction('start', event)">Mulai Baru</button>
         `;
       } else {
         runnerTrackFabRowEl.innerHTML = `
-          <button class="ctrl-fab-btn green" type="button" onclick="runnerSelfAction('start', event)">${useBrowser ? "📍 Mulai Live GPS" : "🟢 Mulai Tracking"}</button>
+          <button class="ctrl-fab-btn green" type="button" onclick="runnerSelfAction('start', event)">${useBrowser ? "Mulai Live GPS" : "Mulai Tracking"}</button>
         `;
       }
 
@@ -11877,9 +11977,9 @@
         return;
       }
       editingSpotId = null;
-      addSpotSheetTitleEl.textContent = "📍 Tambah Titik Stay";
+      addSpotSheetTitleEl.textContent = "Tambah Titik Stay";
       addSpotSheetSubEl.textContent = "Pilih lokasi di peta, GPS, atau tempel link Google Maps";
-      btnSubmitAddSpotEl.textContent = "📍 Simpan Titik Stay";
+      btnSubmitAddSpotEl.textContent = "Simpan Titik Stay";
 
       if (resetFields) {
         pickedSpotLat = null;
@@ -11911,9 +12011,9 @@
       inputSpotKmEl.value = parsed.km;
       inputSpotNameEl.value = parsed.place;
 
-      addSpotSheetTitleEl.textContent = "✏️ Edit Titik Stay";
+      addSpotSheetTitleEl.textContent = "Edit Titik Stay";
       addSpotSheetSubEl.textContent = "Ubah KM, nama lokasi, atau geser posisi pin";
-      btnSubmitAddSpotEl.textContent = "💾 Simpan Perubahan";
+      btnSubmitAddSpotEl.textContent = "Simpan Perubahan";
 
       sheetOpen = false;
       editVgOpen = false;
@@ -12806,12 +12906,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       btnDockRunners.classList.toggle("hidden-btn", !showRunners);
       if (btnDockWatchVg) btnDockWatchVg.classList.toggle("hidden-btn", !showWatchVg);
 
-      bottomDockEl.classList.remove("cols-3", "cols-4");
-      if (VIEW_MODE === "vg") {
-        bottomDockEl.classList.add("cols-4");
-      } else if (!showRunners && !showWatchVg) {
-        bottomDockEl.classList.add("cols-3");
-      }
+      const visibleDockCount = 3 + (showRunners ? 1 : 0) + (showWatchVg ? 1 : 0);
+      bottomDockEl.classList.remove("cols-3", "cols-4", "cols-5");
+      if (visibleDockCount === 3) bottomDockEl.classList.add("cols-3");
+      else if (visibleDockCount === 4) bottomDockEl.classList.add("cols-4");
+      else bottomDockEl.classList.add("cols-5");
 
       if (VIEW_MODE === "runner") {
         document.getElementById("dockRunnersIcon").innerHTML = `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
@@ -13460,11 +13559,17 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           const isMyLive = Boolean(myR && myR.is_active && myR.lat != null && myR.lng != null);
           const isMyPaused = Boolean(myR?.is_paused);
 
+          const icoCam = `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>`;
+          const icoLock = `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
+          const icoZap = `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`;
+          const icoTg = `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`;
+          const icoPin = `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>`;
+          const icoEdit = `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
           if (!hasSession) {
             runnerCtaHtml = `
               <div class="runner-vg-action-box">
                 <div class="runner-vg-action-title">
-                  <span>${WATCH_VG_ONLY ? "🎥 Mode Pantau VG" : "🏃 Pantau VG &amp; Mulai Tracking"}</span>
+                  <span class="inline-ico-row">${icoCam}<span>${WATCH_VG_ONLY ? "Mode Pantau VG" : "Pantau VG &amp; Mulai Tracking"}</span></span>
                   <span class="status-pill ${WATCH_VG_ONLY ? "status-live" : "status-reg"}">${WATCH_VG_ONLY ? "Pantau Saja" : "Belum Login"}</span>
                 </div>
                 <div style="font-size:11px;color:#94a3b8;line-height:1.4;">
@@ -13475,10 +13580,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   }
                 </div>
                 <div class="runner-vg-action-grid">
-                  <button type="button" class="rvg-btn blue" onclick="closeAddSpotAll(); sheetOpen=false; syncSheetUI(); openPinLogin('', 'runner')">🔐 Login PIN</button>
-                  <button type="button" class="rvg-btn green" onclick="closeAddSpotAll(); sheetOpen=false; syncSheetUI(); openGuestSetupView()">⚡ Tanpa PIN (GPS Web)</button>
+                  <button type="button" class="rvg-btn blue" onclick="closeAddSpotAll(); sheetOpen=false; syncSheetUI(); openPinLogin('', 'runner')">${icoLock}<span>Login PIN</span></button>
+                  <button type="button" class="rvg-btn green" onclick="closeAddSpotAll(); sheetOpen=false; syncSheetUI(); openGuestSetupView()">${icoZap}<span>Tanpa PIN</span></button>
                 </div>
-                ${botUrl ? `<a class="rvg-btn" href="${botUrl}" target="_blank" rel="noopener">🤖 Mulai Tracking di Bot Telegram ↗</a>` : ""}
+                ${botUrl ? `<a class="rvg-btn" href="${botUrl}" target="_blank" rel="noopener">${icoTg}<span>Mulai Tracking di Bot Telegram ↗</span></a>` : ""}
               </div>
             `;
           } else {
@@ -13489,21 +13594,21 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             let trackButtonsHtml = "";
             if (isMyLive && !isMyPaused) {
               trackButtonsHtml = `
-                <button type="button" class="rvg-btn amber" onclick="runnerSelfAction('pause', event)">⏸️ Pause Live</button>
-                <button type="button" class="rvg-btn red" onclick="runnerSelfAction('stop', event)">🛑 Stop Live</button>
+                <button type="button" class="rvg-btn amber" onclick="runnerSelfAction('pause', event)">Pause Live</button>
+                <button type="button" class="rvg-btn red" onclick="runnerSelfAction('stop', event)">Stop Live</button>
               `;
             } else if (isMyLive && isMyPaused) {
               trackButtonsHtml = `
-                <button type="button" class="rvg-btn green" onclick="runnerSelfAction('resume', event)">▶️ Lanjut Live</button>
-                <button type="button" class="rvg-btn red" onclick="runnerSelfAction('stop', event)">🛑 Stop Live</button>
+                <button type="button" class="rvg-btn green" onclick="runnerSelfAction('resume', event)">Lanjut Live</button>
+                <button type="button" class="rvg-btn red" onclick="runnerSelfAction('stop', event)">Stop Live</button>
               `;
             } else {
               trackButtonsHtml = `
-                <button type="button" class="rvg-btn green" onclick="selectGpsSourceMode('browser', false, event); runnerSelfAction('start', event)">📍 Live GPS Web</button>
+                <button type="button" class="rvg-btn green" onclick="selectGpsSourceMode('browser', false, event); runnerSelfAction('start', event)">${icoPin}<span>Live GPS Web</span></button>
                 ${
                   !IS_GUEST_RUNNER
-                    ? `<button type="button" class="rvg-btn blue" onclick="selectGpsSourceMode('telegram', false, event); runnerSelfAction('start', event)">✈️ Live Telegram</button>`
-                    : `<button type="button" class="rvg-btn blue" onclick="openEditRunnerModal(event)">✏️ Edit Outfit</button>`
+                    ? `<button type="button" class="rvg-btn blue" onclick="selectGpsSourceMode('telegram', false, event); runnerSelfAction('start', event)">${icoTg}<span>Live Telegram</span></button>`
+                    : `<button type="button" class="rvg-btn blue" onclick="openEditRunnerModal(event)">${icoEdit}<span>Edit Outfit</span></button>`
                 }
               `;
             }
@@ -13511,18 +13616,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             runnerCtaHtml = `
               <div class="runner-vg-action-box">
                 <div class="runner-vg-action-title">
-                  <span>🏃 ${escapeHtml(viewerProfile?.name || (IS_GUEST_RUNNER ? "Pelari Tamu" : "Pelari"))}</span>
+                  <span>${escapeHtml(viewerProfile?.name || (IS_GUEST_RUNNER ? "Pelari Tamu" : "Pelari"))}</span>
                   ${modeBadge}
                 </div>
                 <div class="runner-vg-action-grid">
                   ${trackButtonsHtml}
                 </div>
                 <div class="runner-vg-action-grid">
-                  <button type="button" class="rvg-btn" onclick="openEditRunnerModal(event)">✏️ Outfit &amp; Foto</button>
+                  <button type="button" class="rvg-btn" onclick="openEditRunnerModal(event)">${icoEdit}<span>Outfit &amp; Foto</span></button>
                   ${
                     botUrl
-                      ? `<a class="rvg-btn" href="${botUrl}" target="_blank" rel="noopener">✈️ Bot Telegram ↗</a>`
-                      : `<button type="button" class="rvg-btn" onclick="closeAddSpotAll(); sheetOpen=false; syncSheetUI(); gpsSheetOpen=true; syncBrowserGpsButtonUI(); syncAddSpotOverlays()">🛰️ Mode GPS</button>`
+                      ? `<a class="rvg-btn" href="${botUrl}" target="_blank" rel="noopener">${icoTg}<span>Bot Telegram ↗</span></a>`
+                      : `<button type="button" class="rvg-btn" onclick="closeAddSpotAll(); sheetOpen=false; syncSheetUI(); gpsSheetOpen=true; syncBrowserGpsButtonUI(); syncAddSpotOverlays()">Mode GPS</button>`
                   }
                 </div>
               </div>
@@ -14610,27 +14715,22 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     }
 
     function buildEventShareUrl(ev) {
-      const evName = String(ev?.event_name || "").trim();
-      const sameNameCount = galleryEvents.filter(
-        (item) => normalizeEventSlug(item.event_name) === normalizeEventSlug(evName)
-      ).length;
       const origin = window.location.origin.replace(/\/+$/, "");
-      return sameNameCount > 1
-        ? `${origin}/?open=bib&event_id=${encodeURIComponent(ev.id)}&event=${encodeURIComponent(evName)}`
-        : `${origin}/?open=bib&event=${encodeURIComponent(evName)}`;
+      if (ev?.id) {
+        return `${origin}/api/app?route=share-album&event_id=${encodeURIComponent(ev.id)}&tab=event`;
+      }
+      return `${origin}/api/app?route=share-album&tab=event`;
     }
 
     function buildDailyShareUrl(ev) {
       const origin = window.location.origin.replace(/\/+$/, "");
       const dStr = String(ev?.event_date || "").slice(0, 10);
       const ymStr = String(ev?.event_month || dStr.slice(0, 7) || "").slice(0, 7);
-      if (/^\d{4}-\d{2}-\d{2}$/.test(dStr)) {
-        return `${origin}/?open=daily&date=${encodeURIComponent(dStr)}`;
-      }
-      if (/^\d{4}-\d{2}$/.test(ymStr)) {
-        return `${origin}/?open=daily&month=${encodeURIComponent(ymStr)}`;
-      }
-      return `${origin}/?open=daily`;
+      const qp = new URLSearchParams({ route: "share-album", tab: "daily" });
+      if (ev?.id) qp.set("event_id", String(ev.id));
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dStr)) qp.set("date", dStr);
+      else if (/^\d{4}-\d{2}$/.test(ymStr)) qp.set("month", ymStr);
+      return `${origin}/api/app?${qp.toString()}`;
     }
 
     window.copyEventBibLink = async function (eventId, event = null) {
@@ -14646,7 +14746,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         url,
         `Preview Video ${evName}`,
         `Cek preview video ${evName} lewat No BIB, Kode Video, atau Search GPX:`,
-        `🔗 Link Event "${evName}" disalin!`,
+        `Link Event "${evName}" disalin!`,
         false
       );
     };
@@ -14664,7 +14764,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         url,
         `Preview Video ${evName}`,
         `Cek preview video ${evName} lewat No BIB, Kode Video, atau Search GPX:`,
-        `🔗 Link Event "${evName}" disalin untuk dibagikan!`,
+        `Link Event "${evName}" disalin untuk dibagikan!`,
         true
       );
     };
@@ -14682,7 +14782,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         url,
         `Galeri Daily — ${label}`,
         `Cek preview video sesi Daily ${label} (Album & Search GPX):`,
-        `🔗 Link Daily "${label}" disalin!`,
+        `Link Daily "${label}" disalin!`,
         false
       );
     };
@@ -14700,7 +14800,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         url,
         `Galeri Daily — ${label}`,
         `Cek preview video sesi Daily ${label} (Album & Search GPX):`,
-        `🔗 Link Daily "${label}" disalin untuk dibagikan!`,
+        `Link Daily "${label}" disalin untuk dibagikan!`,
         true
       );
     };
@@ -14713,10 +14813,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       let label = isEv ? "Galeri Event" : "Galeri Daily";
 
       if (!isEv && selectedDailyDate) {
-        url = `${origin}/?open=daily&date=${encodeURIComponent(selectedDailyDate)}`;
+        url = `${origin}/api/app?route=share-album&tab=daily&date=${encodeURIComponent(selectedDailyDate)}`;
         label = `Galeri Daily (${formatIndoDate(selectedDailyDate)})`;
       } else if (!isEv && getSelectedDailyYm()) {
-        url = `${origin}/?open=daily&month=${encodeURIComponent(getSelectedDailyYm())}`;
+        url = `${origin}/api/app?route=share-album&tab=daily&month=${encodeURIComponent(getSelectedDailyYm())}`;
         label = `Galeri Daily (${formatIndoMonth(getSelectedDailyYm())})`;
       } else if (isEv && selectedBibEventId) {
         const ev = galleryEvents.find((x) => String(x.id) === String(selectedBibEventId));
@@ -14724,13 +14824,15 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           url = buildEventShareUrl(ev);
           label = `Event ${ev.event_name}`;
         }
+      } else {
+        url = `${origin}/api/app?route=share-album&tab=${isEv ? "event" : "daily"}`;
       }
 
       await copyOrShareUrl(
         url,
         `${label} — Wans Run Tracker`,
         `Cek preview video lari di ${label}:`,
-        `🔗 Link ${label} disalin!`,
+        `Link ${label} disalin!`,
         useShare
       );
     };
@@ -16156,11 +16258,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const hasHr = clipHasHiRes(clip);
       await copyOrShareUrl(
         directPreviewLink,
-        hasHr ? `Cek Preview & Download Video ${titleStr} di Sini!` : `Cek Preview Video ${titleStr} di Sini!`,
+        hasHr ? `Videomu ${titleStr} Sudah Ready di Download!` : `Cek Preview Videomu ${titleStr} di Sini ya!`,
         hasHr
-          ? `Cek preview & download video ${titleStr}${clip.event_name ? ` (${clip.event_name})` : ""} di sini ya:`
-          : `Cek preview video ${titleStr}${clip.event_name ? ` (${clip.event_name})` : ""} di sini ya:`,
-        "Link preview video disalin! Tinggal kirim ke pelari/teman.",
+          ? `Videomu ${titleStr}${clip.event_name ? ` (${clip.event_name})` : ""} sudah ready di download:`
+          : `Cek preview videomu ${titleStr}${clip.event_name ? ` (${clip.event_name})` : ""} di sini ya:`,
+        "Link video disalin! Tinggal kirim ke pelari/teman.",
         false
       );
     });
@@ -16222,26 +16324,21 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (ov) ov.classList.add("hidden");
     };
 
-    function fireHiddenFileDownload(url, downloadName = "", isBlob = false) {
+    function fireReliableDownloadNow(url, downloadName = "", isBlob = false) {
       if (!url) return;
-      if (isBlob) {
-        const a = document.createElement("a");
-        a.href = url;
-        if (downloadName) a.download = downloadName;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        return;
+      let finalUrl = url;
+      if (!isBlob) {
+        const sep = url.includes("?") ? "&" : "?";
+        finalUrl = `${url}${sep}_dl=${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
       }
-      // Gunakan hidden iframe agar browser tetap di halaman & popup tetap terlihat saat download dimulai
-      let ifr = document.getElementById("wansHiddenDownloadFrame");
-      if (!ifr) {
-        ifr = document.createElement("iframe");
-        ifr.id = "wansHiddenDownloadFrame";
-        ifr.style.display = "none";
-        document.body.appendChild(ifr);
-      }
-      ifr.src = url;
+      const a = document.createElement("a");
+      a.href = finalUrl;
+      if (downloadName) a.download = downloadName;
+      a.rel = "noopener";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { try { a.remove(); } catch {} }, 1500);
     }
 
     window.showDownloadNoticeModal = function (title, fileLabel, subText = "", autoCloseMs = 3800, showFormPromo = true) {
@@ -16250,8 +16347,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         fileLabel,
         subText,
         showFormPromo,
-        stayAfterMs: autoCloseMs,
-        delayMs: 0
+        stayAfterMs: autoCloseMs
       });
     };
 
@@ -16260,14 +16356,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         title = "Menyiapkan videomu...",
         readyTitle = "Unduhan Dimulai",
         fileLabel = "",
-        subText = "Cek progress &amp; hasil unduhan di menu <b>Download</b> browser kamu.",
+        subText = "Cek progress &amp; hasil file di menu <b>Download</b> browser kamu.",
         url = "",
         isBlob = false,
         downloadName = "",
-        onReadyTrigger = null,
         showFormPromo = true,
-        delayMs = 1550,
-        stayAfterMs = 4200
+        stayAfterMs = 3800
       } = opts;
 
       const ov = document.getElementById("downloadNoticeOverlay");
@@ -16275,8 +16369,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const sEl = document.getElementById("dlNoticeSub");
       const fEl = document.getElementById("dlNoticeFile");
       const pEl = document.getElementById("dlNoticePromo");
-      const mBtn = document.getElementById("dlNoticeManualBtn");
-      const actRow = document.getElementById("dlNoticeActions");
 
       if (tEl) tEl.textContent = title;
       if (sEl) sEl.innerHTML = subText;
@@ -16287,40 +16379,22 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
       if (pEl) pEl.classList.toggle("hidden", !showFormPromo);
 
-      if (mBtn && actRow) {
-        if (url && !isBlob) {
-          mBtn.href = url;
-          mBtn.style.display = "inline-flex";
-          actRow.style.gridTemplateColumns = "1fr 1.4fr";
-        } else {
-          mBtn.style.display = "none";
-          actRow.style.gridTemplateColumns = "1fr";
-        }
-      }
-
       clearTimeout(dlNoticeTimer);
       clearTimeout(dlTriggerTimer);
       if (ov) ov.classList.remove("hidden");
 
-      const runDownloadNow = () => {
-        if (typeof onReadyTrigger === "function") {
-          try { onReadyTrigger(); } catch {}
-        } else if (url) {
-          fireHiddenFileDownload(url, downloadName || fileLabel, isBlob);
-        }
-        if (tEl && (url || typeof onReadyTrigger === "function")) {
-          tEl.textContent = readyTitle;
-        }
-        dlNoticeTimer = setTimeout(() => {
-          window.closeDownloadNoticeModal();
-        }, Math.max(2400, Number(stayAfterMs) || 4200));
-      };
-
-      if (delayMs > 0 && (url || typeof onReadyTrigger === "function")) {
-        dlTriggerTimer = setTimeout(runDownloadNow, delayMs);
-      } else {
-        runDownloadNow();
+      // Picu download SEGERA dalam user click gesture (bebas blokir Chrome/Safari HP meski diklik berulang!)
+      if (url) {
+        fireReliableDownloadNow(url, downloadName || fileLabel, isBlob);
       }
+
+      dlTriggerTimer = setTimeout(() => {
+        if (tEl && url) tEl.textContent = readyTitle;
+      }, 1200);
+
+      dlNoticeTimer = setTimeout(() => {
+        window.closeDownloadNoticeModal();
+      }, Math.max(2600, Number(stayAfterMs) || 3800));
     };
 
     vpDmIgEl.addEventListener("click", (e) => {
@@ -17790,7 +17864,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 <input class="spot-input" id="editAlbFolder_${idStr}" type="text" value="${escapeHtml(folderVal)}" placeholder="https://drive.google.com/drive/folders/..." style="padding:8px 9px;font-size:12px;" />
               </div>
               <div class="spot-field">
-                <label class="spot-label" style="color:#6ee7b7;">✨ Link / ID Folder Google Drive Hi-Res (Opsional — Normal &amp; Slowmo)</label>
+                <label class="spot-label" style="color:#6ee7b7;">Link / ID Folder Google Drive Hi-Res (Opsional — Normal &amp; Slowmo)</label>
                 <input class="spot-input" id="editAlbHiRes_${idStr}" type="text" value="${escapeHtml(hiresFolderVal)}" placeholder="https://drive.google.com/drive/folders/... (kosongkan jika folder hires di dalam Preview)" style="padding:8px 9px;font-size:12px;" />
               </div>
               <div class="spot-field">
@@ -17800,7 +17874,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               <div style="display:flex;gap:7px;">
                 <button type="button" class="btn-secondary" style="height:36px;padding:0 14px;font-size:12px;" onclick="toggleVgAlbumEditForm('${idStr}', event)">Batal</button>
                 <button type="button" class="btn-primary-vg" style="flex:1;height:36px;font-size:12px;background:linear-gradient(135deg,#0284c7,#10b981);" ${vgSavingAlbumEdit ? "disabled" : ""} onclick="submitVgAlbumEdit('${idStr}', '${category}', event)">
-                  ${vgSavingAlbumEdit ? "Menyimpan..." : "💾 Simpan Perubahan"}
+                  ${vgSavingAlbumEdit ? "Menyimpan..." : "Simpan Perubahan"}
                 </button>
               </div>
             </div>
@@ -17810,7 +17884,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         if (isAddingFile) {
           return `
             <div class="social-editor-form">
-              <div style="font-size:11.5px;font-weight:800;color:#e9d5ff;">➕ Tambah 1 Video Manual ke "${escapeHtml(ev.event_name)}"</div>
+              <div style="font-size:12px;font-weight:700;color:#f3f6fa;">Tambah 1 Video Manual ke "${escapeHtml(ev.event_name)}"</div>
               <div class="spot-field">
                 <label class="spot-label">Link Share Video Google Drive / File ID *</label>
                 <input class="spot-input" id="addClipUrl_${idStr}" type="text" placeholder="https://drive.google.com/file/d/.../view" style="padding:8px 9px;font-size:12px;" />
@@ -17844,7 +17918,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               <div style="display:flex;gap:7px;">
                 <button type="button" class="btn-secondary" style="height:36px;padding:0 14px;font-size:12px;" onclick="toggleVgAlbumAddFileForm('${idStr}', event)">Batal</button>
                 <button type="button" class="btn-primary-vg" style="flex:1;height:36px;font-size:12px;background:linear-gradient(135deg,#7c3aed,#0284c7);" ${vgSavingManualClip ? "disabled" : ""} onclick="submitVgAlbumSingleFile('${idStr}', '${category}', event)">
-                  ${vgSavingManualClip ? "Memproses..." : "💾 Tambah Video ke Album"}
+                  ${vgSavingManualClip ? "Memproses..." : "Tambah Video ke Album"}
                 </button>
               </div>
             </div>
@@ -17924,7 +17998,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 return `
                   <div class="vg-acc-year-box">
                     <button type="button" class="vg-acc-year-head" onclick="toggleVgAdminYear('${escapeHtml(yKey)}', event)">
-                      <span>📅 Tahun ${escapeHtml(y)}</span>
+                      <span class="inline-ico-row"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Tahun ${escapeHtml(y)}</span></span>
                       <span class="vg-acc-meta">
                         <span>${yearAlbumCount} ${category === "daily" ? "album" : "event"} · ${yearClipCount} video</span>
                         <span>${isYearOpen ? "▾" : "▸"}</span>
@@ -17947,7 +18021,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                                 return `
                                   <div class="vg-acc-month-box">
                                     <button type="button" class="vg-acc-month-head" onclick="toggleVgAdminMonth('${escapeHtml(mKey)}', event)">
-                                      <span>🗂️ ${escapeHtml(mLabel)}</span>
+                                      <span class="inline-ico-row"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#94a3b8;"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span>${escapeHtml(mLabel)}</span></span>
                                       <span class="vg-acc-meta">
                                         <span>${mList.length} ${category === "daily" ? "album" : "event"} · ${mClips} video</span>
                                         <span>${isMonthOpen ? "▾" : "▸"}</span>
@@ -17988,7 +18062,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const hasGps = clip.lat != null && clip.lon != null;
         const bibsLabel = hideBib ? "" : clip.all_bibs || clip.bib_code || "";
         const delClipBtn = isVg
-          ? `<button type="button" class="gd-del-thumb-btn" title="Hapus klip" onclick="event.stopPropagation(); deleteVgBibClip('${clip.event_id}', '${escapeHtml(clip.gdrive_file_id)}')">🗑️</button>`
+          ? `<button type="button" class="gd-del-thumb-btn" title="Hapus klip" onclick="event.stopPropagation(); deleteVgBibClip('${clip.event_id}', '${escapeHtml(clip.gdrive_file_id)}')"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>`
           : "";
 
         // Akurasi & jarak GPX + keterangan KM ketemu videografer ditaruh sejajar dengan GPS di atas thumbnail
@@ -18172,15 +18246,15 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           const hrNorm = Number(ev.hires_normal_count || 0);
           const hrSlow = Number(ev.hires_slowmo_count || 0);
           const hrDetail = hrNorm > 0 && hrSlow > 0 ? ` (${hrNorm}N/${hrSlow}S)` : "";
-          const hrFolderHint = hiresUrl ? ` · <span style="color:#6ee7b7;">📁 Folder Hi-Res</span>` : "";
+          const hrFolderHint = hiresUrl ? ` · <span class="inline-ico-row" style="color:#6ee7b7;gap:4px;"><svg class="ui-ico ui-ico-sm" style="width:12px;height:12px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span>Folder Hi-Res</span></span>` : "";
           return `
             <div class="vg-album-item-card ${isRowActive ? "editing" : ""}">
               <div class="vg-album-item-top">
                 <div class="vg-album-item-info">
-                  <div style="font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:5px;flex-wrap:wrap;line-height:1.35;">
-                    <span>☀️ ${escapeHtml(ev.event_name)}</span>
+                  <div style="font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap;line-height:1.35;">
+                    <span class="inline-ico-row" style="gap:5px;"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#fbbf24;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg><span>${escapeHtml(ev.event_name)}</span></span>
                     <span class="meta-tag bib">${escapeHtml(ev.event_date ? formatIndoDate(ev.event_date) : formatIndoMonth(ym))}</span>
-                    ${ev.custom_spot ? `<span class="meta-tag met-badge">📍 ${escapeHtml(ev.custom_spot)}</span>` : ""}
+                    ${ev.custom_spot ? `<span class="meta-tag met-badge inline-ico-row" style="gap:4px;"><svg style="width:11px;height:11px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>${escapeHtml(ev.custom_spot)}</span></span>` : ""}
                   </div>
                   <div style="font-size:10.5px;color:#94a3b8;line-height:1.45;">
                     <span>${prevCnt} preview ter-index</span> · <span style="color:${jsonCnt > 0 ? "#7dd3fc" : "#94a3b8"};">${jsonCnt} file JSON</span> · <span style="color:${hrCnt > 0 ? "#6ee7b7" : "#94a3b8"};">${hrCnt} file Hi-Res${hrDetail}</span>${hrFolderHint}
@@ -18220,14 +18294,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   ? ""
                   : `
               <div class="vg-admin-row">
-                <button class="vg-mini-btn accent" onclick="toggleVgDailySyncForm()">${vgShowDailySyncForm ? "✕ Tutup Sync" : "⚡ Sync Daily"}</button>
-                <button class="vg-mini-btn" onclick="toggleVgDailyManualClipForm()">${vgShowDailyManualClipForm ? "✕ Tutup File" : "➕ Tambah 1 Video"}</button>
+                <button class="vg-mini-btn accent" onclick="toggleVgDailySyncForm()">${vgShowDailySyncForm ? "Tutup Sync" : `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>Sync Daily</span>`}</button>
+                <button class="vg-mini-btn" onclick="toggleVgDailyManualClipForm()">${vgShowDailyManualClipForm ? "Tutup Form" : `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Tambah 1 Video</span>`}</button>
               </div>
               ${
                 vgShowDailyManualClipForm
                   ? `
                     <div class="social-editor-form">
-                      <div style="font-size:11.5px;font-weight:800;color:#e9d5ff;">➕ Tambah 1 Video Manual (Daily)</div>
+                      <div style="font-size:12px;font-weight:700;color:#f3f6fa;">Tambah 1 Video Manual (Daily)</div>
                       <div class="spot-field">
                         <label class="spot-label">Masukkan ke Album Daily yang Ada (atau kosongkan untuk buat baru)</label>
                         <select class="spot-input" id="selectDailyManualAlbum" style="padding:8px 9px;font-size:12px;">
@@ -18268,8 +18342,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                         <label class="spot-label">Jam Rekam (Opsional)</label>
                         <input class="spot-input" id="inputDailyManualTime" type="time" step="1" style="padding:8px 9px;font-size:12px;" />
                       </div>
-                      <button class="btn-primary-vg" style="width:100%;height:39px;font-size:12.5px;background:linear-gradient(135deg,#7c3aed,#0284c7);" ${vgSavingManualClip ? "disabled" : ""} onclick="submitVgDailyManualClip()">
-                        ${vgSavingManualClip ? "Memproses..." : "💾 Simpan 1 Video Daily"}
+                      <button class="btn-primary-vg" style="width:100%;height:39px;font-size:12.5px;" ${vgSavingManualClip ? "disabled" : ""} onclick="submitVgDailyManualClip()">
+                        ${vgSavingManualClip ? "Memproses..." : "Simpan 1 Video Daily"}
                       </button>
                     </div>
                   `
@@ -18278,8 +18352,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               ${
                 vgSyncRunning
                   ? `
-                    <div style="display:flex;flex-direction:column;gap:5px;background:rgba(2,6,23,0.65);border-radius:10px;padding:9px;">
-                      <div style="font-size:11px;font-weight:700;color:#7dd3fc;">⏳ ${escapeHtml(vgSyncProgressText)}</div>
+                    <div style="display:flex;flex-direction:column;gap:6px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:9px 10px;">
+                      <div class="vg-sync-status-row"><span class="vg-sync-spinner-sm"></span><span>${escapeHtml(vgSyncProgressText)}</span></div>
                       <div class="sync-progress-bar"><div class="sync-progress-fill" style="width:${vgSyncProgressPct}%;"></div></div>
                     </div>
                   `
@@ -18308,19 +18382,19 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                     </div>
                     <div style="border-top:1px dashed rgba(52,211,153,0.35);padding-top:8px;margin-top:2px;display:flex;flex-direction:column;gap:7px;">
                       <div class="spot-field">
-                        <label class="spot-label" style="color:#6ee7b7;">✨ Link / ID Folder Drive Hi-Res (Opsional — Normal &amp; Slowmo per subfolder nama file)</label>
+                        <label class="spot-label" style="color:#6ee7b7;">Link / ID Folder Drive Hi-Res (Opsional — Normal &amp; Slowmo)</label>
                         <input class="spot-input" id="inputDailySyncHiResCombined" type="text" placeholder="https://drive.google.com/drive/folders/... (opsional)" style="padding:8px 9px;font-size:12px;" />
                       </div>
-                      <div style="font-size:10px;color:#94a3b8;line-height:1.4;">
-                        ✅ File <code>_Form Analyzer.json</code> yang berada di folder Preview di atas otomatis ikut disinkronkan!
+                      <div style="font-size:10.5px;color:#8b97aa;line-height:1.4;">
+                        File <code>_Form Analyzer.json</code> di folder Preview otomatis ikut disinkronkan.
                       </div>
                     </div>
                     <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:#cbd5e1;cursor:pointer;">
                       <input type="checkbox" id="chkDailySyncForceRescan" />
                       <span>Paksa scan ulang semua file di folder ini</span>
                     </label>
-                    <button class="btn-primary-vg" style="width:100%;height:41px;font-size:12.5px;background:linear-gradient(135deg,#0284c7,#10b981);" ${vgSyncRunning ? "disabled" : ""} onclick="runOneClickGdriveSync()">
-                      ${vgSyncRunning ? "⏳ Sedang Sync Video + JSON + Hi-Res..." : "⚡ Mulai 1-Klik Sync Daily (Video + JSON + Hi-Res)"}
+                    <button class="btn-primary-vg" style="width:100%;height:41px;font-size:12.5px;" ${vgSyncRunning ? "disabled" : ""} onclick="runOneClickGdriveSync()">
+                      ${vgSyncRunning ? "Sedang Sync Video + JSON + Hi-Res..." : "Mulai Sync Daily (Video + JSON + Hi-Res)"}
                     </button>
                   `
                   : ""
@@ -18597,7 +18671,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               </div>
               <div class="gpx-privacy-note" style="display:flex;align-items:center;gap:7px;">
                 <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                <span>File diproses lokal di perangkat dan <b>tidak tersimpan di server</b>.</span>
+                <span>File diproses lokal dan <b>tidak tersimpan di server</b>.</span>
               </div>
               <label class="gpx-file-picker-btn" for="inputTrackSearchFile">
                 <div class="gpx-file-picker-left">
@@ -18758,14 +18832,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const hrNorm = Number(ev.hires_normal_count || 0);
         const hrSlow = Number(ev.hires_slowmo_count || 0);
         const hrDetail = hrNorm > 0 && hrSlow > 0 ? ` (${hrNorm}N/${hrSlow}S)` : "";
-        const hrFolderHint = hiresUrl ? ` · <span style="color:#6ee7b7;">📁 Folder Hi-Res</span>` : "";
+        const hrFolderHint = hiresUrl ? ` · <span class="inline-ico-row" style="color:#6ee7b7;gap:4px;"><svg class="ui-ico ui-ico-sm" style="width:12px;height:12px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span>Folder Hi-Res</span></span>` : "";
         return `
           <div class="vg-album-item-card ${isRowActive ? "editing" : ""}">
             <div class="vg-album-item-top">
               <div class="vg-album-item-info">
-                <div style="font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:5px;flex-wrap:wrap;line-height:1.35;">
-                  <span>🏁 ${escapeHtml(ev.event_name)}</span>
-                  ${ev.custom_spot ? `<span class="meta-tag met-badge">📍 ${escapeHtml(ev.custom_spot)}</span>` : ""}
+                <div style="font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap;line-height:1.35;">
+                  <span class="inline-ico-row" style="gap:5px;"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg><span>${escapeHtml(ev.event_name)}</span></span>
+                  ${ev.custom_spot ? `<span class="meta-tag met-badge inline-ico-row" style="gap:4px;"><svg style="width:11px;height:11px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>${escapeHtml(ev.custom_spot)}</span></span>` : ""}
                 </div>
                 <div style="font-size:10.5px;color:#94a3b8;line-height:1.45;">
                   ${formatIndoDate(ev.event_date)} · ${prevCnt} preview · ${bibCnt} BIB · <span style="color:${jsonCnt > 0 ? "#7dd3fc" : "#94a3b8"};">${jsonCnt} file JSON</span> · <span style="color:${hrCnt > 0 ? "#6ee7b7" : "#94a3b8"};">${hrCnt} file Hi-Res${hrDetail}</span>${hrFolderHint}
@@ -18811,8 +18885,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             ${
               vgSyncRunning
                 ? `
-                  <div style="display:flex;flex-direction:column;gap:5px;background:rgba(2,6,23,0.65);border-radius:10px;padding:9px;">
-                    <div style="font-size:11px;font-weight:700;color:#7dd3fc;">⏳ ${escapeHtml(vgSyncProgressText)}</div>
+                  <div style="display:flex;flex-direction:column;gap:6px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:9px 10px;">
+                    <div class="vg-sync-status-row"><span class="vg-sync-spinner-sm"></span><span>${escapeHtml(vgSyncProgressText)}</span></div>
                     <div class="sync-progress-bar"><div class="sync-progress-fill" style="width:${vgSyncProgressPct}%;"></div></div>
                   </div>
                 `
@@ -18841,19 +18915,19 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   </div>
                   <div style="border-top:1px dashed rgba(52,211,153,0.35);padding-top:8px;margin-top:2px;display:flex;flex-direction:column;gap:7px;">
                     <div class="spot-field">
-                      <label class="spot-label" style="color:#6ee7b7;">✨ Link / ID Folder Drive Hi-Res (Opsional — Normal &amp; Slowmo per subfolder nama file)</label>
+                      <label class="spot-label" style="color:#6ee7b7;">Link / ID Folder Drive Hi-Res (Opsional — Normal &amp; Slowmo)</label>
                       <input class="spot-input" id="inputSyncHiResCombined" type="text" placeholder="https://drive.google.com/drive/folders/... (opsional)" style="padding:8px 9px;font-size:12px;" />
                     </div>
-                    <div style="font-size:10px;color:#94a3b8;line-height:1.4;">
-                      ✅ File <code>_Form Analyzer.json</code> yang berada di folder Preview di atas otomatis ikut disinkronkan!
+                    <div style="font-size:10.5px;color:#8b97aa;line-height:1.4;">
+                      File <code>_Form Analyzer.json</code> di folder Preview otomatis ikut disinkronkan.
                     </div>
                   </div>
                   <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:#cbd5e1;cursor:pointer;">
                     <input type="checkbox" id="chkSyncForceRescan" />
                     <span>Paksa scan ulang semua file (abaikan cache modifiedTime)</span>
                   </label>
-                  <button class="btn-primary-vg" style="width:100%;height:41px;font-size:12.5px;background:linear-gradient(135deg,#0284c7,#10b981);" ${vgSyncRunning ? "disabled" : ""} onclick="runOneClickGdriveSync()">
-                    ${vgSyncRunning ? "⏳ Sedang Sync Video + JSON + Hi-Res..." : "⚡ Mulai 1-Klik Sync Event (Video + JSON + Hi-Res)"}
+                  <button class="btn-primary-vg" style="width:100%;height:41px;font-size:12.5px;" ${vgSyncRunning ? "disabled" : ""} onclick="runOneClickGdriveSync()">
+                    ${vgSyncRunning ? "Sedang Sync Video + JSON + Hi-Res..." : "Mulai Sync Event (Video + JSON + Hi-Res)"}
                   </button>
                   <div style="font-size:10px;color:#94a3b8;line-height:1.4;">
                     Membaca <code>Range: bytes=0-131071</code> tiap MP4 baru/berubah untuk ekstrak <b>creation_time</b>, <b>ISO 6709 GPS</b>, <b>duration</b>, &amp; <b>comment JSON Tauri</b> (event, orig, spot, bibs, lat/lon).
@@ -18865,7 +18939,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               vgShowManualClipForm
                 ? `
                   <div class="social-editor-form">
-                    <div style="font-size:11.5px;font-weight:800;color:#e9d5ff;">➕ Tambah 1 Video Manual (Event)</div>
+                    <div style="font-size:12px;font-weight:700;color:#f3f6fa;">Tambah 1 Video Manual (Event)</div>
                     <div class="spot-field">
                       <label class="spot-label">Pilih Event yang Ada (atau kosongkan untuk buat baru)</label>
                       <select class="spot-input" id="selectManualEventAlbum" style="padding:8px 9px;font-size:12px;">
@@ -18903,8 +18977,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                       <label class="spot-label">Spot / Lokasi (Opsional)</label>
                       <input class="spot-input" id="inputManualSpotName" type="text" placeholder="Kosong = ambil dari video · mis. KM 10 / Finish" style="padding:8px 9px;font-size:12px;" />
                     </div>
-                    <button class="btn-primary-vg" style="width:100%;height:39px;font-size:12.5px;background:linear-gradient(135deg,#7c3aed,#0284c7);" ${vgSavingManualClip ? "disabled" : ""} onclick="submitVgManualClip()">
-                      ${vgSavingManualClip ? "Memproses..." : "💾 Simpan 1 Video Event"}
+                    <button class="btn-primary-vg" style="width:100%;height:39px;font-size:12.5px;" ${vgSavingManualClip ? "disabled" : ""} onclick="submitVgManualClip()">
+                      ${vgSavingManualClip ? "Memproses..." : "Simpan 1 Video Event"}
                     </button>
                   </div>
                 `
@@ -19036,7 +19110,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             </div>
             <div class="gpx-privacy-note" style="display:flex;align-items:center;gap:7px;">
               <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              <span>File diproses lokal di perangkat dan <b>tidak tersimpan di server</b>.</span>
+              <span>File diproses lokal dan <b>tidak tersimpan di server</b>.</span>
             </div>
             <label class="gpx-file-picker-btn" for="inputTrackSearchFile">
               <div class="gpx-file-picker-left">
@@ -20111,6 +20185,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const myLiveTargetId = VIEW_MODE === "vg" ? String(CURRENT_VG_ID || "") : String(VIEWER_UID || "");
 
         const serverSourceNow = getActiveServerGpsSource();
+        const icoPinG = `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>`;
+        const icoShieldG = `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`;
+        const icoTargetG = `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>`;
+        const icoNavG = `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>`;
+        const icoRadioG = `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49"/></svg>`;
         if (serverSourceNow === "browser") {
           const accTxt =
             runnerBrowserGeoPos && Number.isFinite(runnerBrowserGeoPos.accuracy)
@@ -20119,25 +20198,25 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 ? "aktif"
                 : "menunggu sinyal HP";
           const bgGuardOn = Boolean(browserScreenWakeLock || browserKeepAliveAudioOsc);
-          statusTitle.textContent = "🌐 Mode Aktif: LIVE GPS Browser (Eksklusif)";
-          statusDesc.innerHTML = `Posisi GPS HP kamu sedang <b>live ke server</b> (akurasi <b>${accTxt}</b>). Live Location Telegram otomatis dinonaktifkan.<br/><span style="color:#86efac;">🛡️ Latar Belakang Web: <b>${bgGuardOn ? "Aktif (WakeLock + Audio Keep-Alive)" : "Standby"}</b></span><br/><span style="color:#94a3b8;font-size:10.5px;">💡 Agar tetap jalan saat HP di-lock: izinkan Lokasi browser <b>"Sepanjang waktu"</b> &amp; atur Baterai browser ke <b>"Tidak dibatasi"</b>.</span>`;
+          statusTitle.textContent = "Mode Aktif: LIVE GPS Browser";
+          statusDesc.innerHTML = `Posisi GPS HP kamu sedang <b>live ke server</b> (akurasi <b>${accTxt}</b>). Live Location Telegram otomatis nonaktif.<br/><span style="color:#86efac;">Latar Belakang Web: <b>${bgGuardOn ? "Aktif (Anti-Sleep)" : "Standby"}</b></span><br/><span style="color:#94a3b8;font-size:10.5px;">Tips: izinkan Lokasi browser <b>"Sepanjang waktu"</b> &amp; atur Baterai ke <b>"Tidak dibatasi"</b> agar tetap jalan saat layar mati.</span>`;
           actionsEl.innerHTML = `
-            <button type="button" class="gps-action-btn" onclick="requestBrowserBackgroundGpsSetup(event)">🛡️ Aktifkan Izin Latar Belakang &amp; Anti-Sleep</button>
+            <button type="button" class="gps-action-btn" onclick="requestBrowserBackgroundGpsSetup(event)">${icoShieldG}<span>Aktifkan Latar Belakang &amp; Anti-Sleep</span></button>
             ${
               browserGpsState === "off"
-                ? `<button type="button" class="gps-action-btn primary-blue" onclick="beginBrowserGpsLiveToServer('ping')">▶️ Sambungkan Ulang GPS HP</button>`
+                ? `<button type="button" class="gps-action-btn primary-blue" onclick="beginBrowserGpsLiveToServer('ping')">Sambungkan Ulang GPS HP</button>`
                 : ""
             }
             <div class="gps-actions-row">
-              <button type="button" class="gps-action-btn primary-blue" onclick="focusMyActiveGps(event)">🎯 Fokus Posisi</button>
-              <button type="button" class="gps-action-btn" onclick="activatePovForRunner('${myLiveTargetId}', event)">🧭 Mode POV</button>
+              <button type="button" class="gps-action-btn primary-blue" onclick="focusMyActiveGps(event)">${icoTargetG}<span>Fokus Posisi</span></button>
+              <button type="button" class="gps-action-btn" onclick="activatePovForRunner('${myLiveTargetId}', event)">${icoNavG}<span>Mode POV</span></button>
             </div>
             ${
               !IS_GUEST_RUNNER
-                ? `<button type="button" class="gps-action-btn primary-green" onclick="selectGpsSourceMode('telegram', false, event)">🔄 Switch ke GPS Telegram (Matikan Browser)</button>`
+                ? `<button type="button" class="gps-action-btn primary-green" onclick="selectGpsSourceMode('telegram', false, event)">Beralih ke GPS Telegram</button>`
                 : ""
             }
-            <button type="button" class="gps-action-btn danger-soft" onclick="closeAddSpotAll(); ${VIEW_MODE === "vg" ? "vgLiveCtrlAction('stop', event)" : "runnerSelfAction('stop', event)"}">🛑 Stop &amp; Hapus Live GPS</button>
+            <button type="button" class="gps-action-btn danger-soft" onclick="closeAddSpotAll(); ${VIEW_MODE === "vg" ? "vgLiveCtrlAction('stop', event)" : "runnerSelfAction('stop', event)"}">Stop &amp; Hapus Live GPS</button>
           `;
         } else if (browserGpsState === "active" && runnerBrowserGeoPos) {
           const accTxt = Number.isFinite(runnerBrowserGeoPos.accuracy)
@@ -20145,82 +20224,85 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             : "-";
           const nearest = findNearestActiveVgFrom(runnerBrowserGeoPos.lat, runnerBrowserGeoPos.lng);
           const nearLine = nearest
-            ? `<br/>🎥 <b>Videografer terdekat:</b> ${escapeHtml(nearest.label)} (<b>${formatShortDist(nearest.distM)}</b>)`
+            ? `<br/><b>Videografer terdekat:</b> ${escapeHtml(nearest.label)} (<b>${formatShortDist(nearest.distM)}</b>)`
             : "";
-          statusTitle.textContent = "🌐 GPS Browser Aktif (Belum Live ke Server)";
-          statusDesc.innerHTML = `Titik biru posisimu terdeteksi (akurasi <b>${accTxt}</b>).${nearLine}<br/>Ketuk tombol hijau di bawah jika ingin mulai <b>mengirim posisi live ke server</b> agar tampil ke videografer.`;
+          statusTitle.textContent = "GPS Browser Aktif (Lokal)";
+          statusDesc.innerHTML = `Titik biru posisimu terdeteksi (akurasi <b>${accTxt}</b>).${nearLine}<br/>Ketuk tombol di bawah untuk <b>mengirim posisi live ke server</b> agar tampil ke videografer.`;
           actionsEl.innerHTML = `
             ${
               canPushServer
-                ? `<button type="button" class="gps-action-btn primary-green" onclick="closeAddSpotAll(); ${VIEW_MODE === "vg" ? "vgLiveCtrlAction('start', event)" : "runnerSelfAction('start', event)"}">📡 Kirim Live GPS ke Server</button>`
+                ? `<button type="button" class="gps-action-btn primary-green" onclick="closeAddSpotAll(); ${VIEW_MODE === "vg" ? "vgLiveCtrlAction('start', event)" : "runnerSelfAction('start', event)"}">${icoRadioG}<span>Kirim Live GPS ke Server</span></button>`
                 : ""
             }
             <div class="gps-actions-row">
-              <button type="button" class="gps-action-btn primary-blue" onclick="focusMyActiveGps(event)">🎯 Fokus Posisi</button>
-              <button type="button" class="gps-action-btn" onclick="activatePovForRunner('browser_gps', event)">🧭 Mode POV</button>
+              <button type="button" class="gps-action-btn primary-blue" onclick="focusMyActiveGps(event)">${icoTargetG}<span>Fokus Posisi</span></button>
+              <button type="button" class="gps-action-btn" onclick="activatePovForRunner('browser_gps', event)">${icoNavG}<span>Mode POV</span></button>
             </div>
-            <button type="button" class="gps-action-btn danger-soft" onclick="stopRunnerBrowserGps(true, event)">⏹️ Matikan GPS Browser</button>
+            <button type="button" class="gps-action-btn danger-soft" onclick="stopRunnerBrowserGps(true, event)">Matikan GPS Browser</button>
           `;
         } else if (browserGpsState === "searching") {
-          statusTitle.textContent = "⏳ Mode Aktif: Mencari Sinyal GPS Browser...";
+          statusTitle.textContent = "Mencari Sinyal GPS Browser...";
           statusDesc.innerHTML = "Pastikan <b>Lokasi/GPS di HP sudah ON</b> dan tekan <b>Izinkan</b> jika browser meminta akses lokasi.";
           actionsEl.innerHTML = `
-            <button type="button" class="gps-action-btn danger-soft" onclick="stopRunnerBrowserGps(true, event)">✕ Batalkan Pencarian</button>
+            <button type="button" class="gps-action-btn danger-soft" onclick="stopRunnerBrowserGps(true, event)">Batalkan Pencarian</button>
           `;
         } else {
-          statusTitle.textContent = "🌐 Mode Dipilih: GPS Browser HP (Belum Menyala)";
+          statusTitle.textContent = "Mode Dipilih: GPS Browser HP (Belum Menyala)";
           statusDesc.innerHTML = "Nyalakan GPS HP untuk melihat posisimu di peta atau langsung <b>kirim Live Tracking ke server</b> tanpa Telegram.";
           actionsEl.innerHTML = `
             ${
               canPushServer
-                ? `<button type="button" class="gps-action-btn primary-green" onclick="closeAddSpotAll(); ${VIEW_MODE === "vg" ? "vgLiveCtrlAction('start', event)" : "runnerSelfAction('start', event)"}">📡 Mulai Live GPS ke Server</button>`
+                ? `<button type="button" class="gps-action-btn primary-green" onclick="closeAddSpotAll(); ${VIEW_MODE === "vg" ? "vgLiveCtrlAction('start', event)" : "runnerSelfAction('start', event)"}">${icoRadioG}<span>Mulai Live GPS ke Server</span></button>`
                 : ""
             }
-            <button type="button" class="gps-action-btn primary-blue" onclick="selectGpsSourceMode('browser', true, event)">📍 Cek Posisi Lokal Dulu</button>
-            <button type="button" class="gps-action-btn" onclick="requestBrowserBackgroundGpsSetup(event)">🛡️ Aktifkan Latar Belakang &amp; Anti-Sleep</button>
+            <button type="button" class="gps-action-btn primary-blue" onclick="selectGpsSourceMode('browser', true, event)">${icoPinG}<span>Cek Posisi Lokal Dulu</span></button>
+            <button type="button" class="gps-action-btn" onclick="requestBrowserBackgroundGpsSetup(event)">${icoShieldG}<span>Aktifkan Latar Belakang &amp; Anti-Sleep</span></button>
           `;
         }
       } else {
         const botUrl = getRunnerBotUrl();
+        const icoTgG = `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`;
+        const icoTargetT = `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>`;
+        const icoNavT = `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>`;
         if (tgInfo.active) {
-          const stLabel = tgInfo.paused ? "⏸️ Di-Pause" : "🟢 LIVE Aktif";
-          statusTitle.textContent = `✈️ Mode Aktif: GPS Telegram (${stLabel})`;
-          statusDesc.innerHTML = `Jarak tercatat <b>${tgInfo.km} km</b> · update ${timeAgo(tgInfo.updatedAt)}.<br/>Saat Live Location Telegram aktif, server <b>hanya memakai GPS Telegram</b> (GPS Browser otomatis nonaktif agar tidak duplikat).`;
+          const stLabel = tgInfo.paused ? "Di-Pause" : "LIVE Aktif";
+          statusTitle.textContent = `Mode Aktif: GPS Telegram (${stLabel})`;
+          statusDesc.innerHTML = `Jarak tercatat <b>${tgInfo.km} km</b> · update ${timeAgo(tgInfo.updatedAt)}.<br/>Saat Live Location Telegram aktif, server <b>hanya memakai GPS Telegram</b> agar tidak duplikat.`;
           actionsEl.innerHTML = `
             <div class="gps-actions-row">
-              <button type="button" class="gps-action-btn primary-green" onclick="focusMyActiveGps(event)">🎯 Fokus Posisi</button>
-              <button type="button" class="gps-action-btn" onclick="activatePovForRunner('${tgInfo.targetId}', event)">🧭 Mode POV</button>
+              <button type="button" class="gps-action-btn primary-green" onclick="focusMyActiveGps(event)">${icoTargetT}<span>Fokus Posisi</span></button>
+              <button type="button" class="gps-action-btn" onclick="activatePovForRunner('${tgInfo.targetId}', event)">${icoNavT}<span>Mode POV</span></button>
             </div>
-            <button type="button" class="gps-action-btn primary-blue" onclick="selectGpsSourceMode('browser', true, event)">🔄 Switch ke GPS Browser (Matikan Tele)</button>
+            <button type="button" class="gps-action-btn primary-blue" onclick="selectGpsSourceMode('browser', true, event)">Beralih ke GPS Browser</button>
           `;
         } else if (VIEW_MODE === "vg" && VG_TOKEN) {
-          statusTitle.textContent = "✈️ Mode Dipilih: GPS Telegram Videografer (Belum Live)";
-          statusDesc.innerHTML = "Aktifkan <b>Share My Live Location</b> di Bot Telegram agar posisi live kamu terlihat pelari, atau tekan mulai di bawah jika Live Location Telegram kamu masih aktif.";
+          statusTitle.textContent = "Mode Dipilih: GPS Telegram (Belum Live)";
+          statusDesc.innerHTML = "Aktifkan <b>Share My Live Location</b> di Bot Telegram agar posisi live kamu terlihat pelari, atau tekan mulai di bawah jika Live Location masih aktif.";
           actionsEl.innerHTML = `
-            <button type="button" class="gps-action-btn primary-green" onclick="closeAddSpotAll(); vgLiveCtrlAction('start', event)">📡 Mulai Live Tracking Telegram</button>
+            <button type="button" class="gps-action-btn primary-green" onclick="closeAddSpotAll(); vgLiveCtrlAction('start', event)">${icoTgG}<span>Mulai Live Tracking Telegram</span></button>
           `;
         } else if (VIEW_MODE === "runner" && IS_GUEST_RUNNER) {
-          statusTitle.textContent = "✈️ GPS Telegram Khusus Pelari Terdaftar";
-          statusDesc.innerHTML = "Saat ini kamu masuk lewat <b>Login Tanpa PIN (Sementara)</b> yang menggunakan <b>GPS Browser</b>.<br/>Daftar &amp; atur PIN 6 digit di Bot Telegram bila ingin memakai GPS Telegram + Overlay PNG otomatis.";
+          statusTitle.textContent = "GPS Telegram Khusus Pelari Terdaftar";
+          statusDesc.innerHTML = "Saat ini kamu masuk lewat <b>Login Tanpa PIN</b> yang memakai <b>GPS Browser</b>.<br/>Daftar &amp; atur PIN 6 digit di Bot Telegram bila ingin memakai GPS Telegram + Overlay PNG otomatis.";
           actionsEl.innerHTML = `
-            <button type="button" class="gps-action-btn primary-blue" onclick="closeAddSpotAll(); openPinLogin('', 'runner')">🔐 Login Pakai PIN Telegram</button>
-            ${botUrl ? `<a class="gps-action-btn primary-green" href="${botUrl}" target="_blank" rel="noopener">🤖 Daftar di Bot Telegram ↗</a>` : ""}
+            <button type="button" class="gps-action-btn primary-blue" onclick="closeAddSpotAll(); openPinLogin('', 'runner')">Login Pakai PIN Telegram</button>
+            ${botUrl ? `<a class="gps-action-btn primary-green" href="${botUrl}" target="_blank" rel="noopener">${icoTgG}<span>Daftar di Bot Telegram ↗</span></a>` : ""}
           `;
         } else if (VIEW_MODE === "runner" && VIEWER_UID && RUNNER_TOKEN) {
-          statusTitle.textContent = "✈️ Mode Dipilih: GPS Telegram (Belum Live)";
+          statusTitle.textContent = "Mode Dipilih: GPS Telegram (Belum Live)";
           statusDesc.innerHTML = "Mulai Live Location lewat Bot Telegram agar posisimu tampil ke Videografer, mendapatkan Overlay PNG, &amp; notifikasi Telegram meski layar HP terkunci.";
           actionsEl.innerHTML = `
             <button type="button" class="gps-action-btn primary-green" onclick="closeAddSpotAll(); runnerSelfAction('${runnerHasSnapshot ? "continue" : "start"}', event)">
-              ${runnerHasSnapshot ? "▶️ Lanjutkan Tracking Telegram" : "🟢 Mulai Tracking Telegram"}
+              ${runnerHasSnapshot ? "Lanjutkan Tracking Telegram" : "Mulai Tracking Telegram"}
             </button>
-            ${botUrl ? `<a class="gps-action-btn" href="${botUrl}" target="_blank" rel="noopener">🤖 Buka Bot Telegram (Share Live Loc) ↗</a>` : ""}
+            ${botUrl ? `<a class="gps-action-btn" href="${botUrl}" target="_blank" rel="noopener">${icoTgG}<span>Buka Bot Telegram ↗</span></a>` : ""}
           `;
         } else {
-          statusTitle.textContent = "✈️ Mode Dipilih: GPS Telegram (Belum Terhubung)";
-          statusDesc.innerHTML = "Untuk memakai GPS Telegram, daftar profil &amp; kirim <b>Share My Live Location</b> lewat Bot Telegram lalu buka web dari tombol di bot.<br/><span style=\"color:#94a3b8;\">Ingin langsung pakai tanpa Telegram? Pilih kartu <b>🌐 GPS Browser</b> di atas.</span>";
+          statusTitle.textContent = "Mode Dipilih: GPS Telegram (Belum Terhubung)";
+          statusDesc.innerHTML = "Untuk memakai GPS Telegram, daftar profil &amp; kirim <b>Share My Live Location</b> lewat Bot Telegram lalu buka web dari tombol di bot.<br/><span style=\"color:#94a3b8;\">Ingin langsung pakai tanpa Telegram? Pilih kartu <b>GPS Browser</b> di atas.</span>";
           actionsEl.innerHTML = `
-            ${botUrl ? `<a class="gps-action-btn primary-green" href="${botUrl}" target="_blank" rel="noopener">🤖 Daftar &amp; Live di Bot Telegram ↗</a>` : ""}
-            <button type="button" class="gps-action-btn primary-blue" onclick="selectGpsSourceMode('browser', true, event)">🌐 Beralih ke GPS Browser Saja</button>
+            ${botUrl ? `<a class="gps-action-btn primary-green" href="${botUrl}" target="_blank" rel="noopener">${icoTgG}<span>Daftar &amp; Live di Bot Telegram ↗</span></a>` : ""}
+            <button type="button" class="gps-action-btn primary-blue" onclick="selectGpsSourceMode('browser', true, event)">Beralih ke GPS Browser Saja</button>
           `;
         }
       }
@@ -20654,9 +20736,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const tgNoteEl = document.getElementById("notifTgNote");
 
       if (titleEl) {
-        titleEl.textContent = isRunnerMode
-          ? "🔔 Alarm Dekat Videografer"
-          : "🔔 Notifikasi Pelari (Suara & Getar)";
+        const bellSvg = `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`;
+        titleEl.innerHTML = isRunnerMode
+          ? `${bellSvg}<span>Alarm Dekat Videografer</span>`
+          : `${bellSvg}<span>Notifikasi Pelari (Suara &amp; Getar)</span>`;
       }
       if (subEl) {
         subEl.textContent = isRunnerMode
@@ -20685,9 +20768,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
       if (tgNoteEl) {
         tgNoteEl.classList.remove("hidden");
+        const tgSendSvg = `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top:2px;color:#38bdf8;"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`;
         tgNoteEl.innerHTML = isRunnerMode
-          ? "📲 <b>Terhubung ke Bot Telegram:</b> Selama Live Location aktif, notifikasi teks <b>Videografer Sudah Dekat</b> otomatis masuk ke Bot Telegram meski layar HP terkunci."
-          : "📲 <b>Terhubung ke Bot Telegram:</b> Notifikasi teks <b>Pelari Baru Live</b> &amp; <b>Pelari Sudah Dekat</b> (dengan tombol ✓ Tandai Bertemu) juga otomatis masuk ke Bot Telegram.";
+          ? `${tgSendSvg}<span><b>Terhubung ke Bot Telegram:</b> Selama Live Location aktif, notifikasi teks <b>Videografer Sudah Dekat</b> otomatis masuk ke Bot Telegram meski layar HP terkunci.</span>`
+          : `${tgSendSvg}<span><b>Terhubung ke Bot Telegram:</b> Notifikasi teks <b>Pelari Baru Live</b> &amp; <b>Pelari Sudah Dekat</b> otomatis masuk ke Bot Telegram.</span>`;
       }
       const setPill = (elId, isOn) => {
         const el = document.getElementById(elId);
@@ -21857,14 +21941,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       closeDownloadModal(false);
       window.startDownloadWithNotice({
         title: "Menyiapkan videomu...",
-        readyTitle: "Unduhan Video Dimulai",
-        fileLabel: outFile,
+        readyTitle: "Unduhan Dimulai",
+        fileLabel: stem,
         subText: "Cek progress &amp; hasil file di menu <b>Download</b> browser kamu.",
         url,
         downloadName: outFile,
         showFormPromo: true,
-        delayMs: 1600,
-        stayAfterMs: 4200
+        stayAfterMs: 4000
       });
     };
 
@@ -23160,14 +23243,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const outOff = `${stemOff}_${kind === "normal" ? "HiRes_Normal" : "Preview"}.mp4`;
       window.startDownloadWithNotice({
         title: "Menyiapkan videomu...",
-        readyTitle: "Unduhan Video Dimulai",
-        fileLabel: outOff,
+        readyTitle: "Unduhan Dimulai",
+        fileLabel: stemOff,
         subText: "Cek unduhan di menu <b>Download</b> browser kamu. Setelah selesai, pilih lewat <b>Unggah Video</b> agar proses load &amp; render lebih cepat.",
         url,
         downloadName: outOff,
         showFormPromo: true,
-        delayMs: 1600,
-        stayAfterMs: 4200
+        stayAfterMs: 4000
       });
       const step1 = document.getElementById("rfaStepDownloadCard");
       if (step1) step1.classList.add("is-downloaded", "step-done");
@@ -24043,11 +24125,20 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   <span class="rfa-setting-lbl">Warna Skeleton &amp; Laser</span>
                   <div class="rfa-color-pills">
                     ${colorOptions.map((c) => `
-                      <button type="button" class="rfa-color-pill ${rfaLaserColor === c.hex ? "active" : ""}" data-color="${c.hex}" style="--laser-col:${c.hex};" onclick="setRfaStudioOption('laserColor', '${c.hex}')">
+                      <button type="button" class="rfa-color-pill ${rfaLaserColor === c.hex ? "active" : ""}" data-color="${c.hex}" style="--laser-col:${c.hex};" title="${c.name}" aria-label="${c.name}" onclick="setRfaStudioOption('laserColor', '${c.hex}')">
                         <span class="rfa-laser-line" style="--laser-col:${c.hex};"></span>
-                        <span>${c.name}</span>
                       </button>
                     `).join("")}
+                  </div>
+                  <div class="rfa-metrics-grid" style="margin-top:2px;">
+                    <div class="rfa-metric-card">
+                      <span class="rfa-metric-lbl">Opasitas: <b id="rfaOpacityVal" style="color:#f8fafc;">${Math.round(rfaSkelOpacity * 100)}%</b></span>
+                      <input type="range" min="0.20" max="1" step="0.02" value="${rfaSkelOpacity}" oninput="setRfaStudioOption('opacity', this.value)" style="width:100%;accent-color:#38bdf8;" />
+                    </div>
+                    <div class="rfa-metric-card">
+                      <span class="rfa-metric-lbl">Ketebalan: <b id="rfaThickVal" style="color:#f8fafc;">${Math.round(rfaSkelThickness * 100)}%</b></span>
+                      <input type="range" min="0.35" max="1.4" step="0.02" value="${rfaSkelThickness}" oninput="setRfaStudioOption('thickness', this.value)" style="width:100%;accent-color:#38bdf8;" />
+                    </div>
                   </div>
                 </div>
 
@@ -24092,19 +24183,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                         </div>`
                       : ""
                   }
-                </div>
-
-                <div class="rfa-setting-block">
-                  <div class="rfa-metrics-grid">
-                    <div class="rfa-metric-card">
-                      <span class="rfa-metric-lbl">Opasitas: <b id="rfaOpacityVal" style="color:#f8fafc;">${Math.round(rfaSkelOpacity * 100)}%</b></span>
-                      <input type="range" min="0.20" max="1" step="0.02" value="${rfaSkelOpacity}" oninput="setRfaStudioOption('opacity', this.value)" style="width:100%;accent-color:#38bdf8;" />
-                    </div>
-                    <div class="rfa-metric-card">
-                      <span class="rfa-metric-lbl">Ketebalan: <b id="rfaThickVal" style="color:#f8fafc;">${Math.round(rfaSkelThickness * 100)}%</b></span>
-                      <input type="range" min="0.35" max="1.4" step="0.02" value="${rfaSkelThickness}" oninput="setRfaStudioOption('thickness', this.value)" style="width:100%;accent-color:#38bdf8;" />
-                    </div>
-                  </div>
                 </div>
               </div>
             </details>
@@ -24383,7 +24461,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           `
           : `
             <div style="font-size:11.5px;color:#8b97aa;line-height:1.45;">
-              Unggah file <b>.GPX, .FIT, .TCX, atau .KML</b> untuk menampilkan jarak, pace klip, elevasi, dan detak jantung. Diproses lokal di perangkat.
+              Unggah file <b>.GPX, .FIT, .TCX, atau .KML</b> lewat tombol <b>GPX</b> di pojok kanan atas untuk menampilkan jarak, pace klip, elevasi, dan detak jantung. Diproses lokal.
             </div>
           `;
 
@@ -24416,13 +24494,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           </div>
 
           <div class="rfa-section-box" id="rfaGpxUploadBox">
-            <div class="rfa-section-title">
-              <span>Data Track GPX / FIT</span>
-              <label class="album-sync-btn" style="cursor:pointer;border-radius:9px;">
-                ${rfaTrackSyncLoading ? "Memproses..." : (rfaTrackSyncResult ? "Ganti File" : "Unggah GPX / FIT")}
-                <input type="file" accept=".gpx,.fit,.tcx,.kml,application/gpx+xml" style="display:none;" onchange="handleRfaTrackFileSelected(this)" ${rfaTrackSyncLoading ? "disabled" : ""} />
-              </label>
-            </div>
             ${trackBoxHtml}
           </div>
         `;
