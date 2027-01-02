@@ -8006,6 +8006,156 @@
     .dl-notice-promo.hidden {
       display: none;
     }
+
+    /* ==================== v18.2 POLISH: LOGIN PIN UI, NEON LASER LINE & DOWNLOAD FLOW ==================== */
+    .pin-header-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .pin-role-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: #7dd3fc;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .pin-role-badge.is-vg {
+      background: rgba(244, 63, 94, 0.1);
+      border-color: rgba(244, 63, 94, 0.3);
+      color: #fda4af;
+    }
+    .pin-dots {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 9px;
+      margin: 18px 0 12px;
+    }
+    .pin-slot {
+      height: 52px;
+      border-radius: 13px;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border-strong);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      font-size: 24px;
+      transition: border-color 0.16s ease, background 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+    }
+    .pin-slot.is-next {
+      border-color: rgba(56, 189, 248, 0.65);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
+    }
+    .pin-slot.filled {
+      border-color: rgba(244, 63, 94, 0.72);
+      background: rgba(244, 63, 94, 0.12);
+      color: #ffffff;
+      transform: scale(1.02);
+    }
+    .pin-slot.filled.runner-pin-mode {
+      border-color: rgba(56, 189, 248, 0.78);
+      background: rgba(56, 189, 248, 0.14);
+    }
+    .keypad-grid {
+      gap: 9px;
+      margin-bottom: 16px;
+    }
+    .key-btn {
+      height: 54px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 2px 6px rgba(0, 0, 0, 0.25);
+      font-size: 20px;
+      font-weight: 700;
+      color: #f3f6fa;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.1s ease;
+    }
+    .key-btn:hover {
+      background: var(--surface-3);
+      border-color: var(--border-strong);
+    }
+    .key-btn:active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+      transform: scale(0.95);
+    }
+    .key-btn.key-sub {
+      background: rgba(255, 255, 255, 0.03);
+      color: #94a3b8;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .pin-actions {
+      grid-template-columns: 0.95fr 1.65fr;
+      gap: 9px;
+    }
+
+    /* Neon Laser Line Selector (Fix oval bug -> crisp horizontal glowing laser beam) */
+    .rfa-color-pills {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .rfa-color-pill {
+      width: 100%;
+      height: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 4px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-1);
+      color: #94a3b8;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+    .rfa-color-pill:hover {
+      background: var(--surface-3);
+      border-color: var(--border-strong);
+      color: #e2e8f0;
+    }
+    .rfa-color-pill.active {
+      border-color: var(--laser-col, #38bdf8);
+      background: rgba(255, 255, 255, 0.05);
+      color: #ffffff;
+      box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.03);
+    }
+    .rfa-laser-line {
+      display: block;
+      width: 72%;
+      max-width: 38px;
+      height: 3.5px;
+      border-radius: 999px;
+      background: var(--laser-col, #22d3ee);
+      box-shadow: 0 0 7px var(--laser-col, #22d3ee), 0 0 14px var(--laser-col, #22d3ee);
+    }
+    .rfa-color-pill.active .rfa-laser-line {
+      height: 4px;
+      box-shadow: 0 0 8px var(--laser-col, #22d3ee), 0 0 18px var(--laser-col, #22d3ee);
+    }
+
+    /* Download Notice Modal above everything */
+    .dl-notice-overlay {
+      z-index: 3090;
+    }
+    .dl-notice-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 8px;
+      width: 100%;
+      margin-top: 2px;
+    }
   </style>
 </head>
 <body>
@@ -8089,7 +8239,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              <b>Privasi terjaga:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v18.1</span>
+              <b>Privasi terjaga:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v18.2</span>
             </div>
           </div>
         </div>
@@ -8220,8 +8370,14 @@
 
       <!-- Form Login PIN 6 Digit (Dipakai Bersama untuk Mode Runners PIN & Mode Videografer) -->
       <div class="pin-view hidden" id="gatePinView">
-        <div id="pinViewTitle" style="text-align:center;font-size:14.5px;font-weight:700;">Login Videografer</div>
-        <div id="pinViewSub" style="text-align:center;font-size:11px;color:#94a3b8;margin-top:3px;">Masukkan 6 digit angka PIN kamu</div>
+        <div class="pin-header-block">
+          <span class="pin-role-badge is-vg" id="pinRoleBadge">
+            <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span id="pinRoleBadgeText">Akses Videografer</span>
+          </span>
+          <div id="pinViewTitle" style="text-align:center;font-size:17px;font-weight:700;letter-spacing:-0.015em;color:#f8fafc;">Login Videografer</div>
+          <div id="pinViewSub" style="text-align:center;font-size:12px;color:#8b97aa;">Masukkan 6 digit PIN kamu untuk melanjutkan</div>
+        </div>
         <div class="pin-dots" id="pinSlots">
           <div class="pin-slot"></div>
           <div class="pin-slot"></div>
@@ -8245,7 +8401,7 @@
           <button class="key-btn" data-key="9">9</button>
           <button class="key-btn key-sub" data-key="clear">Hapus</button>
           <button class="key-btn" data-key="0">0</button>
-          <button class="key-btn key-sub" data-key="back">⌫</button>
+          <button class="key-btn key-sub" data-key="back" aria-label="Hapus 1 angka"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg></button>
         </div>
 
         <div class="pin-actions">
@@ -9047,20 +9203,23 @@
     </div>
   </div>
 
-  <!-- POPUP NOTIFIKASI UNDUHAN FILE (VIDEO / ANALISIS / PNG) -->
+  <!-- POPUP NOTIFIKASI UNDUHAN FILE (POPUP DULU BARU DOWNLOAD!) -->
   <div class="dl-notice-overlay hidden" id="downloadNoticeOverlay" onclick="closeDownloadNoticeModal()">
     <div class="dl-notice-box" onclick="event.stopPropagation()">
-      <div class="dl-notice-spinner"></div>
-      <div id="dlNoticeTitle" style="font-size:14.5px;font-weight:700;color:#f8fafc;">Memulai Unduhan</div>
-      <div id="dlNoticeSub" style="font-size:12px;color:#94a3b8;line-height:1.5;">
-        File sedang diproses dan diunduh ke perangkatmu. Cek folder <b>Download</b> browser bila sudah selesai.
+      <div class="dl-notice-spinner" id="dlNoticeSpinner"></div>
+      <div id="dlNoticeTitle" style="font-size:15px;font-weight:700;color:#f8fafc;">Menyiapkan videomu...</div>
+      <div id="dlNoticeSub" style="font-size:12px;color:#cbd5e1;line-height:1.5;">
+        Unduhan dimulai otomatis sebentar lagi. Cek progress &amp; hasil file di menu <b>Download</b> browser kamu.
       </div>
       <div id="dlNoticeFile" style="width:100%;font-size:11px;color:#7dd3fc;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:7px 10px;word-break:break-word;font-family:ui-monospace,monospace;">-</div>
       <div class="dl-notice-promo" id="dlNoticePromo">
         <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="color:#34d399;margin-top:1px;"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg>
         <span>Cobain juga fitur baru <b>Wans Form Analyzer</b> untuk melihat evaluasi postur lari &amp; overlay skeleton di videomu!</span>
       </div>
-      <button type="button" class="btn-secondary" style="width:100%;height:36px;font-size:12px;margin-top:2px;" onclick="closeDownloadNoticeModal()">Tutup</button>
+      <div class="dl-notice-actions" id="dlNoticeActions">
+        <button type="button" class="btn-secondary" style="height:38px;font-size:12px;" onclick="closeDownloadNoticeModal()">Tutup</button>
+        <a class="btn-primary-vg" id="dlNoticeManualBtn" href="#" style="height:38px;font-size:12px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;" onclick="closeDownloadNoticeModal()">Unduh Sekarang</a>
+      </div>
     </div>
   </div>
 
@@ -9653,11 +9812,7 @@
             sources: {
               "src-light": {
                 type: "raster",
-                tiles: [
-                  "https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
-                  "https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
-                  "https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png"
-                ],
+                tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
                 tileSize: 256,
                 maxzoom: 19
               },
@@ -11046,6 +11201,7 @@
         const ch = enteredPin[idx];
         slot.textContent = ch ? "•" : "";
         slot.classList.toggle("filled", Boolean(ch));
+        slot.classList.toggle("is-next", idx === enteredPin.length && enteredPin.length < 6);
         slot.classList.toggle("runner-pin-mode", pinLoginMode === "runner");
       });
       pinSubmitBtn.disabled = enteredPin.length !== 6;
@@ -11118,17 +11274,21 @@
       enteredPin = "";
       pinErrorEl.textContent = msg;
 
+      const roleBadge = document.getElementById("pinRoleBadge");
+      const roleBadgeTxt = document.getElementById("pinRoleBadgeText");
+      if (roleBadge) roleBadge.classList.toggle("is-vg", pinLoginMode !== "runner");
+      if (roleBadgeTxt) roleBadgeTxt.textContent = pinLoginMode === "runner" ? "Akses Pelari" : "Akses Videografer";
       if (pinViewTitleEl) {
         pinViewTitleEl.textContent =
           pinLoginMode === "runner"
-            ? "🔐 Login Pelari (PIN Telegram)"
-            : "🔐 Login Videografer";
+            ? "Login Pelari (PIN Telegram)"
+            : "Login Videografer";
       }
       if (pinViewSubEl) {
         pinViewSubEl.textContent =
           pinLoginMode === "runner"
-            ? "Masukkan PIN 6 digit yang kamu atur di Bot Telegram"
-            : "Masukkan PIN 6 digit Videografer";
+            ? "Masukkan 6 digit PIN yang diatur di Bot Telegram"
+            : "Masukkan 6 digit PIN Videografer untuk masuk";
       }
       pinSubmitBtn.textContent =
         pinLoginMode === "runner" ? "Masuk Pelari" : "Masuk Videografer";
@@ -15990,14 +16150,17 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (!clip) return;
       const origin = window.location.origin.replace(/\/+$/, "");
       const directPreviewLink = clip.gdrive_file_id
-        ? `${origin}/?clip=${encodeURIComponent(clip.gdrive_file_id)}`
+        ? `${origin}/api/app?route=share-clip&clip=${encodeURIComponent(clip.gdrive_file_id)}`
         : clip.open_url || "";
       const titleStr = cleanVideoTitleForOrder(clip.orig_name || clip.file_name, clip.all_bibs || "");
+      const hasHr = clipHasHiRes(clip);
       await copyOrShareUrl(
         directPreviewLink,
-        `Preview Video ${titleStr} — Wans Run Tracker`,
-        `Cek preview video lari ${titleStr}${clip.event_name ? ` (${clip.event_name})` : ""}:`,
-        "🔗 Link preview video disalin! Tinggal kirim ke teman.",
+        hasHr ? `Cek Preview & Download Video ${titleStr} di Sini!` : `Cek Preview Video ${titleStr} di Sini!`,
+        hasHr
+          ? `Cek preview & download video ${titleStr}${clip.event_name ? ` (${clip.event_name})` : ""} di sini ya:`
+          : `Cek preview video ${titleStr}${clip.event_name ? ` (${clip.event_name})` : ""} di sini ya:`,
+        "Link preview video disalin! Tinggal kirim ke pelari/teman.",
         false
       );
     });
@@ -16049,36 +16212,115 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     };
 
     let dlNoticeTimer = null;
+    let dlTriggerTimer = null;
     window.closeDownloadNoticeModal = function () {
       clearTimeout(dlNoticeTimer);
+      clearTimeout(dlTriggerTimer);
       dlNoticeTimer = null;
+      dlTriggerTimer = null;
       const ov = document.getElementById("downloadNoticeOverlay");
       if (ov) ov.classList.add("hidden");
     };
 
-    window.showDownloadNoticeModal = function (title, fileLabel, subText = "", autoCloseMs = 3400, showFormPromo = true) {
+    function fireHiddenFileDownload(url, downloadName = "", isBlob = false) {
+      if (!url) return;
+      if (isBlob) {
+        const a = document.createElement("a");
+        a.href = url;
+        if (downloadName) a.download = downloadName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        return;
+      }
+      // Gunakan hidden iframe agar browser tetap di halaman & popup tetap terlihat saat download dimulai
+      let ifr = document.getElementById("wansHiddenDownloadFrame");
+      if (!ifr) {
+        ifr = document.createElement("iframe");
+        ifr.id = "wansHiddenDownloadFrame";
+        ifr.style.display = "none";
+        document.body.appendChild(ifr);
+      }
+      ifr.src = url;
+    }
+
+    window.showDownloadNoticeModal = function (title, fileLabel, subText = "", autoCloseMs = 3800, showFormPromo = true) {
+      return window.startDownloadWithNotice({
+        title,
+        fileLabel,
+        subText,
+        showFormPromo,
+        stayAfterMs: autoCloseMs,
+        delayMs: 0
+      });
+    };
+
+    window.startDownloadWithNotice = function (opts = {}) {
+      const {
+        title = "Menyiapkan videomu...",
+        readyTitle = "Unduhan Dimulai",
+        fileLabel = "",
+        subText = "Cek progress &amp; hasil unduhan di menu <b>Download</b> browser kamu.",
+        url = "",
+        isBlob = false,
+        downloadName = "",
+        onReadyTrigger = null,
+        showFormPromo = true,
+        delayMs = 1550,
+        stayAfterMs = 4200
+      } = opts;
+
       const ov = document.getElementById("downloadNoticeOverlay");
       const tEl = document.getElementById("dlNoticeTitle");
       const sEl = document.getElementById("dlNoticeSub");
       const fEl = document.getElementById("dlNoticeFile");
       const pEl = document.getElementById("dlNoticePromo");
-      if (tEl) tEl.textContent = title || "Memulai Unduhan";
-      if (sEl) {
-        sEl.innerHTML = subText || "File sedang diproses dan diunduh ke perangkatmu. Cek folder <b>Download</b> browser bila sudah selesai.";
-      }
+      const mBtn = document.getElementById("dlNoticeManualBtn");
+      const actRow = document.getElementById("dlNoticeActions");
+
+      if (tEl) tEl.textContent = title;
+      if (sEl) sEl.innerHTML = subText;
       if (fEl) {
         const cleanLbl = String(fileLabel || "").trim();
         fEl.textContent = cleanLbl || "-";
         fEl.style.display = cleanLbl ? "block" : "none";
       }
-      if (pEl) {
-        pEl.classList.toggle("hidden", !showFormPromo);
+      if (pEl) pEl.classList.toggle("hidden", !showFormPromo);
+
+      if (mBtn && actRow) {
+        if (url && !isBlob) {
+          mBtn.href = url;
+          mBtn.style.display = "inline-flex";
+          actRow.style.gridTemplateColumns = "1fr 1.4fr";
+        } else {
+          mBtn.style.display = "none";
+          actRow.style.gridTemplateColumns = "1fr";
+        }
       }
-      if (ov) ov.classList.remove("hidden");
+
       clearTimeout(dlNoticeTimer);
-      dlNoticeTimer = setTimeout(() => {
-        window.closeDownloadNoticeModal();
-      }, Math.max(2200, Number(autoCloseMs) || 3400));
+      clearTimeout(dlTriggerTimer);
+      if (ov) ov.classList.remove("hidden");
+
+      const runDownloadNow = () => {
+        if (typeof onReadyTrigger === "function") {
+          try { onReadyTrigger(); } catch {}
+        } else if (url) {
+          fireHiddenFileDownload(url, downloadName || fileLabel, isBlob);
+        }
+        if (tEl && (url || typeof onReadyTrigger === "function")) {
+          tEl.textContent = readyTitle;
+        }
+        dlNoticeTimer = setTimeout(() => {
+          window.closeDownloadNoticeModal();
+        }, Math.max(2400, Number(stayAfterMs) || 4200));
+      };
+
+      if (delayMs > 0 && (url || typeof onReadyTrigger === "function")) {
+        dlTriggerTimer = setTimeout(runDownloadNow, delayMs);
+      } else {
+        runDownloadNow();
+      }
     };
 
     vpDmIgEl.addEventListener("click", (e) => {
@@ -21612,20 +21854,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
       const stem = clip.clip_stem || formatShortClipCode(clip.orig_name || clip.file_name || "video");
       const outFile = kind === "slowmo" ? `${stem}_HiRes_Slowmo.mp4` : `${stem}_HiRes_Normal.mp4`;
-      window.showDownloadNoticeModal(
-        kind === "slowmo" ? "Mengunduh Video Slowmo" : "Mengunduh Video Normal (1x)",
-        outFile,
-        "Unduhan Hi-Res sedang dimulai. Cek notifikasi atau folder <b>Download</b> perangkatmu.",
-        3600,
-        true
-      );
-      const a = document.createElement("a");
-      a.href = url;
-      a.target = "_blank";
-      a.rel = "noopener";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      closeDownloadModal(false);
+      window.startDownloadWithNotice({
+        title: "Menyiapkan videomu...",
+        readyTitle: "Unduhan Video Dimulai",
+        fileLabel: outFile,
+        subText: "Cek progress &amp; hasil file di menu <b>Download</b> browser kamu.",
+        url,
+        downloadName: outFile,
+        showFormPromo: true,
+        delayMs: 1600,
+        stayAfterMs: 4200
+      });
     };
 
     window.openDownloadModalById = function (gdriveFileId, event = null) {
@@ -22667,14 +22907,19 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           return;
         }
         const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
-        window.showDownloadNoticeModal("Mengunduh Kartu PNG", fileName, "Gambar PNG transparan sudah tersimpan ke perangkatmu.", 3400, true);
+        window.startDownloadWithNotice({
+          title: "Menyiapkan kartu PNG...",
+          readyTitle: "Unduhan PNG Dimulai",
+          fileLabel: fileName,
+          subText: "Cek hasil gambar transparan di menu <b>Download</b> browser kamu.",
+          url,
+          isBlob: true,
+          downloadName: fileName,
+          showFormPromo: true,
+          delayMs: 1300,
+          stayAfterMs: 3600
+        });
+        setTimeout(() => URL.revokeObjectURL(url), 8000);
       }, "image/png");
     };
 
@@ -22910,22 +23155,20 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         showToast("Tautan unduh video belum tersedia.", true);
         return;
       }
-      const a = document.createElement("a");
-      a.href = url;
-      a.target = "_blank";
-      a.rel = "noopener";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
       rfaOfflineDownloaded = true;
       const stemOff = clip.clip_stem || formatShortClipCode(clip.orig_name || clip.file_name || "video");
-      window.showDownloadNoticeModal(
-        kind === "normal" ? "Menyimpan Video Normal (1x)" : "Menyimpan Video Preview",
-        `${stemOff}_${kind === "normal" ? "HiRes_Normal" : "Preview"}.mp4`,
-        "Setelah unduhan selesai, pilih file di tombol <b>Unggah Video dari Galeri</b> agar render lebih cepat.",
-        3600,
-        true
-      );
+      const outOff = `${stemOff}_${kind === "normal" ? "HiRes_Normal" : "Preview"}.mp4`;
+      window.startDownloadWithNotice({
+        title: "Menyiapkan videomu...",
+        readyTitle: "Unduhan Video Dimulai",
+        fileLabel: outOff,
+        subText: "Cek unduhan di menu <b>Download</b> browser kamu. Setelah selesai, pilih lewat <b>Unggah Video</b> agar proses load &amp; render lebih cepat.",
+        url,
+        downloadName: outOff,
+        showFormPromo: true,
+        delayMs: 1600,
+        stayAfterMs: 4200
+      });
       const step1 = document.getElementById("rfaStepDownloadCard");
       if (step1) step1.classList.add("is-downloaded", "step-done");
     };
@@ -23238,7 +23481,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
       else if (key === "laserColor") {
         rfaLaserColor = String(val || "#22d3ee");
-        document.querySelectorAll(".rfa-color-dot").forEach((d) => {
+        document.querySelectorAll(".rfa-color-pill").forEach((d) => {
           d.classList.toggle("active", d.getAttribute("data-color") === rfaLaserColor);
         });
       }
@@ -23541,15 +23784,20 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const fpsTag = rfaMixFps === "source" ? "srcfps" : `${rfaMixFps}fps`;
         const outName = `WansForm_${stem}_${rfaRenderRes}_${fpsTag}.${result.ext}`;
         const url = URL.createObjectURL(result.blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = outName;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
         const engTag = result?.engine === "webcodecs" ? "WebCodecs GPU" : "FFmpeg";
-        window.showDownloadNoticeModal("Video Analisis Siap Diunduh", outName, `Selesai dirender (${engTag}) dan langsung disimpan ke perangkatmu.`, 3400, false);
+        window.startDownloadWithNotice({
+          title: "Menyiapkan videomu...",
+          readyTitle: "Video Analisis Diunduh",
+          fileLabel: outName,
+          subText: `Selesai dirender (${engTag}). Cek file di menu <b>Download</b> browser kamu.`,
+          url,
+          isBlob: true,
+          downloadName: outName,
+          showFormPromo: false,
+          delayMs: 1100,
+          stayAfterMs: 3800
+        });
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
       } catch (err) {
         showToast(err.message || "Gagal merender video dengan FFmpeg.", true);
       } finally {
@@ -23594,22 +23842,21 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         .replace(/[^A-Za-z0-9._ -]+/g, "_")
         .trim();
       const outName = `${rawStem}_Form Analyzer.json`;
-      window.showDownloadNoticeModal(
-        "Mengunduh File Analisis",
-        outName,
-        "Data biomekanik & skeleton JSON sedang diunduh ke perangkatmu.",
-        3200,
-        true
-      );
       const blob = new Blob([JSON.stringify(dataObj, null, 2)], { type: "application/json;charset=utf-8" });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = outName;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 2500);
+      window.startDownloadWithNotice({
+        title: "Menyiapkan file analisismu...",
+        readyTitle: "Unduhan File Analisis Dimulai",
+        fileLabel: outName,
+        subText: "Cek file data biomekanik JSON di menu <b>Download</b> browser kamu.",
+        url,
+        isBlob: true,
+        downloadName: outName,
+        showFormPromo: true,
+        delayMs: 1350,
+        stayAfterMs: 3600
+      });
+      setTimeout(() => URL.revokeObjectURL(url), 8000);
     };
 
     function renderRunningFormAnalyzerModal() {
@@ -23745,11 +23992,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               }
               <label class="rfa-upload-simple-btn" id="rfaUploadDropzone">
                 <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                <span>Unggah Video dari Galeri</span>
+                <span>Unggah Video</span>
                 <input type="file" accept="video/mp4,video/quicktime,video/webm" style="display:none;" onchange="handleRfaLocalVideoUpload(this)" />
               </label>
               <div style="font-size:11px;color:#8b97aa;text-align:center;line-height:1.45;">
-                Tips: <a href="#" style="color:#38bdf8;font-weight:600;text-decoration:underline;text-underline-offset:2px;" onclick="event.preventDefault();triggerRfaOfflineDownload('${hasNormal ? "normal" : "preview"}')">Simpan video ke galeri${hasNormal && normalSizeStr ? ` (${normalSizeStr})` : ""}</a> lalu pilih lewat <b>Unggah Video dari Galeri</b> (MP4/MOV Normal 1x) agar proses load &amp; render lebih cepat.
+                Tips: <a href="#" style="color:#38bdf8;font-weight:600;text-decoration:underline;text-underline-offset:2px;" onclick="event.preventDefault();triggerRfaOfflineDownload('${hasNormal ? "normal" : "preview"}')">Simpan video ke galeri${hasNormal && normalSizeStr ? ` (${normalSizeStr})` : ""}</a> lalu pilih lewat <b>Unggah Video</b> agar proses load &amp; render lebih cepat.
               </div>
             </div>
           `;
@@ -23796,8 +24043,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   <span class="rfa-setting-lbl">Warna Skeleton &amp; Laser</span>
                   <div class="rfa-color-pills">
                     ${colorOptions.map((c) => `
-                      <button type="button" class="rfa-color-pill rfa-color-dot ${rfaLaserColor === c.hex ? "active" : ""}" data-color="${c.hex}" onclick="setRfaStudioOption('laserColor', '${c.hex}')">
-                        <span class="rfa-color-swatch-dot" style="background:${c.hex};"></span>
+                      <button type="button" class="rfa-color-pill ${rfaLaserColor === c.hex ? "active" : ""}" data-color="${c.hex}" style="--laser-col:${c.hex};" onclick="setRfaStudioOption('laserColor', '${c.hex}')">
+                        <span class="rfa-laser-line" style="--laser-col:${c.hex};"></span>
                         <span>${c.name}</span>
                       </button>
                     `).join("")}
