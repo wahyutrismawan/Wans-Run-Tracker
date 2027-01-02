@@ -2175,7 +2175,7 @@
     };
 
     // 1. Pastikan FFmpeg.wasm sudah siap
-    report(4, "Memastikan plugin FFmpeg siap...");
+    report(4, "Menyiapkan render...");
     const ff = await ensureFfmpegWasmReady((pct, txt) => {
       report(Math.min(18, Math.round(pct * 0.18)), txt);
     });
@@ -2183,7 +2183,7 @@
     if (cancelled) throw new Error("Render dibatalkan.");
 
     // 2. Baca file video lokal langsung ke memori
-    report(20, "Membaca video lokal ke memori FFmpeg...");
+    report(20, "Membaca file video...");
     let videoBuf;
     if (localFile && typeof localFile.arrayBuffer === "function") {
       if (localFile.size > maxBytes) {
@@ -2316,7 +2316,7 @@
 
       if (i % 6 === 0 || i === totalOvFrames - 1) {
         const frac = (i + 1) / totalOvFrames;
-        report(22 + frac * 34, `Menyiapkan animasi tajam ${ovW}×${ovH} (${i + 1}/${totalOvFrames} frame)...`);
+        report(22 + frac * 34, `Menyiapkan animasi (${i + 1}/${totalOvFrames} frame)...`);
         await new Promise((r) => setTimeout(r, 0));
       }
     }
@@ -2328,11 +2328,11 @@
     }
 
     // 5. Encoding FFmpeg.wasm dengan kualitas tajam (superfast + lanczos + CRF 19/22/26)
-    report(58, `FFmpeg merender MP4 ${outW}×${outH}${keepSourceFps ? "" : ` @${outFpsNum}fps`}...`);
+    report(58, "Merender video...");
     const onFfProgress = ({ progress }) => {
       if (cancelled) return;
       const p = clamp(Number(progress || 0), 0, 1);
-      report(58 + p * 38, `FFmpeg merender MP4 ${outW}×${outH} (${Math.round(p * 100)}%)...`);
+      report(58 + p * 38, "Merender video...");
     };
     if (typeof ff.on === "function") {
       try { ff.on("progress", onFfProgress); } catch {}
@@ -2412,7 +2412,7 @@
 
     if (cancelled) throw new Error("Render dibatalkan.");
 
-    report(97, "Menyusun file MP4 akhir...");
+    report(97, "Menyusun file video...");
     const outData = await ff.readFile(outName);
     const blob = new Blob([outData.buffer], { type: "video/mp4" });
 
@@ -2421,7 +2421,7 @@
       try { await ff.deleteFile(fn); } catch {}
     }
 
-    report(100, "Selesai! Video tajam siap disimpan.");
+    report(100, "Selesai! Video siap disimpan.");
     return {
       blob,
       ext: "mp4",
@@ -2676,11 +2676,11 @@
       if (typeof onProgress === "function") onProgress(clamp(Math.round(pct), 1, 100), txt);
     };
 
-    report(4, "Menyiapkan WebCodecs GPU...");
+    report(4, "Menyiapkan render...");
     await ensureWebCodecsLibsReady();
     if (cancelled) throw new Error("Render dibatalkan.");
 
-    report(8, "Membaca & memisahkan track MP4 lokal...");
+    report(8, "Membaca file video...");
     let ab;
     if (localFile && typeof localFile.arrayBuffer === "function") {
       ab = await localFile.arrayBuffer();
@@ -2858,7 +2858,7 @@
     });
     decoder.configure(decConfig);
 
-    report(14, `Merender GPU ${outW}×${outH} @${targetFps}fps...`);
+    report(14, "Merender video...");
 
     // Stream samples dengan ketat backpressure agar RAM HP 6 GB selalu flat & tidak crash!
     const waitDrain = async () => {
@@ -2889,7 +2889,7 @@
       }
       if (i % 12 === 0 || i === totalInputSamples - 1) {
         const pct = 14 + ((i + 1) / totalInputSamples) * 76;
-        report(pct, `GPU WebCodecs merender ${outW}×${outH} (${i + 1}/${totalInputSamples} frame)...`);
+        report(pct, `Merender video (${i + 1}/${totalInputSamples} frame)...`);
         await new Promise((r) => setTimeout(r, 0));
       }
     }
@@ -2898,7 +2898,7 @@
     if (fatalError) throw fatalError;
     if (cancelled) throw new Error("Render dibatalkan.");
 
-    report(92, "Menyelesaikan encoding GPU & audio passthrough...");
+    report(92, "Menyelesaikan render video...");
     await encoder.flush();
     if (fatalError) throw fatalError;
 
@@ -2916,10 +2916,10 @@
       }
     }
 
-    report(97, "Menyusun file MP4 akhir...");
+    report(97, "Menyusun file video...");
     muxer.finalize();
     const blob = new Blob([muxTarget.buffer], { type: "video/mp4" });
-    report(100, "Selesai! Video GPU siap disimpan.");
+    report(100, "Selesai! Video siap disimpan.");
     return {
       blob,
       ext: "mp4",

@@ -8779,7 +8779,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              <b>Privasi terjaga:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v18.9</span>
+              <b>Privasi terjaga:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v18.11</span>
             </div>
           </div>
         </div>
@@ -9863,7 +9863,7 @@
 
     function ensureFormAnalyzerV2Loaded() {
       if (window.WansFormAnalyzerV2) return Promise.resolve();
-      return loadScriptOnce("/form-analyzer-v2.js?v=1801");
+      return loadScriptOnce("/form-analyzer-v2.js?v=1811");
     }
 
     function setAppViewMode(mode) {
@@ -17611,7 +17611,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         return;
       }
       try {
-        parsedRunnerTrack = await window.WansTrackParser.parseTrackFile(file);
+        const [parsed, extraPts] = await Promise.all([
+          window.WansTrackParser.parseTrackFile(file),
+          extractExtraTelemetryFromFile(file)
+        ]);
+        parsedRunnerTrack = parsed;
+        rfaExtraTelemetryPts = extraPts;
         if (galleryTab === "daily") {
           await ensureCatalogVideosLoaded("daily", "", "", false);
         } else {
@@ -22808,10 +22813,286 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (e.target === dlOverlayEl) closeDownloadModal(false);
     });
 
-    // Parser ringan tambahan untuk membaca HR (bpm), Elevasi (m), dan Cadence (spm) dari GPX / TCX
+    // Parser biner .FIT (Garmin / COROS / Strava / Suunto / Polar) untuk HR (bpm), Elevasi (m), dan Cadence (spm)
+    // Mendukung chained FIT files, compressed timestamp header, developer data fields, dan Session/Lap avg HR fallback
+    function parseFitExtraTelemetry(arrayBuffer) {
+      if (!arrayBuffer || arrayBuffer.byteLength < 14) return null;
+      const view = new DataView(arrayBuffer);
+      const totalLen = arrayBuffer.byteLength;
+      const FIT_EPOCH_SEC = 631065600; // 1989-12-31T00:00:00Z
+      const SEMI_TO_DEG = 180 / 2147483648;
+
+      const pts = [];
+      let sessionAvgHr = null;
+      let lapAvgHrSum = 0;
+      let lapAvgHrCnt = 0;
+      let sessionAvgCad = null;
+
+      function readScalar(pos, size, baseType, le) {
+        const bt = baseType & 0x1F;
+        if (size === 1) {
+          if (bt === 1) {
+            const v = view.getInt8(pos);
+            return v === 0x7F ? null : v;
+          }
+          const v = view.getUint8(pos);
+          if (bt === 10) return v === 0 ? null : v;
+          return v === 0xFF ? null : v;
+        }
+        if (size === 2) {
+          if (bt === 3) {
+            const v = view.getInt16(pos, le);
+            return v === 0x7FFF ? null : v;
+          }
+          const v = view.getUint16(pos, le);
+          if (bt === 11) return v === 0 ? null : v;
+          return v === 0xFFFF ? null : v;
+        }
+        if (size === 4) {
+          if (bt === 5) {
+            const v = view.getInt32(pos, le);
+            return v === 0x7FFFFFFF ? null : v;
+          }
+          if (bt === 8) {
+            const v = view.getFloat32(pos, le);
+            return Number.isFinite(v) ? v : null;
+          }
+          const v = view.getUint32(pos, le);
+          if (bt === 12) return v === 0 ? null : v;
+          return v === 0xFFFFFFFF ? null : v;
+        }
+        return null;
+      }
+
+      let fileOffset = 0;
+      while (fileOffset + 12 <= totalLen) {
+        const headerSize = view.getUint8(fileOffset);
+        if (headerSize < 12 || fileOffset + headerSize > totalLen) break;
+        // Cek signature ".FIT"
+        if (
+          view.getUint8(fileOffset + 8) !== 0x2E ||
+          view.getUint8(fileOffset + 9) !== 0x46 ||
+          view.getUint8(fileOffset + 10) !== 0x49 ||
+          view.getUint8(fileOffset + 11) !== 0x54
+        ) {
+          break;
+        }
+        const dataSize = view.getUint32(fileOffset + 4, true);
+        const dataStart = fileOffset + headerSize;
+        const dataEnd = Math.min(totalLen, dataStart + dataSize);
+        if (dataSize === 0 || dataStart >= dataEnd) break;
+
+        const defs = Object.create(null);
+        let pos = dataStart;
+        let lastTs = null;
+
+        while (pos < dataEnd) {
+          const recHdr = view.getUint8(pos);
+          pos += 1;
+
+          let isDef = false;
+          let hasDevData = false;
+          let localType = 0;
+          let compressedTs = null;
+
+          if ((recHdr & 0x80) !== 0) {
+            // Compressed Timestamp Data Message
+            localType = (recHdr >> 5) & 0x03;
+            const timeOff = recHdr & 0x1F;
+            if (lastTs != null) {
+              if (timeOff >= (lastTs & 0x1F)) {
+                lastTs = (lastTs & ~0x1F) + timeOff;
+              } else {
+                lastTs = (lastTs & ~0x1F) + timeOff + 32;
+              }
+              compressedTs = lastTs;
+            }
+          } else {
+            isDef = (recHdr & 0x40) !== 0;
+            hasDevData = (recHdr & 0x20) !== 0;
+            localType = recHdr & 0x0F;
+          }
+
+          if (isDef) {
+            if (pos + 5 > dataEnd) break;
+            pos += 1; // reserved
+            const arch = view.getUint8(pos);
+            pos += 1;
+            const le = arch === 0;
+            const globalMsgNum = view.getUint16(pos, le);
+            pos += 2;
+            const numFields = view.getUint8(pos);
+            pos += 1;
+            if (pos + numFields * 3 > dataEnd) break;
+
+            const fields = [];
+            let dataBytes = 0;
+            for (let i = 0; i < numFields; i += 1) {
+              const fNum = view.getUint8(pos);
+              const fSize = view.getUint8(pos + 1);
+              const fBaseType = view.getUint8(pos + 2);
+              pos += 3;
+              fields.push({ num: fNum, size: fSize, baseType: fBaseType });
+              dataBytes += fSize;
+            }
+
+            let devBytes = 0;
+            if (hasDevData) {
+              if (pos >= dataEnd) break;
+              const numDev = view.getUint8(pos);
+              pos += 1;
+              if (pos + numDev * 3 > dataEnd) break;
+              for (let j = 0; j < numDev; j += 1) {
+                const dSize = view.getUint8(pos + 1);
+                devBytes += dSize;
+                pos += 3;
+              }
+            }
+
+            defs[localType] = {
+              globalMsgNum,
+              le,
+              fields,
+              totalBytes: dataBytes + devBytes
+            };
+          } else {
+            const def = defs[localType];
+            if (!def || pos + def.totalBytes > dataEnd) break;
+
+            const msgStart = pos;
+            const gMsg = def.globalMsgNum;
+
+            if (gMsg === 20) {
+              // FIT Record Message (global 20)
+              let recTs = compressedTs;
+              let lat = null;
+              let lon = null;
+              let alt = null;
+              let enhAlt = null;
+              let hr = null;
+              let cadRaw = null;
+              let fracCad = null;
+
+              let fp = msgStart;
+              for (let i = 0; i < def.fields.length; i += 1) {
+                const f = def.fields[i];
+                const fn = f.num;
+                if (fn === 253 && f.size === 4) {
+                  const v = readScalar(fp, 4, 0x86, def.le);
+                  if (v != null && v > 0) {
+                    recTs = v;
+                    lastTs = v;
+                  }
+                } else if (fn === 0 && f.size === 4) {
+                  const v = readScalar(fp, 4, 0x85, def.le);
+                  if (v != null) {
+                    const deg = v * SEMI_TO_DEG;
+                    if (deg >= -90 && deg <= 90) lat = deg;
+                  }
+                } else if (fn === 1 && f.size === 4) {
+                  const v = readScalar(fp, 4, 0x85, def.le);
+                  if (v != null) {
+                    const deg = v * SEMI_TO_DEG;
+                    if (deg >= -180 && deg <= 180) lon = deg;
+                  }
+                } else if (fn === 2 && f.size === 2) {
+                  const v = readScalar(fp, 2, 0x84, def.le);
+                  if (v != null) alt = v / 5 - 500;
+                } else if (fn === 78 && f.size === 4) {
+                  const v = readScalar(fp, 4, 0x86, def.le);
+                  if (v != null) enhAlt = v / 5 - 500;
+                } else if (fn === 3 && f.size >= 1) {
+                  const v = readScalar(fp, f.size, f.baseType, def.le);
+                  if (v != null && v >= 25 && v <= 245) hr = Math.round(v);
+                } else if (fn === 4 && f.size >= 1) {
+                  const v = readScalar(fp, f.size, f.baseType, def.le);
+                  if (v != null && v > 0 && v < 255) cadRaw = v;
+                } else if (fn === 53 && f.size === 1) {
+                  const v = readScalar(fp, 1, 0x02, def.le);
+                  if (v != null) fracCad = v / 128;
+                }
+                fp += f.size;
+              }
+
+              const finalEle = enhAlt != null ? enhAlt : alt;
+              let finalCad = null;
+              if (cadRaw != null) {
+                const cVal = cadRaw + (fracCad != null ? fracCad : 0);
+                finalCad = cVal > 0 && cVal < 120 ? Math.round(cVal * 2) : Math.round(cVal);
+              }
+              const timeMs = recTs != null && recTs > 0 ? (recTs + FIT_EPOCH_SEC) * 1000 : null;
+              if (hr != null || finalEle != null || finalCad != null) {
+                pts.push({
+                  lat,
+                  lon,
+                  timeMs,
+                  ele: finalEle != null && Number.isFinite(finalEle) ? Math.round(finalEle * 10) / 10 : null,
+                  hr,
+                  cad: finalCad
+                });
+              }
+            } else if (gMsg === 18 || gMsg === 19) {
+              // FIT Session (18) / Lap (19) -> simpan avg_heart_rate & avg_cadence sebagai cadangan
+              let fp = msgStart;
+              for (let i = 0; i < def.fields.length; i += 1) {
+                const f = def.fields[i];
+                if (f.num === 253 && f.size === 4) {
+                  const v = readScalar(fp, 4, 0x86, def.le);
+                  if (v != null && v > 0) lastTs = v;
+                } else if (f.num === 16 && f.size >= 1) {
+                  const v = readScalar(fp, f.size, f.baseType, def.le);
+                  if (v != null && v >= 25 && v <= 245) {
+                    if (gMsg === 18) sessionAvgHr = Math.round(v);
+                    else {
+                      lapAvgHrSum += v;
+                      lapAvgHrCnt += 1;
+                    }
+                  }
+                } else if (f.num === 18 && f.size >= 1 && gMsg === 18) {
+                  const v = readScalar(fp, f.size, f.baseType, def.le);
+                  if (v != null && v > 0 && v < 255) {
+                    sessionAvgCad = v < 120 ? Math.round(v * 2) : Math.round(v);
+                  }
+                }
+                fp += f.size;
+              }
+            } else {
+              // Tetap lacak timestamp (field 253) di message lain agar compressed timestamp tetap akurat
+              let fp = msgStart;
+              for (let i = 0; i < def.fields.length; i += 1) {
+                const f = def.fields[i];
+                if (f.num === 253 && f.size === 4) {
+                  const v = readScalar(fp, 4, 0x86, def.le);
+                  if (v != null && v > 0) lastTs = v;
+                }
+                fp += f.size;
+              }
+            }
+
+            pos = msgStart + def.totalBytes;
+          }
+        }
+
+        fileOffset = dataEnd + 2; // lewati 2 byte CRC untuk mendukung chained FIT file
+      }
+
+      if (sessionAvgHr == null && lapAvgHrCnt > 0) {
+        sessionAvgHr = Math.round(lapAvgHrSum / lapAvgHrCnt);
+      }
+      if (pts.length === 0 && sessionAvgHr == null && sessionAvgCad == null) return null;
+      pts._sessionAvgHr = sessionAvgHr;
+      pts._sessionAvgCad = sessionAvgCad;
+      return pts;
+    }
+
+    // Parser ringan tambahan untuk membaca HR (bpm), Elevasi (m), dan Cadence (spm) dari FIT / GPX / TCX
     async function extractExtraTelemetryFromFile(file) {
       try {
         const name = String(file?.name || "").toLowerCase();
+        if (name.endsWith(".fit")) {
+          const buf = await file.arrayBuffer();
+          return parseFitExtraTelemetry(buf);
+        }
         if (!name.endsWith(".gpx") && !name.endsWith(".tcx")) return null;
         const text = await file.text();
         const doc = new DOMParser().parseFromString(text, "application/xml");
@@ -22833,9 +23114,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               const tag = (extEls[i].localName || extEls[i].nodeName || "").toLowerCase();
               const val = Number((extEls[i].textContent || "").trim());
               if (!Number.isFinite(val)) continue;
-              if (hr == null && (tag === "hr" || tag === "heartrate")) hr = Math.round(val);
-              if (cad == null && (tag === "cad" || tag === "cadence" || tag === "runcadence")) {
-                cad = val > 0 && val < 120 ? Math.round(val * 2) : Math.round(val);
+              if (hr == null && (tag === "hr" || tag === "heartrate" || tag === "heart_rate") && val >= 25 && val <= 245) {
+                hr = Math.round(val);
+              }
+              if (cad == null && (tag === "cad" || tag === "cadence" || tag === "runcadence") && val > 0) {
+                cad = val < 120 ? Math.round(val * 2) : Math.round(val);
               }
             }
             pts.push({
@@ -22854,13 +23137,13 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             const lonEl = tp.querySelector("Position > LongitudeDegrees");
             const lat = latEl ? Number(latEl.textContent.trim()) : NaN;
             const lon = lonEl ? Number(lonEl.textContent.trim()) : NaN;
-            if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
             const timeEl = tp.querySelector("Time");
             const timeMs = timeEl ? Date.parse(timeEl.textContent.trim()) : NaN;
             const altEl = tp.querySelector("AltitudeMeters");
             const ele = altEl ? Number(altEl.textContent.trim()) : null;
             const hrEl = tp.querySelector("HeartRateBpm > Value");
             const hr = hrEl ? Number(hrEl.textContent.trim()) : null;
+            if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && !Number.isFinite(timeMs)) return;
             let cad = null;
             const allTags = tp.getElementsByTagName("*");
             for (let i = 0; i < allTags.length; i += 1) {
@@ -22874,11 +23157,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               }
             }
             pts.push({
-              lat,
-              lon,
+              lat: Number.isFinite(lat) ? lat : null,
+              lon: Number.isFinite(lon) ? lon : null,
               timeMs: Number.isFinite(timeMs) ? timeMs : null,
               ele: Number.isFinite(ele) ? Math.round(ele * 10) / 10 : null,
-              hr: Number.isFinite(hr) ? Math.round(hr) : null,
+              hr: Number.isFinite(hr) && hr >= 25 && hr <= 245 ? Math.round(hr) : null,
               cad
             });
           });
@@ -22913,10 +23196,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           if (p.ele != null && Number.isFinite(Number(p.ele))) ele = Number(p.ele);
           else if (p.alt != null && Number.isFinite(Number(p.alt))) ele = Number(p.alt);
           else if (p.altitude != null && Number.isFinite(Number(p.altitude))) ele = Number(p.altitude);
+          else if (p.enhanced_altitude != null && Number.isFinite(Number(p.enhanced_altitude))) ele = Number(p.enhanced_altitude);
+          else if (p.elevation != null && Number.isFinite(Number(p.elevation))) ele = Number(p.elevation);
           if (p.hr != null && Number.isFinite(Number(p.hr))) hr = Math.round(Number(p.hr));
           else if (p.heartRate != null && Number.isFinite(Number(p.heartRate))) hr = Math.round(Number(p.heartRate));
+          else if (p.heart_rate != null && Number.isFinite(Number(p.heart_rate))) hr = Math.round(Number(p.heart_rate));
           if (p.cad != null && Number.isFinite(Number(p.cad))) cad = Math.round(Number(p.cad));
           else if (p.cadence != null && Number.isFinite(Number(p.cadence))) cad = Math.round(Number(p.cadence));
+          else if (p.running_cadence != null && Number.isFinite(Number(p.running_cadence))) cad = Math.round(Number(p.running_cadence));
           if (p.cumDistM != null && Number.isFinite(Number(p.cumDistM))) distM = Number(p.cumDistM);
           else if (p.distM != null && Number.isFinite(Number(p.distM))) distM = Number(p.distM);
         }
@@ -23055,22 +23342,86 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         }
       }
 
-      // 6. Enrich HR / Elevasi / Cadence dari extraPts (XML GPX/TCX) jika belum terbaca
-      if (Array.isArray(extraPts) && extraPts.length > 0 && bestIdx >= 0 && normPts[bestIdx]) {
-        const ref = normPts[bestIdx];
-        let nearest = null;
-        let minD = Infinity;
-        for (const ep of extraPts) {
-          const d = calcDistMeters(ref.lat, ref.lon, ep.lat, ep.lon);
-          if (d < minD) {
-            minD = d;
-            nearest = ep;
+      // 6. Enrich HR / Elevasi / Cadence dari extraPts (FIT / GPX / TCX) dengan pencocokan Waktu -> GPS -> Fallback
+      if (Array.isArray(extraPts) && (extraPts.length > 0 || extraPts._sessionAvgHr != null || extraPts._sessionAvgCad != null)) {
+        const ref = bestIdx >= 0 && normPts[bestIdx] ? normPts[bestIdx] : null;
+        const targetTimeMs = ref?.timeMs != null ? ref.timeMs : clipTimeMs;
+        const targetLat = ref?.lat != null ? ref.lat : clipLat;
+        const targetLon = ref?.lon != null ? ref.lon : clipLon;
+
+        const pickBestExtra = (fieldName) => {
+          // A) Prioritas utama: cocokan waktu dari file yang sama (akurat di rute loop & record FIT tanpa GPS)
+          if (targetTimeMs != null) {
+            let bestVal = null;
+            let bestTd = Infinity;
+            let bestGps = Infinity;
+            for (let i = 0; i < extraPts.length; i += 1) {
+              const ep = extraPts[i];
+              if (ep[fieldName] == null || ep.timeMs == null) continue;
+              const td = Math.abs(ep.timeMs - targetTimeMs);
+              if (td > 25000) continue;
+              const gd =
+                Number.isFinite(targetLat) && Number.isFinite(targetLon) && Number.isFinite(ep.lat) && Number.isFinite(ep.lon)
+                  ? calcDistMeters(targetLat, targetLon, ep.lat, ep.lon)
+                  : 0;
+              if (td < bestTd || (td === bestTd && gd < bestGps)) {
+                bestTd = td;
+                bestGps = gd;
+                bestVal = ep[fieldName];
+              }
+            }
+            if (bestVal != null) return bestVal;
           }
+
+          // B) Fallback GPS (+ penalti waktu ringan jika keduanya punya timestamp)
+          if (Number.isFinite(targetLat) && Number.isFinite(targetLon)) {
+            let bestVal = null;
+            let bestScore = Infinity;
+            for (let i = 0; i < extraPts.length; i += 1) {
+              const ep = extraPts[i];
+              if (ep[fieldName] == null || !Number.isFinite(ep.lat) || !Number.isFinite(ep.lon)) continue;
+              const d = calcDistMeters(targetLat, targetLon, ep.lat, ep.lon);
+              if (d > 250) continue;
+              let score = d;
+              if (targetTimeMs != null && ep.timeMs != null) {
+                score += Math.min(Math.abs(ep.timeMs - targetTimeMs) / 1000, 1800) * 0.5;
+              }
+              if (score < bestScore) {
+                bestScore = score;
+                bestVal = ep[fieldName];
+              }
+            }
+            if (bestVal != null) return bestVal;
+          }
+
+          // C) Fallback jendela waktu lebih lebar (±3 menit) jika tidak ada koordinat GPS
+          if (targetTimeMs != null) {
+            let bestVal = null;
+            let bestTd = Infinity;
+            for (let i = 0; i < extraPts.length; i += 1) {
+              const ep = extraPts[i];
+              if (ep[fieldName] == null || ep.timeMs == null) continue;
+              const td = Math.abs(ep.timeMs - targetTimeMs);
+              if (td <= 180000 && td < bestTd) {
+                bestTd = td;
+                bestVal = ep[fieldName];
+              }
+            }
+            if (bestVal != null) return bestVal;
+          }
+          return null;
+        };
+
+        if (spotHr == null) spotHr = pickBestExtra("hr");
+        if (spotEle == null) spotEle = pickBestExtra("ele");
+        if (spotCad == null) spotCad = pickBestExtra("cad");
+
+        // Fallback terakhir: Session/Lap avg HR (FIT) jika HR tepat di detik tersebut kosong
+        if (spotHr == null && extraPts._sessionAvgHr != null) {
+          spotHr = extraPts._sessionAvgHr;
         }
-        if (nearest && minD <= 150) {
-          if (spotEle == null && nearest.ele != null) spotEle = nearest.ele;
-          if (spotHr == null && nearest.hr != null) spotHr = nearest.hr;
-          if (spotCad == null && nearest.cad != null) spotCad = nearest.cad;
+        if (spotCad == null && extraPts._sessionAvgCad != null) {
+          spotCad = extraPts._sessionAvgCad;
         }
       }
 
@@ -23146,6 +23497,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         rfaTrackSyncLoading = false;
         if (inputEl) inputEl.value = "";
         renderRunningFormAnalyzerModal();
+        if (rfaActiveTab === "studio") {
+          requestAnimationFrame(() => drawRfaStudioOverlayOnce());
+        }
       }
     };
 
@@ -24519,7 +24873,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
       rfaMixRecording = true;
       rfaMixProgressPct = 4;
-      rfaMixProgressText = "Menyiapkan render FFmpeg...";
+      rfaMixProgressText = "Menyiapkan render...";
       const updateBox = () => {
         const b = document.getElementById("rfaMixStatusBox");
         if (b) b.style.display = rfaMixRecording ? "flex" : "none";
@@ -24572,12 +24926,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const fpsTag = rfaMixFps === "source" ? "srcfps" : `${rfaMixFps}fps`;
         const outName = `WansForm_${stem}_${rfaRenderRes}_${fpsTag}.${result.ext}`;
         const url = URL.createObjectURL(result.blob);
-        const engTag = result?.engine === "webcodecs" ? "WebCodecs GPU" : "FFmpeg";
         window.startDownloadWithNotice({
           title: "Menyiapkan videomu...",
           readyTitle: "Unduhan Dimulai",
           fileLabel: outName,
-          subText: `Selesai dirender (${engTag}). Cek file di menu <b style="color:#e2e8f0;">Download</b> browser kamu.`,
+          subText: "Cek file di menu <b style=\"color:#e2e8f0;\">Download</b> browser kamu.",
           url,
           isBlob: true,
           downloadName: outName,
@@ -24586,7 +24939,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           delayMs: 1200
         });
       } catch (err) {
-        showToast(err.message || "Gagal merender video dengan FFmpeg.", true);
+        showToast(err.message || "Gagal merender video.", true);
       } finally {
         rfaMixRecording = false;
         rfaMixCancelHandle = null;
@@ -24997,10 +25350,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             </details>
           </div>
 
-          <div id="rfaMixStatusBox" style="display:${rfaMixRecording ? "flex" : "none"};flex-direction:column;gap:6px;background:rgba(2,6,23,0.78);border:1px solid rgba(56,189,248,0.34);border-radius:11px;padding:10px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-              <span id="rfaMixStatusText" style="font-size:11px;font-weight:700;color:#7dd3fc;">⚙️ ${escapeHtml(rfaMixProgressText || "Menyiapkan...")} (${rfaMixProgressPct}%)</span>
-              <button type="button" class="daily-cal-reset" style="color:#fca5a5;" onclick="cancelRfaVideoMixExport()">✕ Batal</button>
+          <div id="rfaMixStatusBox" style="display:${rfaMixRecording ? "flex" : "none"};flex-direction:column;gap:8px;background:rgba(2,6,23,0.78);border:1px solid rgba(56,189,248,0.34);border-radius:12px;padding:11px 12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+              <span id="rfaMixStatusText" style="font-size:11.8px;font-weight:700;color:#7dd3fc;line-height:1.4;min-width:0;">${escapeHtml(rfaMixProgressText || "Menyiapkan...")} (${rfaMixProgressPct}%)</span>
+              <button type="button" class="daily-cal-reset" style="color:#fca5a5;white-space:nowrap;flex-shrink:0;padding:5px 10px;display:inline-flex;align-items:center;gap:5px;font-size:11px;" onclick="cancelRfaVideoMixExport()">✕ Batal</button>
             </div>
             <div class="rfa-charge-track"><div class="rfa-charge-fill" id="rfaMixProgressFill" style="width:${Math.max(4, rfaMixProgressPct)}%;"></div></div>
           </div>
