@@ -1935,6 +1935,117 @@ export default async function handler(req, res) {
     }
 
     // =========================================================================
+    // 5C-1D. PER-VIDEO SHARE LANDING & DYNAMIC OPEN GRAPH (WHATSAPP / TELEGRAM)
+    //        Menampilkan judul, deskripsi, & gambar kartu preview menarik per video
+    //        lalu langsung mengarahkan browser ke /?clip=<id>
+    // =========================================================================
+    if (route === "share-clip") {
+      if (req.method !== "GET") return res.status(405).send("Method not allowed");
+      const clipId = String(req.query?.clip || req.query?.id || "").trim();
+      const proto = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim();
+      const host = String(req.headers["x-forwarded-host"] || req.headers.host || "wans-run-tracker.vercel.app").split(",")[0].trim();
+      const origin = `${proto}://${host}`;
+      const targetUrl = clipId ? `${origin}/?clip=${encodeURIComponent(clipId)}` : `${origin}/?open=gallery`;
+
+      let clipCode = "";
+      let eventName = "";
+      let spotName = "";
+      let hasHiRes = false;
+
+      if (clipId && /^[A-Za-z0-9_-]{10,120}$/.test(clipId)) {
+        try {
+          let { data: row, error: rErr } = await supabase
+            .from("bib_videos")
+            .select("orig_name, file_name, spot_name, all_bibs, event_id, hires_normal_drive_id, hires_normal_url, hires_slowmo_drive_id, hires_slowmo_url")
+            .eq("gdrive_file_id", clipId)
+            .limit(1)
+            .maybeSingle();
+          if (isMissingColumnError(rErr)) {
+            const fb = await supabase
+              .from("bib_videos")
+              .select("orig_name, file_name, spot_name, all_bibs, event_id")
+              .eq("gdrive_file_id", clipId)
+              .limit(1)
+              .maybeSingle();
+            row = fb.data;
+          }
+          if (row) {
+            const rawName = String(row.orig_name || row.file_name || "").replace(/\.[a-z0-9]{2,5}$/i, "").trim();
+            clipCode = extractClipStem(rawName) || rawName.slice(0, 28);
+            spotName = String(row.spot_name || "").trim();
+            hasHiRes = Boolean(row.hires_normal_drive_id || row.hires_normal_url || row.hires_slowmo_drive_id || row.hires_slowmo_url);
+            if (row.event_id) {
+              const { data: evRow } = await supabase
+                .from("bib_events")
+                .select("event_name")
+                .eq("id", row.event_id)
+                .limit(1)
+                .maybeSingle();
+              if (evRow?.event_name) eventName = String(evRow.event_name).trim();
+            }
+          }
+        } catch {}
+      }
+
+      const escHtml = (s) =>
+        String(s || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+
+      const ogTitle = hasHiRes
+        ? `Cek Preview & Download Video${clipCode ? ` ${clipCode}` : ""} di Sini!`
+        : `Cek Preview Video${clipCode ? ` ${clipCode}` : ""} di Sini!`;
+
+      const locParts = [eventName, spotName].filter(Boolean).join(" · ");
+      const ogDesc = hasHiRes
+        ? `${locParts ? `${locParts} — ` : ""}Tonton preview HD, download video Hi-Res, & cobain Wans Form Analyzer langsung di sini ya!`
+        : `${locParts ? `${locParts} — ` : ""}Cek preview video lari & pesan file Hi-Res langsung di sini ya!`;
+
+      const ogImg = `${origin}/og-clip.png?v=182`;
+      const shareUrl = `${origin}/api/app?route=share-clip&clip=${encodeURIComponent(clipId)}`;
+
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
+      return res.status(200).send(`<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escHtml(ogTitle)}</title>
+  <meta name="description" content="${escHtml(ogDesc)}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Wans Run Tracker" />
+  <meta property="og:url" content="${escHtml(shareUrl)}" />
+  <meta property="og:title" content="${escHtml(ogTitle)}" />
+  <meta property="og:description" content="${escHtml(ogDesc)}" />
+  <meta property="og:image" content="${escHtml(ogImg)}" />
+  <meta property="og:image:secure_url" content="${escHtml(ogImg)}" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${escHtml(ogTitle)}" />
+  <meta name="twitter:description" content="${escHtml(ogDesc)}" />
+  <meta name="twitter:image" content="${escHtml(ogImg)}" />
+  <meta http-equiv="refresh" content="0;url=${escHtml(targetUrl)}" />
+  <style>
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0e14;color:#f3f6fa;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;text-align:center;padding:24px;}
+    a{color:#38bdf8;font-weight:700;text-decoration:none;}
+  </style>
+  <script>window.location.replace(${JSON.stringify(targetUrl)});</script>
+</head>
+<body>
+  <div>
+    <div style="font-size:15px;font-weight:700;margin-bottom:8px;">Membuka preview video...</div>
+    <div style="font-size:12.5px;color:#8b97aa;">Jika tidak otomatis berpindah, <a href="${escHtml(targetUrl)}">ketuk di sini</a>.</div>
+  </div>
+</body>
+</html>`);
+    }
+
+    // =========================================================================
     // 5C-1C. FORM ANALYZER V2 JSON PROXY ({Kode}_Form Analyzer.json)
     //        Membaca file JSON lengkap (tracks 17 COCO keypoints + style + metrics) tanpa CORS
     // =========================================================================
