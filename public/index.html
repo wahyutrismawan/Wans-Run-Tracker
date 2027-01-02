@@ -32,6 +32,9 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=1523" />
   <link rel="apple-touch-icon" href="/icon-192.png?v=1523" />
   <link rel="preconnect" href="https://drive.google.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>
     (function () {
       try {
@@ -6614,6 +6617,1007 @@
       flex-direction: column;
       gap: 9px;
     }
+
+    /* ==================== v18.0 DESIGN SYSTEM — CLEAN SPORTS-TECH (ANTI-AI SLOP) ==================== */
+    :root {
+      --bg: #0b0e14;
+      --surface-1: #111620;
+      --surface-2: #171d2a;
+      --surface-3: #1e2636;
+      --panel: rgba(15, 20, 29, 0.94);
+      --card: #141a25;
+      --card-hover: #1b2332;
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --text: #f3f6fa;
+      --muted: #8b97aa;
+      --accent: #38bdf8;
+      --accent-solid: #0284c7;
+      --accent-hover: #0ea5e9;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --rose: #ef4444;
+      --grey: #64748b;
+    }
+
+    * {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .ui-ico {
+      width: 16px;
+      height: 16px;
+      display: inline-block;
+      vertical-align: -2px;
+      flex-shrink: 0;
+    }
+    .ui-ico-sm { width: 14px; height: 14px; }
+    .ui-ico-lg { width: 20px; height: 20px; }
+
+    /* Landing Page — Calm Neutral Elevation */
+    .gate-overlay {
+      background: #090c11;
+    }
+    .gate-box {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+    .gate-card-btn,
+    .gate-card-btn.runner-opt,
+    .gate-card-btn.gallery-opt,
+    .gate-card-btn.vg-opt,
+    .gate-card-btn.guest-opt,
+    .gate-card-btn.watch-vg-opt {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 15px;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    }
+    .gate-card-btn:hover {
+      background: var(--surface-3);
+      border-color: var(--border-strong);
+    }
+    .gate-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05) !important;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      color: #e2e8f0;
+    }
+    .runner-opt .gate-icon { color: #38bdf8; }
+    .gallery-opt .gate-icon { color: #fbbf24; }
+    .vg-opt .gate-icon { color: #f87171; }
+    .guest-opt .gate-icon { color: #4ade80; }
+    .watch-vg-opt .gate-icon { color: #c084fc; }
+    .gate-card-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .gate-pill,
+    .gate-pill.free,
+    .gate-pill.lock,
+    .gate-pill.gold,
+    .gate-pill.blue,
+    .gate-pill.purple {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: #cbd5e1;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .gate-bot-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    .gate-bot-btn:hover {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+      color: #fff;
+    }
+
+    /* Unified Buttons — Single Primary Accent, Neutral Secondaries */
+    .btn-primary-vg {
+      background: var(--accent-solid);
+      color: #ffffff;
+      font-weight: 700;
+      border-radius: 11px;
+      transition: background 0.15s ease, opacity 0.15s ease, transform 0.12s ease;
+    }
+    .btn-primary-vg:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+    .btn-primary-vg:disabled {
+      background: #1f2735 !important;
+      color: #64748b !important;
+      border: 1px solid rgba(255, 255, 255, 0.06) !important;
+      opacity: 1 !important;
+      cursor: not-allowed;
+      box-shadow: none !important;
+    }
+    .btn-secondary {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      font-weight: 600;
+      border-radius: 11px;
+    }
+    .btn-secondary:hover {
+      background: var(--surface-3);
+      border-color: var(--border-strong);
+    }
+    .close-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      border-radius: 10px;
+    }
+    .close-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+
+    /* Gallery Shell — Minimal Underline Tabs & Tight Chrome */
+    .gallery-overlay {
+      background: #090c11;
+    }
+    .gallery-modal {
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .gallery-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .gallery-header .sheet-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .gallery-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 0 16px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .gallery-tab-btn {
+      flex: 1;
+      padding: 11px 10px;
+      border-radius: 0;
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      gap: 7px;
+    }
+    .gallery-tab-btn:hover {
+      color: #e2e8f0;
+    }
+    .gallery-tab-btn.active {
+      background: transparent;
+      border-color: transparent;
+      border-bottom: 2px solid var(--accent);
+      color: #ffffff;
+      font-weight: 700;
+    }
+    @media (min-width: 960px) {
+      .gallery-overlay:not(.compact-desktop) .gallery-tabs {
+        padding: 0 26px;
+        gap: 18px;
+      }
+      .gallery-overlay:not(.compact-desktop) .gallery-tab-btn {
+        flex: 0 0 auto;
+        padding: 12px 4px;
+        font-size: 13.5px;
+      }
+    }
+
+    /* Segmented Sub-tabs */
+    .event-mode-tabs {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .event-mode-btn {
+      padding: 7px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      gap: 6px;
+    }
+    .event-mode-btn.active {
+      background: var(--surface-3);
+      border-color: rgba(255, 255, 255, 0.09);
+      color: #f8fafc;
+      font-weight: 700;
+    }
+
+    /* Compact Filter Bar & Collapsible Drawer */
+    .gd-toolbar {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 9px 10px;
+      gap: 8px;
+    }
+    .gd-search-top-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .gd-search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+    .gd-search-wrap .ui-ico {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #64748b;
+      pointer-events: none;
+    }
+    .gd-search-input {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px 8px 32px;
+      color: var(--text);
+      font-size: 12.5px;
+      outline: none;
+    }
+    .gd-search-input:focus {
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+    .gd-tool-btn {
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .gd-tool-btn:hover {
+      background: var(--surface-3);
+      border-color: var(--border-strong);
+      color: #fff;
+    }
+    .gd-tool-btn.active {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #bae6fd;
+    }
+    .gd-filter-count-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--accent-solid);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .gd-filter-drawer {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .gd-filter-drawer-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .gd-active-chips {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .gd-active-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #bae6fd;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .spot-input,
+    .spot-textarea {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 12.5px;
+    }
+    .spot-input:focus,
+    .spot-textarea:focus {
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+
+    /* BIB Search Card — Clean Neutral */
+    .bib-search-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      gap: 9px;
+    }
+    .bib-input-big {
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .bib-input-big:focus {
+      border-color: var(--accent);
+    }
+    .bib-search-btn {
+      background: var(--accent-solid);
+      border-radius: 10px;
+      padding: 0 16px;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .bib-search-btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+    .track-upload-box {
+      background: var(--surface-1);
+      border: 1px dashed rgba(56, 189, 248, 0.36);
+      border-radius: 14px;
+    }
+    .gpx-privacy-note {
+      background: rgba(34, 197, 94, 0.08);
+      border: 1px solid rgba(34, 197, 94, 0.22);
+      color: #a7f3d0;
+    }
+
+    /* Video Card — Subtle Badges & Restrained Surfaces */
+    .gd-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .gd-card:hover {
+      border-color: var(--border-strong);
+    }
+    .gd-hires-pill,
+    .gd-gps-pill,
+    .gd-form-icon-pill {
+      background: rgba(11, 14, 20, 0.78) !important;
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+      box-shadow: none !important;
+      color: #e2e8f0 !important;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .gd-hires-pill {
+      color: #6ee7b7 !important;
+      border-color: rgba(52, 211, 153, 0.38) !important;
+    }
+    .gd-form-icon-pill.excellent { color: #6ee7b7 !important; }
+    .gd-form-icon-pill.good { color: #7dd3fc !important; }
+    .gd-form-icon-pill.fair { color: #fde68a !important; }
+    .gd-cart-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+    .gd-cart-btn:hover {
+      background: var(--surface-3);
+      border-color: var(--border-strong);
+    }
+    .gd-dl-btn,
+    .gd-dl-btn.has-hires {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      color: #bae6fd;
+      font-weight: 600;
+    }
+    .gd-dl-btn:hover,
+    .gd-dl-btn.has-hires:hover {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+
+    /* Admin Panel — Collapsed by Default, Zero Rainbow Clutter */
+    .vg-admin-panel {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 12px;
+    }
+    .vg-album-item-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 11px;
+    }
+    .vg-acc-year-box,
+    .vg-acc-month-box {
+      border-color: var(--border);
+      background: rgba(255, 255, 255, 0.015);
+    }
+    .vg-acc-year-head,
+    .vg-acc-month-head {
+      background: rgba(255, 255, 255, 0.03);
+      color: #e2e8f0;
+      font-weight: 700;
+    }
+    .album-sync-btn {
+      background: var(--accent-solid);
+      border: 1px solid transparent;
+      color: #fff;
+      font-weight: 700;
+      padding: 5px 10px;
+    }
+    .album-sync-btn:hover { background: var(--accent-hover); }
+    .event-link-btn,
+    .event-share-btn,
+    .album-add-file-btn,
+    .album-edit-icon-btn {
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    .event-link-btn:hover,
+    .event-share-btn:hover,
+    .album-add-file-btn:hover,
+    .album-edit-icon-btn:hover {
+      background: #273247;
+      border-color: var(--border-strong);
+      color: #fff;
+    }
+    .spot-del-btn {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+    }
+    .spot-del-btn:hover {
+      background: rgba(239, 68, 68, 0.25);
+    }
+
+    /* Social Bar — Calm Monochrome Footer Pills */
+    .gallery-social-box {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 10px;
+    }
+    .social-pill-link,
+    .social-pill-link.wa,
+    .social-pill-link.ig,
+    .social-pill-link.fy {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      font-weight: 600;
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      gap: 6px;
+    }
+    .social-pill-link:hover {
+      background: var(--surface-3);
+      border-color: var(--border-strong);
+      color: #ffffff;
+    }
+    .social-pill-link.wa .ui-ico { color: #4ade80; }
+    .social-pill-link.ig .ui-ico { color: #f472b6; }
+    .social-pill-link.fy .ui-ico { color: #38bdf8; }
+
+    /* Video Player — Consistent Dark Glass Pills & Calm Bottom Bar */
+    .vp-header-bar {
+      background: linear-gradient(to bottom, rgba(7, 10, 15, 0.96) 0%, rgba(7, 10, 15, 0.78) 65%, transparent 100%);
+    }
+    .vp-top-pill.form-pill,
+    .vp-top-pill.hires-pill {
+      background: rgba(15, 20, 29, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f3f6fa;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      font-weight: 700;
+    }
+    .vp-top-pill.hires-pill {
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #d1fae5;
+    }
+    .vp-top-pill.hires-pill .ui-ico { color: #34d399; }
+    .video-player-bottom {
+      background: #0b0e14;
+      border-top: 1px solid var(--border);
+      padding: 8px 10px calc(8px + var(--safe-bottom));
+      gap: 7px;
+    }
+    .btn-cart-bottom {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #f3f6fa;
+      font-weight: 600;
+      border-radius: 10px;
+    }
+    .btn-ig-dm {
+      background: #221621;
+      border: 1px solid rgba(244, 114, 182, 0.35);
+      color: #fbcfe8;
+      font-weight: 700;
+      border-radius: 10px;
+    }
+    .btn-ig-dm:hover { background: #2d1b2c; }
+    .btn-wa-order {
+      background: #0f291e;
+      border: 1px solid rgba(52, 211, 153, 0.38);
+      color: #a7f3d0;
+      font-weight: 700;
+      border-radius: 10px;
+    }
+    .btn-wa-order:hover { background: #143627; }
+    .vp-meta-drawer {
+      background: var(--surface-1);
+      border-color: var(--border);
+    }
+
+    /* Download Assets Modal — Calm Unified Cards */
+    .dl-shell {
+      background: var(--surface-1);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+    }
+    .dl-header {
+      background: var(--surface-1);
+      border-bottom: 1px solid var(--border);
+    }
+    .dl-menu-card,
+    .dl-menu-card.menu-normal:not(:disabled),
+    .dl-menu-card.menu-slowmo:not(:disabled),
+    .dl-menu-card.menu-analyzer:not(:disabled) {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px 13px;
+    }
+    .dl-menu-card:hover:not(:disabled) {
+      background: var(--surface-3);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    .dl-menu-ico,
+    .menu-normal .dl-menu-ico,
+    .menu-slowmo .dl-menu-ico,
+    .menu-analyzer .dl-menu-ico {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      font-size: 18px;
+    }
+    .menu-normal .dl-menu-ico { color: #38bdf8; }
+    .menu-analyzer .dl-menu-ico { color: #34d399; }
+    .dl-menu-card.is-disabled {
+      padding: 9px 13px;
+      opacity: 0.55;
+      filter: none;
+    }
+    .dl-status-pill.ready {
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      color: #86efac;
+      font-weight: 700;
+    }
+
+    /* Wans Form Analyzer — Clean Tabs, Spacious 2-Col Metrics & Human Status */
+    .rfa-shell {
+      background: var(--surface-1);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+    }
+    .rfa-header {
+      background: var(--surface-1);
+      border-bottom: 1px solid var(--border);
+    }
+    .rfa-disclaimer-banner {
+      background: #17181c;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+    }
+    .rfa-disclaimer-btn {
+      background: #d97706;
+      border: none;
+      color: #ffffff;
+      box-shadow: none;
+      font-weight: 700;
+    }
+    .rfa-tabs {
+      background: var(--surface-1);
+      border-bottom: 1px solid var(--border);
+      padding: 0 14px;
+      gap: 4px;
+    }
+    .rfa-tab-btn {
+      padding: 10px 6px;
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      gap: 6px;
+    }
+    .rfa-tab-btn.active {
+      background: transparent;
+      border-color: transparent;
+      border-bottom: 2px solid var(--accent);
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .rfa-hero,
+    .rfa-section-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .rfa-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .rfa-metric-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .rfa-metric-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .rfa-metric-lbl {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .rfa-metric-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+    }
+    .rfa-metric-sub {
+      font-size: 10px;
+      color: #64748b;
+      font-variant-numeric: tabular-nums;
+    }
+    .rfa-status-tag {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .rfa-status-tag.ideal {
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+    }
+    .rfa-status-tag.fair {
+      background: rgba(245, 158, 11, 0.14);
+      color: #fde68a;
+    }
+    .rfa-status-tag.warn {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+    }
+    .rfa-acc {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .rfa-acc-summary {
+      background: transparent;
+      padding: 11px 12px;
+    }
+    .rfa-acc[open] {
+      border-color: var(--border-strong);
+    }
+    .rfa-acc-pill {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    .rfa-studio-loader-box {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .rfa-secondary-upload-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 11px;
+      background: var(--surface-1);
+      border: 1px dashed var(--border-strong);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .rfa-secondary-upload-row:hover,
+    .rfa-secondary-upload-row.is-dragover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.06);
+    }
+
+    /* Live Map — Clean Controls, Collapsible VG Quick Menu & Mobile Zoom Hide */
+    .top-btn,
+    .top-status-pill {
+      background: rgba(15, 20, 29, 0.88);
+      border: 1px solid var(--border-strong);
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .top-btn.gallery-pill {
+      border-color: rgba(56, 189, 248, 0.42);
+      color: #e0f2fe;
+    }
+    .map-tool-fab,
+    .zoom-fab {
+      background: rgba(15, 20, 29, 0.9);
+      border: 1px solid var(--border-strong);
+      color: #e2e8f0;
+      border-radius: 12px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    @media (max-width: 767px) {
+      #btnZoomIn,
+      #btnZoomOut {
+        display: none;
+      }
+    }
+    .bottom-dock {
+      background: rgba(15, 20, 29, 0.95);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 5px;
+    }
+    .dock-btn {
+      background: transparent;
+      color: #94a3b8;
+      border-radius: 11px;
+      min-height: 48px;
+      padding: 6px 4px;
+    }
+    .dock-btn:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: #f8fafc;
+    }
+    .dock-btn.active-runners,
+    .dock-btn.active-vg {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.42);
+      color: #f8fafc;
+    }
+    .dock-label {
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+
+    /* Collapsible VG Map Quick Actions */
+    .vg-quick-popover {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px;
+      border-radius: 14px;
+      background: rgba(15, 20, 29, 0.96);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(14px);
+      min-width: 175px;
+    }
+    .vg-quick-popover.hidden {
+      display: none;
+    }
+    .vg-quick-popover .vg-route-fab,
+    .vg-quick-popover .vg-add-spot-fab,
+    .vg-quick-popover .ctrl-fab-btn {
+      width: 100%;
+      justify-content: flex-start;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #f3f6fa;
+      box-shadow: none;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .vg-quick-popover .vg-route-fab:hover,
+    .vg-quick-popover .vg-add-spot-fab:hover,
+    .vg-quick-popover .ctrl-fab-btn:hover {
+      background: var(--surface-3);
+      border-color: var(--border-strong);
+    }
+    .vg-quick-popover .ctrl-fab-btn.green {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: rgba(34, 197, 94, 0.38);
+      color: #86efac;
+    }
+    .vg-quick-popover .ctrl-fab-btn.amber {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.38);
+      color: #fde68a;
+    }
+    .vg-quick-popover .ctrl-fab-btn.red {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.38);
+      color: #fca5a5;
+    }
+    .vg-quick-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .vg-action-fab-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 40px;
+      padding: 0 13px;
+      border-radius: 12px;
+      background: var(--accent-solid);
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+    .vg-action-fab-trigger.open {
+      background: var(--surface-3);
+      border-color: var(--border-strong);
+    }
+    .vg-standby-fab {
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(15, 20, 29, 0.94);
+      border: 1px solid var(--border-strong);
+    }
+    .vg-standby-fab.on {
+      background: rgba(15, 41, 30, 0.94);
+      border-color: rgba(34, 197, 94, 0.55);
+      color: #a7f3d0;
+    }
+
+    /* Sheet Videografer — Compact Header Switch + 3-Col Neutral Action Strip */
+    .vg-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .vg-header-standby-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-1);
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .vg-header-standby-btn.on {
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.42);
+      color: #86efac;
+    }
+    .vg-compact-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .vg-compact-btn {
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-1);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .vg-compact-btn:hover {
+      background: var(--surface-3);
+      border-color: var(--border-strong);
+      color: #fff;
+    }
+    .vg-live-ctrl-bar .ctrl-fab-btn {
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: none;
+    }
+    .vg-live-ctrl-bar .ctrl-fab-btn.green {
+      background: var(--accent-solid);
+      border-color: transparent;
+      color: #fff;
+    }
   </style>
 </head>
 <body>
@@ -6650,11 +7654,11 @@
 
           <div class="gate-menu-list">
             <button class="gate-card-btn runner-opt" id="btnChooseRunner">
-              <div class="gate-icon">🏃</div>
+              <div class="gate-icon"><svg class="ui-ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg></div>
               <div>
                 <div class="gate-card-title">
                   <span>Runners</span>
-                  <span class="gate-pill blue">PIN / Tanpa PIN</span>
+                  <span class="gate-pill blue">Live Map</span>
                 </div>
                 <div class="gate-card-desc">
                   Pantau posisi live videografer &amp; live tracking.
@@ -6663,41 +7667,41 @@
             </button>
 
             <button class="gate-card-btn gallery-opt" id="btnOpenGalleryLanding">
-              <div class="gate-icon">📸</div>
+              <div class="gate-icon"><svg class="ui-ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 9 16 12 10 15 10 9"/></svg></div>
               <div>
                 <div class="gate-card-title">
-                  <span>Ketemu Videografer?</span>
-                  <span class="gate-pill gold">Galeri &amp; GPX</span>
+                  <span>Galeri Video</span>
+                  <span class="gate-pill gold">BIB &amp; GPX</span>
                 </div>
                 <div class="gate-card-desc">
-                  Cari preview video via No BIB, Kode Video, &amp; Search GPX.
+                  Cari preview video lari via No BIB, Kode Video, atau Search GPX.
                 </div>
               </div>
             </button>
 
             <button class="gate-card-btn vg-opt" id="btnChooseVg">
-              <div class="gate-icon">🎥</div>
+              <div class="gate-icon"><svg class="ui-ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></div>
               <div>
                 <div class="gate-card-title">
                   <span>Videografer</span>
-                  <span class="gate-pill lock">Login</span>
+                  <span class="gate-pill lock">Masuk PIN</span>
                 </div>
                 <div class="gate-card-desc">
-                  Pantau pelari, status Standby &amp; sync video.
+                  Pantau pelari, status Standby &amp; kelola galeri video.
                 </div>
               </div>
             </button>
 
             <a class="gate-bot-btn hidden" id="btnRunnerRegisterBot" href="#" target="_blank" rel="noopener">
-              <span>🤖</span>
-              <span>Belum daftar / tracking? Daftar di Bot Telegram ↗</span>
+              <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              <span>Daftar atau tracking lewat Bot Telegram ↗</span>
             </a>
           </div>
 
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              🔒 <b>Privasi Aman:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v17.16</span>
+              <b>Privasi terjaga:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v18.0</span>
             </div>
           </div>
         </div>
@@ -6866,12 +7870,12 @@
 
   <!-- Top Status Bar -->
   <div class="top-bar">
-    <button class="top-btn" id="btnHomeOrLogout">🏠 Menu</button>
+    <button class="top-btn" id="btnHomeOrLogout"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Menu</span></button>
     <div class="top-status-pill">
       <span class="conn-dot" id="connDot"></span>
       <span id="connText">Menghubungkan...</span>
     </div>
-    <button class="top-btn gallery-pill" id="btnOpenGalleryTop">📸 Cek BIB</button>
+    <button class="top-btn gallery-pill" id="btnOpenGalleryTop"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 9 16 12 10 15 10 9"/></svg><span>Galeri</span></button>
   </div>
 
   <!-- Toast Notifikasi -->
@@ -6879,24 +7883,32 @@
 
   <!-- Banner Notifikasi Interaktif (Pelari Dekat / Baru Live Location) -->
   <div class="live-alert-banner hidden" id="liveAlertBanner">
-    <span id="liveAlertText">🚨 Pelari sudah dekat!</span>
+    <span id="liveAlertText">Pelari sudah dekat!</span>
   </div>
 
-  <!-- Tombol Cepat Khusus Videografer (Ramah 1 Tangan): Live Control, Rute GPX/FIT, + Titik Stay, & Standby -->
+  <!-- Tombol Cepat Khusus Videografer: 1 Toggle Standby + 1 Menu Aksi Cepat -->
   <div class="vg-fab-stack hidden" id="vgFabStack">
-    <div class="ctrl-fab-row" id="vgLiveFabRow"></div>
-    <button class="vg-route-fab" id="btnQuickRoutes">
-      <span>🗺️</span>
-      <span>Rute GPX/FIT</span>
-    </button>
-    <button class="vg-add-spot-fab" id="btnQuickAddSpot">
-      <span>📍</span>
-      <span>+ Titik Stay</span>
-    </button>
-    <button class="vg-standby-fab" id="btnQuickStandby">
-      <span id="quickStandbyLabel">⚡ Standby: OFF</span>
-      <span class="switch-track"><span class="switch-thumb"></span></span>
-    </button>
+    <div class="vg-quick-popover hidden" id="vgQuickPopover">
+      <div class="ctrl-fab-row" id="vgLiveFabRow" style="flex-direction:column;align-items:stretch;width:100%;"></div>
+      <button class="vg-add-spot-fab" id="btnQuickAddSpot" type="button">
+        <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span>Tambah Titik Stay</span>
+      </button>
+      <button class="vg-route-fab" id="btnQuickRoutes" type="button">
+        <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21 3 6"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+        <span>Rute GPX / FIT</span>
+      </button>
+    </div>
+    <div class="vg-quick-bar-row">
+      <button class="vg-standby-fab" id="btnQuickStandby" type="button">
+        <span id="quickStandbyLabel">Standby: OFF</span>
+        <span class="switch-track"><span class="switch-thumb"></span></span>
+      </button>
+      <button class="vg-action-fab-trigger" id="btnVgQuickMenu" type="button" title="Menu Aksi Cepat">
+        <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>Aksi</span>
+      </button>
+    </div>
   </div>
 
   <!-- Tombol Cepat Khusus Runners (Langsung dari Bot Telegram): Start/Pause/Lanjut/Stop + Edit Outfit & Foto -->
@@ -7297,7 +8309,7 @@
   <nav class="bottom-dock" id="bottomDock">
     <button class="dock-btn" id="btnDockRunners">
       <div class="dock-top">
-        <span id="dockRunnersIcon">📋</span>
+        <span id="dockRunnersIcon"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
         <span class="badge-count" id="runnerCountBadge">0</span>
       </div>
       <span class="dock-label" id="dockRunnersLabel">List Pelari</span>
@@ -7305,7 +8317,7 @@
 
     <button class="dock-btn" id="btnDockVg">
       <div class="dock-top">
-        <span>🎥</span>
+        <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
         <span class="badge-count" id="vgSpotCountBadge">0</span>
       </div>
       <span class="dock-label">Videografer</span>
@@ -7313,27 +8325,27 @@
 
     <button class="dock-btn hidden-btn" id="btnDockWatchVg" title="Langsung pantau posisi Videografer & mulai tracking">
       <div class="dock-top">
-        <span>📡</span>
+        <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>
       </div>
       <span class="dock-label">Pantau VG</span>
     </button>
 
     <button class="dock-btn" id="btnFitAll">
-      <div class="dock-top"><span>🎯</span></div>
+      <div class="dock-top"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg></div>
       <span class="dock-label">Semua</span>
     </button>
 
     <button class="dock-btn" id="btnStyle">
-      <div class="dock-top"><span>🗺️</span></div>
+      <div class="dock-top"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></div>
       <span class="dock-label" id="styleLabel">Terang</span>
     </button>
   </nav>
 
-  <!-- MODAL: MERASA KETEMU VIDEOGRAFER? (SUB MENU: KETEMU DI DAILY & KETEMU DI EVENT CEK BIB) -->
+  <!-- MODAL: GALERI VIDEO LARI (DAILY & EVENT) -->
   <div class="gallery-overlay hidden boot-pending" id="galleryOverlay">
     <div class="gallery-modal">
       <div class="gallery-header">
-        <div class="sheet-title">📸 Merasa Ketemu Videografer?</div>
+        <div class="sheet-title" style="display:inline-flex;align-items:center;gap:8px;"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 9 16 12 10 15 10 9"/></svg><span>Galeri Video Lari</span></div>
         <div class="gallery-header-actions">
           <button class="vp-icon-btn desktop-only-btn" id="btnToggleGalleryFullscreen" title="Ubah ukuran jendela galeri di desktop">Ringkas</button>
           <button class="close-btn" id="btnCloseGallery" title="Tutup">✕</button>
@@ -7342,12 +8354,12 @@
 
       <div class="gallery-tabs">
         <button class="gallery-tab-btn active" id="tabGalleryDaily" data-gtab="daily">
-          <span>☀️</span>
-          <span>Ketemu di Daily</span>
+          <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
+          <span>Daily</span>
         </button>
         <button class="gallery-tab-btn" id="tabGalleryEvent" data-gtab="event">
-          <span>🎬</span>
-          <span>Ketemu di Event</span>
+          <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+          <span>Event</span>
         </button>
       </div>
 
@@ -7410,7 +8422,8 @@
                 <span class="vp-form-fab-score" id="vpFormFabScore">-</span>
               </button>
               <button type="button" class="vp-top-pill hires-pill hidden" id="btnVpHiResBadge" title="Unduh File Hi-Res">
-                <span>⬇️</span><span>Unduh Hi-Res</span>
+                <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Unduh Hi-Res</span>
               </button>
             </div>
           </div>
@@ -7449,8 +8462,8 @@
           <span id="vpCartIco" class="vp-cart-plus">+</span>
           <span id="vpCartTxt">Keranjang</span>
         </button>
-        <a class="btn-ig-dm" id="vpDmIg" href="#" target="_blank" rel="noopener">📷 DM Instagram</a>
-        <a class="btn-wa-order" id="vpOrderWa" href="#" target="_blank" rel="noopener">💬 Order WA</a>
+        <a class="btn-ig-dm" id="vpDmIg" href="#" target="_blank" rel="noopener"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg><span>DM Instagram</span></a>
+        <a class="btn-wa-order" id="vpOrderWa" href="#" target="_blank" rel="noopener"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>Order WA</span></a>
       </div>
     </div>
   </div>
@@ -7489,8 +8502,8 @@
     <div class="dl-shell" onclick="event.stopPropagation()">
       <div class="dl-header">
         <div style="min-width:0;">
-          <div style="font-size:15px;font-weight:800;color:#f8fafc;display:inline-flex;align-items:center;gap:7px;">
-            <span>⬇️</span>
+          <div style="font-size:15px;font-weight:700;color:#f8fafc;display:inline-flex;align-items:center;gap:8px;">
+            <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span>Unduh File &amp; Analisis</span>
           </div>
           <div id="dlClipTitle" style="font-size:12px;font-weight:700;color:#7dd3fc;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">-</div>
@@ -7531,9 +8544,9 @@
         <button type="button" class="close-btn" id="btnCloseRfaModal" aria-label="Tutup">✕</button>
       </div>
       <div class="rfa-tabs" id="rfaTabsBar">
-        <button type="button" class="rfa-tab-btn active" data-rfatab="studio" onclick="setRfaActiveTab('studio')">🎥 Skeleton &amp; Mix</button>
-        <button type="button" class="rfa-tab-btn" data-rfatab="metrics" onclick="setRfaActiveTab('metrics')">📊 Metrik &amp; GPX</button>
-        <button type="button" class="rfa-tab-btn" data-rfatab="png" onclick="setRfaActiveTab('png')">🖼️ Ekspor PNG</button>
+        <button type="button" class="rfa-tab-btn active" data-rfatab="studio" onclick="setRfaActiveTab('studio')">Skeleton &amp; Mix</button>
+        <button type="button" class="rfa-tab-btn" data-rfatab="metrics" onclick="setRfaActiveTab('metrics')">Metrik &amp; GPX</button>
+        <button type="button" class="rfa-tab-btn" data-rfatab="png" onclick="setRfaActiveTab('png')">Ekspor PNG</button>
       </div>
       <div class="rfa-body" id="rfaModalBody"></div>
     </div>
@@ -8221,7 +9234,11 @@
             sources: {
               "src-light": {
                 type: "raster",
-                tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+                tiles: [
+                  "https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
+                  "https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
+                  "https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png"
+                ],
                 tileSize: 256,
                 maxzoom: 19
               },
@@ -10035,7 +11052,7 @@
       gateOverlayEl.classList.remove("boot-pending");
       galleryOverlayEl.classList.remove("boot-pending");
       gateOverlayEl.classList.add("hidden");
-      btnHomeOrLogout.textContent = RUNNER_TOKEN ? "🚪 Menu" : "🏠 Menu";
+      btnHomeOrLogout.innerHTML = `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Menu</span>`;
       activeTab = "videographer";
       sheetOpen = Boolean(autoOpenVgSheet);
       ensureMapRealtimeStarted().then(() => {
@@ -10077,7 +11094,7 @@
       gateOverlayEl.classList.remove("boot-pending");
       galleryOverlayEl.classList.remove("boot-pending");
       gateOverlayEl.classList.add("hidden");
-      btnHomeOrLogout.textContent = "🚪 Keluar";
+      btnHomeOrLogout.innerHTML = `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Keluar</span>`;
       activeTab = "runners";
       sheetOpen = false;
       loadCommunityReports().then(() => renderSheet());
@@ -10205,30 +11222,31 @@
       if (vgLiveFabRowEl) {
         if (isVgLive && !isVgPaused) {
           vgLiveFabRowEl.innerHTML = `
-            <button class="ctrl-fab-btn amber" type="button" onclick="vgLiveCtrlAction('pause', event)">⏸️ Pause</button>
-            <button class="ctrl-fab-btn red" type="button" onclick="vgLiveCtrlAction('stop', event)">🛑 Stop</button>
+            <button class="ctrl-fab-btn amber" type="button" onclick="closeVgQuickPopover(); vgLiveCtrlAction('pause', event)">Pause Live</button>
+            <button class="ctrl-fab-btn red" type="button" onclick="closeVgQuickPopover(); vgLiveCtrlAction('stop', event)">Stop Live</button>
           `;
         } else if (isVgLive && isVgPaused) {
           vgLiveFabRowEl.innerHTML = `
-            <button class="ctrl-fab-btn green" type="button" onclick="vgLiveCtrlAction('resume', event)">▶️ Lanjut</button>
-            <button class="ctrl-fab-btn red" type="button" onclick="vgLiveCtrlAction('stop', event)">🛑 Stop</button>
+            <button class="ctrl-fab-btn green" type="button" onclick="closeVgQuickPopover(); vgLiveCtrlAction('resume', event)">Lanjutkan Live</button>
+            <button class="ctrl-fab-btn red" type="button" onclick="closeVgQuickPopover(); vgLiveCtrlAction('stop', event)">Stop Live</button>
           `;
         } else if (hasValidVgSnapshot(myVg)) {
           vgLiveFabRowEl.innerHTML = `
-            <button class="ctrl-fab-btn green" type="button" onclick="vgLiveCtrlAction('continue', event)">▶️ Lanjut Live</button>
-            <button class="ctrl-fab-btn" type="button" onclick="vgLiveCtrlAction('start', event)">📡 Baru</button>
+            <button class="ctrl-fab-btn green" type="button" onclick="closeVgQuickPopover(); vgLiveCtrlAction('continue', event)">Lanjut Live</button>
+            <button class="ctrl-fab-btn" type="button" onclick="closeVgQuickPopover(); vgLiveCtrlAction('start', event)">Mulai Live Baru</button>
           `;
         } else {
           vgLiveFabRowEl.innerHTML = `
-            <button class="ctrl-fab-btn green" type="button" onclick="vgLiveCtrlAction('start', event)">📡 Mulai Live</button>
+            <button class="ctrl-fab-btn green" type="button" onclick="closeVgQuickPopover(); vgLiveCtrlAction('start', event)">Mulai Live Tracking</button>
           `;
         }
       }
 
       vgFabStackEl.classList.remove("hidden");
       btnQuickStandby.classList.toggle("on", isOn);
-      quickStandbyLabel.textContent = isOn ? "⚡ Standby: ON" : "⚡ Standby: OFF";
+      quickStandbyLabel.textContent = isOn ? "Standby ON" : "Standby OFF";
       const hideOverlayFabs = sheetOpen || addSpotOpen || editVgOpen || editRunnerOpen || notifSheetOpen || gpsSheetOpen || routesSheetOpen || pinPickerActive;
+      if (hideOverlayFabs && typeof closeVgQuickPopover === "function") closeVgQuickPopover();
       vgFabStackEl.style.opacity = hideOverlayFabs ? "0" : "1";
       vgFabStackEl.style.pointerEvents = hideOverlayFabs ? "none" : "auto";
     }
@@ -11170,6 +12188,32 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
     btnQuickStandby.addEventListener("click", window.toggleVgStandby);
 
+    let vgQuickPopoverOpen = false;
+    window.closeVgQuickPopover = function () {
+      vgQuickPopoverOpen = false;
+      const pop = document.getElementById("vgQuickPopover");
+      const trig = document.getElementById("btnVgQuickMenu");
+      if (pop) pop.classList.add("hidden");
+      if (trig) trig.classList.remove("open");
+    };
+    const btnVgQuickMenuEl = document.getElementById("btnVgQuickMenu");
+    if (btnVgQuickMenuEl) {
+      btnVgQuickMenuEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        vgQuickPopoverOpen = !vgQuickPopoverOpen;
+        const pop = document.getElementById("vgQuickPopover");
+        if (pop) pop.classList.toggle("hidden", !vgQuickPopoverOpen);
+        btnVgQuickMenuEl.classList.toggle("open", vgQuickPopoverOpen);
+      });
+    }
+    document.getElementById("btnQuickAddSpot")?.addEventListener("click", () => window.closeVgQuickPopover());
+    document.getElementById("btnQuickRoutes")?.addEventListener("click", () => window.closeVgQuickPopover());
+    document.addEventListener("click", (e) => {
+      if (vgQuickPopoverOpen && !e.target.closest("#vgFabStack")) {
+        window.closeVgQuickPopover();
+      }
+    });
+
     // ==================== SHEET & DOCK UI ====================
     function getVisibleRunners() {
       return Array.from(runnersMap.values()).filter((r) => isRunnerVisibleToViewer(r));
@@ -11191,10 +12235,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
 
       if (VIEW_MODE === "runner") {
-        document.getElementById("dockRunnersIcon").textContent = "🤝";
+        document.getElementById("dockRunnersIcon").innerHTML = `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
         document.getElementById("dockRunnersLabel").textContent = "Komunitas";
       } else {
-        document.getElementById("dockRunnersIcon").textContent = "📋";
+        document.getElementById("dockRunnersIcon").innerHTML = `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
         document.getElementById("dockRunnersLabel").textContent = "List Pelari";
       }
 
@@ -11218,15 +12262,15 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       if (activeTab === "runners") {
         if (VIEW_MODE === "vg") {
-          sheetTitleEl.textContent = "📋 List Pelari (Mode Videografer)";
-          sheetSubEl.textContent = "Ketuk kotak centang untuk menandai sudah bertemu";
+          sheetTitleEl.textContent = "List Pelari";
+          sheetSubEl.textContent = "Ketuk centang untuk menandai sudah bertemu";
         } else {
           const commName = viewerProfile?.community || "Kamu";
-          sheetTitleEl.textContent = `🤝 Komunitas: ${commName}`;
-          sheetSubEl.textContent = "Pelari aktif yang berasal dari komunitas yang sama";
+          sheetTitleEl.textContent = `Komunitas · ${commName}`;
+          sheetSubEl.textContent = "Pelari aktif dari komunitas yang sama";
         }
       } else {
-        sheetTitleEl.textContent = "🎥 Posisi & Info Videografer";
+        sheetTitleEl.textContent = "Posisi & Info Videografer";
         sheetSubEl.textContent = "Ketuk lokasi live atau titik stay untuk fokus di peta";
       }
       renderSheet();
@@ -12018,10 +13062,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 ? `
                   <div class="vg-live-ctrl-bar">
                     <button class="ctrl-fab-btn ${vg.is_paused ? "green" : "amber"}" style="justify-content:center;width:100%;" onclick="vgLiveCtrlAction('${vg.is_paused ? "resume" : "pause"}', event)">
-                      ${vg.is_paused ? "▶️ Lanjutkan Live" : "⏸️ Pause Live"}
+                      ${vg.is_paused ? "Lanjutkan Live" : "Pause Live"}
                     </button>
                     <button class="ctrl-fab-btn red" style="justify-content:center;width:100%;" onclick="vgLiveCtrlAction('stop', event)">
-                      🛑 Stop Live
+                      Stop Live
                     </button>
                   </div>
                 `
@@ -12029,17 +13073,17 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                   ? `
                     <div class="vg-live-ctrl-bar">
                       <button class="ctrl-fab-btn green" style="justify-content:center;width:100%;" onclick="vgLiveCtrlAction('continue', event)">
-                        ▶️ Lanjutkan Live
+                        Lanjutkan Live
                       </button>
-                      <button class="ctrl-fab-btn blue" style="justify-content:center;width:100%;" onclick="vgLiveCtrlAction('start', event)">
-                        📡 Mulai Live Baru
+                      <button class="ctrl-fab-btn" style="justify-content:center;width:100%;" onclick="vgLiveCtrlAction('start', event)">
+                        Mulai Baru
                       </button>
                     </div>
                   `
                   : `
                     <div class="vg-live-ctrl-bar single">
                       <button class="ctrl-fab-btn green" style="justify-content:center;width:100%;" onclick="vgLiveCtrlAction('start', event)">
-                        📡 Mulai Live Tracking
+                        Mulai Live Tracking
                       </button>
                     </div>
                   `
@@ -12048,28 +13092,20 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             const standbySwitchHtml = isOwnVg
               ? `
                 ${vgLiveBtnsHtml}
-                <button class="vg-standby-card-btn ${isStb ? "on" : ""}" onclick="toggleVgStandby(event)">
-                  <span>⚡ Status Standby Kamu: <b>${isStb ? "ON" : "OFF"}</b></span>
-                  <span>${isStb ? "Ketuk Matikan" : "Ketuk Aktifkan"}</span>
-                </button>
-                <div class="vg-card-actions-grid">
-                  <button class="vg-add-spot-card-btn" onclick="openAddSpotModal(true)">
-                    <span>📍</span>
-                    <span>+ Titik Stay</span>
+                <div class="vg-compact-actions">
+                  <button type="button" class="vg-compact-btn" onclick="openAddSpotModal(true)">
+                    <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    <span>+ Stay</span>
                   </button>
-                  <button class="vg-edit-profile-btn" onclick="openEditVgModal(event)">
-                    <span>✏️</span>
-                    <span>Edit Outfit</span>
+                  <button type="button" class="vg-compact-btn" onclick="openEditVgModal(event)">
+                    <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    <span>Outfit</span>
+                  </button>
+                  <button type="button" class="vg-compact-btn" onclick="openRoutesModal(event)">
+                    <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21 3 6"/></svg>
+                    <span>Rute (${eventRoutesMap.size})</span>
                   </button>
                 </div>
-                <button class="vg-routes-card-btn" onclick="openRoutesModal(event)">
-                  <span>🗺️</span>
-                  <span>Kelola / Upload Rute GPX &amp; FIT (${eventRoutesMap.size})</span>
-                </button>
-                <button class="vg-gallery-card-btn" onclick="openGalleryModal('event', event)">
-                  <span>📸</span>
-                  <span>Kelola Galeri Daily &amp; Index BIB (GDrive)</span>
-                </button>
               `
               : "";
 
@@ -12111,11 +13147,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             return `
               <div class="vg-card ${vgState.isGrey ? "is-vg-grey" : ""}">
                 <div class="vg-header">
-                  <div class="vg-title"><span>🎥</span><span>${escapeHtml(vg.name)}</span></div>
+                  <div class="vg-title"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#94a3b8;"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg><span>${escapeHtml(vg.name)}</span></div>
                   <div class="vg-badges">
-                    <span class="status-pill ${isStb ? "status-live" : "status-offline"}">
-                      ${isStb ? "⚡ Standby ON" : vgState.hiddenFromRunner ? "Info Tersembunyi (>10m)" : "Standby OFF"}
-                    </span>
+                    ${
+                      isOwnVg
+                        ? `<button type="button" class="vg-header-standby-btn ${isStb ? "on" : ""}" onclick="toggleVgStandby(event)">
+                            <span style="width:7px;height:7px;border-radius:50%;background:${isStb ? "#22c55e" : "#64748b"};"></span>
+                            <span>${isStb ? "Standby ON" : "Standby OFF"}</span>
+                          </button>`
+                        : `<span class="status-pill ${isStb ? "status-live" : "status-offline"}">
+                            ${isStb ? "Standby ON" : vgState.hiddenFromRunner ? "Nonaktif (>10m)" : "Standby OFF"}
+                          </span>`
+                    }
                     ${isVgLive ? `<span class="status-pill status-live">LIVE</span>` : ""}
                   </div>
                 </div>
@@ -12208,7 +13251,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               VIEW_MODE === "runner"
                 ? "Belum ada pelari lain dari komunitas kamu yang sedang live tracking saat ini."
                 : visibleRunners.length === 0
-                  ? "Belum ada pelari aktif saat ini.<br/><br/>Pelari bisa mengirim <b>/start</b> ke Bot Telegram lalu mengaktifkan Live Location."
+                  ? "Belum ada pelari aktif saat ini.<br/><br/>Pelari bisa mulai tracking langsung lewat <b>GPS Browser</b> di web atau mengirim Live Location ke <b>Bot Telegram</b>."
                   : "Tidak ada pelari pada filter ini."
             }
           </div>
@@ -12653,17 +13696,17 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const waUrl = buildWaGeneralUrl();
       if (waUrl) {
         items.push(
-          `<a class="social-pill-link wa" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener"><span>💬</span><span>${escapeHtml(SOCIAL_LINKS.wa_label || "CP WhatsApp")}</span></a>`
+          `<a class="social-pill-link wa" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>${escapeHtml(SOCIAL_LINKS.wa_label || "CP WhatsApp")}</span></a>`
         );
       }
       if (SOCIAL_LINKS.ig_url) {
         items.push(
-          `<a class="social-pill-link ig" href="${escapeHtml(SOCIAL_LINKS.ig_url)}" target="_blank" rel="noopener"><span>📷</span><span>${escapeHtml(SOCIAL_LINKS.ig_label || "Instagram")}</span></a>`
+          `<a class="social-pill-link ig" href="${escapeHtml(SOCIAL_LINKS.ig_url)}" target="_blank" rel="noopener"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg><span>${escapeHtml(SOCIAL_LINKS.ig_label || "Instagram")}</span></a>`
         );
       }
       if (SOCIAL_LINKS.fotoyu_url) {
         items.push(
-          `<a class="social-pill-link fy" href="${escapeHtml(SOCIAL_LINKS.fotoyu_url)}" target="_blank" rel="noopener"><span>🖼️</span><span>${escapeHtml(SOCIAL_LINKS.fotoyu_label || "FotoYu")}</span></a>`
+          `<a class="social-pill-link fy" href="${escapeHtml(SOCIAL_LINKS.fotoyu_url)}" target="_blank" rel="noopener"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><span>${escapeHtml(SOCIAL_LINKS.fotoyu_label || "FotoYu")}</span></a>`
         );
       }
       return items.join("");
@@ -12679,7 +13722,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
     let vgEditingSocialLinks = false;
     let vgSavingSocialLinks = false;
-    let vgAdminCollapsed = false;
+    let vgAdminCollapsed = true;
+    let dailyFilterDrawerOpen = false;
+    let bibExtraFiltersOpen = false;
+    window.toggleDailyFilterDrawer = function () {
+      dailyFilterDrawerOpen = !dailyFilterDrawerOpen;
+      dailyCalendarOpen = false;
+      renderGalleryBody();
+    };
+    window.toggleBibExtraFilters = function () {
+      bibExtraFiltersOpen = !bibExtraFiltersOpen;
+      renderGalleryBody();
+    };
 
     window.toggleVgAdminCollapsed = function () {
       vgAdminCollapsed = !vgAdminCollapsed;
@@ -13787,25 +14841,24 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     function buildVpFormDrawerHtml(clip) {
       const f = getClipRunningForm(clip);
       if (!f) return "";
+      const bounceVal = f.bounce_cm != null ? f.bounce_cm : f.bounce;
       const metrics = [];
-      if (f.score != null) metrics.push(["Skor Form", `${f.score}/100${f.grade ? ` (${f.grade})` : ""}`]);
-      if (f.cadence_est != null) metrics.push(["Kadens Est.", `${f.cadence_est} spm`]);
+      if (f.score != null) metrics.push(["Skor Form", `${f.score}/100`]);
+      if (f.cadence_est != null) metrics.push(["Kadens", `${f.cadence_est} spm`]);
       if (f.sym != null) metrics.push(["Simetri", `${f.sym}%`]);
-      if (f.lean != null) metrics.push(["Lean", `${f.lean}°`]);
-      if (f.elbow != null) metrics.push(["Siku (L/R)", `${f.elbow}°${f.elbow_l != null && f.elbow_r != null ? ` (${f.elbow_l}°/${f.elbow_r}°)` : ""}`]);
-      if (f.knee != null) metrics.push(["Lutut", `${f.knee}°${f.knee_min != null && f.knee_max != null ? ` [${f.knee_min}°–${f.knee_max}°]` : ""}`]);
-      if (f.hip != null) metrics.push(["Pinggul", `${f.hip}°`]);
-      if (f.overstride != null) metrics.push(["Overstride", `${f.overstride}%`]);
-      if (f.bounce != null) metrics.push(["Bounce", `${f.bounce} cm`]);
       if (f.stab != null) metrics.push(["Stabilitas", `${f.stab}%`]);
-      if (f.view) metrics.push(["Sudut", f.view]);
-      if (f.win) metrics.push(["Jendela", `${f.win[0]}s–${f.win[1]}s`]);
+      if (f.lean != null) metrics.push(["Kemiringan", `${f.lean}°`]);
+      if (f.knee != null) metrics.push(["Sudut Lutut", `${f.knee}°${f.knee_min != null && f.knee_max != null ? ` (${f.knee_min}–${f.knee_max}°)` : ""}`]);
+      if (f.elbow != null) metrics.push(["Sudut Siku", `${f.elbow}°${f.elbow_l != null && f.elbow_r != null ? ` (${f.elbow_l}/${f.elbow_r}°)` : ""}`]);
+      if (f.hip != null) metrics.push(["Sudut Pinggul", `${f.hip}°`]);
+      if (bounceVal != null) metrics.push(["Pantulan Vertikal", `${bounceVal} cm`]);
+      if (f.overstride != null) metrics.push(["Overstride", `${f.overstride}%`]);
       if (metrics.length === 0) return "";
       return `
         <div class="vp-form-card">
           <div class="vp-form-head">
-            <span>🏃 Running Form AI</span>
-            <span>${escapeHtml(f.grade || "")}</span>
+            <span>Ringkasan Postur Lari</span>
+            <span style="color:#7dd3fc;">${escapeHtml(f.grade || "")}</span>
           </div>
           <div class="vp-form-grid">
             ${metrics.map(([k, v]) => `<div class="vp-form-metric"><span>${escapeHtml(k)}</span><span>${escapeHtml(v)}</span></div>`).join("")}
@@ -14324,12 +15377,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         ${buildVpFormDrawerHtml(clip)}
         ${
           getClipRunningForm(clip)
-            ? `<button type="button" class="btn-primary-vg" style="width:100%;height:38px;font-size:12px;margin-top:6px;background:linear-gradient(135deg,#0284c7,#10b981);" onclick="openRunningFormAnalyzerModal()">🏃 Buka Wans Form Analyzer &amp; Ekspor PNG</button>`
+            ? `<button type="button" class="btn-primary-vg" style="width:100%;height:38px;font-size:12px;margin-top:8px;" onclick="openRunningFormAnalyzerModal()">Buka Wans Form Analyzer</button>`
             : ""
         }
         ${
-          (VIEW_MODE === "vg" && VG_TOKEN) || getClipRunningForm(clip)
-            ? `<button type="button" class="vg-mini-btn accent" style="width:100%;margin-top:6px;" onclick="openEmbedConfirmModal()">📋 Konfirmasi &amp; Detail Metadata MP4</button>`
+          VIEW_MODE === "vg" && VG_TOKEN
+            ? `<button type="button" class="btn-secondary" style="width:100%;height:36px;font-size:11.5px;margin-top:6px;" onclick="openEmbedConfirmModal()">Konfirmasi Metadata MP4 (Admin)</button>`
             : ""
         }
       `;
@@ -16260,7 +17313,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const formBadgeHtml = buildFormBadgeHtml(clip);
         const hasHiRes = clipHasHiRes(clip);
         const hiresBadgeHtml = hasHiRes
-          ? `<button type="button" class="gd-hires-pill" title="File Hi-Res tersedia — klik untuk Unduh File" onclick="openDownloadModalById('${escapeHtml(clip.gdrive_file_id)}', event)"><span>✨</span><span>HI-RES</span></button>`
+          ? `<button type="button" class="gd-hires-pill" title="File Hi-Res tersedia — klik untuk Unduh File" onclick="openDownloadModalById('${escapeHtml(clip.gdrive_file_id)}', event)"><span>HI-RES</span></button>`
           : "";
         return `
           <div class="gd-card ${inCart ? "in-cart" : ""}" data-clip-id="${escapeHtml(clip.gdrive_file_id)}">
@@ -16298,7 +17351,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 </button>
                 ${
                   hasHiRes
-                    ? `<button type="button" class="gd-dl-btn has-hires" title="Unduh Hi-Res" onclick="openDownloadModalById('${escapeHtml(clip.gdrive_file_id)}', event)"><span>⬇️</span><span>Unduh Hi-Res</span></button>`
+                    ? `<button type="button" class="gd-dl-btn has-hires" title="Unduh Hi-Res" onclick="openDownloadModalById('${escapeHtml(clip.gdrive_file_id)}', event)"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Unduh</span></button>`
                     : ""
                 }
               </div>
@@ -16384,10 +17437,12 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const dailyModeSwitcherHtml = `
           <div class="event-mode-tabs cols-2">
             <button type="button" class="event-mode-btn ${dailySearchMode !== "track" ? "active" : ""}" onclick="switchDailySearchMode('drive')">
-              <span>📁</span><span>Album Bulanan</span>
+              <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              <span>Galeri Daily</span>
             </button>
             <button type="button" class="event-mode-btn ${dailySearchMode === "track" ? "active" : ""}" onclick="switchDailySearchMode('track')">
-              <span>📍</span><span>Search GPX</span>
+              <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span>Search GPX</span>
             </button>
           </div>
         `;
@@ -16425,14 +17480,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 <div class="vg-album-item-actions">
                   ${
                     hasFolder
-                      ? `<button type="button" class="album-sync-btn" ${vgSyncRunning ? "disabled" : ""} title="Sync Preview, JSON &amp; Hi-Res sekaligus" onclick="runOneClickGdriveSync({ category: 'daily', event_id: ${ev.id}, event_date: '${escapeHtml(ev.event_date || "")}', event_month: '${escapeHtml(ym)}', event_name: '${sEvName}', gdrive_folder_url: '${sFolder}', hires_folder_url: '${sHiRes}' })">🔄 Sync</button>`
+                      ? `<button type="button" class="album-sync-btn" ${vgSyncRunning ? "disabled" : ""} title="Sync Preview, JSON &amp; Hi-Res sekaligus" onclick="runOneClickGdriveSync({ category: 'daily', event_id: ${ev.id}, event_date: '${escapeHtml(ev.event_date || "")}', event_month: '${escapeHtml(ym)}', event_name: '${sEvName}', gdrive_folder_url: '${sFolder}', hires_folder_url: '${sHiRes}' })">Sync</button>`
                       : ""
                   }
-                  <button type="button" class="event-link-btn" title="Salin link Daily ini" onclick="copyDailyFolderLink('${ev.id}', event)">🔗 Link</button>
-                  <button type="button" class="event-share-btn" title="Share link Daily ini" onclick="shareDailyFolderLink('${ev.id}', event)">↗ Share</button>
-                  <button type="button" class="album-add-file-btn ${vgAddingClipAlbumId === String(ev.id) ? "active" : ""}" title="Tambah 1 video manual ke album ini" onclick="toggleVgAlbumAddFileForm('${ev.id}', event)">➕ File</button>
-                  <button type="button" class="album-edit-icon-btn ${vgEditingAlbumId === String(ev.id) ? "active" : ""}" title="Edit nama, tanggal, folder Preview, folder Hi-Res &amp; spot" onclick="toggleVgAlbumEditForm('${ev.id}', event)">${vgEditingAlbumId === String(ev.id) ? "✕" : ALBUM_EDIT_PENCIL_SVG}</button>
-                  <button type="button" class="spot-del-btn" title="Hapus album" onclick="deleteVgBibEvent('${ev.id}', '${sEvName}')">🗑️</button>
+                  <button type="button" class="event-link-btn" title="Salin link Daily ini" onclick="copyDailyFolderLink('${ev.id}', event)">Link</button>
+                  <button type="button" class="event-share-btn" title="Share link Daily ini" onclick="shareDailyFolderLink('${ev.id}', event)">Share</button>
+                  <button type="button" class="album-add-file-btn ${vgAddingClipAlbumId === String(ev.id) ? "active" : ""}" title="Tambah 1 video manual ke album ini" onclick="toggleVgAlbumAddFileForm('${ev.id}', event)">+ File</button>
+                  <button type="button" class="album-edit-icon-btn ${vgEditingAlbumId === String(ev.id) ? "active" : ""}" title="Edit album" onclick="toggleVgAlbumEditForm('${ev.id}', event)">${vgEditingAlbumId === String(ev.id) ? "✕" : ALBUM_EDIT_PENCIL_SVG}</button>
+                  <button type="button" class="spot-del-btn" title="Hapus album" onclick="deleteVgBibEvent('${ev.id}', '${sEvName}')"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>
                 </div>
               </div>
               ${renderAlbumInlineFormsHtml(ev, "daily")}
@@ -16444,11 +17499,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           ? `
             <div class="vg-admin-panel">
               <div class="vg-admin-header-bar">
-                <span style="font-size:12px;font-weight:800;color:#fda4af;">🎥 Admin Daily</span>
+                <span style="font-size:12px;font-weight:700;color:#e2e8f0;">Admin Daily <span style="color:#64748b;font-weight:600;">· ${galleryDailyEvents.length} album</span></span>
                 <div class="vg-admin-head-actions">
-                  <button type="button" class="event-link-btn" title="Salin link halaman Daily" onclick="copyOrShareGalleryTabLink('daily', false, event)">🔗 Copy Link</button>
-                  <button type="button" class="event-share-btn" title="Bagikan link halaman Daily" onclick="copyOrShareGalleryTabLink('daily', true, event)">↗ Share</button>
-                  <button type="button" class="daily-cal-reset" title="Lipat / buka panel admin" onclick="toggleVgAdminCollapsed()">${vgAdminCollapsed ? "▾ Buka" : "▴ Lipat"}</button>
+                  <button type="button" class="event-link-btn" title="Salin link halaman Daily" onclick="copyOrShareGalleryTabLink('daily', false, event)">Link</button>
+                  <button type="button" class="event-share-btn" title="Bagikan link halaman Daily" onclick="copyOrShareGalleryTabLink('daily', true, event)">Share</button>
+                  <button type="button" class="daily-cal-reset" title="Kelola panel admin" onclick="toggleVgAdminCollapsed()">${vgAdminCollapsed ? "Kelola ▾" : "Tutup ▴"}</button>
                 </div>
               </div>
               ${
@@ -16653,7 +17708,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             }
             if (vids.length > 0) {
               return `
-                ${renderRatioPickerHtml(`🎬 Menampilkan <b>${vids.length}</b> video Daily${dailyGdFormOnly ? " (Hanya Running Form AI)" : ""}`)}
+                <div style="font-size:11.5px;color:var(--muted);padding:0 2px;">Menampilkan <b style="color:#f8fafc;">${vids.length}</b> video${dailyGdFormOnly ? " · Running Form" : ""}</div>
                 ${renderVideoCardsGrid(vids, dailyGdViewMode, { hideBib: true })}
               `;
             }
@@ -16694,76 +17749,125 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 `
               : "";
 
+          const dailyActiveFilterCount =
+            (selectedDailyYear && !selectedDailyDate ? 1 : 0) +
+            (selectedDailyMonthNum && !selectedDailyDate ? 1 : 0) +
+            (dailyGdFolderFilter ? 1 : 0) +
+            (dailyGdSortMode && dailyGdSortMode !== "time_desc" ? 1 : 0);
+
+          const dailyActiveChips = [];
+          if (selectedDailyDate) {
+            dailyActiveChips.push(`<button type="button" class="gd-active-chip" onclick="selectDailyCalendarDate('')">${escapeHtml(formatIndoDate(selectedDailyDate))} <span>✕</span></button>`);
+          } else {
+            if (selectedDailyYear) dailyActiveChips.push(`<button type="button" class="gd-active-chip" onclick="selectedDailyYear=''; selectedDailyMonthNum=''; ensureCatalogVideosLoaded('daily', '', '', false)">${escapeHtml(selectedDailyYear)} <span>✕</span></button>`);
+            if (selectedDailyMonthNum) dailyActiveChips.push(`<button type="button" class="gd-active-chip" onclick="selectedDailyMonthNum=''; ensureCatalogVideosLoaded('daily', '', '', false)">${escapeHtml(INDO_MONTH_NAMES[Math.max(0, Math.min(11, Number(selectedDailyMonthNum) - 1))])} <span>✕</span></button>`);
+          }
+          if (dailyGdFolderFilter) {
+            dailyActiveChips.push(`<button type="button" class="gd-active-chip" onclick="setDailyDriveGalleryFilter('folder', '')">${escapeHtml(dailyGdFolderFilter)} <span>✕</span></button>`);
+          }
+          const dailyCalLabelShort = selectedDailyDate ? formatIndoDate(selectedDailyDate) : "Tanggal";
+
           const toolbarHtml = `
             <div class="gd-toolbar">
-              <div class="gd-breadcrumb">
-                <button type="button" class="gd-crumb-btn ${!selectedDailyYear && !selectedDailyMonthNum && !selectedDailyDate && !dailyGdFolderFilter ? "current" : ""}" onclick="resetAllDailyFilters()">
-                  Semua Album
+              <div class="gd-search-top-row daily-filter-row" style="display:flex;">
+                <div class="gd-search-wrap">
+                  <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input
+                    class="gd-search-input"
+                    id="inputDailyGdSearch"
+                    type="text"
+                    value="${escapeHtml(dailyGdSearchQuery)}"
+                    placeholder="Cari kode video atau spot..."
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                  />
+                </div>
+                <button
+                  type="button"
+                  class="gd-tool-btn ${selectedDailyDate ? "active" : ""}"
+                  onclick="toggleDailyCalendarPopover(event)"
+                  title="Pilih tanggal di kalender"
+                >
+                  <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                  <span>${escapeHtml(dailyCalLabelShort)}</span>
                 </button>
-                ${
-                  selectedDailyYear
-                    ? `<span>›</span><button type="button" class="gd-crumb-btn ${!selectedDailyMonthNum && !selectedDailyDate && !dailyGdFolderFilter ? "current" : ""}" onclick="selectedDailyMonthNum=''; selectedDailyDate=''; dailyGdFolderFilter=''; ensureCatalogVideosLoaded('daily', '', '', false)">${escapeHtml(selectedDailyYear)}</button>`
-                    : ""
-                }
-                ${
-                  selectedDailyMonthNum
-                    ? `<span>›</span><button type="button" class="gd-crumb-btn ${!selectedDailyDate && !dailyGdFolderFilter ? "current" : ""}" onclick="selectedDailyDate=''; setDailyDriveGalleryFilter('folder', '')">${escapeHtml(INDO_MONTH_NAMES[Math.max(0, Math.min(11, Number(selectedDailyMonthNum) - 1))])}</button>`
-                    : ""
-                }
-                ${
-                  selectedDailyDate
-                    ? `<span>›</span><button type="button" class="gd-crumb-btn ${!dailyGdFolderFilter ? "current" : ""}" onclick="setDailyDriveGalleryFilter('folder', '')">${escapeHtml(formatIndoDate(selectedDailyDate))}</button>`
-                    : ""
-                }
-                ${
-                  dailyGdFolderFilter
-                    ? `<span>›</span><span class="gd-crumb-btn current">${escapeHtml(dailyGdFolderFilter)}</span>`
-                    : ""
-                }
+                <button
+                  type="button"
+                  class="gd-tool-btn ${dailyFilterDrawerOpen || dailyActiveFilterCount > 0 ? "active" : ""}"
+                  onclick="toggleDailyFilterDrawer()"
+                  title="Filter tahun, bulan, spot & urutan"
+                >
+                  <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+                  <span>Filter</span>
+                  ${dailyActiveFilterCount > 0 ? `<span class="gd-filter-count-dot">${dailyActiveFilterCount}</span>` : ""}
+                </button>
+                <button type="button" class="gd-tool-btn" style="padding:0 9px;" title="Ubah tampilan Grid / List" onclick="setDailyDriveGalleryFilter('view', '${dailyGdViewMode === "grid" ? "list" : "grid"}')">
+                  ${dailyGdViewMode === "grid"
+                    ? `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>`
+                    : `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>`}
+                </button>
+                <div class="daily-cal-popover ${dailyCalendarOpen ? "" : "hidden"}" id="dailyCalPopover" onclick="event.stopPropagation()">
+                  ${buildDailyCalPopoverInnerHtml()}
+                </div>
               </div>
 
-              ${dailyMonthAndCalRowHtml}
-              ${spotFilterHtml}
+              ${
+                dailyActiveChips.length > 0 && !dailyFilterDrawerOpen
+                  ? `<div class="gd-active-chips">${dailyActiveChips.join("")}<button type="button" class="daily-cal-reset" style="font-size:10px;padding:2px 7px;" onclick="resetAllDailyFilters()">Reset</button></div>`
+                  : ""
+              }
 
-              <div class="gd-controls-row">
-                <input
-                  class="spot-input"
-                  id="inputDailyGdSearch"
-                  type="text"
-                  value="${escapeHtml(dailyGdSearchQuery)}"
-                  placeholder="Cari kode video / nama / spot..."
-                  autocomplete="off"
-                  autocorrect="off"
-                  autocapitalize="off"
-                  spellcheck="false"
-                  style="padding:8px 10px;font-size:12px;"
-                />
-                <select class="spot-input" style="padding:8px 6px;font-size:11.5px;width:auto;" onchange="setDailyDriveGalleryFilter('sort', this.value)">
-                  <option value="time_desc" ${dailyGdSortMode === "time_desc" ? "selected" : ""}>🕒 Terbaru</option>
-                  <option value="time_asc" ${dailyGdSortMode === "time_asc" ? "selected" : ""}>🕒 Terlama</option>
-                  <option value="dur_desc" ${dailyGdSortMode === "dur_desc" ? "selected" : ""}>⏱️ Terpanjang</option>
-                  <option value="dur_asc" ${dailyGdSortMode === "dur_asc" ? "selected" : ""}>⏱️ Terpendek</option>
-                  ${isVg ? `<option value="form_desc" ${dailyGdSortMode === "form_desc" ? "selected" : ""}>🏃 Form Terbaik</option>` : ""}
-                </select>
-                <button type="button" class="vg-mini-btn" style="padding:0 10px;" title="Ubah tampilan Grid / List" onclick="setDailyDriveGalleryFilter('view', '${dailyGdViewMode === "grid" ? "list" : "grid"}')">
-                  ${dailyGdViewMode === "grid" ? "☰" : "⊞"}
-                </button>
-              </div>
+              ${
+                dailyFilterDrawerOpen
+                  ? `
+                    <div class="gd-filter-drawer">
+                      <div class="gd-filter-drawer-grid">
+                        <select class="spot-input" id="selectDailyYear" title="Filter Tahun" style="padding:8px 9px;font-size:12px;">
+                          <option value="">Semua Tahun</option>
+                          ${yearOptionsHtml}
+                        </select>
+                        <select class="spot-input" id="selectDailyMonthNum" title="Filter Bulan" style="padding:8px 9px;font-size:12px;">
+                          <option value="">Semua Bulan</option>
+                          ${monthOptionsHtml}
+                        </select>
+                      </div>
+                      ${spotFilterHtml}
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                        <select class="spot-input" style="padding:7px 9px;font-size:12px;width:auto;min-width:130px;" onchange="setDailyDriveGalleryFilter('sort', this.value)">
+                          <option value="time_desc" ${dailyGdSortMode === "time_desc" ? "selected" : ""}>Urutkan: Terbaru</option>
+                          <option value="time_asc" ${dailyGdSortMode === "time_asc" ? "selected" : ""}>Urutkan: Terlama</option>
+                          <option value="dur_desc" ${dailyGdSortMode === "dur_desc" ? "selected" : ""}>Durasi: Terpanjang</option>
+                          <option value="dur_asc" ${dailyGdSortMode === "dur_asc" ? "selected" : ""}>Durasi: Terpendek</option>
+                          ${isVg ? `<option value="form_desc" ${dailyGdSortMode === "form_desc" ? "selected" : ""}>Skor Form Terbaik</option>` : ""}
+                        </select>
+                        <div class="ratio-pills-group">
+                          <button type="button" class="ratio-pill-btn ${galleryThumbRatio === "4-5" ? "active" : ""}" data-ratio="4-5" onclick="setGalleryThumbRatio('4-5')">4:5</button>
+                          <button type="button" class="ratio-pill-btn ${galleryThumbRatio === "2-3" ? "active" : ""}" data-ratio="2-3" onclick="setGalleryThumbRatio('2-3')">2:3</button>
+                          <button type="button" class="ratio-pill-btn ${galleryThumbRatio === "9-16" ? "active" : ""}" data-ratio="9-16" onclick="setGalleryThumbRatio('9-16')">9:16</button>
+                          <button type="button" class="ratio-pill-btn ${galleryThumbRatio === "4-3" ? "active" : ""}" data-ratio="4-3" onclick="setGalleryThumbRatio('4-3')">4:3</button>
+                        </div>
+                      </div>
+                    </div>
+                  `
+                  : ""
+              }
+
               ${
                 isVg
                   ? `
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--border);">
                       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                        <button type="button" class="gd-folder-chip ${dailyGdFormOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:11px;" onclick="setDailyDriveGalleryFilter('form_only', ${dailyGdFormOnly ? "false" : "true"})">
+                        <button type="button" class="gd-folder-chip ${dailyGdFormOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;font-size:11px;" onclick="setDailyDriveGalleryFilter('form_only', ${dailyGdFormOnly ? "false" : "true"})">
                           ${RUNNER_MINI_SVG}
-                          <span>${dailyGdFormOnly ? "✓ Running Form" : "Running Form"} (${dailyFormIndexedCount})</span>
+                          <span>Form (${dailyFormIndexedCount})</span>
                         </button>
-                        <button type="button" class="gd-folder-chip ${dailyGdHiResOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:11px;" onclick="setDailyDriveGalleryFilter('hires_only', ${dailyGdHiResOnly ? "false" : "true"})">
-                          <span>✨</span>
-                          <span>${dailyGdHiResOnly ? "✓ Hanya Hi-Res" : "Hi-Res"} (${dailyHiResCount})</span>
+                        <button type="button" class="gd-folder-chip ${dailyGdHiResOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;font-size:11px;" onclick="setDailyDriveGalleryFilter('hires_only', ${dailyGdHiResOnly ? "false" : "true"})">
+                          <span>Hi-Res (${dailyHiResCount})</span>
                         </button>
                       </div>
-                      <label class="album-add-file-btn" style="cursor:pointer;">📥 Impor Manifest<input type="file" accept=".json,.csv,application/json,text/csv" style="display:none;" onchange="importManifestFileForGallery(this, 'daily', '${selectedDailyEventId || ""}')" /></label>
+                      <label class="album-add-file-btn" style="cursor:pointer;padding:4px 9px;">Impor Manifest<input type="file" accept=".json,.csv,application/json,text/csv" style="display:none;" onchange="importManifestFileForGallery(this, 'daily', '${selectedDailyEventId || ""}')" /></label>
                     </div>
                   `
                   : ""
@@ -16855,7 +17959,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         }
 
         galleryBodyEl.innerHTML = isVg
-          ? `${vgDailyAdminBlock}${buildGallerySocialSectionHtml(true)}${dailyModeSwitcherHtml}${dailyBodyHtml}`
+          ? `${vgDailyAdminBlock}${dailyModeSwitcherHtml}${dailyBodyHtml}${buildGallerySocialSectionHtml(true)}`
           : `${dailyModeSwitcherHtml}${dailyBodyHtml}${buildGallerySocialSectionHtml(false)}`;
 
         // Bind listeners tab Daily (Tahun, Bulan, & Cari lokal instan)
@@ -16953,14 +18057,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               <div class="vg-album-item-actions">
                 ${
                   hasFolder
-                    ? `<button type="button" class="album-sync-btn" ${vgSyncRunning ? "disabled" : ""} title="Sync Preview, JSON &amp; Hi-Res sekaligus" onclick="runOneClickGdriveSync({ category: 'event', event_id: ${ev.id}, event_name: '${sEvName}', event_date: '${escapeHtml(ev.event_date || "")}', gdrive_folder_url: '${sFolder}', hires_folder_url: '${sHiRes}' })">🔄 Sync</button>`
+                    ? `<button type="button" class="album-sync-btn" ${vgSyncRunning ? "disabled" : ""} title="Sync Preview, JSON &amp; Hi-Res sekaligus" onclick="runOneClickGdriveSync({ category: 'event', event_id: ${ev.id}, event_name: '${sEvName}', event_date: '${escapeHtml(ev.event_date || "")}', gdrive_folder_url: '${sFolder}', hires_folder_url: '${sHiRes}' })">Sync</button>`
                     : ""
                 }
-                <button type="button" class="event-link-btn" title="Salin link langsung Event" onclick="copyEventBibLink('${ev.id}', event)">🔗 Link</button>
-                <button type="button" class="event-share-btn" title="Bagikan link Event" onclick="shareEventBibLink('${ev.id}', event)">↗ Share</button>
-                <button type="button" class="album-add-file-btn ${vgAddingClipAlbumId === String(ev.id) ? "active" : ""}" title="Tambah 1 video manual ke event ini" onclick="toggleVgAlbumAddFileForm('${ev.id}', event)">➕ File</button>
-                <button type="button" class="album-edit-icon-btn ${vgEditingAlbumId === String(ev.id) ? "active" : ""}" title="Edit nama, tanggal, folder Preview, folder Hi-Res &amp; spot" onclick="toggleVgAlbumEditForm('${ev.id}', event)">${vgEditingAlbumId === String(ev.id) ? "✕" : ALBUM_EDIT_PENCIL_SVG}</button>
-                <button type="button" class="spot-del-btn" title="Hapus event" onclick="deleteVgBibEvent('${ev.id}', '${sEvName}')">🗑️</button>
+                <button type="button" class="event-link-btn" title="Salin link langsung Event" onclick="copyEventBibLink('${ev.id}', event)">Link</button>
+                <button type="button" class="event-share-btn" title="Bagikan link Event" onclick="shareEventBibLink('${ev.id}', event)">Share</button>
+                <button type="button" class="album-add-file-btn ${vgAddingClipAlbumId === String(ev.id) ? "active" : ""}" title="Tambah 1 video manual ke event ini" onclick="toggleVgAlbumAddFileForm('${ev.id}', event)">+ File</button>
+                <button type="button" class="album-edit-icon-btn ${vgEditingAlbumId === String(ev.id) ? "active" : ""}" title="Edit event" onclick="toggleVgAlbumEditForm('${ev.id}', event)">${vgEditingAlbumId === String(ev.id) ? "✕" : ALBUM_EDIT_PENCIL_SVG}</button>
+                <button type="button" class="spot-del-btn" title="Hapus event" onclick="deleteVgBibEvent('${ev.id}', '${sEvName}')"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>
               </div>
             </div>
             ${renderAlbumInlineFormsHtml(ev, "event")}
@@ -16972,11 +18076,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         ? `
           <div class="vg-admin-panel">
             <div class="vg-admin-header-bar">
-              <span style="font-size:12px;font-weight:800;color:#fda4af;">🎥 Admin Event</span>
+              <span style="font-size:12px;font-weight:700;color:#e2e8f0;">Admin Event <span style="color:#64748b;font-weight:600;">· ${galleryEvents.length} event</span></span>
               <div class="vg-admin-head-actions">
-                <button type="button" class="event-link-btn" title="Salin link halaman Event" onclick="copyOrShareGalleryTabLink('event', false, event)">🔗 Copy Link</button>
-                <button type="button" class="event-share-btn" title="Bagikan link halaman Event" onclick="copyOrShareGalleryTabLink('event', true, event)">↗ Share</button>
-                <button type="button" class="daily-cal-reset" title="Lipat / buka panel admin" onclick="toggleVgAdminCollapsed()">${vgAdminCollapsed ? "▾ Buka" : "▴ Lipat"}</button>
+                <button type="button" class="event-link-btn" title="Salin link halaman Event" onclick="copyOrShareGalleryTabLink('event', false, event)">Link</button>
+                <button type="button" class="event-share-btn" title="Bagikan link halaman Event" onclick="copyOrShareGalleryTabLink('event', true, event)">Share</button>
+                <button type="button" class="daily-cal-reset" title="Kelola panel admin" onclick="toggleVgAdminCollapsed()">${vgAdminCollapsed ? "Kelola ▾" : "Tutup ▴"}</button>
               </div>
             </div>
             ${
@@ -16984,8 +18088,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 ? ""
                 : `
             <div class="vg-admin-row">
-              <button class="vg-mini-btn accent" onclick="toggleVgOneClickSyncForm()">${vgShowOneClickSyncForm ? "✕ Tutup Sync" : "⚡ 1-Klik Sync 128KB"}</button>
-              <button class="vg-mini-btn" onclick="toggleVgManualClipForm()">${vgShowManualClipForm ? "✕ Tutup Klip" : "➕ Tambah 1 Klip"}</button>
+              <button class="vg-mini-btn accent" onclick="toggleVgOneClickSyncForm()">${vgShowOneClickSyncForm ? "Tutup Sync" : "Sync Folder Drive"}</button>
+              <button class="vg-mini-btn" onclick="toggleVgManualClipForm()">${vgShowManualClipForm ? "Tutup Form" : "+ Tambah 1 Klip"}</button>
             </div>
             ${
               vgSyncRunning
@@ -17113,13 +18217,16 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const modeSwitcherHtml = `
         <div class="event-mode-tabs">
           <button type="button" class="event-mode-btn ${eventSearchMode === "bib" ? "active" : ""}" onclick="switchEventSearchMode('bib')">
-            <span>🔍</span><span>BIB / Kode</span>
+            <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span>BIB / Kode</span>
           </button>
           <button type="button" class="event-mode-btn ${eventSearchMode === "track" ? "active" : ""}" onclick="switchEventSearchMode('track')">
-            <span>📍</span><span>Search GPX</span>
+            <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span>Search GPX</span>
           </button>
           <button type="button" class="event-mode-btn ${eventSearchMode === "drive" ? "active" : ""}" onclick="switchEventSearchMode('drive')">
-            <span>📁</span><span>Galeri Drive</span>
+            <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>Galeri Event</span>
           </button>
         </div>
       `;
@@ -17128,37 +18235,42 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       // ===================== MODE 1: CARI BY BIB ATAU KODE FILE (FOTOYU) =====================
       if (eventSearchMode === "bib") {
+        const hasBibExtras = Boolean(bibSpotFilter || bibTimeFrom || bibTimeTo);
         const searchCardHtml = `
           <div class="bib-search-card">
-            <div style="font-size:13px;font-weight:800;color:#fef08a;">
-              🔍 Cari Video by BIB atau Kode Video
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div style="font-size:13.5px;font-weight:700;color:#f8fafc;">Cari Video Event</div>
+              <button type="button" class="gd-tool-btn ${bibExtraFiltersOpen || hasBibExtras ? "active" : ""}" style="height:28px;padding:0 9px;font-size:11px;" onclick="toggleBibExtraFilters()">
+                Filter Spot &amp; Jam${hasBibExtras ? " · Aktif" : ""}
+              </button>
             </div>
-            <div style="font-size:11px;color:#cbd5e1;line-height:1.4;">
-              Masukkan <b>No BIB</b> (mis. <b>A1234</b>) atau <b>Kode Video</b> (mis. <b>C0365</b>).
-            </div>
-            <select class="spot-input" id="selectBibEvent" style="padding:8px 10px;font-size:12px;">
-              <option value="">🏁 Semua Event (${galleryEvents.length} event tersedia)</option>
+            <select class="spot-input" id="selectBibEvent" style="padding:8px 10px;font-size:12.5px;">
+              <option value="">Semua Event (${galleryEvents.length})</option>
               ${eventOptions}
             </select>
-            <div class="filter-mini-grid">
-              <input class="spot-input" id="inputBibSpotFilter" type="text" value="${escapeHtml(bibSpotFilter)}" placeholder="Filter Spot (opsional)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="padding:7px 9px;font-size:11.5px;" />
-              <input class="spot-input" id="inputBibTimeFrom" type="time" value="${escapeHtml(bibTimeFrom)}" title="Dari jam (WIB)" style="padding:7px 6px;font-size:11.5px;" />
-              <input class="spot-input" id="inputBibTimeTo" type="time" value="${escapeHtml(bibTimeTo)}" title="Sampai jam (WIB)" style="padding:7px 6px;font-size:11.5px;" />
-            </div>
+            ${
+              bibExtraFiltersOpen || hasBibExtras
+                ? `<div class="filter-mini-grid">
+                    <input class="spot-input" id="inputBibSpotFilter" type="text" value="${escapeHtml(bibSpotFilter)}" placeholder="Spot (opsional)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="padding:7px 9px;font-size:11.5px;" />
+                    <input class="spot-input" id="inputBibTimeFrom" type="time" value="${escapeHtml(bibTimeFrom)}" title="Dari jam (WIB)" style="padding:7px 6px;font-size:11.5px;" />
+                    <input class="spot-input" id="inputBibTimeTo" type="time" value="${escapeHtml(bibTimeTo)}" title="Sampai jam (WIB)" style="padding:7px 6px;font-size:11.5px;" />
+                  </div>`
+                : ""
+            }
             <div class="bib-search-row">
               <input
                 class="bib-input-big"
                 id="inputBibSearch"
                 type="text"
                 value="${escapeHtml(lastBibQuery)}"
-                placeholder="NO BIB / KODE VIDEO (mis. A1234, C0365)"
+                placeholder="No BIB atau Kode Video (mis. A1234)"
                 autocomplete="off"
                 autocorrect="off"
                 autocapitalize="off"
                 spellcheck="false"
               />
               <button class="bib-search-btn" id="btnDoBibSearch" ${bibSearching ? "disabled" : ""} onclick="runBibSearch()">
-                ${bibSearching ? "..." : "🔍 Cari"}
+                ${bibSearching ? "..." : `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Cari</span>`}
               </button>
             </div>
           </div>
@@ -17433,7 +18545,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
 
       galleryBodyEl.innerHTML = isVg
-        ? `${vgEventAdminHtml}${buildGallerySocialSectionHtml(true)}${modeSwitcherHtml}${modeBodyHtml}`
+        ? `${vgEventAdminHtml}${modeSwitcherHtml}${modeBodyHtml}${buildGallerySocialSectionHtml(true)}`
         : `${modeSwitcherHtml}${modeBodyHtml}${buildGallerySocialSectionHtml(false)}`;
 
       // Pasang listener input pada mode aktif (Event)
@@ -18198,31 +19310,33 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       if (btn && iconEl && lblEl) {
         btn.classList.remove("gps-searching", "gps-active", "gps-tele-active", "gps-tele-idle");
 
+        const svgGlobe = `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`;
+        const svgSend = `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`;
         if (gpsSourceMode === "browser") {
           if (browserGpsState === "active") {
             btn.classList.add("gps-active");
-            iconEl.textContent = "🌐";
+            iconEl.innerHTML = svgGlobe;
             lblEl.textContent = "WEB";
             btn.title = "Mode GPS: Browser HP (Aktif) — Ketuk untuk atur atau ganti ke Telegram";
           } else if (browserGpsState === "searching") {
             btn.classList.add("gps-searching");
-            iconEl.textContent = "⏳";
+            iconEl.innerHTML = svgGlobe;
             lblEl.textContent = "CARI";
             btn.title = "Mode GPS: Browser HP (Mencari sinyal...)";
           } else {
-            iconEl.textContent = "🌐";
+            iconEl.innerHTML = svgGlobe;
             lblEl.textContent = "GPS";
             btn.title = "Mode GPS: Browser HP (OFF) — Ketuk untuk aktifkan atau pilih Telegram";
           }
         } else {
           if (tgInfo.active) {
             btn.classList.add("gps-tele-active");
-            iconEl.textContent = "✈️";
+            iconEl.innerHTML = svgSend;
             lblEl.textContent = "TELE";
             btn.title = "Mode GPS: Telegram Live Location (Aktif) — Ketuk untuk kelola";
           } else {
             btn.classList.add("gps-tele-idle");
-            iconEl.textContent = "✈️";
+            iconEl.innerHTML = svgSend;
             lblEl.textContent = "TELE";
             btn.title = "Mode GPS: Telegram — Ketuk untuk lihat status atau ganti ke GPS Browser";
           }
@@ -18814,7 +19928,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         btn.title = isRunnerMode
           ? "Alarm Suara & Getar saat Dekat Videografer"
           : "Notifikasi Suara & Getar (Pelari Dekat / Live Loc)";
-        iconEl.textContent = notifPrefs.enabled ? "🔔" : "🔕";
+        iconEl.innerHTML = notifPrefs.enabled ? `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>` : `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
         lblEl.textContent = notifPrefs.enabled ? "ON" : "OFF";
       }
 
@@ -19768,6 +20882,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     };
 
     window.openEmbedConfirmModal = function (clip) {
+      if (VIEW_MODE !== "vg" || !VG_TOKEN) return;
       const ov = document.getElementById("videoEmbedConfirmOverlay");
       if (!ov) return;
       window.hydrateWansConfirmForm(clip || (typeof vpPlaylist !== 'undefined' ? vpPlaylist[vpCurrentIndex] : null) || null);
@@ -20053,13 +21168,17 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const bibStr = galleryTab !== "daily" ? String(clip.all_bibs || clip.bib_code || "").trim() : "";
       const timeLabel = formatRecordedWib(clip.recorded_at, clip.captured_time, getClipWibDateStr(clip));
 
-      if (dlClipTitleEl) dlClipTitleEl.textContent = `${stem}${displayName && displayName !== stem ? ` · ${displayName}` : ""}`;
+      const displayStem = String(displayName || "").replace(/\.[^.]+$/, "").trim();
+      const titleClean = !displayStem || displayStem.toLowerCase() === String(stem || "").toLowerCase()
+        ? (stem || displayName)
+        : `${stem} · ${displayStem}`;
+      if (dlClipTitleEl) dlClipTitleEl.textContent = titleClean;
       if (dlClipMetaEl) {
         const chips = [];
         if (bibStr) chips.push(`<span class="meta-tag bib">#${escapeHtml(bibStr)}</span>`);
-        if (evLabel) chips.push(`<span class="meta-tag">🏁 ${escapeHtml(evLabel)}</span>`);
-        if (spotLabel) chips.push(`<span class="meta-tag">📍 ${escapeHtml(spotLabel)}</span>`);
-        if (timeLabel && timeLabel !== "-") chips.push(`<span class="meta-tag">🕒 ${escapeHtml(timeLabel)}</span>`);
+        if (evLabel) chips.push(`<span class="meta-tag">${escapeHtml(evLabel)}</span>`);
+        if (spotLabel) chips.push(`<span class="meta-tag">${escapeHtml(spotLabel)}</span>`);
+        if (timeLabel && timeLabel !== "-") chips.push(`<span class="meta-tag">${escapeHtml(timeLabel)}</span>`);
         dlClipMetaEl.innerHTML = chips.join("");
       }
 
@@ -20073,11 +21192,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       const dlHasHiRes = hasNormal || hasSlowmo;
       const formScorePill = !dlHasHiRes
-        ? `<span class="dl-status-pill empty">🔒 Terkunci</span>`
+        ? `<span class="dl-status-pill empty">Terkunci</span>`
         : formObj?.score != null
-          ? `<span class="dl-status-pill ready">⚡ Form ${formObj.score}${formObj.grade ? ` · ${escapeHtml(formObj.grade)}` : ""}</span>`
+          ? `<span class="dl-status-pill ready">Skor ${formObj.score}</span>`
           : hasFormJson
-            ? `<span class="dl-status-pill ready">⚡ JSON v2 Siap</span>`
+            ? `<span class="dl-status-pill ready">Siap</span>`
             : `<span class="dl-status-pill empty">Belum Tersedia</span>`;
 
       const waUrl = buildWaOrderUrl(shortCode || displayName, evLabel);
@@ -20085,10 +21204,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const noneAvailableBox = !hasNormal && !hasSlowmo
         ? `
           <div class="dl-fallback-box">
-            <div style="font-size:11.5px;color:#cbd5e1;font-weight:700;">File Hi-Res belum tersedia — order ke videografer:</div>
+            <div style="font-size:11.5px;color:#cbd5e1;font-weight:600;">File Hi-Res belum tersedia — pesan ke videografer:</div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
-              ${waUrl ? `<a class="btn-wa-order" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ""}
-              ${igUrl ? `<a class="btn-ig-dm" href="${escapeHtml(igUrl)}" target="_blank" rel="noopener">📷 DM Instagram</a>` : ""}
+              ${waUrl ? `<a class="btn-wa-order" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
+              ${igUrl ? `<a class="btn-ig-dm" href="${escapeHtml(igUrl)}" target="_blank" rel="noopener">DM Instagram</a>` : ""}
             </div>
           </div>
         `
@@ -20096,25 +21215,44 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       dlModalBodyEl.innerHTML = `
         <button type="button" class="dl-menu-card menu-normal ${hasNormal ? "" : "is-disabled"}" style="align-items:center;" ${hasNormal ? "" : "disabled"} onclick="triggerAssetDownload('normal')">
-          <div class="dl-menu-ico">🎬</div>
+          <div class="dl-menu-ico"><svg class="ui-ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 9 16 12 10 15 10 9"/></svg></div>
           <div style="flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <span style="font-size:13.5px;font-weight:800;color:#f8fafc;">Video Normal (1x)</span>
-            <span class="dl-status-pill ${hasNormal ? "ready" : "empty"}">${hasNormal ? (normalSizeStr || "Tersedia") : "Belum Tersedia"}</span>
+            <div>
+              <div style="font-size:13.5px;font-weight:700;color:#f8fafc;">Video Normal (1x)</div>
+              <div style="font-size:11px;color:#8b97aa;margin-top:1px;">Resolusi asli tanpa watermark</div>
+            </div>
+            <span class="dl-status-pill ${hasNormal ? "ready" : "empty"}">${hasNormal ? (normalSizeStr || "Unduh") : "Belum Tersedia"}</span>
           </div>
         </button>
 
-        <button type="button" class="dl-menu-card menu-slowmo ${hasSlowmo ? "" : "is-disabled"}" style="align-items:center;" ${hasSlowmo ? "" : "disabled"} onclick="triggerAssetDownload('slowmo')">
-          <div class="dl-menu-ico">🎞️</div>
-          <div style="flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <span style="font-size:13.5px;font-weight:800;color:#f8fafc;">Video Slowmo</span>
-            <span class="dl-status-pill ${hasSlowmo ? "ready" : "empty"}">${hasSlowmo ? (slowmoSizeStr || "Tersedia") : "Belum Tersedia"}</span>
-          </div>
-        </button>
+        ${
+          hasSlowmo
+            ? `<button type="button" class="dl-menu-card menu-slowmo" style="align-items:center;" onclick="triggerAssetDownload('slowmo')">
+                <div class="dl-menu-ico"><svg class="ui-ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></div>
+                <div style="flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <div>
+                    <div style="font-size:13.5px;font-weight:700;color:#f8fafc;">Video Slowmo</div>
+                    <div style="font-size:11px;color:#8b97aa;margin-top:1px;">Gerak lambat resolusi tinggi</div>
+                  </div>
+                  <span class="dl-status-pill ready">${slowmoSizeStr || "Unduh"}</span>
+                </div>
+              </button>`
+            : `<div class="dl-menu-card menu-slowmo is-disabled" style="align-items:center;cursor:default;">
+                <div class="dl-menu-ico" style="width:32px;height:32px;"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></div>
+                <div style="flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <span style="font-size:12.5px;font-weight:600;color:#94a3b8;">Video Slowmo</span>
+                  <span class="dl-status-pill empty">Belum Tersedia</span>
+                </div>
+              </div>`
+        }
 
         <button type="button" class="dl-menu-card menu-analyzer ${hasForm ? "" : "is-disabled"}" style="align-items:center;" onclick="openAnalyzerFromDownloadModal()">
-          <div class="dl-menu-ico">🏃</div>
+          <div class="dl-menu-ico"><svg class="ui-ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg></div>
           <div style="flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <span style="font-size:13.5px;font-weight:800;color:#f8fafc;">Running Form Analyzer</span>
+            <div>
+              <div style="font-size:13.5px;font-weight:700;color:#f8fafc;">Wans Form Analyzer</div>
+              <div style="font-size:11px;color:#8b97aa;margin-top:1px;">Skeleton overlay, metrik &amp; kartu PNG</div>
+            </div>
             ${formScorePill}
           </div>
         </button>
@@ -21128,10 +22266,15 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     function updateRfaPluginBarDom() {
       const bar = document.getElementById("rfaPluginBar");
       if (!bar) return;
-      const st = rfaPluginStatus || { state: "idle", pct: 0, text: "Menyiapkan plugin FFmpeg..." };
+      const st = rfaPluginStatus || { state: "idle", pct: 0, text: "Menyiapkan mesin render..." };
       bar.classList.remove("is-ready", "is-error");
-      if (st.state === "ready") bar.classList.add("is-ready");
-      else if (st.state === "error") bar.classList.add("is-error");
+      if (st.state === "ready") {
+        bar.classList.add("is-ready");
+        bar.style.display = "none";
+      } else {
+        bar.style.display = "flex";
+        if (st.state === "error") bar.classList.add("is-error");
+      }
 
       const txtEl = document.getElementById("rfaPluginText");
       const pctEl = document.getElementById("rfaPluginPct");
@@ -21159,11 +22302,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const hasLocal = Boolean(getRfaActiveVideoUrl(rfaCurrentClip));
         renderBtn.disabled = !hasLocal || st.state === "loading";
         if (!hasLocal) {
-          renderBtn.textContent = "Pilih Metode Video di Atas";
+          renderBtn.textContent = "Muat Video Terlebih Dahulu";
         } else if (st.state === "loading") {
           renderBtn.textContent = `⏳ Memuat Mesin Render (${Math.round(st.pct || 0)}%)...`;
         } else {
-          renderBtn.textContent = "⚡ Render & Download";
+          renderBtn.textContent = "Render & Unduh Video";
         }
       }
     }
@@ -21939,7 +23082,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const tName = b.getAttribute("data-rfatab");
         b.classList.toggle("active", tName === rfaActiveTab);
         if (tName === "studio") {
-          b.innerHTML = isStudioUnlocked ? "🎥 Skeleton &amp; Mix" : "🔒 Skeleton &amp; Mix";
+          b.innerHTML = isStudioUnlocked ? "Skeleton &amp; Mix" : "Terkunci · Skeleton";
         }
       });
 
@@ -22023,35 +23166,23 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               </div>
               <div class="rfa-charge-track"><div class="rfa-charge-fill" id="rfaBwProgressFill" style="width:${Math.max(4, rfaBwPct)}%;"></div></div>
             </div>
-            <div class="rfa-two-col-grid">
-              <!-- METODE 1: LANGSUNG DARI BANDWIDTH -->
-              <div class="rfa-col-card" style="border-color:rgba(16,185,129,0.38);">
-                <div class="rfa-col-title">
-                  <span>⚡</span>
-                  <span>Langsung</span>
+            <div class="rfa-studio-loader-box">
+              ${
+                hasNormal
+                  ? `<button type="button" class="btn-primary-vg" style="height:44px;font-size:13px;width:100%;" ${rfaBwFetching ? "disabled" : ""} onclick="startRfaBandwidthLoad('normal')">Muat Video Analisis${normalSizeStr ? ` (${normalSizeStr})` : ""}</button>`
+                  : `<button type="button" class="btn-primary-vg" style="height:44px;font-size:13px;width:100%;" ${rfaBwFetching ? "disabled" : ""} onclick="startRfaBandwidthLoad('preview')">Muat Video Preview</button>`
+              }
+              <label class="rfa-secondary-upload-row" id="rfaUploadDropzone">
+                <div style="min-width:0;">
+                  <div style="font-size:12px;font-weight:700;color:#e2e8f0;">Sudah unduh videonya? Pilih dari Galeri</div>
+                  <div style="font-size:10.5px;color:#8b97aa;margin-top:1px;">Format MP4 / MOV (Normal 1x) · Lebih cepat untuk render</div>
                 </div>
-                ${
-                  hasNormal
-                    ? `<button type="button" class="btn-primary-vg" style="height:42px;font-size:11.5px;width:100%;background:linear-gradient(135deg,#059669,#0284c7);" ${rfaBwFetching ? "disabled" : ""} onclick="startRfaBandwidthLoad('normal')">⚡ Muat Normal 1x${normalSizeStr ? ` (${normalSizeStr})` : ""}</button>`
-                    : `<button type="button" class="btn-primary-vg" style="height:42px;font-size:11.5px;width:100%;background:linear-gradient(135deg,#0284c7,#0ea5e9);" ${rfaBwFetching ? "disabled" : ""} onclick="startRfaBandwidthLoad('preview')">⚡ Muat Preview</button>`
-                }
+                <span class="daily-cal-reset" style="flex-shrink:0;">Pilih File</span>
+                <input type="file" accept="video/mp4,video/quicktime,video/webm" style="display:none;" onchange="handleRfaLocalVideoUpload(this)" />
+              </label>
+              <div style="font-size:11px;color:#8b97aa;text-align:center;">
+                Atau <a href="#" style="color:#38bdf8;font-weight:600;text-decoration:underline;text-underline-offset:2px;" onclick="event.preventDefault();triggerRfaOfflineDownload('${hasNormal ? "normal" : "preview"}')">simpan video ke galeri${hasNormal && normalSizeStr ? ` (${normalSizeStr})` : ""}</a> terlebih dahulu.
               </div>
-
-              <!-- METODE 2: LANGSUNG UNGGAH DARI GALERI -->
-              <div class="rfa-col-card is-upload">
-                <div class="rfa-col-title">
-                  <span>📂</span>
-                  <span>Unggah dari Galeri</span>
-                </div>
-                <label class="rfa-upload-dropzone" id="rfaUploadDropzone" style="padding:8px;gap:2px;min-height:42px;justify-content:center;">
-                  <span style="font-size:11.5px;font-weight:800;">📁 Pilih Video Hi-Res</span>
-                  <span style="font-size:9.5px;color:#94a3b8;">MP4 / MOV · 1x</span>
-                  <input type="file" accept="video/mp4,video/quicktime,video/webm" style="display:none;" onchange="handleRfaLocalVideoUpload(this)" />
-                </label>
-              </div>
-            </div>
-            <div style="font-size:10.5px;color:#94a3b8;text-align:center;line-height:1.45;padding:2px 4px 0;">
-              💡 <a href="#" style="color:#38bdf8;font-weight:700;text-decoration:underline;text-underline-offset:2px;" onclick="event.preventDefault();triggerRfaOfflineDownload('${hasNormal ? "normal" : "preview"}')">Download ke galeri${hasNormal && normalSizeStr ? ` (${normalSizeStr})` : ""}</a> lalu pilih di <b>Unggah dari Galeri</b> untuk render lebih cepat.
             </div>
           `;
 
@@ -22075,7 +23206,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
           <div class="rfa-section-box" style="gap:8px;">
             <div class="rfa-section-title">
-              <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>🎬 Studio Analisis Form</span><span class="rfa-normal-pill">Khusus Normal 1x</span></span>
+              <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;"><span>Studio Video &amp; Skeleton</span><span class="rfa-normal-pill">Normal 1x</span></span>
             </div>
 
             ${jsonStatusBar}
@@ -22086,7 +23217,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             <!-- AKORDEON 1: TAMPILAN SKELETON & LASER -->
             <details class="rfa-acc" ${rfaAccOpen.skel ? "open" : ""} ontoggle="onRfaAccordionToggle('skel', this)">
               <summary class="rfa-acc-summary">
-                <span class="rfa-acc-left"><span>✨</span><span>Tampilan Skeleton &amp; Laser</span></span>
+                <span class="rfa-acc-left"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg><span>Tampilan Skeleton &amp; Laser</span></span>
                 <span class="rfa-acc-right">
                   <span class="rfa-acc-pill" id="rfaAccSkelPill">${escapeHtml(accSums.skelSum)}</span>
                   <span class="rfa-acc-chevron">▾</span>
@@ -22165,7 +23296,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             <!-- AKORDEON 2: TAMPILAN RECAP FORM -->
             <details class="rfa-acc" ${rfaAccOpen.recap ? "open" : ""} ontoggle="onRfaAccordionToggle('recap', this)">
               <summary class="rfa-acc-summary">
-                <span class="rfa-acc-left"><span>📊</span><span>Tampilan Recap Form</span></span>
+                <span class="rfa-acc-left"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Tampilan Recap Form</span></span>
                 <span class="rfa-acc-right">
                   <span class="rfa-acc-pill" id="rfaAccRecapPill">${escapeHtml(accSums.recapSum)}</span>
                   <span class="rfa-acc-chevron">▾</span>
@@ -22224,7 +23355,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             <!-- AKORDEON 3: RESOLUSI, FRAMERATE & KUALITAS RENDER -->
             <details class="rfa-acc" ${rfaAccOpen.export ? "open" : ""} ontoggle="onRfaAccordionToggle('export', this)">
               <summary class="rfa-acc-summary">
-                <span class="rfa-acc-left"><span>🎞️</span><span>Resolusi, Framerate &amp; Kualitas</span></span>
+                <span class="rfa-acc-left"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Resolusi, Framerate &amp; Kualitas</span></span>
                 <span class="rfa-acc-right">
                   <span class="rfa-acc-pill" id="rfaAccExportPill">${escapeHtml(accSums.exportSum)}</span>
                   <span class="rfa-acc-chevron">▾</span>
@@ -22280,11 +23411,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           </div>
 
           <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:8px;">
-            <button type="button" id="btnRfaRenderFfmpeg" class="btn-primary-vg" style="height:43px;font-size:12px;background:linear-gradient(135deg,#6366f1,#06b6d4);" ${(!localUrl || rfaMixRecording) ? "disabled" : ""} onclick="startRfaVideoMixExport()">
-              ${!localUrl ? "Pilih Metode Video di Atas" : (rfaMixRecording ? "⏳ Merender..." : "⚡ Render & Download")}
+            <button type="button" id="btnRfaRenderFfmpeg" class="btn-primary-vg" style="height:43px;font-size:12.5px;" ${(!localUrl || rfaMixRecording) ? "disabled" : ""} onclick="startRfaVideoMixExport()">
+              ${!localUrl ? "Muat Video Terlebih Dahulu" : (rfaMixRecording ? "Merender..." : "Render & Unduh Video")}
             </button>
-            <button type="button" class="btn-secondary" style="height:43px;font-size:12px;" onclick="setRfaActiveTab('png')">
-              🖼️ Ekspor PNG
+            <button type="button" class="btn-secondary" style="height:43px;font-size:12.5px;" onclick="setRfaActiveTab('png')">
+              Ekspor PNG
             </button>
           </div>
         `;
@@ -22347,20 +23478,61 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const scorePct = f.score != null ? Math.max(0, Math.min(100, Number(f.score))) : 0;
 
         const metricCards = [];
-        const addMetric = (lbl, val) => metricCards.push(`<div class="vp-form-metric"><span>${escapeHtml(lbl)}</span><span>${escapeHtml(val)}</span></div>`);
-        if (f.cadence_est != null) addMetric("Cadence Est.", `${f.cadence_est} spm`);
-        if (f.sym != null) addMetric("Symmetry", `${f.sym}%`);
-        if (f.stab != null) addMetric("Stability", `${f.stab}%`);
-        if (f.lean != null) addMetric("Body Lean", `${f.lean}°${f.lean_score != null ? ` (${f.lean_score}%)` : ""}`);
-        if (f.knee != null) addMetric("Knee Angle", `${f.knee}°${f.knee_min != null && f.knee_max != null ? ` [${f.knee_min}–${f.knee_max}°]` : ""}`);
-        if (f.elbow != null) addMetric("Elbow (L/R)", `${f.elbow}°${f.elbow_l != null && f.elbow_r != null ? ` (${f.elbow_l}°/${f.elbow_r}°)` : ""}`);
-        if (f.hip != null) addMetric("Hip Angle", `${f.hip}°`);
-        if (f.bounce_cm != null) addMetric("Vertical Bounce", `${f.bounce_cm} cm`);
-        else if (f.bounce != null) addMetric("Vertical Bounce", `${f.bounce} cm`);
-        if (f.overstride != null) addMetric("Overstride", `${f.overstride}%${f.overstride_score != null ? ` (${f.overstride_score}%)` : ""}`);
-        if (f.sh_sym != null || f.hip_sym != null) addMetric("Shoulder / Hip Sym", `${f.sh_sym ?? "-"}% / ${f.hip_sym ?? "-"}%`);
-        if (f.view) addMetric("Camera View", String(f.view).toUpperCase());
-        if (f.win) addMetric("Window", `${f.win[0]}s–${f.win[1]}s`);
+        const addMetric = (lbl, val, sub = "", statusObj = null) => {
+          const stHtml = statusObj
+            ? `<span class="rfa-status-tag ${statusObj.cls}">${escapeHtml(statusObj.label)}</span>`
+            : "";
+          metricCards.push(`
+            <div class="rfa-metric-card">
+              <div class="rfa-metric-top">
+                <span class="rfa-metric-lbl">${escapeHtml(lbl)}</span>
+                ${stHtml}
+              </div>
+              <div class="rfa-metric-val">${escapeHtml(val)}</div>
+              ${sub ? `<div class="rfa-metric-sub">${escapeHtml(sub)}</div>` : ""}
+            </div>
+          `);
+        };
+
+        if (f.cadence_est != null) {
+          const c = Number(f.cadence_est);
+          const st = c >= 170 && c <= 190 ? { cls: "ideal", label: "Ideal" } : c >= 158 ? { cls: "fair", label: "Cukup" } : { cls: "warn", label: "Rendah" };
+          addMetric("Kadens", `${f.cadence_est} spm`, "Target umum 170–185 spm", st);
+        }
+        if (f.lean != null) {
+          const ls = f.lean_score != null ? Number(f.lean_score) : null;
+          const st = ls != null ? (ls >= 85 ? { cls: "ideal", label: "Ideal" } : ls >= 65 ? { cls: "fair", label: "Cukup" } : { cls: "warn", label: "Cek Postur" }) : null;
+          addMetric("Kemiringan Badan", `${f.lean}°`, ls != null ? `Efisiensi postur ${ls}%` : "", st);
+        }
+        const bounceNum = f.bounce_cm != null ? Number(f.bounce_cm) : (f.bounce != null ? Number(f.bounce) : null);
+        if (bounceNum != null && Number.isFinite(bounceNum)) {
+          const st = bounceNum <= 9.0 ? { cls: "ideal", label: "Ideal" } : bounceNum <= 11.5 ? { cls: "fair", label: "Cukup" } : { cls: "warn", label: "Agak Tinggi" };
+          addMetric("Pantulan Vertikal", `${bounceNum} cm`, "Semakin rendah semakin hemat energi", st);
+        }
+        if (f.knee != null) {
+          const rng = f.knee_min != null && f.knee_max != null ? `Rentang ${f.knee_min}°–${f.knee_max}°` : "";
+          addMetric("Sudut Lutut", `${f.knee}°`, rng);
+        }
+        if (f.elbow != null) {
+          const lr = f.elbow_l != null && f.elbow_r != null ? `Kiri ${f.elbow_l}° · Kanan ${f.elbow_r}°` : "";
+          addMetric("Sudut Siku", `${f.elbow}°`, lr);
+        }
+        if (f.hip != null) {
+          addMetric("Sudut Pinggul", `${f.hip}°`, "Ekstensi saat langkah");
+        }
+        if (f.overstride != null) {
+          const os = Number(f.overstride);
+          const st = os <= 10 ? { cls: "ideal", label: "Ideal" } : os <= 18 ? { cls: "fair", label: "Cukup" } : { cls: "warn", label: "Jauh" };
+          addMetric("Overstride", `${f.overstride}%`, f.overstride_score != null ? `Skor langkah ${f.overstride_score}%` : "", st);
+        }
+        if (f.sh_sym != null || f.hip_sym != null) {
+          addMetric("Simetri Bahu / Pinggul", `${f.sh_sym ?? "-"}% / ${f.hip_sym ?? "-"}%`, "Keseimbangan kanan-kiri");
+        }
+
+        const techFootBits = [];
+        if (f.view) techFootBits.push(`Sudut: ${String(f.view).toUpperCase()}`);
+        if (f.frames) techFootBits.push(`${f.frames} frame`);
+        if (f.win) techFootBits.push(`Durasi ${f.win[0]}s–${f.win[1]}s`);
 
         const barRow = (label, valText, pct) => {
           if (pct == null) return "";
@@ -22375,27 +23547,26 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
         const trackBoxHtml = rfaTrackSyncResult
           ? `
-            <div style="background:rgba(20,83,45,0.28);border:1px solid rgba(52,211,153,0.45);border-radius:12px;padding:9px 11px;display:flex;flex-direction:column;gap:8px;">
+            <div style="background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.28);border-radius:12px;padding:10px 11px;display:flex;flex-direction:column;gap:8px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                <div style="font-size:11.5px;color:#dcfce7;font-weight:800;">
-                  ✅ ${escapeHtml(rfaTrackSyncResult.fileName)} (${escapeHtml(rfaTrackSyncResult.format)} · ${escapeHtml(rfaTrackSyncResult.totalKm)} km)
+                <div style="font-size:12px;color:#d1fae5;font-weight:700;">
+                  ${escapeHtml(rfaTrackSyncResult.fileName)} · ${escapeHtml(rfaTrackSyncResult.totalKm)} km
                 </div>
-                <button type="button" class="daily-cal-reset" style="color:#fca5a5;" onclick="clearRfaTrackSync()">✕ Lepas</button>
+                <button type="button" class="daily-cal-reset" style="color:#fca5a5;" onclick="clearRfaTrackSync()">Lepas</button>
               </div>
               <div class="rfa-metrics-grid">
-                ${rfaTrackSyncResult.estKm != null ? `<div class="vp-form-metric"><span>Posisi Spot</span><span>KM ${escapeHtml(rfaTrackSyncResult.estKm)}</span></div>` : ""}
-                ${rfaTrackSyncResult.spotPaceText ? `<div class="vp-form-metric"><span>Pace di Klip</span><span>${escapeHtml(rfaTrackSyncResult.spotPaceText)}</span></div>` : ""}
-                ${rfaTrackSyncResult.avgPaceText ? `<div class="vp-form-metric"><span>Avg Pace Sesi</span><span>${escapeHtml(rfaTrackSyncResult.avgPaceText)}</span></div>` : ""}
-                ${rfaTrackSyncResult.spotHr != null ? `<div class="vp-form-metric"><span>Heart Rate</span><span>${rfaTrackSyncResult.spotHr} bpm</span></div>` : ""}
-                ${rfaTrackSyncResult.spotEle != null ? `<div class="vp-form-metric"><span>Elevasi</span><span>${rfaTrackSyncResult.spotEle} m</span></div>` : ""}
-                ${rfaTrackSyncResult.spotCad != null ? `<div class="vp-form-metric"><span>Kadens Jam</span><span>${rfaTrackSyncResult.spotCad} spm</span></div>` : ""}
-                ${rfaTrackSyncResult.matchDistM != null ? `<div class="vp-form-metric"><span>Akurasi GPS</span><span>±${rfaTrackSyncResult.matchDistM} m${rfaTrackSyncResult.matchScore != null ? ` (${rfaTrackSyncResult.matchScore}%)` : ""}</span></div>` : ""}
+                ${rfaTrackSyncResult.estKm != null ? `<div class="rfa-metric-card"><span class="rfa-metric-lbl">Posisi Spot</span><span class="rfa-metric-val">KM ${escapeHtml(rfaTrackSyncResult.estKm)}</span></div>` : ""}
+                ${rfaTrackSyncResult.spotPaceText ? `<div class="rfa-metric-card"><span class="rfa-metric-lbl">Pace di Klip</span><span class="rfa-metric-val">${escapeHtml(rfaTrackSyncResult.spotPaceText)}</span></div>` : ""}
+                ${rfaTrackSyncResult.avgPaceText ? `<div class="rfa-metric-card"><span class="rfa-metric-lbl">Rata-rata Pace</span><span class="rfa-metric-val">${escapeHtml(rfaTrackSyncResult.avgPaceText)}</span></div>` : ""}
+                ${rfaTrackSyncResult.spotHr != null ? `<div class="rfa-metric-card"><span class="rfa-metric-lbl">Detak Jantung</span><span class="rfa-metric-val">${rfaTrackSyncResult.spotHr} bpm</span></div>` : ""}
+                ${rfaTrackSyncResult.spotEle != null ? `<div class="rfa-metric-card"><span class="rfa-metric-lbl">Elevasi</span><span class="rfa-metric-val">${rfaTrackSyncResult.spotEle} m</span></div>` : ""}
+                ${rfaTrackSyncResult.spotCad != null ? `<div class="rfa-metric-card"><span class="rfa-metric-lbl">Kadens Jam</span><span class="rfa-metric-val">${rfaTrackSyncResult.spotCad} spm</span></div>` : ""}
               </div>
             </div>
           `
           : `
-            <div style="font-size:11px;color:#94a3b8;">
-              Diproses lokal · .GPX / .FIT / .TCX / .KML
+            <div style="font-size:11.5px;color:#8b97aa;line-height:1.45;">
+              Unggah file <b>.GPX, .FIT, .TCX, atau .KML</b> untuk menampilkan jarak, pace klip, elevasi, dan detak jantung. Diproses lokal di perangkat.
             </div>
           `;
 
@@ -22405,32 +23576,23 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               <span class="rfa-score-num">${f.score != null ? f.score : "-"}</span>
               <span class="rfa-score-denom">/ 100</span>
             </div>
-            <div style="flex:1;min-width:190px;display:flex;flex-direction:column;gap:6px;">
+            <div style="flex:1;min-width:190px;display:flex;flex-direction:column;gap:7px;">
               <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-                <span class="gd-form-pill ${gradeCls}" style="font-size:11px;padding:3px 9px;">${escapeHtml(f.grade || "ANALYZED")}</span>
-                ${f.view ? `<span class="meta-tag">${escapeHtml(String(f.view).toUpperCase())} VIEW</span>` : ""}
-                ${f.frames ? `<span class="meta-tag">${f.frames} frames</span>` : ""}
+                <span class="gd-form-pill ${gradeCls}" style="font-size:11px;padding:3px 9px;">${escapeHtml(f.grade || "TERANALISIS")}</span>
+                <span style="font-size:11px;color:#8b97aa;">${escapeHtml(formatRecordedWib(clip.recorded_at, clip.captured_time, getClipWibDateStr(clip)))}</span>
               </div>
               <div class="form-dash-bars" style="grid-template-columns:1fr;gap:5px;">
-                ${barRow("Symmetry", f.sym != null ? `${f.sym}%` : "-", f.sym)}
-                ${barRow("Stability", f.stab != null ? `${f.stab}%` : "-", f.stab)}
+                ${barRow("Simetri", f.sym != null ? `${f.sym}%` : "-", f.sym)}
+                ${barRow("Stabilitas", f.stab != null ? `${f.stab}%` : "-", f.stab)}
               </div>
             </div>
           </div>
 
           <div class="rfa-section-box">
             <div class="rfa-section-title">
-              <span>📊 Detail Biomekanik Video</span>
-              <span style="font-size:10.5px;color:#94a3b8;font-weight:600;">${escapeHtml(formatRecordedWib(clip.recorded_at, clip.captured_time, getClipWibDateStr(clip)))}</span>
+              <span>Detail Biomekanik</span>
+              ${techFootBits.length ? `<span style="font-size:10.5px;color:#64748b;font-weight:500;">${escapeHtml(techFootBits.join(" · "))}</span>` : ""}
             </div>
-            ${
-              !rfaTrackSyncResult
-                ? `<div class="rfa-gpx-tip">
-                    <span>📍 Disarankan mengunggah file <b>GPX</b> untuk melengkapi tampilan data jarak, pace klip, elevasi &amp; heart rate.</span>
-                    <button type="button" class="rfa-gpx-tip-link" onclick="goToRfaGpxUpload(event)">📂 Unggah GPX →</button>
-                  </div>`
-                : ""
-            }
             <div class="rfa-metrics-grid">
               ${metricCards.join("")}
             </div>
@@ -22438,9 +23600,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
           <div class="rfa-section-box" id="rfaGpxUploadBox">
             <div class="rfa-section-title">
-              <span>📍 Unggah GPX / FIT / TCX / KML</span>
-              <label class="album-add-file-btn" style="cursor:pointer;">
-                ${rfaTrackSyncLoading ? "⏳ Memproses..." : (rfaTrackSyncResult ? "🔄 Ganti File GPX" : "📂 Unggah GPX / FIT")}
+              <span>Data Track GPX / FIT</span>
+              <label class="album-sync-btn" style="cursor:pointer;border-radius:9px;">
+                ${rfaTrackSyncLoading ? "Memproses..." : (rfaTrackSyncResult ? "Ganti File" : "Unggah GPX / FIT")}
                 <input type="file" accept=".gpx,.fit,.tcx,.kml,application/gpx+xml" style="display:none;" onchange="handleRfaTrackFileSelected(this)" ${rfaTrackSyncLoading ? "disabled" : ""} />
               </label>
             </div>
@@ -22453,7 +23615,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       rfaModalBodyEl.innerHTML = `
         <div class="rfa-section-box">
           <div class="rfa-section-title">
-            <span>🖼️ Ekspor PNG Transparan</span>
+            <span>Kartu Data PNG Transparan</span>
             <div class="ratio-pills-group">
               <button type="button" class="ratio-pill-btn ${rfaPngLayout === "hud" ? "active" : ""}" onclick="setRfaExportOption('layout', 'hud')">HUD Transparan</button>
               <button type="button" class="ratio-pill-btn ${rfaPngLayout === "glass" ? "active" : ""}" onclick="setRfaExportOption('layout', 'glass')">Panel Tipis</button>
@@ -22508,11 +23670,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           </div>
 
           <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:8px;">
-            <button type="button" class="btn-primary-vg" style="height:42px;font-size:12.5px;background:linear-gradient(135deg,#0284c7,#10b981);" onclick="downloadRfaTransparentPng()">
-              ⬇️ Download PNG Transparan
+            <button type="button" class="btn-primary-vg" style="height:42px;font-size:12.5px;" onclick="downloadRfaTransparentPng()">
+              Unduh PNG Transparan
             </button>
-            <button type="button" class="btn-secondary" style="height:42px;font-size:12px;" onclick="copyRfaTransparentPng()">
-              📋 Salin PNG
+            <button type="button" class="btn-secondary" style="height:42px;font-size:12.5px;" onclick="copyRfaTransparentPng()">
+              Salin Gambar
             </button>
           </div>
         </div>
