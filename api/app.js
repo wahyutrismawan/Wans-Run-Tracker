@@ -1995,15 +1995,17 @@ export default async function handler(req, res) {
           .replace(/"/g, "&quot;");
 
       const ogTitle = hasHiRes
-        ? `Cek Preview & Download Video${clipCode ? ` ${clipCode}` : ""} di Sini!`
-        : `Cek Preview Video${clipCode ? ` ${clipCode}` : ""} di Sini!`;
+        ? `Videomu ${clipCode ? `${clipCode} ` : ""}Sudah Ready di Download!`
+        : `Cek Preview Videomu${clipCode ? ` ${clipCode}` : ""} di Sini ya!`;
 
       const locParts = [eventName, spotName].filter(Boolean).join(" · ");
       const ogDesc = hasHiRes
-        ? `${locParts ? `${locParts} — ` : ""}Tonton preview HD, download video Hi-Res, & cobain Wans Form Analyzer langsung di sini ya!`
-        : `${locParts ? `${locParts} — ` : ""}Cek preview video lari & pesan file Hi-Res langsung di sini ya!`;
+        ? `${locParts ? `${locParts} · ` : ""}Langsung download file Hi-Res & cobain Wans Form Analyzer di sini.`
+        : `${locParts ? `${locParts} · ` : ""}Cek preview videomu langsung di sini ya.`;
 
-      const ogImg = `${origin}/og-clip.png?v=182`;
+      const ogImg = hasHiRes
+        ? `${origin}/og-clip-ready.png?v=183`
+        : `${origin}/og-clip-preview.png?v=183`;
       const shareUrl = `${origin}/api/app?route=share-clip&clip=${encodeURIComponent(clipId)}`;
 
       res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -2024,7 +2026,7 @@ export default async function handler(req, res) {
   <meta property="og:image:secure_url" content="${escHtml(ogImg)}" />
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
+  <meta property="og:image:height" content="480" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="${escHtml(ogTitle)}" />
   <meta name="twitter:description" content="${escHtml(ogDesc)}" />
@@ -2039,6 +2041,163 @@ export default async function handler(req, res) {
 <body>
   <div>
     <div style="font-size:15px;font-weight:700;margin-bottom:8px;">Membuka preview video...</div>
+    <div style="font-size:12.5px;color:#8b97aa;">Jika tidak otomatis berpindah, <a href="${escHtml(targetUrl)}">ketuk di sini</a>.</div>
+  </div>
+</body>
+</html>`);
+    }
+
+    // =========================================================================
+    // 5C-1E. ALBUM / DAILY / EVENT SHARE LANDING & DYNAMIC OPEN GRAPH (WHATSAPP / TELEGRAM)
+    //        Menampilkan kartu og-album.png (Cek Preview Videomu + Search by GPX / No BIB / Kode File)
+    //        beserta nama album & tanggal, lalu langsung mengarahkan ke halaman galeri terkait
+    // =========================================================================
+    if (route === "share-album") {
+      if (req.method !== "GET") return res.status(405).send("Method not allowed");
+      const eventIdParam = req.query?.event_id ? Number(req.query.event_id) : null;
+      const dateParam = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query?.date || "").trim())
+        ? String(req.query.date).trim()
+        : "";
+      const monthParam = /^\d{4}-\d{2}$/.test(String(req.query?.month || "").trim())
+        ? String(req.query.month).trim()
+        : "";
+      const tabParam = String(req.query?.tab || "").trim().toLowerCase();
+
+      const proto = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim();
+      const host = String(req.headers["x-forwarded-host"] || req.headers.host || "wans-run-tracker.vercel.app").split(",")[0].trim();
+      const origin = `${proto}://${host}`;
+
+      const formatShortDateId = (ymd) => {
+        const m = String(ymd || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) return "";
+        const mon = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+        return `${Number(m[3])} ${mon[Math.max(0, Math.min(11, Number(m[2]) - 1))]} ${m[1]}`;
+      };
+
+      let albumRow = null;
+      try {
+        if (eventIdParam && Number.isFinite(eventIdParam)) {
+          const { data } = await supabase
+            .from("bib_events")
+            .select("*")
+            .eq("id", eventIdParam)
+            .limit(1)
+            .maybeSingle();
+          if (data) albumRow = data;
+        } else if (dateParam) {
+          const { data } = await supabase
+            .from("bib_events")
+            .select("*")
+            .eq("event_date", dateParam)
+            .eq("is_active", true)
+            .order("id", { ascending: false })
+            .limit(5);
+          if (Array.isArray(data) && data.length > 0) {
+            albumRow = data.find((r) => resolveEventCategory(r) === "daily") || data[0];
+          }
+        }
+      } catch {}
+
+      const resolvedCat = albumRow
+        ? resolveEventCategory(albumRow)
+        : tabParam === "event"
+          ? "event"
+          : "daily";
+      const albumName = String(albumRow?.event_name || "").trim();
+      const albumDate = String(albumRow?.event_date || dateParam || "").slice(0, 10);
+      const albumMonth = String(albumRow?.event_month || monthParam || albumDate.slice(0, 7) || "").slice(0, 7);
+      const albumSpot = String(albumRow?.sync_summary?.custom_spot || "").trim();
+
+      let targetUrl = `${origin}/?open=daily`;
+      if (resolvedCat === "event") {
+        if (albumRow?.id) {
+          targetUrl = `${origin}/?open=bib&event_id=${encodeURIComponent(albumRow.id)}${albumName ? `&event=${encodeURIComponent(albumName)}` : ""}`;
+        } else {
+          targetUrl = `${origin}/?open=bib`;
+        }
+      } else {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(albumDate)) {
+          targetUrl = `${origin}/?open=daily&date=${encodeURIComponent(albumDate)}`;
+        } else if (/^\d{4}-\d{2}$/.test(albumMonth)) {
+          targetUrl = `${origin}/?open=daily&month=${encodeURIComponent(albumMonth)}`;
+        }
+      }
+
+      const escHtml = (s) =>
+        String(s || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+
+      const dateLabel = /^\d{4}-\d{2}-\d{2}$/.test(albumDate)
+        ? formatShortDateId(albumDate)
+        : /^\d{4}-\d{2}$/.test(albumMonth)
+          ? formatIndoMonthLabel(albumMonth)
+          : "";
+
+      let titleDetail = "";
+      if (albumName && dateLabel) {
+        const lowerName = albumName.toLowerCase();
+        titleDetail = lowerName.includes(dateLabel.toLowerCase().slice(0, 6))
+          ? `${albumName}`
+          : `${albumName} (${dateLabel})`;
+      } else if (albumName) {
+        titleDetail = albumName;
+      } else if (dateLabel) {
+        titleDetail = resolvedCat === "event" ? `Event ${dateLabel}` : `Daily ${dateLabel}`;
+      }
+
+      const ogTitle = titleDetail
+        ? `Cek Preview Video ${titleDetail} di Sini ya!`
+        : resolvedCat === "event"
+          ? "Cek Preview Video Event di Sini ya!"
+          : "Cek Preview Video Daily di Sini ya!";
+
+      const locPrefix = [albumSpot, dateLabel && !ogTitle.includes(dateLabel) ? dateLabel : ""].filter(Boolean).join(" · ");
+      const ogDesc = `${locPrefix ? `${locPrefix} · ` : ""}Cari videomu lewat Search by GPX, No BIB, atau Kode File langsung di sini.`;
+
+      const ogImg = `${origin}/og-album.png?v=184`;
+      const selfParams = new URLSearchParams({ route: "share-album" });
+      if (eventIdParam && Number.isFinite(eventIdParam)) selfParams.set("event_id", String(eventIdParam));
+      if (dateParam) selfParams.set("date", dateParam);
+      if (monthParam) selfParams.set("month", monthParam);
+      if (tabParam) selfParams.set("tab", tabParam);
+      const shareUrl = `${origin}/api/app?${selfParams.toString()}`;
+
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
+      return res.status(200).send(`<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escHtml(ogTitle)}</title>
+  <meta name="description" content="${escHtml(ogDesc)}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Wans Run Tracker" />
+  <meta property="og:url" content="${escHtml(shareUrl)}" />
+  <meta property="og:title" content="${escHtml(ogTitle)}" />
+  <meta property="og:description" content="${escHtml(ogDesc)}" />
+  <meta property="og:image" content="${escHtml(ogImg)}" />
+  <meta property="og:image:secure_url" content="${escHtml(ogImg)}" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="480" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${escHtml(ogTitle)}" />
+  <meta name="twitter:description" content="${escHtml(ogDesc)}" />
+  <meta name="twitter:image" content="${escHtml(ogImg)}" />
+  <meta http-equiv="refresh" content="0;url=${escHtml(targetUrl)}" />
+  <style>
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0e14;color:#f3f6fa;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;text-align:center;padding:24px;}
+    a{color:#38bdf8;font-weight:700;text-decoration:none;}
+  </style>
+  <script>window.location.replace(${JSON.stringify(targetUrl)});</script>
+</head>
+<body>
+  <div>
+    <div style="font-size:15px;font-weight:700;margin-bottom:8px;">Membuka galeri video...</div>
     <div style="font-size:12.5px;color:#8b97aa;">Jika tidak otomatis berpindah, <a href="${escHtml(targetUrl)}">ketuk di sini</a>.</div>
   </div>
 </body>
