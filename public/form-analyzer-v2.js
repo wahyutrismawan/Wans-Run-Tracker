@@ -1667,31 +1667,30 @@
 
     ctx.save();
 
-    // 1. Ornamen Garis Minimalis Editorial (flat bersih, tanpa efek neon/glow!)
+    // 1. Ornamen Kotak + Garis Minimalis Editorial (flat bersih, tanpa efek neon/glow!)
     if (codeHero && stAcc.alpha > 0.01) {
-      const dotR = clamp(minDim * 0.0056 * mScale, 2.0, 9.0) * stAcc.pIn * (1 - stAcc.pOut);
-      const dotCx = safeLeft + dotR + 0.5;
-      const lineX0 = safeLeft + Math.max(8, Math.round(minDim * 0.020 * mScale));
+      const sqSize = clamp(minDim * 0.011 * mScale, 4.0, 16.0) * stAcc.pIn * (1 - stAcc.pOut);
+      const sqX = safeLeft;
+      const sqY = accentY - sqSize * 0.5;
+      const lineX0 = safeLeft + Math.max(9, Math.round(minDim * 0.022 * mScale));
       const lineMax = clamp(minDim * 0.132 * mScale, 36, 215);
       const lxStart = lineX0 + lineMax * stAcc.pOut;
       const lxEnd = lineX0 + lineMax * stAcc.pIn;
-      const lineH = clamp(minDim * 0.0019 * mScale, 1.0, 2.6);
+      const lineH = clamp(minDim * 0.0020 * mScale, 1.2, 2.8);
 
       ctx.save();
       ctx.globalAlpha = stAcc.alpha * 0.92;
       ctx.shadowColor = "rgba(0, 0, 0, 0.42)";
       ctx.shadowBlur = 2;
       ctx.shadowOffsetY = 1;
-      if (dotR > 0.4) {
+      if (sqSize > 0.8) {
         ctx.fillStyle = "#ffffff";
-        ctx.beginPath();
-        ctx.arc(dotCx, accentY, dotR, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillRect(sqX, sqY, sqSize, sqSize);
       }
       if (lxEnd > lxStart + 1) {
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.76)";
         ctx.lineWidth = lineH;
-        ctx.lineCap = "round";
+        ctx.lineCap = "butt";
         ctx.beginPath();
         ctx.moveTo(lxStart, accentY);
         ctx.lineTo(lxEnd, accentY);
