@@ -8626,6 +8626,76 @@
       border-color: rgba(56, 189, 248, 0.3);
       color: #38bdf8;
     }
+
+    /* ==================== v18.9 POLISH: SLOWMO 2-ROW MOBILE & DL NOTICE FORM CTA ==================== */
+    .dl-slowmo-req-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 9px;
+      padding: 12px 13px;
+    }
+    .dl-slowmo-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .dl-slowmo-sub-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 11px;
+      font-weight: 500;
+      color: #8b97aa;
+      line-height: 1.35;
+    }
+    .dl-chat-vg-btn {
+      padding: 8px 11px;
+      border-radius: 10px;
+      font-size: 11.5px;
+    }
+
+    .dl-notice-promo {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 9px;
+    }
+    .dl-notice-promo-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+    .dl-notice-form-cta {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 9px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      color: #a7f3d0;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .dl-notice-form-cta:hover {
+      background: rgba(16, 185, 129, 0.26);
+      border-color: rgba(52, 211, 153, 0.65);
+      color: #ecfdf5;
+    }
+    .dl-notice-form-cta:active {
+      transform: scale(0.985);
+    }
+    .dl-notice-form-cta.hidden {
+      display: none;
+    }
   </style>
 </head>
 <body>
@@ -8709,7 +8779,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              <b>Privasi terjaga:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v18.8</span>
+              <b>Privasi terjaga:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v18.9</span>
             </div>
           </div>
         </div>
@@ -9523,7 +9593,7 @@
         <div style="min-width:0;">
           <div style="font-size:15px;font-weight:700;color:#f8fafc;display:inline-flex;align-items:center;gap:8px;">
             <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span>Unduh File &amp; Analisis</span>
+            <span id="dlModalHeadingTitle">Unduh File &amp; Analisis</span>
           </div>
           <div id="dlClipTitle" style="font-size:12px;font-weight:700;color:#7dd3fc;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">-</div>
           <div class="dl-meta-chips" id="dlClipMeta"></div>
@@ -9697,11 +9767,17 @@
         <span id="dlNoticeFileIco" style="display:inline-flex;align-items:center;"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 9 16 12 10 15 10 9"/></svg></span>
         <span id="dlNoticeFileText">-</span>
       </div>
-      <div class="dl-notice-promo" id="dlNoticePromo">
-        <span class="dl-notice-promo-ico" id="dlNoticePromoIco">
-          <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg>
-        </span>
-        <span id="dlNoticePromoText">Cobain juga fitur baru <b style="color:#ecfdf5;">Wans Form Analyzer</b> untuk melihat evaluasi postur lari di videomu!</span>
+      <div class="dl-notice-promo hidden" id="dlNoticePromo">
+        <div class="dl-notice-promo-main">
+          <span class="dl-notice-promo-ico" id="dlNoticePromoIco">
+            <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg>
+          </span>
+          <span id="dlNoticePromoText">Fitur baru <b style="color:#ecfdf5;">Wans Form Analyzer</b> untuk melihat evaluasi postur lari di videomu!</span>
+        </div>
+        <button type="button" class="dl-notice-form-cta hidden" id="dlNoticeFormBtn" onclick="openFormAnalyzerFromDlNotice()">
+          <span>Buka Wans Form Analyzer</span>
+          <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
       </div>
       <div class="dl-notice-btn-row single-btn" id="dlNoticeBtnRow">
         <button type="button" class="dl-notice-close-btn" id="dlNoticeCloseBtn" onclick="closeDownloadNoticeModal()">Batal</button>
@@ -16444,7 +16520,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         </div>
         ${buildVpFormDrawerHtml(clip)}
         ${
-          getClipRunningForm(clip)
+          clipHasFormAny(clip)
             ? `<button type="button" class="btn-primary-vg" style="width:100%;height:38px;font-size:12px;margin-top:8px;" onclick="openRunningFormAnalyzerModal()">Buka Wans Form Analyzer</button>`
             : ""
         }
@@ -16822,6 +16898,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     const DL_PROMO_RUNNER_SVG = `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg>`;
     const DL_PROMO_AI_SVG = `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>`;
 
+    window.openFormAnalyzerFromDlNotice = function () {
+      const targetClip = dlPendingState?.clip || null;
+      window.closeDownloadNoticeModal();
+      if (targetClip && clipHasFormAny(targetClip)) {
+        window.openRunningFormAnalyzerModal(targetClip);
+      }
+    };
+
     window.startDownloadWithNotice = function (opts = {}) {
       const {
         title = "Menyiapkan videomu...",
@@ -16831,7 +16915,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         url = "",
         isBlob = false,
         downloadName = "",
-        showFormPromo = true,
+        clip = null,
+        showFormPromo = false,
         promoMode = "", // "ai-json" | "form" | "none"
         fileKind = "video", // "video" | "json" | "image"
         delayMs = 3000
@@ -16847,6 +16932,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const pEl = document.getElementById("dlNoticePromo");
       const pIcoEl = document.getElementById("dlNoticePromoIco");
       const pTxtEl = document.getElementById("dlNoticePromoText");
+      const formBtnEl = document.getElementById("dlNoticeFormBtn");
       const fillEl = document.getElementById("dlNoticeProgressFill");
       const trackEl = document.getElementById("dlNoticeProgressTrack");
       const btnRow = document.getElementById("dlNoticeBtnRow");
@@ -16861,7 +16947,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       const finalUrl = buildCacheBustedDlUrl(url, isBlob);
       const waitMs = url ? Math.max(0, Number(delayMs) || 0) : 0;
-      dlPendingState = { readyTitle, subText, rawUrl: url, finalUrl, isBlob, downloadName };
+      const clipHasForm = Boolean(clip && clipHasFormAny(clip));
+      dlPendingState = { readyTitle, subText, rawUrl: url, finalUrl, isBlob, downloadName, clip };
 
       if (box) box.classList.remove("is-ready");
       if (tEl) tEl.textContent = title;
@@ -16874,23 +16961,27 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
 
       if (pEl) {
-        const effPromo = promoMode || (showFormPromo ? "form" : "none");
-        if (effPromo === "ai-json") {
+        const requestedPromo = promoMode || (showFormPromo ? "form" : "none");
+        // Info fitur baru Wans Form Analyzer & tombolnya HANYA muncul jika video benar-benar punya data form
+        if (requestedPromo === "ai-json") {
           pEl.classList.remove("hidden");
           pEl.classList.add("is-ai-tip");
           if (pIcoEl) pIcoEl.innerHTML = DL_PROMO_AI_SVG;
           if (pTxtEl) {
             pTxtEl.innerHTML = `File hasil evaluasi form lari bisa dianalisis menggunakan tool AI (<b style="color:#ffffff;">Gemini, Claude, GPT</b>).`;
           }
-        } else if (effPromo === "form") {
+          if (formBtnEl) formBtnEl.classList.add("hidden");
+        } else if (requestedPromo === "form" && clipHasForm) {
           pEl.classList.remove("hidden", "is-ai-tip");
           if (pIcoEl) pIcoEl.innerHTML = DL_PROMO_RUNNER_SVG;
           if (pTxtEl) {
-            pTxtEl.innerHTML = `Cobain juga fitur baru <b style="color:#ecfdf5;">Wans Form Analyzer</b> untuk melihat evaluasi postur lari di videomu!`;
+            pTxtEl.innerHTML = `Fitur baru <b style="color:#ecfdf5;">Wans Form Analyzer</b> untuk melihat evaluasi postur lari di videomu!`;
           }
+          if (formBtnEl) formBtnEl.classList.remove("hidden");
         } else {
           pEl.classList.add("hidden");
           pEl.classList.remove("is-ai-tip");
+          if (formBtnEl) formBtnEl.classList.add("hidden");
         }
       }
 
@@ -22538,6 +22629,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const stem = clip.clip_stem || formatShortClipCode(clip.orig_name || clip.file_name || "video");
       const kindTag = kind === "slowmo" ? "Slowmo" : "Normal";
       const outFile = kind === "slowmo" ? `${stem}_HiRes_Slowmo.mp4` : `${stem}_HiRes_Normal.mp4`;
+      const hasFormData = clipHasFormAny(clip);
       // Tutup modal pilihan file TANPA history.back() agar tidak membatalkan download di browser mobile
       closeDownloadModal(true);
       window.startDownloadWithNotice({
@@ -22547,9 +22639,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         subText: "Cek file di menu <b style=\"color:#e2e8f0;\">Download</b> browser kamu.",
         url,
         downloadName: outFile,
-        showFormPromo: true,
-        delayMs: 3000,
-        stayAfterMs: 4200
+        clip,
+        showFormPromo: hasFormData,
+        promoMode: hasFormData ? "form" : "none",
+        delayMs: 3000
       });
     };
 
@@ -22604,13 +22697,15 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const slowmoSizeStr = formatBytesReadable(clip.hires_slowmo_size);
 
       const dlHasHiRes = hasNormal || hasSlowmo;
+      const dlHeadingEl = document.getElementById("dlModalHeadingTitle");
+      if (dlHeadingEl) {
+        dlHeadingEl.textContent = hasForm ? "Unduh File & Analisis" : "Unduh File";
+      }
       const formScorePill = !dlHasHiRes
         ? `<span class="dl-status-pill empty">Terkunci</span>`
         : formObj?.score != null
           ? `<span class="dl-status-pill ready">Skor ${formObj.score}</span>`
-          : hasFormJson
-            ? `<span class="dl-status-pill ready">Siap</span>`
-            : `<span class="dl-status-pill empty">Belum Tersedia</span>`;
+          : `<span class="dl-status-pill ready">Siap</span>`;
 
       const waUrl = buildWaOrderUrl(shortCode || displayName, evLabel);
       const igUrl = buildIgDmUrl();
@@ -22653,30 +22748,39 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             : (() => {
                 const slowmoWaUrl = buildWaSlowmoRequestUrl(shortCode || titleClean, evLabel);
                 return `<div class="dl-slowmo-req-row">
-                  <div class="dl-menu-ico" style="width:38px;height:38px;color:#94a3b8;"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></div>
-                  <div style="flex:1;min-width:0;">
-                    <div style="font-size:13px;font-weight:700;color:#cbd5e1;">Video Slowmo</div>
-                    <div style="font-size:10.5px;color:#8b97aa;margin-top:1px;">Belum tersedia · Bisa request ke videografer</div>
+                  <div class="dl-slowmo-top">
+                    <div class="dl-menu-ico" style="color:#94a3b8;"><svg class="ui-ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></div>
+                    <div style="flex:1;min-width:0;">
+                      <div style="font-size:13.5px;font-weight:700;color:#cbd5e1;">Video Slowmo</div>
+                      <div style="font-size:11px;color:#8b97aa;margin-top:1px;">Belum tersedia</div>
+                    </div>
+                    ${
+                      slowmoWaUrl
+                        ? `<a class="dl-chat-vg-btn" href="${escapeHtml(slowmoWaUrl)}" target="_blank" rel="noopener"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>Chat VG</span></a>`
+                        : `<span class="dl-status-pill empty">Belum Tersedia</span>`
+                    }
                   </div>
-                  ${
-                    slowmoWaUrl
-                      ? `<a class="dl-chat-vg-btn" href="${escapeHtml(slowmoWaUrl)}" target="_blank" rel="noopener"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>Chat VG</span></a>`
-                      : `<span class="dl-status-pill empty">Belum Tersedia</span>`
-                  }
+                  <div class="dl-slowmo-sub-row">
+                    <span>Bisa request ke videografer</span>
+                  </div>
                 </div>`;
               })()
         }
 
-        <button type="button" class="dl-menu-card menu-analyzer ${hasForm ? "" : "is-disabled"}" style="align-items:center;" onclick="openAnalyzerFromDownloadModal()">
-          <div class="dl-menu-ico"><svg class="ui-ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg></div>
-          <div style="flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <div>
-              <div style="font-size:13.5px;font-weight:700;color:#f8fafc;">Wans Form Analyzer</div>
-              <div style="font-size:11px;color:#8b97aa;margin-top:1px;">Skeleton overlay, metrik &amp; kartu PNG</div>
-            </div>
-            ${formScorePill}
-          </div>
-        </button>
+        ${
+          hasForm
+            ? `<button type="button" class="dl-menu-card menu-analyzer" style="align-items:center;" onclick="openAnalyzerFromDownloadModal()">
+                <div class="dl-menu-ico"><svg class="ui-ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg></div>
+                <div style="flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <div>
+                    <div style="font-size:13.5px;font-weight:700;color:#f8fafc;">Wans Form Analyzer</div>
+                    <div style="font-size:11px;color:#8b97aa;margin-top:1px;">Skeleton overlay, metrik &amp; kartu PNG</div>
+                  </div>
+                  ${formScorePill}
+                </div>
+              </button>`
+            : ""
+        }
 
         ${noneAvailableBox}
       `;
