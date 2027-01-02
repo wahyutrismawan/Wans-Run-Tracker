@@ -2182,18 +2182,25 @@
     activeFf = ff;
     if (cancelled) throw new Error("Render dibatalkan.");
 
-    // 2. Baca file video lokal langsung ke memori
+    // 2. Baca file video lokal langsung ke memori (dengan fallback aman dari videoEl.src jika handle file Android kadaluarsa)
     report(20, "Membaca file video...");
-    let videoBuf;
+    let videoBuf = null;
     if (localFile && typeof localFile.arrayBuffer === "function") {
       if (localFile.size > maxBytes) {
         throw new Error(`Ukuran video (${Math.round(localFile.size / 1048576)} MB) melebihi batas aman memori browser (${Math.round(maxBytes / 1048576)} MB).`);
       }
-      videoBuf = new Uint8Array(await localFile.arrayBuffer());
-    } else {
+      try {
+        const rawAb = await localFile.arrayBuffer();
+        if (rawAb && rawAb.byteLength > 0) videoBuf = new Uint8Array(rawAb);
+      } catch {}
+    }
+    if (!videoBuf && videoEl && videoEl.src) {
       const vResp = await fetch(videoEl.src);
       if (!vResp.ok) throw new Error(`Gagal membaca sumber video (HTTP ${vResp.status}).`);
       videoBuf = new Uint8Array(await vResp.arrayBuffer());
+    }
+    if (!videoBuf || videoBuf.byteLength === 0) {
+      throw new Error("File video tidak dapat dibaca ulang. Silakan pilih ulang video.");
     }
     if (cancelled) throw new Error("Render dibatalkan.");
 
@@ -2266,6 +2273,8 @@
 
     const inputName = "in_vid.mp4";
     const outName = "out_wans.mp4";
+    try { await ff.deleteFile(outName); } catch {}
+    try { await ff.deleteFile(inputName); } catch {}
     await ff.writeFile(inputName, videoBuf);
     videoBuf = null;
 
@@ -2282,153 +2291,155 @@
     const ecFadeOutStartT = win.ecEndVid - Math.max(0.28, win.ecDurVid * 0.16);
     let cachedStaticHoldPng = null;
 
-    // 4. Render urutan PNG transparan FULL-RES tajam (Skeleton + Laser Wipe + Recap Form!)
-    for (let i = 0; i < totalOvFrames; i += 1) {
-      if (cancelled) {
-        for (const fn of writtenFiles) { try { await ff.deleteFile(fn); } catch {} }
-        throw new Error("Render dibatalkan.");
-      }
-      const tVid = ovStart + i / ovFps;
-      const inStaticRecapHold =
-        hasEc &&
-        !hasHud &&
-        tVid > win.skEndVid + 0.05 &&
-        tVid >= ecAnimEndT &&
-        tVid <= ecFadeOutStartT;
+    try {
+      // 4. Render urutan PNG transparan FULL-RES tajam (Skeleton + Laser Wipe + Recap Form!)
+      for (let i = 0; i < totalOvFrames; i += 1) {
+        if (cancelled) throw new Error("Render dibatalkan.");
+        const tVid = ovStart + i / ovFps;
+        const inStaticRecapHold =
+          hasEc &&
+          !hasHud &&
+          tVid > win.skEndVid + 0.05 &&
+          tVid >= ecAnimEndT &&
+          tVid <= ecFadeOutStartT;
 
-      const fname = `ov_${pad5(i + 1)}.png`;
-      if (inStaticRecapHold && cachedStaticHoldPng) {
-        await ff.writeFile(fname, new Uint8Array(cachedStaticHoldPng));
-        writtenFiles.push(fname);
-      } else {
-        ovCtx.clearRect(0, 0, ovW, ovH);
-        drawCompositeOverlayAtVideoTime(ovCtx, ovW, ovH, tVid, videoDur, v2Json, clip, formObj, trackInfo, opts);
-        const pngBlob = await new Promise((resolve) => ovCanvas.toBlob(resolve, "image/png"));
-        if (pngBlob) {
-          const bytes = new Uint8Array(await pngBlob.arrayBuffer());
-          if (inStaticRecapHold) {
-            cachedStaticHoldPng = new Uint8Array(bytes);
-          }
-          await ff.writeFile(fname, bytes);
+        const fname = `ov_${pad5(i + 1)}.png`;
+        if (inStaticRecapHold && cachedStaticHoldPng) {
+          await ff.writeFile(fname, new Uint8Array(cachedStaticHoldPng));
           writtenFiles.push(fname);
+        } else {
+          ovCtx.clearRect(0, 0, ovW, ovH);
+          drawCompositeOverlayAtVideoTime(ovCtx, ovW, ovH, tVid, videoDur, v2Json, clip, formObj, trackInfo, opts);
+          const pngBlob = await new Promise((resolve) => ovCanvas.toBlob(resolve, "image/png"));
+          if (pngBlob) {
+            const bytes = new Uint8Array(await pngBlob.arrayBuffer());
+            if (inStaticRecapHold) {
+              cachedStaticHoldPng = new Uint8Array(bytes);
+            }
+            await ff.writeFile(fname, bytes);
+            writtenFiles.push(fname);
+          }
+        }
+
+        if (i % 6 === 0 || i === totalOvFrames - 1) {
+          const frac = (i + 1) / totalOvFrames;
+          report(22 + frac * 34, `Menyiapkan animasi (${i + 1}/${totalOvFrames} frame)...`);
+          await new Promise((r) => setTimeout(r, 0));
         }
       }
+      cachedStaticHoldPng = null;
 
-      if (i % 6 === 0 || i === totalOvFrames - 1) {
-        const frac = (i + 1) / totalOvFrames;
-        report(22 + frac * 34, `Menyiapkan animasi (${i + 1}/${totalOvFrames} frame)...`);
-        await new Promise((r) => setTimeout(r, 0));
-      }
-    }
-    cachedStaticHoldPng = null;
-
-    if (cancelled) {
-      for (const fn of writtenFiles) { try { await ff.deleteFile(fn); } catch {} }
-      throw new Error("Render dibatalkan.");
-    }
-
-    // 5. Encoding FFmpeg.wasm dengan kualitas tajam (superfast + lanczos + CRF 19/22/26)
-    report(58, "Merender video...");
-    const onFfProgress = ({ progress }) => {
-      if (cancelled) return;
-      const p = clamp(Number(progress || 0), 0, 1);
-      report(58 + p * 38, "Merender video...");
-    };
-    if (typeof ff.on === "function") {
-      try { ff.on("progress", onFfProgress); } catch {}
-    }
-
-    const crf = opts.mixQuality === "high" ? "19" : (opts.mixQuality === "compact" ? "26" : "22");
-    const vBaseFilters = [];
-    if (needVideoScale) {
-      vBaseFilters.push(`scale=${outW}:${outH}:flags=lanczos`);
-    }
-    vBaseFilters.push("setsar=1");
-    if (!keepSourceFps) {
-      vBaseFilters.push(`fps=${outFpsNum}`);
-    }
-    vBaseFilters.push("format=yuv420p");
-
-    const vOvFilters = [];
-    if (needOvScale) {
-      vOvFilters.push(`scale=${outW}:${outH}:flags=lanczos`);
-    }
-    vOvFilters.push("format=yuva420p");
-    vOvFilters.push(`setpts=PTS-STARTPTS+${ovStart.toFixed(3)}/TB`);
-
-    const filterComplex = [
-      `[0:v]${vBaseFilters.join(",")}[vbase]`,
-      `[1:v]${vOvFilters.join(",")}[vov]`,
-      `[vbase][vov]overlay=0:0:enable='between(t,${ovStart.toFixed(3)},${ovEnd.toFixed(3)})':eof_action=pass:shortest=0,format=yuv420p[vout]`
-    ].join(";");
-
-    const baseArgs = [
-      "-i", inputName,
-      "-framerate", String(ovFps),
-      "-i", "ov_%05d.png",
-      "-filter_complex", filterComplex,
-      "-map", "[vout]",
-      "-map", "0:a?"
-    ];
-
-    try {
-      await ff.exec([
-        ...baseArgs,
-        "-c:v", "libx264",
-        "-preset", "superfast",
-        "-crf", crf,
-        "-pix_fmt", "yuv420p",
-        "-c:a", "copy",
-        "-movflags", "+faststart",
-        outName
-      ]);
-    } catch {
       if (cancelled) throw new Error("Render dibatalkan.");
+
+      // 5. Encoding FFmpeg.wasm dengan kualitas tajam (-y wajib agar render ulang tidak pernah macet!)
+      report(58, "Merender video...");
+      const onFfProgress = ({ progress }) => {
+        if (cancelled) return;
+        const p = clamp(Number(progress || 0), 0, 1);
+        report(58 + p * 38, "Merender video...");
+      };
+      if (typeof ff.on === "function") {
+        try { ff.on("progress", onFfProgress); } catch {}
+      }
+
+      const crf = opts.mixQuality === "high" ? "19" : (opts.mixQuality === "compact" ? "26" : "22");
+      const vBaseFilters = [];
+      if (needVideoScale) {
+        vBaseFilters.push(`scale=${outW}:${outH}:flags=lanczos`);
+      }
+      vBaseFilters.push("setsar=1");
+      if (!keepSourceFps) {
+        vBaseFilters.push(`fps=${outFpsNum}`);
+      }
+      vBaseFilters.push("format=yuv420p");
+
+      const vOvFilters = [];
+      if (needOvScale) {
+        vOvFilters.push(`scale=${outW}:${outH}:flags=lanczos`);
+      }
+      vOvFilters.push("format=yuva420p");
+      vOvFilters.push(`setpts=PTS-STARTPTS+${ovStart.toFixed(3)}/TB`);
+
+      const filterComplex = [
+        `[0:v]${vBaseFilters.join(",")}[vbase]`,
+        `[1:v]${vOvFilters.join(",")}[vov]`,
+        `[vbase][vov]overlay=0:0:enable='between(t,${ovStart.toFixed(3)},${ovEnd.toFixed(3)})':eof_action=pass:shortest=0,format=yuv420p[vout]`
+      ].join(";");
+
+      const baseArgs = [
+        "-y",
+        "-i", inputName,
+        "-framerate", String(ovFps),
+        "-i", "ov_%05d.png",
+        "-filter_complex", filterComplex,
+        "-map", "[vout]",
+        "-map", "0:a?"
+      ];
+
       try {
         await ff.exec([
           ...baseArgs,
           "-c:v", "libx264",
-          "-preset", "ultrafast",
+          "-preset", "superfast",
           "-crf", crf,
           "-pix_fmt", "yuv420p",
-          "-an",
+          "-c:a", "copy",
           "-movflags", "+faststart",
           outName
         ]);
       } catch {
-        await ff.exec([
-          ...baseArgs,
-          "-c:v", "mpeg4",
-          "-q:v", "3",
-          "-an",
-          outName
-        ]);
+        if (cancelled) throw new Error("Render dibatalkan.");
+        try {
+          await ff.exec([
+            ...baseArgs,
+            "-c:v", "libx264",
+            "-preset", "ultrafast",
+            "-crf", crf,
+            "-pix_fmt", "yuv420p",
+            "-an",
+            "-movflags", "+faststart",
+            outName
+          ]);
+        } catch {
+          await ff.exec([
+            ...baseArgs,
+            "-c:v", "mpeg4",
+            "-q:v", "3",
+            "-an",
+            outName
+          ]);
+        }
+      } finally {
+        if (typeof ff.off === "function") {
+          try { ff.off("progress", onFfProgress); } catch {}
+        }
       }
+
+      if (cancelled) throw new Error("Render dibatalkan.");
+
+      report(97, "Menyusun file video...");
+      const outData = await ff.readFile(outName);
+      const blob = new Blob([outData.buffer], { type: "video/mp4" });
+
+      report(100, "Selesai! Video siap disimpan.");
+      return {
+        blob,
+        ext: "mp4",
+        outWidth: outW,
+        outHeight: outH,
+        overlayFrames: totalOvFrames
+      };
     } finally {
-      if (typeof ff.off === "function") {
-        try { ff.off("progress", onFfProgress); } catch {}
+      cachedStaticHoldPng = null;
+      ovCanvas.width = 0;
+      ovCanvas.height = 0;
+      if (!cancelled) {
+        try { await ff.deleteFile(outName); } catch {}
+        for (const fn of writtenFiles) {
+          try { await ff.deleteFile(fn); } catch {}
+        }
       }
     }
-
-    if (cancelled) throw new Error("Render dibatalkan.");
-
-    report(97, "Menyusun file video...");
-    const outData = await ff.readFile(outName);
-    const blob = new Blob([outData.buffer], { type: "video/mp4" });
-
-    try { await ff.deleteFile(outName); } catch {}
-    for (const fn of writtenFiles) {
-      try { await ff.deleteFile(fn); } catch {}
-    }
-
-    report(100, "Selesai! Video siap disimpan.");
-    return {
-      blob,
-      ext: "mp4",
-      outWidth: outW,
-      outHeight: outH,
-      overlayFrames: totalOvFrames
-    };
   }
 
 
@@ -2681,13 +2692,20 @@
     if (cancelled) throw new Error("Render dibatalkan.");
 
     report(8, "Membaca file video...");
-    let ab;
+    let ab = null;
     if (localFile && typeof localFile.arrayBuffer === "function") {
-      ab = await localFile.arrayBuffer();
-    } else {
+      try {
+        const tmpAb = await localFile.arrayBuffer();
+        if (tmpAb && tmpAb.byteLength > 0) ab = tmpAb;
+      } catch {}
+    }
+    if (!ab && videoEl && videoEl.src) {
       const r = await fetch(videoEl.src);
       if (!r.ok) throw new Error(`Gagal memuat video lokal (HTTP ${r.status}).`);
       ab = await r.arrayBuffer();
+    }
+    if (!ab || ab.byteLength === 0) {
+      throw new Error("File video tidak dapat dibaca ulang. Silakan pilih ulang video.");
     }
     if (cancelled) throw new Error("Render dibatalkan.");
 
@@ -2781,129 +2799,137 @@
     canvas.height = outH;
     const ctx = canvas.getContext("2d", { alpha: false });
 
-    encoder = new VideoEncoder({
-      output: (chunk, meta) => {
-        try { muxer.addVideoChunk(chunk, meta); } catch (e) { fatalError = e; }
-      },
-      error: (e) => { fatalError = e; }
-    });
-    encoder.configure(encConfig);
-
-    // Resampling frame: bila user memilih FPS lebih rendah (mis. 60->30), lompati frame di antara slot target
-    const targetFrameDurUs = Math.round(1_000_000 / targetFps);
-    const shouldDownsample = !keepSourceFps && targetFps < srcFpsEst - 1;
-    let nextEmitUs = -1;
     let encodedCount = 0;
-    let decodedCount = 0;
-    const totalInputSamples = videoSamples.length;
-    const keyFrameInterval = Math.max(15, Math.round(targetFps * 2));
+    try {
+      encoder = new VideoEncoder({
+        output: (chunk, meta) => {
+          try { muxer.addVideoChunk(chunk, meta); } catch (e) { fatalError = e; }
+        },
+        error: (e) => { fatalError = e; }
+      });
+      encoder.configure(encConfig);
 
-    const drawVideoFrameOriented = (vf) => {
-      ctx.save();
-      ctx.fillStyle = "#000000";
-      ctx.fillRect(0, 0, outW, outH);
-      if (rotDeg === 90) {
-        ctx.translate(outW, 0);
-        ctx.rotate(Math.PI / 2);
-        ctx.drawImage(vf, 0, 0, outH, outW);
-      } else if (rotDeg === 180) {
-        ctx.translate(outW, outH);
-        ctx.rotate(Math.PI);
-        ctx.drawImage(vf, 0, 0, outW, outH);
-      } else if (rotDeg === 270) {
-        ctx.translate(0, outH);
-        ctx.rotate(-Math.PI / 2);
-        ctx.drawImage(vf, 0, 0, outH, outW);
-      } else {
-        ctx.drawImage(vf, 0, 0, outW, outH);
-      }
-      ctx.restore();
-    };
+      // Resampling frame: bila user memilih FPS lebih rendah (mis. 60->30), lompati frame di antara slot target
+      const targetFrameDurUs = Math.round(1_000_000 / targetFps);
+      const shouldDownsample = !keepSourceFps && targetFps < srcFpsEst - 1;
+      let nextEmitUs = -1;
+      let decodedCount = 0;
+      const totalInputSamples = videoSamples.length;
+      const keyFrameInterval = Math.max(15, Math.round(targetFps * 2));
 
-    decoder = new VideoDecoder({
-      output: (vFrame) => {
-        try {
-          if (cancelled || fatalError) return;
-          decodedCount += 1;
-          const tsUs = Number(vFrame.timestamp || 0);
-          if (shouldDownsample) {
-            if (nextEmitUs < 0) nextEmitUs = tsUs;
-            if (tsUs + targetFrameDurUs * 0.25 < nextEmitUs) return;
-            while (nextEmitUs <= tsUs + targetFrameDurUs * 0.25) {
-              nextEmitUs += targetFrameDurUs;
-            }
-          }
-
-          drawVideoFrameOriented(vFrame);
-          const videoSec = tsUs / 1_000_000;
-          drawCompositeOverlayAtVideoTime(ctx, outW, outH, videoSec, srcDurSec, v2Json, clip, formObj, trackInfo, opts);
-
-          const outDurUs = shouldDownsample
-            ? targetFrameDurUs
-            : Math.max(1000, Number(vFrame.duration || targetFrameDurUs));
-          const outVf = new VideoFrame(canvas, { timestamp: tsUs, duration: outDurUs });
-          try {
-            encoder.encode(outVf, { keyFrame: encodedCount % keyFrameInterval === 0 });
-            encodedCount += 1;
-          } finally {
-            outVf.close();
-          }
-        } catch (err) {
-          fatalError = err;
-        } finally {
-          vFrame.close();
+      const drawVideoFrameOriented = (vf) => {
+        ctx.save();
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(0, 0, outW, outH);
+        if (rotDeg === 90) {
+          ctx.translate(outW, 0);
+          ctx.rotate(Math.PI / 2);
+          ctx.drawImage(vf, 0, 0, outH, outW);
+        } else if (rotDeg === 180) {
+          ctx.translate(outW, outH);
+          ctx.rotate(Math.PI);
+          ctx.drawImage(vf, 0, 0, outW, outH);
+        } else if (rotDeg === 270) {
+          ctx.translate(0, outH);
+          ctx.rotate(-Math.PI / 2);
+          ctx.drawImage(vf, 0, 0, outH, outW);
+        } else {
+          ctx.drawImage(vf, 0, 0, outW, outH);
         }
-      },
-      error: (e) => { fatalError = e; }
-    });
-    decoder.configure(decConfig);
+        ctx.restore();
+      };
 
-    report(14, "Merender video...");
+      decoder = new VideoDecoder({
+        output: (vFrame) => {
+          try {
+            if (cancelled || fatalError) return;
+            decodedCount += 1;
+            const tsUs = Number(vFrame.timestamp || 0);
+            if (shouldDownsample) {
+              if (nextEmitUs < 0) nextEmitUs = tsUs;
+              if (tsUs + targetFrameDurUs * 0.25 < nextEmitUs) return;
+              while (nextEmitUs <= tsUs + targetFrameDurUs * 0.25) {
+                nextEmitUs += targetFrameDurUs;
+              }
+            }
 
-    // Stream samples dengan ketat backpressure agar RAM HP 6 GB selalu flat & tidak crash!
-    const waitDrain = async () => {
-      while (
-        !cancelled &&
-        !fatalError &&
-        ((decoder && decoder.decodeQueueSize > 8) || (encoder && encoder.encodeQueueSize > 6))
-      ) {
-        await new Promise((r) => setTimeout(r, 8));
+            drawVideoFrameOriented(vFrame);
+            const videoSec = tsUs / 1_000_000;
+            drawCompositeOverlayAtVideoTime(ctx, outW, outH, videoSec, srcDurSec, v2Json, clip, formObj, trackInfo, opts);
+
+            const outDurUs = shouldDownsample
+              ? targetFrameDurUs
+              : Math.max(1000, Number(vFrame.duration || targetFrameDurUs));
+            const outVf = new VideoFrame(canvas, { timestamp: tsUs, duration: outDurUs });
+            try {
+              if (encoder && encoder.state === "configured") {
+                encoder.encode(outVf, { keyFrame: encodedCount % keyFrameInterval === 0 });
+                encodedCount += 1;
+              }
+            } finally {
+              outVf.close();
+            }
+          } catch (err) {
+            fatalError = err;
+          } finally {
+            vFrame.close();
+          }
+        },
+        error: (e) => { fatalError = e; }
+      });
+      decoder.configure(decConfig);
+
+      report(14, "Merender video...");
+
+      // Stream samples dengan ketat backpressure agar RAM HP 6 GB selalu flat & tidak crash!
+      const waitDrain = async () => {
+        while (
+          !cancelled &&
+          !fatalError &&
+          ((decoder && decoder.decodeQueueSize > 8) || (encoder && encoder.encodeQueueSize > 6))
+        ) {
+          await new Promise((r) => setTimeout(r, 8));
+        }
+      };
+
+      for (let i = 0; i < totalInputSamples; i += 1) {
+        if (cancelled) throw new Error("Render dibatalkan.");
+        if (fatalError) throw fatalError;
+
+        const s = videoSamples[i];
+        decoder.decode(new EncodedVideoChunk({
+          type: s.isSync ? "key" : "delta",
+          timestamp: s.timestampUs,
+          duration: s.durationUs,
+          data: s.data
+        }));
+        videoSamples[i] = null; // Lepas memori segera setelah dimasukkan ke decoder
+
+        if (i % 4 === 0) {
+          await waitDrain();
+        }
+        if (i % 12 === 0 || i === totalInputSamples - 1) {
+          const pct = 14 + ((i + 1) / totalInputSamples) * 76;
+          report(pct, `Merender video (${i + 1}/${totalInputSamples} frame)...`);
+          await new Promise((r) => setTimeout(r, 0));
+        }
       }
-    };
 
-    for (let i = 0; i < totalInputSamples; i += 1) {
-      if (cancelled) throw new Error("Render dibatalkan.");
+      await decoder.flush();
       if (fatalError) throw fatalError;
+      if (cancelled) throw new Error("Render dibatalkan.");
 
-      const s = videoSamples[i];
-      decoder.decode(new EncodedVideoChunk({
-        type: s.isSync ? "key" : "delta",
-        timestamp: s.timestampUs,
-        duration: s.durationUs,
-        data: s.data
-      }));
-      videoSamples[i] = null; // Lepas memori segera setelah dimasukkan ke decoder
-
-      if (i % 4 === 0) {
-        await waitDrain();
-      }
-      if (i % 12 === 0 || i === totalInputSamples - 1) {
-        const pct = 14 + ((i + 1) / totalInputSamples) * 76;
-        report(pct, `Merender video (${i + 1}/${totalInputSamples} frame)...`);
-        await new Promise((r) => setTimeout(r, 0));
-      }
+      report(92, "Menyelesaikan render video...");
+      await encoder.flush();
+      if (fatalError) throw fatalError;
+    } finally {
+      try { if (decoder && decoder.state !== "closed") decoder.close(); } catch {}
+      try { if (encoder && encoder.state !== "closed") encoder.close(); } catch {}
+      decoder = null;
+      encoder = null;
+      canvas.width = 0;
+      canvas.height = 0;
     }
-
-    await decoder.flush();
-    if (fatalError) throw fatalError;
-    if (cancelled) throw new Error("Render dibatalkan.");
-
-    report(92, "Menyelesaikan render video...");
-    await encoder.flush();
-    if (fatalError) throw fatalError;
-
-    try { decoder.close(); } catch {}
-    try { encoder.close(); } catch {}
 
     // Mux audio asli langsung (0 ms re-encode!)
     if (canCopyAudio) {
