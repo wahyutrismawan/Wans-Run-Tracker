@@ -8614,6 +8614,18 @@
     .dl-notice-now-btn.hidden {
       display: none;
     }
+
+    /* ==================== v18.8 POLISH: AI JSON NOTE & RE-DOWNLOAD FLOW ==================== */
+    .dl-notice-promo.is-ai-tip {
+      background: rgba(56, 189, 248, 0.08);
+      border-color: rgba(56, 189, 248, 0.28);
+      color: #e0f2fe;
+    }
+    .dl-notice-promo.is-ai-tip .dl-notice-promo-ico {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.3);
+      color: #38bdf8;
+    }
   </style>
 </head>
 <body>
@@ -8697,7 +8709,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              <b>Privasi terjaga:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v18.7</span>
+              <b>Privasi terjaga:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v18.8</span>
             </div>
           </div>
         </div>
@@ -9663,7 +9675,7 @@
     </div>
   </div>
 
-  <!-- POPUP NOTIFIKASI UNDUHAN FILE (LOADING 3 DETIK -> AUTO DOWNLOAD BLANK SINGKAT) -->
+  <!-- POPUP NOTIFIKASI UNDUHAN FILE (LOADING 3 DETIK -> AUTO DOWNLOAD BLANK -> TETAP TAMPIL + UNDUH ULANG) -->
   <div class="dl-notice-overlay hidden" id="downloadNoticeOverlay" onclick="closeDownloadNoticeModal()">
     <div class="dl-notice-box" id="dlNoticeBox" onclick="event.stopPropagation()">
       <div class="dl-notice-icon-wrap">
@@ -9675,25 +9687,25 @@
       <div style="display:flex;flex-direction:column;gap:4px;">
         <div id="dlNoticeTitle" style="font-size:16px;font-weight:800;letter-spacing:-0.015em;color:#f8fafc;">Menyiapkan videomu...</div>
         <div id="dlNoticeSub" style="font-size:12.2px;color:#94a3b8;line-height:1.5;">
-          Unduhan dimulai dalam <b style="color:#38bdf8;">3</b> detik...
+          Unduhan otomatis dimulai dalam <b style="color:#38bdf8;">3</b> detik...
         </div>
       </div>
       <div class="dl-notice-progress-track" id="dlNoticeProgressTrack">
         <div class="dl-notice-progress-fill" id="dlNoticeProgressFill"></div>
       </div>
       <div class="dl-notice-file-pill" id="dlNoticeFile">
-        <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 9 16 12 10 15 10 9"/></svg>
+        <span id="dlNoticeFileIco" style="display:inline-flex;align-items:center;"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 9 16 12 10 15 10 9"/></svg></span>
         <span id="dlNoticeFileText">-</span>
       </div>
       <div class="dl-notice-promo" id="dlNoticePromo">
-        <span class="dl-notice-promo-ico">
+        <span class="dl-notice-promo-ico" id="dlNoticePromoIco">
           <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg>
         </span>
-        <span>Cobain juga fitur baru <b style="color:#ecfdf5;">Wans Form Analyzer</b> untuk melihat evaluasi postur lari di videomu!</span>
+        <span id="dlNoticePromoText">Cobain juga fitur baru <b style="color:#ecfdf5;">Wans Form Analyzer</b> untuk melihat evaluasi postur lari di videomu!</span>
       </div>
-      <div class="dl-notice-btn-row" id="dlNoticeBtnRow">
+      <div class="dl-notice-btn-row single-btn" id="dlNoticeBtnRow">
         <button type="button" class="dl-notice-close-btn" id="dlNoticeCloseBtn" onclick="closeDownloadNoticeModal()">Batal</button>
-        <a class="dl-notice-now-btn" id="dlNoticeManualLink" href="#" rel="noopener" onclick="onDlNoticeManualClick(event)">Unduh Sekarang</a>
+        <a class="dl-notice-now-btn hidden" id="dlNoticeManualLink" href="#" rel="noopener" onclick="onDlNoticeManualClick(event)">Unduh Ulang</a>
       </div>
     </div>
   </div>
@@ -16692,6 +16704,17 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
     let dlTriggerTimer = null;
     let dlCountdownTick = null;
     let dlPendingState = null;
+    let dlActiveBlobUrl = null;
+
+    function revokeActiveDlBlobUrl() {
+      if (dlActiveBlobUrl) {
+        const oldBlob = dlActiveBlobUrl;
+        dlActiveBlobUrl = null;
+        setTimeout(() => {
+          try { URL.revokeObjectURL(oldBlob); } catch {}
+        }, 1200);
+      }
+    }
 
     window.closeDownloadNoticeModal = function () {
       clearTimeout(dlNoticeTimer);
@@ -16701,6 +16724,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       dlTriggerTimer = null;
       dlCountdownTick = null;
       dlPendingState = null;
+      revokeActiveDlBlobUrl();
       const ov = document.getElementById("downloadNoticeOverlay");
       if (ov) ov.classList.add("hidden");
     };
@@ -16727,8 +16751,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
       // Remote HTTP 302 redirect (Google Drive):
       // 1) Coba buka tab blank singkat (berhasil di Chrome Desktop & Android Chrome dalam window aktivasi 5 dtk)
-      // 2) Jika browser ketat (mis. Safari iOS / WebView) memblokir tab baru setelah 3 dtk -> fallback otomatis
-      //    ke navigasi langsung (attachment redirect tidak meninggalkan halaman aplikasi!)
+      // 2) Jika browser ketat (mis. Safari iOS / WebView) memblokir tab baru -> fallback ke navigasi langsung
       let popupWin = null;
       try {
         popupWin = window.open(finalUrl, "_blank");
@@ -16740,31 +16763,42 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
     }
 
-    function markDlNoticeReady(readyTitle, readySub, stayMs = 4200) {
+    function markDlNoticeReady(readyTitle, readySub, hasDownloadUrl = false) {
       const box = document.getElementById("dlNoticeBox");
       const tEl = document.getElementById("dlNoticeTitle");
       const sEl = document.getElementById("dlNoticeSub");
       const cBtn = document.getElementById("dlNoticeCloseBtn");
+      const btnRow = document.getElementById("dlNoticeBtnRow");
+      const mLink = document.getElementById("dlNoticeManualLink");
       const fillEl = document.getElementById("dlNoticeProgressFill");
+
       if (box) box.classList.add("is-ready");
       if (fillEl) fillEl.style.width = "100%";
       if (tEl) tEl.textContent = readyTitle || "Unduhan Dimulai";
       if (sEl) sEl.innerHTML = readySub || "Cek file di menu <b style=\"color:#e2e8f0;\">Download</b> browser kamu.";
       if (cBtn) cBtn.textContent = "Tutup";
+
+      // Setelah blank download berjalan: popup TETAP TAMPIL & tombol "Unduh Ulang" baru dimunculkan!
+      if (mLink && btnRow) {
+        if (hasDownloadUrl) {
+          mLink.innerHTML = `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>Unduh Ulang</span>`;
+          mLink.classList.remove("hidden");
+          btnRow.classList.remove("single-btn");
+        } else {
+          mLink.classList.add("hidden");
+          btnRow.classList.add("single-btn");
+        }
+      }
       clearTimeout(dlNoticeTimer);
-      dlNoticeTimer = setTimeout(() => {
-        window.closeDownloadNoticeModal();
-      }, Math.max(2600, Number(stayMs) || 4200));
+      dlNoticeTimer = null;
     }
 
     window.onDlNoticeManualClick = function () {
       const st = dlPendingState;
-      clearTimeout(dlTriggerTimer);
-      clearInterval(dlCountdownTick);
-      dlTriggerTimer = null;
-      dlCountdownTick = null;
-      if (st) {
-        markDlNoticeReady(st.readyTitle, st.subText, st.stayAfterMs);
+      const mLink = document.getElementById("dlNoticeManualLink");
+      if (st && mLink && !st.isBlob && st.rawUrl) {
+        // Segarkan cache-buster setiap klik "Unduh Ulang" agar browser mobile selalu memicu unduhan baru
+        mLink.href = buildCacheBustedDlUrl(st.rawUrl, false);
       }
       // Biarkan native <a> (href + target="_blank" / download) langsung berjalan dalam click gesture user!
     };
@@ -16780,6 +16814,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       });
     };
 
+    const DL_FILE_ICONS = {
+      video: `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 9 16 12 10 15 10 9"/></svg>`,
+      json: `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M10 13l-2 2 2 2"/><path d="M14 17l2-2-2-2"/></svg>`,
+      image: `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`
+    };
+    const DL_PROMO_RUNNER_SVG = `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg>`;
+    const DL_PROMO_AI_SVG = `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>`;
+
     window.startDownloadWithNotice = function (opts = {}) {
       const {
         title = "Menyiapkan videomu...",
@@ -16790,8 +16832,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         isBlob = false,
         downloadName = "",
         showFormPromo = true,
-        delayMs = 3000,
-        stayAfterMs = 4200
+        promoMode = "", // "ai-json" | "form" | "none"
+        fileKind = "video", // "video" | "json" | "image"
+        delayMs = 3000
       } = opts;
 
       const ov = document.getElementById("downloadNoticeOverlay");
@@ -16799,8 +16842,11 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const tEl = document.getElementById("dlNoticeTitle");
       const sEl = document.getElementById("dlNoticeSub");
       const fEl = document.getElementById("dlNoticeFile");
+      const fIcoEl = document.getElementById("dlNoticeFileIco");
       const fTxtEl = document.getElementById("dlNoticeFileText");
       const pEl = document.getElementById("dlNoticePromo");
+      const pIcoEl = document.getElementById("dlNoticePromoIco");
+      const pTxtEl = document.getElementById("dlNoticePromoText");
       const fillEl = document.getElementById("dlNoticeProgressFill");
       const trackEl = document.getElementById("dlNoticeProgressTrack");
       const btnRow = document.getElementById("dlNoticeBtnRow");
@@ -16810,21 +16856,45 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       clearTimeout(dlNoticeTimer);
       clearTimeout(dlTriggerTimer);
       clearInterval(dlCountdownTick);
+      revokeActiveDlBlobUrl();
+      if (isBlob && url) dlActiveBlobUrl = url;
 
       const finalUrl = buildCacheBustedDlUrl(url, isBlob);
       const waitMs = url ? Math.max(0, Number(delayMs) || 0) : 0;
-      dlPendingState = { readyTitle, subText, stayAfterMs, finalUrl, isBlob, downloadName };
+      dlPendingState = { readyTitle, subText, rawUrl: url, finalUrl, isBlob, downloadName };
 
       if (box) box.classList.remove("is-ready");
       if (tEl) tEl.textContent = title;
+      if (fIcoEl) fIcoEl.innerHTML = DL_FILE_ICONS[fileKind] || DL_FILE_ICONS.video;
       if (fEl) {
         const cleanLbl = String(fileLabel || "").trim();
         if (fTxtEl) fTxtEl.textContent = cleanLbl || "-";
         else fEl.textContent = cleanLbl || "-";
         fEl.style.display = cleanLbl ? "inline-flex" : "none";
       }
-      if (pEl) pEl.classList.toggle("hidden", !showFormPromo);
 
+      if (pEl) {
+        const effPromo = promoMode || (showFormPromo ? "form" : "none");
+        if (effPromo === "ai-json") {
+          pEl.classList.remove("hidden");
+          pEl.classList.add("is-ai-tip");
+          if (pIcoEl) pIcoEl.innerHTML = DL_PROMO_AI_SVG;
+          if (pTxtEl) {
+            pTxtEl.innerHTML = `File hasil evaluasi form lari bisa dianalisis menggunakan tool AI (<b style="color:#ffffff;">Gemini, Claude, GPT</b>).`;
+          }
+        } else if (effPromo === "form") {
+          pEl.classList.remove("hidden", "is-ai-tip");
+          if (pIcoEl) pIcoEl.innerHTML = DL_PROMO_RUNNER_SVG;
+          if (pTxtEl) {
+            pTxtEl.innerHTML = `Cobain juga fitur baru <b style="color:#ecfdf5;">Wans Form Analyzer</b> untuk melihat evaluasi postur lari di videomu!`;
+          }
+        } else {
+          pEl.classList.add("hidden");
+          pEl.classList.remove("is-ai-tip");
+        }
+      }
+
+      // Siapkan atribut link "Unduh Ulang", tapi SEMBUNYIKAN selama tahap loading countdown!
       if (mLink && btnRow) {
         if (finalUrl) {
           mLink.href = finalUrl;
@@ -16835,12 +16905,9 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             mLink.removeAttribute("download");
             mLink.setAttribute("target", "_blank");
           }
-          mLink.classList.remove("hidden");
-          btnRow.classList.remove("single-btn");
-        } else {
-          mLink.classList.add("hidden");
-          btnRow.classList.add("single-btn");
         }
+        mLink.classList.add("hidden");
+        btnRow.classList.add("single-btn");
       }
 
       if (trackEl) trackEl.style.display = url && waitMs > 0 ? "block" : "none";
@@ -16859,7 +16926,6 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           sEl.innerHTML = `Unduhan otomatis dimulai dalam <b style="color:#38bdf8;">${totalSec}</b> detik...`;
         }
 
-        // Animasi bar halus 4% -> 100% selama durasi hitung mundur
         requestAnimationFrame(() => {
           if (fillEl) {
             fillEl.style.transition = `width ${waitMs}ms linear`;
@@ -16879,18 +16945,14 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
           clearInterval(dlCountdownTick);
           dlCountdownTick = null;
           fireReliableDownloadNow(finalUrl, downloadName || fileLabel, isBlob);
-          markDlNoticeReady(readyTitle, subText, stayAfterMs);
+          markDlNoticeReady(readyTitle, subText, Boolean(finalUrl));
         }, waitMs);
       } else if (url) {
-        if (cBtn) cBtn.textContent = "Tutup";
         fireReliableDownloadNow(finalUrl, downloadName || fileLabel, isBlob);
-        markDlNoticeReady(readyTitle, subText, stayAfterMs);
+        markDlNoticeReady(readyTitle, subText, true);
       } else {
         if (cBtn) cBtn.textContent = "Tutup";
         if (sEl) sEl.innerHTML = subText;
-        dlNoticeTimer = setTimeout(() => {
-          window.closeDownloadNoticeModal();
-        }, Math.max(2600, Number(stayAfterMs) || 4200));
       }
     };
 
@@ -23532,17 +23594,16 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const url = URL.createObjectURL(blob);
         window.startDownloadWithNotice({
           title: "Menyiapkan kartu PNG...",
-          readyTitle: "Unduhan PNG Dimulai",
+          readyTitle: "Unduhan Dimulai",
           fileLabel: fileName,
-          subText: "Cek hasil gambar transparan di menu <b>Download</b> browser kamu.",
+          subText: "Cek file di menu <b style=\"color:#e2e8f0;\">Download</b> browser kamu.",
           url,
           isBlob: true,
           downloadName: fileName,
-          showFormPromo: true,
-          delayMs: 1300,
-          stayAfterMs: 3600
+          showFormPromo: false,
+          fileKind: "image",
+          delayMs: 1400
         });
-        setTimeout(() => URL.revokeObjectURL(url), 18000);
       }, "image/png");
     };
 
@@ -23789,9 +23850,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         subText: "Cek file di menu <b style=\"color:#e2e8f0;\">Download</b> browser kamu. Setelah selesai, pilih lewat <b style=\"color:#e2e8f0;\">Unggah Video</b> agar proses lebih cepat.",
         url,
         downloadName: outOff,
-        showFormPromo: true,
-        delayMs: 3000,
-        stayAfterMs: 4500
+        showFormPromo: false,
+        delayMs: 3000
       });
       const step1 = document.getElementById("rfaStepDownloadCard");
       if (step1) step1.classList.add("is-downloaded", "step-done");
@@ -24411,17 +24471,16 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         const engTag = result?.engine === "webcodecs" ? "WebCodecs GPU" : "FFmpeg";
         window.startDownloadWithNotice({
           title: "Menyiapkan videomu...",
-          readyTitle: "Video Analisis Diunduh",
+          readyTitle: "Unduhan Dimulai",
           fileLabel: outName,
-          subText: `Selesai dirender (${engTag}). Cek file di menu <b>Download</b> browser kamu.`,
+          subText: `Selesai dirender (${engTag}). Cek file di menu <b style="color:#e2e8f0;">Download</b> browser kamu.`,
           url,
           isBlob: true,
           downloadName: outName,
           showFormPromo: false,
-          delayMs: 1100,
-          stayAfterMs: 3800
+          fileKind: "video",
+          delayMs: 1200
         });
-        setTimeout(() => URL.revokeObjectURL(url), 18000);
       } catch (err) {
         showToast(err.message || "Gagal merender video dengan FFmpeg.", true);
       } finally {
@@ -24470,17 +24529,17 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       const url = URL.createObjectURL(blob);
       window.startDownloadWithNotice({
         title: "Menyiapkan file analisismu...",
-        readyTitle: "Unduhan File Analisis Dimulai",
+        readyTitle: "Unduhan Dimulai",
         fileLabel: outName,
-        subText: "Cek file data biomekanik JSON di menu <b>Download</b> browser kamu.",
+        subText: "Cek file di menu <b style=\"color:#e2e8f0;\">Download</b> browser kamu.",
         url,
         isBlob: true,
         downloadName: outName,
-        showFormPromo: true,
-        delayMs: 1350,
-        stayAfterMs: 3600
+        showFormPromo: false,
+        promoMode: "ai-json",
+        fileKind: "json",
+        delayMs: 1500
       });
-      setTimeout(() => URL.revokeObjectURL(url), 18000);
     };
 
     function renderRunningFormAnalyzerModal() {
