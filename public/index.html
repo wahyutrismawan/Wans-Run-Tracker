@@ -8257,6 +8257,307 @@
       animation: igSpin 0.8s linear infinite;
       flex-shrink: 0;
     }
+
+    /* ==================== v18.5 POLISH: ELEVATED DOWNLOAD NOTICE POPUP ==================== */
+    .dl-notice-overlay {
+      z-index: 3090;
+      background: rgba(5, 8, 15, 0.78);
+      backdrop-filter: blur(10px);
+      animation: dlFadeIn 0.18s ease-out;
+    }
+    @keyframes dlFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes dlPopIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .dl-notice-box {
+      position: relative;
+      width: 100%;
+      max-width: 344px;
+      background: linear-gradient(180deg, #131926 0%, #0e131d 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      padding: 24px 20px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+      animation: dlPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .dl-notice-box::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 20%;
+      right: 20%;
+      height: 2px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, #38bdf8, transparent);
+      opacity: 0.75;
+    }
+    .dl-notice-box.is-ready::before {
+      background: linear-gradient(90deg, transparent, #34d399, transparent);
+    }
+    .dl-notice-icon-wrap {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+    .dl-notice-box.is-ready .dl-notice-icon-wrap {
+      background: rgba(34, 197, 94, 0.12);
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+    .dl-notice-spinner {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(56, 189, 248, 0.2);
+      border-top-color: #38bdf8;
+      animation: igSpin 0.78s linear infinite;
+    }
+    .dl-notice-check {
+      display: none;
+      color: #34d399;
+    }
+    .dl-notice-box.is-ready .dl-notice-spinner {
+      display: none;
+    }
+    .dl-notice-box.is-ready .dl-notice-check {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dl-notice-file-pill {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.015em;
+      color: #bae6fd;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      border-radius: 11px;
+      padding: 9px 12px;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .dl-notice-promo {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.07);
+      border: 1px solid rgba(52, 211, 153, 0.22);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11.5px;
+      color: #d1fae5;
+      line-height: 1.45;
+    }
+    .dl-notice-promo-ico {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: rgba(52, 211, 153, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+      color: #34d399;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .dl-notice-close-btn {
+      width: 100%;
+      height: 40px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 2px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .dl-notice-close-btn:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+
+    /* ==================== v18.6 POLISH: 2-LINE CARD META & CLEAN MATCH BANNERS ==================== */
+    .gd-card-title {
+      white-space: normal;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+      line-height: 1.3;
+    }
+    .gd-meta-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 2.5px;
+      min-width: 0;
+    }
+    .gd-meta-line {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: unset;
+      flex-wrap: wrap;
+      line-height: 1.32;
+    }
+    .gd-meta-spot-line {
+      display: flex;
+      align-items: flex-start;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #8b97aa;
+      line-height: 1.32;
+      word-break: break-word;
+    }
+    .gd-meta-spot-line svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: #38bdf8;
+      opacity: 0.85;
+    }
+
+    /* Clean GPX / FIT Match Summary Card */
+    .gpx-match-banner {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(15, 23, 42, 0.88));
+      border: 1px solid rgba(52, 211, 153, 0.34);
+      border-radius: 13px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .gpx-match-banner.is-empty {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), rgba(15, 23, 42, 0.88));
+      border-color: rgba(251, 191, 36, 0.32);
+    }
+    .gpx-match-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .gpx-match-file-wrap {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    .gpx-match-ico {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(52, 211, 153, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      color: #34d399;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .gpx-match-banner.is-empty .gpx-match-ico {
+      background: rgba(251, 191, 36, 0.14);
+      border-color: rgba(251, 191, 36, 0.28);
+      color: #fbbf24;
+    }
+    .gpx-match-fname {
+      font-size: 12px;
+      font-weight: 700;
+      color: #f3f6fa;
+      line-height: 1.35;
+      word-break: break-all;
+    }
+    .gpx-match-count-pill {
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      color: #6ee7b7;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .gpx-match-banner.is-empty .gpx-match-count-pill {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(251, 191, 36, 0.36);
+      color: #fde68a;
+    }
+    .gpx-match-pills {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .gpx-match-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      font-size: 10.8px;
+      font-weight: 600;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .gpx-match-chip.fmt {
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.28);
+      background: rgba(56, 189, 248, 0.09);
+      font-weight: 700;
+    }
+
+    /* Clean BIB / Kode Match Status Pill */
+    .bib-match-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 9px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(52, 211, 153, 0.32);
+      color: #a7f3d0;
+      font-size: 11.8px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .bib-match-status svg {
+      color: #34d399;
+      flex-shrink: 0;
+    }
+    .bib-match-status b {
+      color: #ffffff;
+    }
   </style>
 </head>
 <body>
@@ -8340,7 +8641,7 @@
           <div class="gate-footer-area">
             <div class="social-links-bar" id="landingSocialBar"></div>
             <div class="gate-foot-note">
-              <b>Privasi terjaga:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v18.4</span>
+              <b>Privasi terjaga:</b> Live location hanya terlihat oleh videografer &amp; teman satu komunitas, otomatis terhapus saat berhenti atau tidak aktif &gt;1 jam · <span style="opacity:0.7;">v18.6</span>
             </div>
           </div>
         </div>
@@ -9306,20 +9607,32 @@
     </div>
   </div>
 
-  <!-- POPUP NOTIFIKASI UNDUHAN FILE (INSTANT RELIABLE DOWNLOAD + LOADING POPUP) -->
+  <!-- POPUP NOTIFIKASI UNDUHAN FILE (MOBILE & DESKTOP RELIABLE + ELEVATED UI) -->
   <div class="dl-notice-overlay hidden" id="downloadNoticeOverlay" onclick="closeDownloadNoticeModal()">
-    <div class="dl-notice-box" onclick="event.stopPropagation()">
-      <div class="dl-notice-spinner" id="dlNoticeSpinner"></div>
-      <div id="dlNoticeTitle" style="font-size:15px;font-weight:700;color:#f8fafc;">Menyiapkan videomu...</div>
-      <div id="dlNoticeSub" style="font-size:12px;color:#cbd5e1;line-height:1.5;">
-        Cek progress &amp; hasil file di menu <b>Download</b> browser kamu.
+    <div class="dl-notice-box" id="dlNoticeBox" onclick="event.stopPropagation()">
+      <div class="dl-notice-icon-wrap">
+        <div class="dl-notice-spinner" id="dlNoticeSpinner"></div>
+        <span class="dl-notice-check" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </span>
       </div>
-      <div id="dlNoticeFile" style="width:100%;font-size:12px;font-weight:700;color:#7dd3fc;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:7px 10px;word-break:break-word;font-family:ui-monospace,monospace;">-</div>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <div id="dlNoticeTitle" style="font-size:16px;font-weight:800;letter-spacing:-0.015em;color:#f8fafc;">Menyiapkan videomu...</div>
+        <div id="dlNoticeSub" style="font-size:12.2px;color:#94a3b8;line-height:1.5;">
+          Cek file di menu <b style="color:#e2e8f0;">Download</b> browser kamu.
+        </div>
+      </div>
+      <div class="dl-notice-file-pill" id="dlNoticeFile">
+        <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#38bdf8;"><rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 9 16 12 10 15 10 9"/></svg>
+        <span id="dlNoticeFileText">-</span>
+      </div>
       <div class="dl-notice-promo" id="dlNoticePromo">
-        <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="color:#34d399;margin-top:1px;"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg>
-        <span>Cobain juga fitur baru <b>Wans Form Analyzer</b> untuk melihat evaluasi postur lari di videomu!</span>
+        <span class="dl-notice-promo-ico">
+          <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M6.5 19.5l3.2-5.2 2.4 1.6 1.7 3.6"/><path d="M9.7 14.3l1.6-5.1 4.2 1.8 2.8-2.4"/><path d="M6 10.5l3.1-1.6 2.2.3"/></svg>
+        </span>
+        <span>Cobain juga fitur baru <b style="color:#ecfdf5;">Wans Form Analyzer</b> untuk melihat evaluasi postur lari di videomu!</span>
       </div>
-      <button type="button" class="btn-secondary" style="width:100%;height:38px;font-size:12px;margin-top:2px;" onclick="closeDownloadNoticeModal()">Tutup</button>
+      <button type="button" class="dl-notice-close-btn" onclick="closeDownloadNoticeModal()">Tutup</button>
     </div>
   </div>
 
@@ -16326,14 +16639,17 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
     function fireReliableDownloadNow(url, downloadName = "", isBlob = false) {
       if (!url) return;
-      let finalUrl = url;
-      if (!isBlob) {
-        const sep = url.includes("?") ? "&" : "?";
-        finalUrl = `${url}${sep}_dl=${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-      }
       const a = document.createElement("a");
-      a.href = finalUrl;
-      if (downloadName) a.download = downloadName;
+      if (isBlob) {
+        a.href = url;
+        if (downloadName) a.download = downloadName;
+      } else {
+        // Remote HTTP 302 redirect (Google Drive): WAJIB target="_blank" TANPA atribut download
+        // agar Mobile Chrome/Safari membuka tab redirect singkat lalu menyerahkan ke Download Manager!
+        const sep = url.includes("?") ? "&" : "?";
+        a.href = `${url}${sep}_dl=${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        a.target = "_blank";
+      }
       a.rel = "noopener";
       a.style.display = "none";
       document.body.appendChild(a);
@@ -16341,7 +16657,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       setTimeout(() => { try { a.remove(); } catch {} }, 1500);
     }
 
-    window.showDownloadNoticeModal = function (title, fileLabel, subText = "", autoCloseMs = 3800, showFormPromo = true) {
+    window.showDownloadNoticeModal = function (title, fileLabel, subText = "", autoCloseMs = 4500, showFormPromo = true) {
       return window.startDownloadWithNotice({
         title,
         fileLabel,
@@ -16356,26 +16672,30 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         title = "Menyiapkan videomu...",
         readyTitle = "Unduhan Dimulai",
         fileLabel = "",
-        subText = "Cek progress &amp; hasil file di menu <b>Download</b> browser kamu.",
+        subText = "Cek file di menu <b style=\"color:#e2e8f0;\">Download</b> browser kamu.",
         url = "",
         isBlob = false,
         downloadName = "",
         showFormPromo = true,
-        stayAfterMs = 3800
+        stayAfterMs = 5200
       } = opts;
 
       const ov = document.getElementById("downloadNoticeOverlay");
+      const box = document.getElementById("dlNoticeBox");
       const tEl = document.getElementById("dlNoticeTitle");
       const sEl = document.getElementById("dlNoticeSub");
       const fEl = document.getElementById("dlNoticeFile");
+      const fTxtEl = document.getElementById("dlNoticeFileText");
       const pEl = document.getElementById("dlNoticePromo");
 
+      if (box) box.classList.remove("is-ready");
       if (tEl) tEl.textContent = title;
       if (sEl) sEl.innerHTML = subText;
       if (fEl) {
         const cleanLbl = String(fileLabel || "").trim();
-        fEl.textContent = cleanLbl || "-";
-        fEl.style.display = cleanLbl ? "block" : "none";
+        if (fTxtEl) fTxtEl.textContent = cleanLbl || "-";
+        else fEl.textContent = cleanLbl || "-";
+        fEl.style.display = cleanLbl ? "inline-flex" : "none";
       }
       if (pEl) pEl.classList.toggle("hidden", !showFormPromo);
 
@@ -16383,18 +16703,19 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       clearTimeout(dlTriggerTimer);
       if (ov) ov.classList.remove("hidden");
 
-      // Picu download SEGERA dalam user click gesture (bebas blokir Chrome/Safari HP meski diklik berulang!)
+      // Picu download SEGERA dalam user click gesture (tanpa history.back() yang membatalkan download di HP)
       if (url) {
         fireReliableDownloadNow(url, downloadName || fileLabel, isBlob);
       }
 
       dlTriggerTimer = setTimeout(() => {
+        if (box) box.classList.add("is-ready");
         if (tEl && url) tEl.textContent = readyTitle;
-      }, 1200);
+      }, 1250);
 
       dlNoticeTimer = setTimeout(() => {
         window.closeDownloadNoticeModal();
-      }, Math.max(2600, Number(stayAfterMs) || 3800));
+      }, Math.max(3200, Number(stayAfterMs) || 5200));
     };
 
     vpDmIgEl.addEventListener("click", (e) => {
@@ -18077,17 +18398,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
         const cleanCardTitle = cleanVideoTitleForOrder(displayName, bibsLabel);
 
-        // Info tanggal + jam (selalu tampil di mode GPX maupun album biasa) dalam 1 baris rapi
+        // Info tanggal + jam di baris 1, dan nama spot di baris 2 (jika ada) agar tidak terpotong
         const clipDateStr = getClipWibDateStr(clip);
         const dateLabel = clipDateStr ? formatIndoDate(clipDateStr) : "";
         const rawClock = getClipClockStr(clip);
         const timeShort = rawClock ? rawClock.replace(/^(\d{2}:\d{2}):\d{2}$/, "$1") : "";
 
-        const oneLineParts = [];
-        if (dateLabel) oneLineParts.push(dateLabel);
-        if (timeShort) oneLineParts.push(timeShort);
-        if (clip.spot_name) oneLineParts.push(clip.spot_name);
-        const oneLineMetaText = oneLineParts.join(" · ");
+        const dateTimeParts = [];
+        if (dateLabel) dateTimeParts.push(dateLabel);
+        if (timeShort) dateTimeParts.push(timeShort);
+        const dateTimeText = dateTimeParts.join(" · ");
+        const spotText = String(clip.spot_name || "").trim();
+        const oneLineMetaText = [dateTimeText, spotText].filter(Boolean).join(" · ");
 
         const formBadgeHtml = buildFormBadgeHtml(clip);
         const hasHiRes = clipHasHiRes(clip);
@@ -18125,8 +18447,18 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               <div class="gd-card-title" title="${escapeHtml(displayName)}" onclick="openVideoPlayerFromIndex(${idx})">
                 ${escapeHtml(cleanCardTitle)}
               </div>
-              <div class="gd-meta-line" title="${escapeHtml([bibsLabel ? `#${bibsLabel}` : "", oneLineMetaText].filter(Boolean).join(" · "))}">
-                <span class="gd-meta-line-text">${escapeHtml(oneLineMetaText || "-")}</span>
+              <div class="gd-meta-stack" title="${escapeHtml([bibsLabel ? `#${bibsLabel}` : "", oneLineMetaText].filter(Boolean).join(" · "))}">
+                <div class="gd-meta-line">
+                  <span>${escapeHtml(dateTimeText || (spotText ? "" : "-"))}</span>
+                </div>
+                ${
+                  spotText
+                    ? `<div class="gd-meta-spot-line">
+                        <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                        <span>${escapeHtml(spotText)}</span>
+                      </div>`
+                    : ""
+                }
               </div>
               <div class="gd-card-actions" style="${hasHiRes ? "" : "grid-template-columns:1fr;"}">
                 <button type="button" class="gd-cart-btn ${inCart ? "added" : ""}" onclick="toggleVideoInCartById('${escapeHtml(clip.gdrive_file_id)}', event)">
@@ -18439,7 +18771,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 onclick="toggleDailyCalendarPopover(event)"
                 title="Pilih tanggal di kalender"
               >
-                <span>📅</span>
+                <svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                 <span>${escapeHtml(triggerLabel)}</span>
                 <span style="font-size:9px;opacity:0.7;">▾</span>
               </button>
@@ -18727,10 +19059,25 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
               `;
             }
             const detectedTrackDate = getTrackWibDateStr(parsedRunnerTrack);
+            const hasMatches = trackMatchedVideos.length > 0;
             const trackSummary = `
-              <div style="background:rgba(20,83,45,0.28);border:1px solid rgba(34,197,94,0.45);border-radius:12px;padding:9px 11px;font-size:11.5px;color:#dcfce7;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                <span><b>${escapeHtml(parsedRunnerTrack.fileName)}</b> (${parsedRunnerTrack.format.toUpperCase()}${detectedTrackDate ? ` · ${escapeHtml(formatIndoDate(detectedTrackDate))}` : ""} · ${parsedRunnerTrack.totalKm} km)</span>
-                <span style="font-weight:800;color:#4ade80;">${trackMatchedVideos.length} video cocok</span>
+              <div class="gpx-match-banner ${hasMatches ? "" : "is-empty"}">
+                <div class="gpx-match-top">
+                  <div class="gpx-match-file-wrap">
+                    <span class="gpx-match-ico">
+                      ${hasMatches
+                        ? `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
+                        : `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`}
+                    </span>
+                    <div class="gpx-match-fname">${escapeHtml(parsedRunnerTrack.fileName)}</div>
+                  </div>
+                  <span class="gpx-match-count-pill">${trackMatchedVideos.length} video cocok</span>
+                </div>
+                <div class="gpx-match-pills">
+                  <span class="gpx-match-chip fmt">${escapeHtml(parsedRunnerTrack.format.toUpperCase())}</span>
+                  ${detectedTrackDate ? `<span class="gpx-match-chip"><svg style="width:11px;height:11px;color:#94a3b8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>${escapeHtml(formatIndoDate(detectedTrackDate))}</span>` : ""}
+                  <span class="gpx-match-chip"><svg style="width:11px;height:11px;color:#38bdf8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>${escapeHtml(parsedRunnerTrack.totalKm)} km</span>
+                </div>
               </div>
             `;
             if (trackMatchedVideos.length === 0) {
@@ -19069,7 +19416,7 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
 
         let resultsHtml = "";
         if (bibSearching) {
-          resultsHtml = `<div class="empty-state">🔎 Mencari video untuk <b>${escapeHtml(lastBibQuery.toUpperCase())}</b>...</div>`;
+          resultsHtml = `<div class="empty-state"><span class="inline-ico-row" style="justify-content:center;"><span class="vg-sync-spinner-sm"></span><span>Mencari video untuk <b>${escapeHtml(lastBibQuery.toUpperCase())}</b>...</span></span></div>`;
         } else if (lastBibResults && lastBibResults.ok) {
           const clips = Array.isArray(lastBibResults.results) ? lastBibResults.results : [];
           if (clips.length === 0) {
@@ -19079,20 +19426,20 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                 Belum ditemukan klip untuk <b>"${escapeHtml(lastBibResults.query)}"</b>.<br/><br/>
                 <span style="font-size:11.5px;">
                   • Coba masukkan <b>angkanya saja</b><br/>
-                  • Coba tab <b>📍 Search GPX</b> atau <b>📁 Galeri Drive</b>!
+                  • Coba tab <b>Search GPX</b> atau <b>Galeri Event</b>
                 </span>
               </div>
               ${buildGphotoFallbackHtml("Belum ketemu? Cek Google Foto")}
             `;
           } else {
             resultsHtml = `
-              ${renderRatioPickerHtml(`<span style="color:#4ade80;font-weight:800;">✅ Ditemukan ${clips.length} video untuk "${escapeHtml(lastBibResults.query)}"</span>`)}
+              ${renderRatioPickerHtml(`<span class="bib-match-status"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg><span>Ditemukan <b>${clips.length} video</b> untuk "${escapeHtml(lastBibResults.query)}"</span></span>`)}
               ${renderVideoCardsGrid(clips, "grid")}
               ${buildGphotoFallbackHtml("Ingin cek klip lain yang BIB-nya tertutup?")}
             `;
           }
         } else if (galleryEvents.length === 0 && !galleryLoading) {
-          resultsHtml = `<div class="empty-state">🎬 Belum ada event yang selesai di-index.</div>`;
+          resultsHtml = `<div class="empty-state">Belum ada event yang selesai di-index.</div>`;
         } else {
           resultsHtml = buildGphotoFallbackHtml("Mau cari lewat album Google Foto event?");
         }
@@ -19166,10 +19513,25 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             `;
           }
           const detectedTrackDate = getTrackWibDateStr(parsedRunnerTrack);
+          const hasMatches = trackMatchedVideos.length > 0;
           const trackSummary = `
-            <div style="background:rgba(20,83,45,0.28);border:1px solid rgba(34,197,94,0.45);border-radius:12px;padding:9px 11px;font-size:11.5px;color:#dcfce7;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span><b>${escapeHtml(parsedRunnerTrack.fileName)}</b> (${parsedRunnerTrack.format.toUpperCase()}${detectedTrackDate ? ` · ${escapeHtml(formatIndoDate(detectedTrackDate))}` : ""} · ${parsedRunnerTrack.totalKm} km)</span>
-              <span style="font-weight:800;color:#4ade80;">${trackMatchedVideos.length} video cocok</span>
+            <div class="gpx-match-banner ${hasMatches ? "" : "is-empty"}">
+              <div class="gpx-match-top">
+                <div class="gpx-match-file-wrap">
+                  <span class="gpx-match-ico">
+                    ${hasMatches
+                      ? `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
+                      : `<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`}
+                  </span>
+                  <div class="gpx-match-fname">${escapeHtml(parsedRunnerTrack.fileName)}</div>
+                </div>
+                <span class="gpx-match-count-pill">${trackMatchedVideos.length} video cocok</span>
+              </div>
+              <div class="gpx-match-pills">
+                <span class="gpx-match-chip fmt">${escapeHtml(parsedRunnerTrack.format.toUpperCase())}</span>
+                ${detectedTrackDate ? `<span class="gpx-match-chip"><svg style="width:11px;height:11px;color:#94a3b8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>${escapeHtml(formatIndoDate(detectedTrackDate))}</span>` : ""}
+                <span class="gpx-match-chip"><svg style="width:11px;height:11px;color:#38bdf8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>${escapeHtml(parsedRunnerTrack.totalKm)} km</span>
+              </div>
             </div>
           `;
           if (trackMatchedVideos.length === 0) {
@@ -19228,8 +19590,8 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
             currentDisplayedClips = [];
             return `
               <div class="empty-state" style="background:var(--card);border:1px solid var(--border);border-radius:14px;">
-                📂 ${gdFormOnly ? "Belum ada video Event yang terindeks Running Form AI pada filter ini." : "Tidak ada video yang cocok pada filter ini."}<br/><br/>
-                <span style="font-size:11.5px;">Pastikan videografer sudah menjalankan <b>⚡ 1-Klik Sync 128 KB</b> untuk event ini.</span>
+                ${gdFormOnly ? "Belum ada video Event yang terindeks Running Form AI pada filter ini." : "Tidak ada video yang cocok pada filter ini."}<br/><br/>
+                <span style="font-size:11.5px;">Pastikan videografer sudah menjalankan <b>Sync Folder Drive</b> untuk event ini.</span>
               </div>
             `;
           }
@@ -19316,11 +19678,10 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
                         <span>${gdFormOnly ? "✓ Running Form" : "Running Form"} (${eventFormIndexedCount})</span>
                       </button>
                       <button type="button" class="gd-folder-chip ${gdHiResOnly ? "active" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:11px;" onclick="setDriveGalleryFilter('hires_only', ${gdHiResOnly ? "false" : "true"})">
-                        <span>✨</span>
                         <span>${gdHiResOnly ? "✓ Hanya Hi-Res" : "Hi-Res"} (${eventHiResCount})</span>
                       </button>
                     </div>
-                    <label class="album-add-file-btn" style="cursor:pointer;">📥 Impor Manifest<input type="file" accept=".json,.csv,application/json,text/csv" style="display:none;" onchange="importManifestFileForGallery(this, 'event', '${selectedBibEventId || ""}')" /></label>
+                    <label class="album-add-file-btn" style="cursor:pointer;">Impor Manifest<input type="file" accept=".json,.csv,application/json,text/csv" style="display:none;" onchange="importManifestFileForGallery(this, 'event', '${selectedBibEventId || ""}')" /></label>
                   </div>
                 `
                 : ""
@@ -21937,17 +22298,19 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
         return;
       }
       const stem = clip.clip_stem || formatShortClipCode(clip.orig_name || clip.file_name || "video");
+      const kindTag = kind === "slowmo" ? "Slowmo" : "Normal";
       const outFile = kind === "slowmo" ? `${stem}_HiRes_Slowmo.mp4` : `${stem}_HiRes_Normal.mp4`;
-      closeDownloadModal(false);
+      // Tutup modal pilihan file TANPA history.back() agar tidak membatalkan download di browser mobile
+      closeDownloadModal(true);
       window.startDownloadWithNotice({
         title: "Menyiapkan videomu...",
         readyTitle: "Unduhan Dimulai",
-        fileLabel: stem,
-        subText: "Cek progress &amp; hasil file di menu <b>Download</b> browser kamu.",
+        fileLabel: `${stem} - ${kindTag}`,
+        subText: "Cek file di menu <b style=\"color:#e2e8f0;\">Download</b> browser kamu.",
         url,
         downloadName: outFile,
         showFormPromo: true,
-        stayAfterMs: 4000
+        stayAfterMs: 5200
       });
     };
 
@@ -23240,16 +23603,17 @@ Tulis keterangan singkat (opsional) lalu tekan OK:`,
       }
       rfaOfflineDownloaded = true;
       const stemOff = clip.clip_stem || formatShortClipCode(clip.orig_name || clip.file_name || "video");
+      const kindOffTag = kind === "normal" ? "Normal" : "Preview";
       const outOff = `${stemOff}_${kind === "normal" ? "HiRes_Normal" : "Preview"}.mp4`;
       window.startDownloadWithNotice({
         title: "Menyiapkan videomu...",
         readyTitle: "Unduhan Dimulai",
-        fileLabel: stemOff,
-        subText: "Cek unduhan di menu <b>Download</b> browser kamu. Setelah selesai, pilih lewat <b>Unggah Video</b> agar proses load &amp; render lebih cepat.",
+        fileLabel: `${stemOff} - ${kindOffTag}`,
+        subText: "Cek file di menu <b style=\"color:#e2e8f0;\">Download</b> browser kamu. Setelah selesai, pilih lewat <b style=\"color:#e2e8f0;\">Unggah Video</b> agar proses lebih cepat.",
         url,
         downloadName: outOff,
         showFormPromo: true,
-        stayAfterMs: 4000
+        stayAfterMs: 5200
       });
       const step1 = document.getElementById("rfaStepDownloadCard");
       if (step1) step1.classList.add("is-downloaded", "step-done");
